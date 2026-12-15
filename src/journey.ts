@@ -131,6 +131,13 @@ export class Journey {
   get problems() {
     return (this.sessions[this.slot] ??= new ProblemSession(this.slot));
   }
+  get reportRun(): Run {
+    return this.title ? (this.available[this.slot]?.run ?? this.run) : this.run;
+  }
+  get reportTitle() {
+    const profile = slotNames[this.slot];
+    return "Learning report · " + (this.slot === "home" ? profile : "Demo · " + profile);
+  }
   get history() {
     return this.run.history.concat(this.run.rows);
   }
@@ -947,10 +954,7 @@ export class Journey {
         g.trail.start("market");
         return true;
       case "beyondReport":
-        g.trail.enter();
-        g.trail.loadMap();
-        g.trail.popup = "report";
-        g.trail.draw();
+        g.trail.openReport();
         return true;
       case "begin":
         this.begin();

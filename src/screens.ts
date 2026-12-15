@@ -217,7 +217,7 @@ export function board(g: Millbrook, voice: string) {
 export function controls(g: Millbrook) {
   const j = g.j,
     r = j.run;
-  return `<div class="presenter"><p>${slotNames[j.slot]} · ${volatile ? "This tab only" : "Local progress"} · Bridge challenges ${r.rows.length}/3</p>
+  return `<div class="presenter"><p>${slotNames[j.slot]} · ${volatile ? "This tab only" : "Local progress"} · Bridge challenges ${j.reportRun.rows.length}/3</p>
  ${btn("insights", "Learning report", "gold")} ${btn("catalog", "K–5 curriculum")}<h3>Explore Grade 1</h3><div class="links">${btn("rush", "Eastbank & carts", "gold")}${btn("valley", "Adventures 3–20", "gold")}${btn("allskills", "Grade 1 lessons")}</div><p>These previews use a separate save.</p>${j.title && j.available.preview ? btn("resumePreview", "Resume preview") : ""}<h3>Start or resume a profile</h3><div class="links">${(["demo", "home", "sample"] as Slot[]).map((k) => btn("profile:" + k, slotNames[k], k === j.slot ? "gold" : "sub")).join("")}</div>
  <p>Presentation uses fixed questions. Adaptive play picks new ones. Sample history uses four simulated successes from yesterday.</p>
  ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resumeProfile", "Resume") : ""}` : ""}
@@ -226,8 +226,8 @@ export function controls(g: Millbrook) {
 }
 export function report(g: Millbrook) {
   const j = g.j,
-    r = j.run,
-    h = j.history,
+    r = j.reportRun,
+    h = r.history.concat(r.rows),
     n = r.rows.length,
     skill = lesson.skills.find((k) => k.id === lesson.primary)!;
   const good = r.rows.filter((e) => e.independent).length;
@@ -241,6 +241,7 @@ export function report(g: Millbrook) {
   const hints = r.rows.reduce((n, row) => n + row.hints.length, 0);
   return `<div class="report">
  <b class="crumb">${slotNames[j.slot]} · Grade 1 · ${j.slot === "sample" ? "SIMULATED PRIOR HISTORY" : j.slot === "preview" ? "PREVIEW ONLY" : "Millbrook Valley"}</b>
+ ${j.title ? g.trail.reportOverview(r).html : ""}
  <h3>${skill.name}</h3><div class="statsRow">${[
    [n + "/3", "Completed"],
    [rate, "First try"],

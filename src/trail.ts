@@ -1,3 +1,4 @@
+import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import {
   type Expedition,
@@ -160,8 +161,9 @@ export class Trail {
   acc = 0;
   testSound = false;
   camera = { x: 0, y: 0, k: 1 };
+  private reportCopy?: Run;
   get r() {
-    return this.g.j.run;
+    return this.reportCopy ?? this.g.j.run;
   }
   get s(): Expedition {
     return (this.r.expedition ??= createExpedition(this.r.starter));
@@ -365,6 +367,7 @@ export class Trail {
   }
   leave(mode = "") {
     this.s.view = "";
+    this.reportCopy = undefined;
     this.popup = "";
     if (this.swipe && "speechSynthesis" in window) {
       speechSynthesis.cancel();
@@ -1655,8 +1658,19 @@ export class Trail {
       )
       .join("");
   }
-  baseRows(): RecordRow[] {
-    return [...this.r.history, ...this.r.rows].map((e) => ({
+  openReport() {
+    if (this.g.j.title) {
+      // Report navigation must never change the saved map or pending task.
+      this.reportCopy = structuredClone(this.g.j.reportRun);
+      this.s.view = "";
+    }
+    this.enter();
+    this.loadMap();
+    this.popup = "report";
+    this.draw();
+  }
+  baseRows(run = this.r): RecordRow[] {
+    return [...run.history, ...run.rows].map((e) => ({
       ...question(1, "sum", e.pair[0], e.pair[1]),
       id: e.id,
       session: e.session,
@@ -1675,27 +1689,32 @@ export class Trail {
       transfer: false,
     }));
   }
-  report() {
-    const rows = [...this.baseRows(), ...this.s.book].sort(
+  reportOverview(run: Run) {
+    const rows = [...this.baseRows(run), ...(run.expedition?.book ?? [])].sort(
       (a, b) => a.at - b.at,
     );
     const checked = rows.filter((r) => !r.example);
     const unique = new Set(checked.map((r) => r.ref)),
       pass = checked.filter((r) => r.independent),
-      masterCount = this.s.badges.length;
+      masterCount = run.expedition?.badges.length ?? 0;
+    const verifiedRefs = refs.flat().filter((key) => verified(rows, key));
+    const html = ` <p>${checked.length} assessed · ${pass.length} independent answers · ${checked.filter((r) => r.strategy).length} independent strategies · ${checked.filter((r) => !r.independent).length} assisted · ${rows.filter((r) => r.example).length} worked examples</p>
+ <b>${checked.length ? Math.round((100 * checked.filter((r) => r.initial).length) / checked.length) + "% first try" : "No scores yet"}　·　${verifiedRefs.length}/12 forms verified</b>
+ ${bar(verifiedRefs.length, 12, "#49c899")}
+ <p>${unique.size} forms observed · ${masterCount} mastery badges. This report covers the first six lessons.</p>`;
+    return { rows, checked, verifiedRefs, html };
+  }
+  report() {
+    const { rows, checked, verifiedRefs, html } = this.reportOverview(this.r);
     const next =
       this.s.review[0] ??
       this.s.reviewAt.findIndex((d) => !!d && d <= Date.now());
-    const verifiedRefs = refs.flat().filter((key) => verified(rows, key));
     const trial = this.g.j.slot === "preview" || this.g.j.slot === "sample";
     return panel(
-      "Learning report",
+      this.g.j.reportTitle,
       `<div class="xreport">
  <strong>${trial ? "Sample / preview • Separate from student progress" : "Grade 1 • " + (this.g.j.slot === "demo" ? "Presentation" : "Student adventure")}</strong>
- <p>${checked.length} assessed · ${pass.length} independent answers · ${checked.filter((r) => r.strategy).length} independent strategies · ${checked.filter((r) => !r.independent).length} assisted · ${rows.filter((r) => r.example).length} worked examples</p>
- <b>${checked.length ? Math.round((100 * checked.filter((r) => r.initial).length) / checked.length) + "% first try" : "No scores yet"}　·　${verifiedRefs.length}/12 forms verified</b>
- ${bar(verifiedRefs.length, 12, "#49c899")}
- <p>${unique.size} forms observed · ${masterCount} mastery badges. This report covers the first six lessons.</p>${btn("gradeBook", "All 118 lessons", "primary")}
+ ${html}${btn("gradeBook", "All 118 lessons", "primary")}
  <div class="therule">Next · ${next >= 0 ? objectives[next] + " — try a fresh delivery." : checked.length ? "Return after a day for a new task in a different setting." : "Visit Nell at the bakery."}</div>
  ${objectives
    .map((o, i) => {

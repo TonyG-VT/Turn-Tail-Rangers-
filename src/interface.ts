@@ -1022,7 +1022,7 @@ export class Interface {
       title = "K–5 math curriculum";
       text = catalog(g.j.run.page === "lodge" ? g.j.run.region : 1);
     } else if (id === "insights") {
-      title = "Learning report";
+      title = g.j.reportTitle;
       text = report(g);
     } else if (id === "settings") {
       title = "Settings";

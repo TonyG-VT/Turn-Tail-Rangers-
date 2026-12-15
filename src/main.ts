@@ -10,6 +10,7 @@ import {
   missCost,
   reflecting,
   flip,
+  friends,
   resolve,
   intent,
   type Hero,
@@ -1049,10 +1050,10 @@ export class Millbrook extends Phaser.Scene {
       },
     );
   }
-  impact(p: Point, n: number) {
+  impact(p: Point, n: number, move = "") {
     sound.fx("hurt");
     this.sparks(p, 0xffce38, 22);
-    this.ui.number(p, "−" + n, "#fff4a4");
+    this.ui.number(p, (move ? move + " " : "") + "−" + n, "#fff4a4");
     if (pref.motion) this.cameras.main.shake(100, 0.004);
   }
   missedAnswer() {
@@ -1130,6 +1131,11 @@ export class Millbrook extends Phaser.Scene {
       bellAim = pos(1352, 444),
       a = { ...this.avatar },
       b = { ...this.pet };
+    const land = (bell: boolean, amount: number, left: number, move: string) => {
+      if (!amount) return;
+      const label = left ? move : bell ? "Bell down!" : "Last hit!";
+      this.impact(bell ? bellAim : target, amount, label);
+    };
     let done = 0;
     this.hero = this.buddy = undefined;
     sound.hush();
@@ -1199,7 +1205,12 @@ export class Millbrook extends Phaser.Scene {
           );
         if (t > 0.24 && done === 0) {
           done++;
-          if (hit.hit) this.impact(hit.hitsBell ? bellAim : target, hit.hit);
+          land(
+            hit.hitsBell,
+            hit.hit,
+            (hit.hitsBell ? f.bell : f.enemy) - hit.hit,
+            power ? "Spring" : "Strike",
+          );
           if (hero === "snack") {
             this.sparks(a, 0x85ff77, 25);
             this.ui.number(a, "+" + hit.heal, "#b4ffb1");
@@ -1217,7 +1228,12 @@ export class Millbrook extends Phaser.Scene {
         }
         if (t > 0.65 && done === 2) {
           done++;
-          if (hit.bite) this.impact(hit.bitesBell ? bellAim : target, hit.bite);
+          land(
+            hit.bitesBell,
+            hit.bite,
+            hit.bitesBell ? hit.next.bell : hit.next.enemy,
+            friends[f.friend][leap ? 2 : 1],
+          );
           if (f.bell && !hit.next.bell) {
             sound.fx("equip");
             this.sparks(bellAim, 0xffe055, 42);
@@ -1301,9 +1317,11 @@ export class Millbrook extends Phaser.Scene {
           if (hit.hurt) this.impact(pos(a.x, 487), hit.hurt);
           else {
             sound.fx("guard");
-            this.ui.number(a, mirror ? "Bounce!" : "Blocked!", "#a8ffff");
+            if (mirror) this.ui.number(a, "Bounce!", "#a8ffff");
             this.sparks(pos(970, 510), 0x80ffff, 28);
           }
+          const stopped = hit.block + hit.absorb;
+          if (stopped) this.ui.number(a, "Blocked " + stopped, "#a8ffff");
         }
         if (mirror && !f.boss && pref.motion) this.gatePan = push;
         if (mirror && push > 0.98 && !this.mirrored) {
@@ -1334,7 +1352,7 @@ export class Millbrook extends Phaser.Scene {
               this.place(this.bug, pos(1235, 523), "bug", false, 0, 1.2);
               if (!landed && t >= 0.44) {
                 landed = true;
-                this.impact(to, hit.bite);
+                this.impact(to, hit.bite, friends[f.friend][1]);
                 this.fight = hit.next;
                 this.ui.render();
               }

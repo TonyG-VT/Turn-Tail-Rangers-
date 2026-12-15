@@ -162,3 +162,14 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
     skip,
   };
 }
+
+// Before the ranger picks, show the companion's own hit if Snack is an
+// option. Once Strike is chosen, only the health it leaves can be taken.
+export function moveDamage(f: Fight, hero?: Hero) {
+  const plan = hero ?? (f.snack && f.hp < f.max ? "snack" : "strike");
+  return {
+    strike: resolve(f, "strike", "bite").hit,
+    bite: resolve(f, plan, "bite").bite,
+    flame: f.leap ? resolve(f, plan, "flame").bite : 0,
+  };
+}

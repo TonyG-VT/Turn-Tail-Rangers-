@@ -4,11 +4,56 @@ import {
   opening,
   flip,
   resolve,
+  moveDamage,
   missedTurn,
   intent,
   type Fight,
 } from "../src/battle";
 import { navigation, advance, pos, distance } from "../src/navigation";
+it("shows Pebble’s exact hit separately from Strike and the incoming headbutt", () => {
+  const f = opening(start(false, 0, "turtle"));
+  const shown = moveDamage(f, "strike");
+  expect(shown).toEqual({ strike: 2, bite: 1, flame: 1 });
+  const attack = resolve(f, "strike", "bite");
+  expect(attack).toMatchObject({ hit: 2, bite: 1, hurt: 2 });
+  expect(f.enemy - attack.next.enemy).toBe(shown.strike + shown.bite);
+  expect(resolve(f, "guard", "bite")).toMatchObject({
+    block: 2,
+    hurt: 0,
+    bite: shown.bite,
+  });
+  expect(resolve(f, "strike", "flame")).toMatchObject({
+    absorb: 2,
+    hurt: 0,
+    bite: shown.flame,
+  });
+});
+it("caps move labels at the health left after the preceding hit", () => {
+  const first = resolve(opening(start()), "strike", "bite").next;
+  const spring = flip(first, "spring");
+  expect(moveDamage(spring, "strike")).toEqual({ strike: 4, bite: 1, flame: 3 });
+  const last = resolve(spring, "strike", "bite").next;
+  expect(last.enemy).toBe(4);
+  expect(moveDamage(last, "strike")).toEqual({ strike: 4, bite: 0, flame: 0 });
+  expect(moveDamage(last, "snack")).toEqual({ strike: 4, bite: 1, flame: 3 });
+  const low = resolve(last, "snack", "flame").next;
+  expect(moveDamage(low)).toEqual({ strike: 1, bite: 0, flame: 0 });
+  expect(resolve(low, "strike", "bite").next.outcome).toBe("won");
+});
+it("updates previews when a hit finishes the bell and the next hit reaches Brack", () => {
+  const f = start(true, 0, "fox", true);
+  expect(moveDamage({ ...f, aimBell: true }, "strike").flame).toBe(1);
+  const spring = flip(resolve(f, "strike", "bite").next, "spring");
+  expect(moveDamage(spring, "strike").strike).toBe(4);
+  const bell = { ...spring, aimBell: true };
+  expect(moveDamage(bell, "strike")).toEqual({ strike: 3, bite: 1, flame: 3 });
+  expect(resolve(bell, "strike", "flame")).toMatchObject({
+    hit: 3,
+    hitsBell: true,
+    bite: 3,
+    bitesBell: false,
+  });
+});
 it("reproduces offensive, reflection, and defeat sequences without retaking a turn", () => {
   const f = opening(start());
   const first = resolve(f, "strike", "bite").next;

@@ -41,7 +41,7 @@ import {
 import type { Millbrook } from "./main";
 import { image, sound, preferences as pref, type Line } from "./sound";
 import { type Point, pos } from "./navigation";
-import { intent, resolve } from "./battle";
+import { intent, moveDamage, resolve } from "./battle";
 import lines from "./lines.json";
 const icons = {
   Settings,
@@ -503,7 +503,7 @@ export class Interface {
       f = g.fight,
       heavy = intent(f) === 5,
       mirror = f.route === "mirror" && !f.reflected,
-      spring = f.route === "spring";
+      damage = moveDamage(f, g.hero);
     const move = (
       act: string,
       name: string,
@@ -528,7 +528,7 @@ export class Interface {
           : 'aria-pressed="' + (act === g.hero || act === g.buddy) + '"',
       );
     const h =
-      move("strike", "Strike", "glove", spring ? "4 damage" : "2 damage") +
+      move("strike", "Strike", "glove", damage.strike + " damage") +
       move(
         "guard",
         "Guard",
@@ -550,13 +550,18 @@ export class Interface {
       );
     const [name, basic, special, sub, iconKey] = friends[f.friend];
     const friend = f.friend === "pup" ? g.j.run.name : name;
+    let effect = sub;
+    if (!f.leap) effect = "Used";
+    else if (f.friend === "pup" && !f.bell) effect = "Bell down";
+    else if (f.friend === "fox") effect = damage.flame + " damage";
+    else if (f.friend === "turtle" && !damage.flame) effect = "3 shield";
     const b =
-      move("bite", basic, f.friend, "1 damage") +
+      move("bite", basic, f.friend, damage.bite + " damage") +
       move(
         "flame",
         special,
         iconKey,
-        !f.leap ? "Used" : f.friend === "pup" && !f.bell ? "Bell down" : sub,
+        effect,
         !f.leap || (f.friend === "pup" && !f.bell),
       );
     const boss = f.boss

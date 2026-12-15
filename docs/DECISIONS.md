@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:57 PM: start the team round and put it all together (owner, typed in the Claude app)
+
+Asked in the next-step box after the lead's thoughts on bigger places and creature encounters: "Start one team round on exploring, creature encounters, fights, bosses and growing friends?" Buttons: "Yes, start it", "Not yet".
+
+Answer (typed): "Yes start that team round now and put it all together."
+
+Claude's note: one new team round designs the whole creature RPG core (exploring bigger places, creatures that turn up, fights with more than one foe, real bosses, befriending, growing and evolving friends, math powering it) together with what the first round found (`~/ai-runs/turntail/takeover-review-2026-12-15/`), the art, engine and cost it needs, and the order to build it. The owner then gets one plan, shown as how it plays, with the decisions that are the owner's.
+
 ### 15 Dec 2026, 4:54 PM: bigger places to explore, creatures that turn up (owner, typed in the Claude app)
 
 Sent instead of answering the question box about Pip's third voice choice (`~/ai-runs/turntail/pip-third-2026-12-15/owner/Pip-third.m4a`, still unanswered), and after the lead's thoughts on fights and creatures (4:47 PM), which ended: "Should I start the fights-and-creatures team round and add your words to the current one, or only add them to the current round?"

@@ -4,7 +4,7 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
-### 15 Dec 2026, about 3:08 PM: build the new opening, with Brack (owner, in the Claude app's question box)
+### 15 Dec 2026, 3:44 PM: build the new opening, with Brack (owner, in the Claude app's question box)
 
 Asked, with the storyboard's 7 frames sent just before: "The new opening has just been sent as 7 frames (Crumb runs onto the bridge, it tips up, he lands on a ledge, then you pick your ranger). Should we build it, and should it show Brack, the brass ram, pulling the lever that makes the bridge go up?" Options: "Build it, with Brack (Recommended)", "Build it as drawn", "Not yet".
 

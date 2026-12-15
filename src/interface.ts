@@ -1,7 +1,7 @@
 import { catalog, bindCatalog } from "./catalog";
 import "./extra.css";
 import { board, story, controls, report } from "./screens";
-import { friends } from "./battle";
+import { friends, strikeName } from "./battle";
 import { slotNames } from "./journey";
 import {
   createElement,
@@ -528,7 +528,7 @@ export class Interface {
           : 'aria-pressed="' + (act === g.hero || act === g.buddy) + '"',
       );
     const h =
-      move("strike", "Strike", "glove", damage.strike + " damage") +
+      move("strike", strikeName, "glove", damage.strike + " damage") +
       move(
         "guard",
         "Guard",

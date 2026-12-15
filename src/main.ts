@@ -11,6 +11,7 @@ import {
   reflecting,
   flip,
   friends,
+  strikeName,
   resolve,
   intent,
   type Hero,
@@ -1209,7 +1210,7 @@ export class Millbrook extends Phaser.Scene {
             hit.hitsBell,
             hit.hit,
             (hit.hitsBell ? f.bell : f.enemy) - hit.hit,
-            power ? "Spring" : "Strike",
+            strikeName,
           );
           if (hero === "snack") {
             this.sparks(a, 0x85ff77, 25);

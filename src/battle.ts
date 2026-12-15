@@ -7,6 +7,7 @@ export const friends: Record<Friend, [string, string, string, string, string]> =
     bat: ["Whisk", "Wing Tap", "Distract", "Dodge a hit", "bat"],
     pup: ["Crumb", "Nip", "Pounce", "Knock it down", "bell"],
   };
+export const strikeName = "Strike";
 export type Hero = "strike" | "guard" | "snack";
 export type Pet = "bite" | "flame";
 export type Fight = {

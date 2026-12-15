@@ -19,7 +19,7 @@ Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, in
 - Voices and effects (owner 1:27 PM: "We need to add voices or sounds effects from Eleven Labs. Current ones are not up to par."): phase 1 casting + effect samples on Codex account 2, pid in `~/ai-runs/turntail/voices-sfx-cast-2026-12-15/pid`, started 1:29 PM, waiter Bash task (voice job). Then: check REPORT.md, measure the listening files, send the owner ONE character per message (plain names, old vs new), then the effects file; record each verdict word for word; phase 2 = full recording of 775 lines + effects into the game (rh-voice-builder in the library), and decide how to voice the later lessons' generated instructions (now device speech). ElevenLabs at 1:28 PM: 2,299,784 a month, 188,889 used, resets 28 Dec 9:42 PM.
 - Music (owner 1:31 PM: "Yes, music too"): Codex account 1, pid in `~/ai-runs/turntail/music-2026-12-15/pid`, started 1:33 PM, background waiter (music job). Nine moods (rail, depths, battle, boss, field, mill, bridge, puzzle, lodge); owner gets `Music.m4a` (old then new per mood). Then music goes in with the voices and effects in phase 2.
 - Checks: cron job 2fef6c6a at :13, :33, :53 each hour (team round + M0 health, hourly owner update); keep-awake on (session_idle).
-- Last owner update: 1:33 PM, 15 Dec (music job started).
+- Last owner update: 1:53 PM, 15 Dec (answered "What all is being done right now?").
 
 ## Blocked
 - Nothing. (Owner added the repo to the guard ~1:05 PM; `origin` = TonyG-VT/Turn-Tail-Rangers-; main pushed 1:11 PM at 29ab249. Add a remote and push in SEPARATE commands: the guard checks the push's remote before the command runs.)

@@ -4,6 +4,20 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 6:44 PM: more variety of tasks and places, and the RPG side: gear, loot, power-ups (owner, typed in the Claude app)
+
+"We also need to add to the list of what the team is researching/ and expoling ideas
+
+more variety of what's tasks and locations, because currently there's a tiny bit variety to start off with, and then it seems like at one point everything is just the a different-looking background with the same tasks later on.
+
+As well as I think you might have forgoten to add the RPG aspect of it. gear loot, power up etc to help them as thing get harder
+
+Let me know if you see what I see
+
+And what your thoughts, opinions, and suggestions are, as well as what you would tell the team"
+
+Claude's note: the owner adds two topics to the creature RPG team round (`~/ai-runs/turntail/rpg-core-2026-12-15/`): more variety in what a child does and where, through the whole game, and the RPG side (gear, loot and power-ups that help as things get harder). The owner also asks whether the lead sees the same, and for the lead's thoughts and what the lead would tell the team. At 6:46 PM the lead stopped only the round's runner, before its joining step, so no finished work was lost. The lead then added the owner's words, what the build and code show, and two new questions (11 and 12) to the round's brief, and five more jobs that think alone about those two questions before the join.
+
 ### 15 Dec 2026, 5:17 PM: put the current version on Netlify, and a list of what's coming (owner, typed in the Claude app)
 
 "Then what I need you to do, is put the most current version on Netlify

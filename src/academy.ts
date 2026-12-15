@@ -84,6 +84,12 @@ export const work = (q: Problem, source: string): Work => ({
   source,
   done: false,
 });
+export function cartQuestion(a: number, what: string) {
+  const loose = a % 10;
+  const add = loose === 1 ? what.slice(0, -1) : "ones";
+  return `Count ten ${what} for each cart${loose ? ", then add the loose " + add : ""}. How many in all?`;
+}
+
 export function question(
   lesson: number,
   form: Form,
@@ -121,7 +127,7 @@ export function question(
     bond: `Split ${b} so you can make ten with ${a}. How many are there altogether?`,
     story: `Nell baked ${a} rolls this morning and ${b} more after lunch. How many rolls did she bake today? Show how you made ten.`,
     build: `Pack ${a} ${what}. Put ten in each cart and leave any extras on the platform.`,
-    read: `Each full cart holds ten ${what}. How many ${what} are there altogether?`,
+    read: cartQuestion(a, what),
     rods: `Each long block is worth ten. Each small block is worth one. What number do the blocks show?`,
     digits: `How many tens and how many ones are in ${a}?`,
     tens: `You have ${a} crystals. How many carts can you fill if each cart holds ten?`,
@@ -293,6 +299,8 @@ export const hints: Record<string, string> = {
     "Open just one full cart. How many more loose crystals will that give you?",
   "Extra cart":
     "A cart with fewer than ten crystals isn't full. Keep those crystals on the platform.",
+  "Extra stone cart":
+    "Each cart holds ten stones. Try taking one cart away.",
   Groups:
     "Make one group of ten at a time. Count the full groups, then the ones left over.",
   Rods: "Touch each long block and count by tens. Then count each small block as one.",

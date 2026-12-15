@@ -34,6 +34,8 @@ for (const s of [...readiness, ...lessons.flat()]) {
 for (const q of [
   ...lessons.flat(),
   ...readiness,
+  // Generated cart questions can have a single loose crystal.
+  question(2, "read", 11),
   question(4, "build", 46),
   question(4, "rods", 52, 0, "crystals", true),
   question(5, "digits", 76),

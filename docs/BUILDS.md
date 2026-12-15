@@ -13,6 +13,13 @@ Then add a row here and the play notes (what changed, what to try, known limits)
 | B0 | 15 Dec 2026 | `56abf246668085eea4e62ce30a141d140fd4036a2d31cbf66c2b2644d779f06d` | commit `1d2807a` | Codex's handoff build (Grade 1). Frozen copy in `builds/b0-codex-handoff/`; the original stays untouched in `~/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/outputs/Turntail-Rangers-Grade-1.html`. Rebuilt from this folder on 15 Dec with Node 24.22: byte for byte the same file. 54 tests passed. |
 | B1 | 15 Dec 2026 | `e965287c77aaf2b77b69eaa251fc365d6288f3218321be84828835221f6f3f78` | commit `726fcc2` (branch `m0-demo-fixes`) | M0's demo-risk fixes D-01, D-02, D-03, D-05, D-06, D-07 and D-08 (Codex). Gemini's blind grade: all seven fixed, three layout regressions. Frozen copy in `builds/b1-m0-demo-fixes/`. |
 | B1b | 15 Dec 2026 | `a86d7acf7afbd379449686bc91eaf227753e9be918978119b833c01ff7cb34c4` | commit `436f8e0`, merged into `main` | B1 plus fixes for Gemini's three layout regressions, D-22 and D-23 (Codex, `~/ai-runs/turntail/m0-fix2-2026-12-15/`). The lead reran Gemini's own checks on it: 0 px moves, no inner scrollbars, every report button visible at 1280×800, 768×1024 and 1024×768. 72 tests pass; `main` rebuilds it byte for byte. Frozen copy in `builds/b1b-m0-layout-fixes/`. |
+| B1c | 15 Dec 2026 | `a91d72c6f41859c5a3a16b785578f46362c78d826ed09761a16230a1ef6f0df9` | commit `e37d405`, merged into `main` | B1b plus the owner's crystal notes (D-26): crystals, sparks, berries and stones drawn as what the words call them, the cart question reworded to "Count ten crystals for each cart, then add the loose ones. How many in all?" (three new read-aloud recordings), and the opening painting kept at its true shape (D-25) (Codex, `~/ai-runs/turntail/crystal-fix-2026-12-15/`). The lead looked at the before and after pictures; 78 tests pass and `main` rebuilds it byte for byte. Frozen copy in `builds/b1c-crystals-opening/`. |
+
+## B1c play notes
+
+- Getting ready's last question and Eastbank's carts: one cart marked 10 and crystal pictures, with the new question; the hint shows the same cart and crystals. The add tasks show sparks as sparks, the berries task's help shows berries, the stones task shows stones.
+- The opening keeps the painting's shape: on wide windows the top and bottom of the painting are trimmed instead of stretching it; on tall windows there are dark margins.
+- Still open: a crystal picture shows a cluster of points, which a child might count as several (check with a real child); Getting ready's check (D-27) is with the team round.
 
 ## B1b play notes
 

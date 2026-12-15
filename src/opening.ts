@@ -39,11 +39,10 @@ function camera(shot: number, t: number) {
   const move = ease(t, cuts[shot], cuts[shot + 1] ?? end);
   switch (shot) {
     case 0: {
-      const push = ease(t, 1.58, 2);
       return {
-        x: 600 + 7 * move + 32 * push,
-        y: 438 + 6 * move,
-        width: 269 - 11 * move,
+        x: 578 + 13 * move,
+        y: 413 + 9 * move,
+        width: 312 - 16 * move,
       };
     }
     case 1:
@@ -52,9 +51,9 @@ function camera(shot: number, t: number) {
       const inwards = ease(t, 4.5, 6.22),
         out = ease(t, 6.25, 7);
       return {
-        x: 469 + 110 * inwards - 8 * out,
-        y: 230 + 43 * inwards - 11 * out,
-        width: 554 - 110 * inwards + 53 * out,
+        x: 455 + 57 * inwards - 4 * out,
+        y: 215 + 15 * inwards - 5 * out,
+        width: 569 - 31 * inwards + 18 * out,
       };
     }
     case 3:
@@ -68,7 +67,7 @@ function camera(shot: number, t: number) {
       };
     }
     case 5:
-      return { x: 969 - 24 * move, y: 566 - 26 * move, width: 248 + 50 * move };
+      return { x: 951 - 18 * move, y: 548 - 22 * move, width: 296 + 30 * move };
     case 6:
       return { x: 628 - 36 * move, y: 236 - 24 * move, width: 904 + 36 * move };
     default:

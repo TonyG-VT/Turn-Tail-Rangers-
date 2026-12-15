@@ -567,11 +567,14 @@ export class Millbrook extends Phaser.Scene {
       this.prologue = undefined;
       return;
     }
+    const first = !this.prologue;
     this.prologue ??= new OpeningPlayer(
       (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
     );
     this.prologue.mount(root);
-    if (!this.paused && !document.hidden) this.prologue.tick(performance.now());
+    // Start sound during the Play gesture. Only update() advances the clock.
+    if (first && !this.paused && !document.hidden)
+      this.prologue.tick(performance.now());
   }
   inform(id: Line, toast = false) {
     sound.hush();

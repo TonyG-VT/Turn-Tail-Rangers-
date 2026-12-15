@@ -270,11 +270,17 @@ export class OpeningMix {
     return { audio, at, channel, playing: false };
   });
 
-  sync(seconds: number, replay: boolean) {
+  get speaking() {
+    return this.tracks.some(
+      (track) =>
+        track.channel === "voice" && track.playing && !track.audio.ended,
+    );
+  }
+  sync(seconds: number, voice: boolean) {
     for (const track of this.tracks) {
       const { audio, at, channel } = track;
       const position = seconds - at;
-      const enabled = preferences[channel] || (channel === "voice" && replay);
+      const enabled = channel === "voice" ? voice : preferences[channel];
       if (!enabled || position < 0 || position >= audio.duration) {
         if (track.playing) audio.pause();
         track.playing = false;

@@ -26,7 +26,11 @@ export const cels = [
   "reach",
   "fall",
   "land",
+  "chin",
   "alert",
+  "elbows",
+  "tuckIn",
+  "pushUp",
   "gather",
   "look",
   "hesitate",
@@ -418,17 +422,25 @@ export class OpeningStage {
 
   private puppy(frame: OpeningFrame) {
     const { t, crumb, lift } = frame;
-    if (t < 1.8) {
+    if (t < 2) {
       const bark = pulse(t, 0.2, 0.7);
       const scuff = pulse(t, 1.17, 1.38) + pulse(t, 1.46, 1.68);
-      const x = 722 + 3 * scuff + 4 * bark;
+      const launch = progress(t, 1.69, 2) ** 2;
+      const x = 722 + 2 * scuff + 2 * bark + 16 * launch;
       this.shadow(x, 562, 65, 12);
       this.shadow(x - 46, 563, 14, 4, 0.63);
       this.shadow(x + 41, 562, 14, 4, 0.64);
       this.shadow(x + 18, 565, 25, 5, 0.7);
-      const name = t < 0.23 || t > 0.85 ? "bow" : t < 0.39 ? "bounce" : "bark";
+      const name = t < 0.25 || t > 1.08 ? "bow" : t < 0.35 ? "bounce" : "bark";
       const wag = 13 * Math.sin(4 * Math.PI * progress(t, 0, 1.6));
-      this.sprite(name, x, 567, 113, -2 * bark + 2 * scuff, wag);
+      this.sprite(
+        name,
+        x,
+        567 - 10 * launch,
+        113,
+        -2 * bark + 2 * scuff - 6 * launch,
+        wag,
+      );
     } else if (t < 4.83) {
       // One bound per 600 ms. Contact, gather, push and flight share
       // one stride phase, with contacts at 2.2, 2.8, 3.4, 4.0 and 4.6.
@@ -479,17 +491,25 @@ export class OpeningStage {
       }
     } else {
       const { x, y } = landing;
-      const up = ease(t, 11.18, 12.36);
+      const up = ease(t, 10.97, 12.19);
       this.shadow(x, y - 4, 79 - 25 * up, 12, 0.83);
       this.shadow(x + 14, y - 2, 45 - 16 * up, 5, 0.75);
-      if (t < 11.32) this.shadow(x - 49, y - 8, 23, 6, 0.6);
-      if (t < 10.42) {
+      if (t < 11.16) this.shadow(x - 49, y - 8, 23, 6, 0.6);
+      if (t < 10.34) {
         this.sprite("land", x, y, 137, 2 * pulse(t, 10, 10.3));
-      } else if (t < 11.32) {
-        this.sprite("alert", x, y, 133, -3 * pulse(t, 10.42, 10.87));
+      } else if (t < 10.49) {
+        this.sprite("chin", x, y, 136);
+      } else if (t < 10.93) {
+        this.sprite("alert", x, y, 133, -3 * pulse(t, 10.49, 10.93));
+      } else if (t < 11.08) {
+        this.sprite("elbows", x, y, 129);
+      } else if (t < 11.26) {
+        this.sprite("tuckIn", x - 2, y, 118, 2 * pulse(t, 11.08, 11.26));
+      } else if (t < 11.42) {
+        this.sprite("pushUp", x - 3, y, 113);
       } else if (t < 12.1) {
-        this.sprite("gather", x - 4, y, 112, -4 * pulse(t, 11.32, 11.79));
-      } else if (t < 16.25) {
+        this.sprite("gather", x - 4, y, 112, -4 * pulse(t, 11.42, 11.79));
+      } else if (t < 16) {
         const turn = ease(t, 13.18, 14.39);
         // Look back at the wall, then towards Mom, on the wide cut.
         if (t >= 13 && t < 13.88) this.sprite("pup", x, y, -78, 4 - 6 * turn);
@@ -497,7 +517,7 @@ export class OpeningStage {
         else if (t >= 14.1) this.sprite("pup", x, y, 78, -3 * (1 - turn));
         else this.sprite("look", x, y, 86);
       } else if (t < 16.8) {
-        this.sprite("look", x, y, 86, -1.5 * pulse(t, 16.25, 16.8));
+        this.sprite("look", x, y, 86, -1.5 * pulse(t, 16, 16.8));
       } else if (t < 17.34) {
         this.sprite("hesitate", x, y, 86, 1.2 * pulse(t, 16.8, 17.34));
       } else {
@@ -520,7 +540,7 @@ export class OpeningStage {
     const scale = c.canvas.width / view.width;
     c.setTransform(scale, 0, 0, scale, -view.x * scale, -view.y * scale);
     c.imageSmoothingEnabled = true;
-    c.drawImage(view.width < 350 ? this.soft : this.art("bridge"), 0, 0);
+    c.drawImage(frame.shot === 7 ? this.soft : this.art("bridge"), 0, 0);
     if (frame.shot !== 0) {
       this.river(t);
       this.bridge(lift);

@@ -231,7 +231,7 @@
 .riverView {
   position: relative;
   width: min(100vw, 160dvh);
-  aspect-ratio: 8 / 5;
+  height: min(100dvh, 122vw);
   isolation: isolate;
 }
 .riverView canvas {
@@ -271,8 +271,7 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .riverCaption {
-    bottom: auto;
-    top: calc(100% + 12px);
+    bottom: 5%;
     font-size: clamp(18px, 3.6vw, 36px);
     padding: 8px 10px;
     border-radius: 22px;

@@ -1,6 +1,9 @@
 import {
   boardPoint,
-  clack,
+  stageView,
+  release,
+  impact,
+  stride,
   ease,
   hinge,
   landing,
@@ -10,76 +13,66 @@ import {
   type OpeningFrame,
 } from "./opening";
 
+import { brackCels, drawBrack } from "./openingBrack";
+
 export const cels = [
-  "gallop",
-  "rear",
-  "strike",
-  "drive",
+  ...brackCels,
+  "ledge",
   "bow",
   "smile",
   "inhale",
   "woof",
   "settle",
   "bark",
-  "bounce",
-  "contact",
-  "tuck",
   "spring",
+  "plant",
+  "pass",
+  "coil",
+  "extend",
   "brake",
-  "skid",
-  "reach",
-  "fall",
+  "slide",
+  "scrabble",
+  "drop",
+  "catch",
   "land",
-  "chin",
-  "alert",
-  "elbows",
-  "tuckIn",
-  "pushUp",
-  "gather",
+  "awake",
+  "chinUp",
+  "peek",
+  "prop",
+  "liftChin",
+  "raise",
+  "straighten",
+  "brace",
+  "press",
+  "fold",
+  "kneel",
+  "sit",
   "look",
-  "hesitate",
-  "paw",
+  "appeal",
+  "listen",
+  "offer",
+  "cheek",
   "watch",
-  "rise",
+  "alarm",
+  "step",
+  "follow",
+  "highCall",
   "call",
+  "stoop",
   "lean",
-  "ledge",
 ] as const;
 type Cel = (typeof cels)[number];
-type Picture =
-  | Cel
-  | "backpup"
-  | "pup"
-  | "runpup"
-  | "parent"
-  | "ram"
-  | "ramup"
-  | "ramcharge"
-  | "lever"
-  | "beam"
-  | "wheel"
-  | "mill"
-  | "bridge";
+type Picture = Cel | "parent" | "runpup" | "beam" | "wheel" | "mill" | "bridge";
 type ImageSource = (name: string) => HTMLImageElement;
 const pulse = (t: number, a: number, b: number) =>
   Math.sin(Math.PI * progress(t, a, b));
 
-// Cut-out joints, in fractions of a trimmed cel. Only the tail or the tip
-// of the ear turns about its root. Feet and the silhouette of the face stay put.
-const wagging = [
-  0.18,
-  0.32,
-  "M0 0 H.44 V.16 L.315 .17 L.252 .30 L.13 .385 H0 Z",
-] as const;
-const joints = {
-  smile: wagging,
-  inhale: wagging,
-  woof: wagging,
-  settle: wagging,
-  bark: wagging,
-  bow: [0.17, 0.32, "M0 0 H.42 V.22 L.27 .27 L.10 .41 H0 Z"],
-  watch: [0.74, 0.8, "M.67 .46 H1 V1 H.74 L.71 .78 L.61 .62 Z"],
-  paw: [0.34, 0.322, "M0 .13 L.28 .15 L.34 .28 L.295 .45 L.18 .49 H0 Z"],
+// The cut follows the dark back seam. The tail swings BEHIND the rump,
+// with overlap only at the root. Include the full white tip at every angle.
+const tails = {
+  bow: [0.17, 0.31, "M-.1 -.1 H.44 V.23 L.24 .255 Q.15 .29 .10 .377 H-.1Z"],
+  smile: [0.18, 0.32, "M-.1 -.1 H.46 V.22 L.27 .266 Q.17 .308 .105 .387 H-.1Z"],
+  bark: [0.17, 0.345, "M-.1 -.1 H.44 V.21 L.24 .29 Q.15 .32 .10 .39 H-.1Z"],
 } as const;
 
 export class OpeningStage {
@@ -107,52 +100,42 @@ export class OpeningStage {
       (cels as readonly string[]).includes(name) ? "opening/" + name : name,
     );
   }
+  // Register each painting to a measured foot, instead of centering
+  // paintings of different shapes on a moving rectangle.
   private sprite(
     name: Picture,
     x: number,
     y: number,
     width: number,
     angle = 0,
-    joint = 0,
+    anchor = 0.5,
+    wag = 0,
   ) {
     const c = this.c,
       im = this.art(name);
-    const height = (im.height * Math.abs(width)) / im.width;
+    const height = (im.height * width) / im.width;
     c.save();
     c.translate(x, y);
     c.rotate(radians(angle));
-    if (width < 0) c.scale(-1, 1);
-    width = Math.abs(width);
-    c.translate(-width / 2, -height);
+    c.translate(-anchor * width, -height);
     const draw = () => c.drawImage(im, 0, 0, width, height);
-    if (joint && name in joints) {
-      const [u, v, outline] = joints[name as keyof typeof joints];
+    if (wag) {
+      const [u, v, outline] =
+        name === "bow" ? tails.bow : name === "bark" ? tails.bark : tails.smile;
       const part = new Path2D();
       part.addPath(new Path2D(outline), new DOMMatrix().scale(width, height));
-      // Cover the join under the moving part so a sweep never reveals
-      // the background through the base of the tail or ear.
       const rest = new Path2D(part);
-      rest.rect(-1, -1, width + 2, height + 2);
+      rest.rect(-width, -height, 3 * width, 3 * height);
       c.save();
-      c.clip(rest, "evenodd");
-      draw();
-      c.restore();
-      c.save();
-      c.beginPath();
-      c.arc(
-        u * width,
-        v * height,
-        width * (name === "watch" ? 0.215 : 0.119),
-        0,
-        Math.PI * 2,
-      );
-      c.clip();
-      draw();
-      c.restore();
       c.translate(u * width, v * height);
-      c.rotate(radians(joint));
+      c.rotate(radians(wag));
       c.translate(-u * width, -v * height);
+      part.moveTo((u + 0.09) * width, v * height);
+      part.arc(u * width, v * height, width * 0.09, 0, 2 * Math.PI);
       c.clip(part);
+      draw();
+      c.restore();
+      c.clip(rest, "evenodd");
     }
     draw();
     c.restore();
@@ -288,7 +271,7 @@ export class OpeningStage {
       bolt(x, -1, 2.6);
       bolt(x, 19, 2.6);
     }
-    this.sprite("beam", span / 2, 29, 95);
+    this.sprite("beam", span * 0.76, 29, 95);
     c.restore();
     for (let i = 0; i <= 4; i++) {
       const { x, y } = boardPoint(degrees, (i * span) / 4, 57);
@@ -316,256 +299,267 @@ export class OpeningStage {
     c.restore();
   }
 
-  private mother(t: number) {
-    const lean = ease(t, 7.05, 7.63),
-      y = 551;
-    const x = 1376 - 19 * lean;
-    this.shadow(x, y - 5, 77, 16);
-    this.shadow(x - 18, y - 3, 48, 6);
-    if (t < 7.18) {
-      if (t > 3.1 && t < 3.76)
-        this.sprite("parent", x, y, 117, 3 * pulse(t, 3.1, 3.76));
-      else this.sprite("watch", x, y, 110, 0, 6 * Math.sin((t - 2) * 4));
-    } else if (t < 7.51) {
-      this.sprite("rise", x, y, 141, 5 * pulse(t, 7.18, 7.51));
-    } else {
-      const call = pulse(t, 8.46, 9.14) + pulse(t, 12.75, 13.42);
-      const dip = pulse(t, 13.55, 15.8);
-      this.sprite(
-        call > 0.15 ? "call" : "lean",
-        x,
-        y,
-        148,
-        3 * call - 2 * dip,
-        0,
-      );
-    }
-  }
-
-  private brack(t: number, lever: number) {
+  // The lower planks end in an open loading edge above the shelf. Only
+  // the upper section has a raised rail. Paint that in FRONT of the paws.
+  private rail(lift: number) {
     const c = this.c;
-    // The ram enters from the left on the insert, rears, drives his
-    // horns through the arc of the handle, then plants all four hooves.
-    const approach = ease(t, 4.26, 4.98);
-    const windup = ease(t, 5.03, 5.7);
-    const thrust = ease(t, 5.72, 6.04);
-    const recoil = ease(t, 6.31, 6.95);
-    const x = 540 + 169 * approach - 19 * windup + 61 * thrust - 6 * recoil;
-    const y = 525 + 9 * lever - 16 * recoil;
-    this.shadow(x, y - 4, 123, 22, 0.83);
-    if (t < 4.93) {
-      this.sprite(
-        "gallop",
-        x,
-        y - 12 * pulse(t, 4.4, 4.93),
-        -242,
-        4 * pulse(t, 4.48, 4.93),
-      );
-    } else if (t < 5.06 || t >= 6.86) {
-      this.sprite("ram", x, y, -178);
-    } else if (t < 5.24 || (t >= 5.75 && t < 5.9)) {
-      this.sprite("rear", x + 5, y, -207, -3 * pulse(t, 5.06, 5.24));
-    } else if (t < 5.75) {
-      this.sprite("ramup", x + 13, y, -202, 3 - 7 * pulse(t, 5.24, 5.75));
-    } else if (t < 6.01 || t >= 6.68) {
-      this.sprite("strike", x, y, -234, -2 + 5 * pulse(t, 5.9, 6.01));
-    } else if (t < 6.12 || t >= 6.55) {
-      this.sprite("ramcharge", x, y, -244, -10 + 10 * lever);
-    } else {
-      this.sprite(
-        "drive",
-        x,
-        y,
-        -244,
-        -6 * (1 - lever) + 1.6 * pulse(t, 6.25, 6.46),
-      );
-    }
-    // Retain the game's brass housing. The handle turns independently
-    // about the slot. Its original rest angle is 25 degrees past vertical.
-    this.shadow(909, 516, 57, 11);
     c.save();
-    c.translate(909, 465);
-    c.scale(0.44, 0.44);
-    const im = this.art("lever");
-    // Use the intact left rim on both sides of the upper housing.
-    // The axle covers the original shaft, leaving its wheat crest intact.
-    c.drawImage(im, 0, 155, 180, 123, -90, 0, 180, 123);
-    for (const side of [1, -1]) {
-      c.save();
-      c.scale(side, 1);
-      c.drawImage(im, 0, 99, 75, 57, -90, -56, 75, 57);
-      c.drawImage(im, 65, 99, 10, 57, -15.6, -56, 16, 57);
-      c.restore();
-    }
-    c.beginPath();
-    c.roundRect(-58, -32, 116, 98, 20);
-    const recess = c.createLinearGradient(0, -32, 0, 66);
-    recess.addColorStop(0, "#381c15");
-    recess.addColorStop(1, "#754227");
-    c.fillStyle = recess;
-    c.fill();
-    c.strokeStyle = "#efae57";
-    c.lineWidth = 2;
-    c.stroke();
-    const hub = () => {
-      c.save();
+    c.translate(hinge.x, hinge.y);
+    c.rotate(-radians(lift));
+    const start = 207;
+    c.fillStyle = "#4c2518";
+    c.fillRect(start, -19, span - start, 14);
+    c.fillStyle = "#bd7132";
+    c.fillRect(start, -17, span - start, 10);
+    c.fillStyle = "#ffd48c";
+    c.fillRect(start, -17, span - start, 3);
+    for (const x of [start, span]) {
+      c.fillStyle = "#4e261b";
+      c.fillRect(x - 4, -22, 9, 26);
+      c.fillStyle = "#d38c3e";
+      c.fillRect(x - 2, -20, 5, 23);
+      c.fillStyle = "#ffda78";
       c.beginPath();
-      c.arc(0, 0, 29, 0, Math.PI * 2);
-      c.clip();
-      c.drawImage(this.art("wheel"), 94, 97, 84, 84, -29, -29, 58, 58);
-      c.restore();
-    };
-    c.save();
-    c.rotate(radians(-65 - 67 * lever - 2 * pulse(t, clack, 6.39)));
-    const handle = new Path2D("M-4 -4 L22 -81 Q35 -73 47 -73 L18 -4 Z");
-    handle.moveTo(98, -113);
-    handle.arc(55, -113, 43, 0, Math.PI * 2);
-    c.clip(handle);
-    c.drawImage(im, -81, -155);
-    c.restore();
-    hub();
-    c.restore();
-    const hit = pulse(t, 6.19, 6.45);
-    if (hit > 0) {
-      c.save();
-      c.translate(857, 481);
-      const light = c.createRadialGradient(0, 0, 0, 0, 0, 42 * hit);
-      light.addColorStop(0, "#fffce2d0");
-      light.addColorStop(1, "#ffac2800");
-      c.fillStyle = light;
-      c.fillRect(-44, -44, 88, 88);
-      c.restore();
+      c.arc(x, -19, 4, 0, Math.PI * 2);
+      c.fill();
     }
+    c.restore();
   }
 
-  private puppy(frame: OpeningFrame) {
-    const { t, crumb, lift } = frame;
-    if (t < 2) {
-      const bark = pulse(t, 0.2, 0.7);
-      const scuff = pulse(t, 1.17, 1.38) + pulse(t, 1.46, 1.68);
-      const launch = progress(t, 1.69, 2) ** 2;
-      const x = 722 + 2 * scuff + 2 * bark + 16 * launch;
-      this.shadow(x, 562, 65, 12);
-      this.shadow(x - 46, 563, 14, 4, 0.63);
-      this.shadow(x + 41, 562, 14, 4, 0.64);
-      this.shadow(x + 18, 565, 25, 5, 0.7);
-      // Leave a short, clear silhouette between the title and the bark.
-      let name: Cel = "bow";
-      if (t >= 0.2 && t < 1.06) {
-        name = "smile";
-        if (t >= 0.26 && t < 0.32) name = "inhale";
-        if (t >= 0.32 && t < 0.73) name = "woof";
-        if (t >= 0.41 && t < 0.61) name = "bark";
-        if (t >= 0.73 && t < 0.87) name = "settle";
-      }
-      const wag = 13 * Math.sin(4 * Math.PI * progress(t, 0.2, 1.69));
+  private mother(t: number) {
+    const lean = ease(t, 6.32, 7.16);
+    const x = 1349 - 26 * lean,
+      y = 554;
+    this.shadow(1374 - 14 * lean, y - 5, 80, 16);
+    this.shadow(x, y - 3, 41, 7);
+    if (t < 6.27) {
+      const bark = pulse(t, 3.1, 3.76);
+      this.sprite(
+        bark > 0.1 ? "parent" : "watch",
+        x,
+        y,
+        bark > 0.1 ? 119 : 112,
+        3 * bark,
+        0.258,
+      );
+    } else if (t < 6.54) {
+      this.sprite("alarm", x, y, 116, -3 * pulse(t, 6.27, 6.54), 0.265);
+    } else if (t < 7.14) {
+      this.sprite("step", x, y, 137, -4 * lean, 0.367);
+    } else {
+      const lookDown = ease(t, 9.32, 9.98);
+      const call = pulse(t, 8.47, 8.91) + pulse(t, 12.79, 13.29);
+      const angle =
+        2 * pulse(t, 7.15, 8.14) -
+        3 * lookDown +
+        3 * ease(t, 9.9, 10.24) -
+        2 * pulse(t, 13.55, 15.8);
+      const name =
+        call > 0.1
+          ? t < 9
+            ? "highCall"
+            : "call"
+          : t < 9.53
+            ? "follow"
+            : t < 9.78
+              ? "lean"
+              : "stoop";
       this.sprite(
         name,
         x,
-        567 - 10 * launch,
-        113,
-        -2 * bark + 2 * scuff - 6 * launch,
-        wag,
+        y,
+        148,
+        angle + 3 * call,
+        name === "call" ? 0.416 : 0.38,
       );
-    } else if (t < 4.83) {
-      // One bound per 600 ms. Contact, gather, push and flight share
-      // one stride phase, with contacts at 2.2, 2.8, 3.4, 4.0 and 4.6.
-      const phase = ((t - 1.6) / 0.6) % 1;
-      const x = 722 + (t - 1.8) * 144;
-      const y = 567 - 17 * ease(t, 1.8, 3.35);
-      const flight = progress(phase, 0.36, 1);
-      const height = 4 * flight * (1 - flight) * 27;
-      this.shadow(x, y - 3, 63, 9, 0.77 - height * 0.014);
-      const [pose, width]: [Picture, number] =
-        t < 2.08
-          ? ["bounce", 95]
-          : phase < 0.13
-            ? ["contact", 117]
-            : phase < 0.29
-              ? ["tuck", 104]
-              : phase < 0.48
-                ? ["spring", 105]
-                : phase < 0.89
-                  ? ["runpup", 118]
-                  : ["contact", 117];
-      this.sprite(pose, x, y - height, width, height ? 12 * flight - 6 : 0);
-    } else if (t < 10) {
-      const skid = ease(t, 7.46, 8.36);
-      const slip = ease(t, 8.56, 9.17);
-      const drop = progress(t, 9, 10);
-      if (t < 9)
-        this.shadow(crumb.x, crumb.y - 2, 52, 8, 0.65 * (1 - slip), -lift);
-      if (t > 9) this.shadow(landing.x, landing.y, 65, 11, 0.75 * drop);
-      if (t < 7.53) {
-        this.sprite("brake", crumb.x, crumb.y, 117, -lift);
-      } else if (t < 8.68) {
+    }
+  }
+
+  private bow(t: number) {
+    const bark = pulse(t, 0.19, 0.67);
+    const scratch = pulse(t, 1.115, 1.31) + pulse(t, 1.405, 1.6);
+    const x = 722;
+    this.shadow(x, 563, 66, 12);
+    this.shadow(x - 46, 563, 14, 4, 0.63);
+    this.shadow(x + 18, 565, 25, 5, 0.7);
+    const name =
+      t > 1.7
+        ? "smile"
+        : t < 0.16 || t >= 0.99
+          ? "bow"
+          : t < 0.22
+            ? "smile"
+            : t < 0.28
+              ? "inhale"
+              : t < 0.37
+                ? "woof"
+                : t < 0.56
+                  ? "bark"
+                  : t < 0.68
+                    ? "woof"
+                    : t < 0.82
+                      ? "settle"
+                      : "smile";
+    const wag = 13 * Math.sin((4 * Math.PI * t) / 1.8);
+    this.sprite(
+      name,
+      x - 46,
+      567,
+      113,
+      -1.2 * bark - 1.05 * scratch,
+      0.091,
+      wag,
+    );
+  }
+
+  private run(t: number) {
+    const { beat, dt, phase, air, fore, hind, floor } = stride(t);
+    const x = fore - 34 + (dt * 94) / 0.6;
+    this.shadow(x, floor - 3, 65, 10, 0.8 - 0.37 * air);
+    if (dt < 0.22) {
+      // Front toes stay over the same two boards while the shoulder
+      // comes forward. Let the hind pair swing under on the passing cel.
+      if (dt < 0.099)
         this.sprite(
-          "skid",
-          crumb.x,
-          crumb.y,
-          91,
-          -lift + 23 * skid + 4 * pulse(t, 7.55, 7.83),
+          "plant",
+          fore,
+          floor,
+          125,
+          5 * progress(dt, 0, 0.099),
+          0.76,
         );
-      } else if (t < 9.22) {
-        this.sprite("reach", crumb.x + 7, crumb.y, 110, -15 + 38 * slip);
-      } else {
+      else
         this.sprite(
-          "fall",
-          crumb.x,
-          crumb.y,
-          105,
-          -13 + 22 * pulse(t, 9.22, 10),
+          "pass",
+          fore,
+          floor,
+          118,
+          -4 + 7 * progress(dt, 0.099, 0.22),
+          0.573,
         );
-      }
+    } else if (dt < 0.38) {
+      const load = ease(dt, 0.22, 0.308);
+      if (dt < 0.3) this.sprite("coil", hind, floor, 107, 3 * load, 0.154);
+      else if (dt < 0.347) this.sprite("spring", hind, floor, 104, 1, 0.189);
+      else this.sprite("extend", hind, floor, 128, -2, 0.06);
     } else {
-      const { x, y } = landing;
-      const up = ease(t, 10.97, 12.19);
-      this.shadow(x, y - 4, 79 - 25 * up, 12, 0.83);
-      this.shadow(x + 14, y - 2, 45 - 16 * up, 5, 0.75);
-      if (t < 11.16) this.shadow(x - 49, y - 8, 23, 6, 0.6);
-      if (t < 10.34) {
-        this.sprite("land", x, y, 137, 2 * pulse(t, 10, 10.3));
-      } else if (t < 10.49) {
-        this.sprite("chin", x, y, 136);
-      } else if (t < 10.93) {
-        this.sprite("alert", x, y, 133, -3 * pulse(t, 10.49, 10.93));
-      } else if (t < 11.08) {
-        this.sprite("elbows", x, y, 129);
-      } else if (t < 11.26) {
-        this.sprite("tuckIn", x - 2, y, 118, 2 * pulse(t, 11.08, 11.26));
-      } else if (t < 11.42) {
-        this.sprite("pushUp", x - 3, y, 113);
-      } else if (t < 12.1) {
-        this.sprite("gather", x - 4, y, 112, -4 * pulse(t, 11.42, 11.79));
-      } else if (t < 16) {
-        const turn = ease(t, 13.18, 14.39);
-        // Look back at the wall, then towards Mom, on the wide cut.
-        if (t >= 13 && t < 13.88) this.sprite("pup", x, y, -78, 4 - 6 * turn);
-        else if (t >= 13.88 && t < 14.1) this.sprite("backpup", x, y, 78);
-        else if (t >= 14.1) this.sprite("pup", x, y, 78, -3 * (1 - turn));
-        else this.sprite("look", x, y, 86);
-      } else if (t < 16.8) {
-        this.sprite("look", x, y, 86, -1.5 * pulse(t, 16, 16.8));
-      } else if (t < 17.34) {
-        this.sprite("hesitate", x, y, 86, 1.2 * pulse(t, 16.8, 17.34));
-      } else {
-        const twitch = pulse(t, 18.02, 18.24) - 0.55 * pulse(t, 18.24, 18.48);
+      const y = floor - 19 * air - (beat < 2 ? 4 * phase : 0);
+      const pose = phase < 0.32 ? "extend" : phase < 0.79 ? "runpup" : "plant";
+      this.sprite(
+        pose,
+        hind + 56 + (39 + (beat === -1 ? 13 : 0)) * phase,
+        y,
+        125,
+        -4 + 8 * phase,
+      );
+    }
+  }
+
+  private slip({ t, lift, crumb: { x, y } }: OpeningFrame) {
+    if (t < release) {
+      const catchPaw =
+        pulse(t, 7.15, 7.49) +
+        pulse(t, 7.77, 8.08) +
+        pulse(t, 8.36, 8.63) +
+        pulse(t, 8.77, 9.05);
+      this.shadow(x, y - 2, 61, 9, 0.68, -lift);
+      if (t < 7.15) this.sprite("brake", x, y, 122, -lift);
+      else {
+        const claw = catchPaw > 0.42;
         this.sprite(
-          "paw",
+          claw ? "scrabble" : "slide",
           x,
           y,
-          86,
-          -1.6 * pulse(t, 17.34, 17.85),
-          -6 * twitch,
+          claw ? 143 : 136,
+          -lift + 2 * catchPaw,
         );
       }
+      return;
     }
+    const f = progress(t, release, impact);
+    this.shadow(landing.x, landing.y, 61 + 11 * f, 11, 0.75 * f * f);
+    // Roll off the open edge, then let gravity carry the paws into
+    // the same point on the stone as the compression drawing.
+    this.sprite(
+      f < 0.12 ? "slide" : "drop",
+      x,
+      y,
+      f < 0.12 ? 136 : 116,
+      -lift * (1 - ease(f, 0, 0.53)) + 6 * pulse(f, 0.46, 1),
+    );
+  }
+
+  private ledge(t: number) {
+    const { x, y } = landing;
+    const up = ease(t, 10.76, 12.12);
+    this.shadow(x, y - 4, 76 - 16 * up, 12, 0.83);
+    this.shadow(x + 13, y - 2, 46 - 11 * up, 5, 0.75);
+    const age = t - impact;
+    if (age < 0.5) {
+      const p = age / 0.5;
+      const c = this.c;
+      c.save();
+      for (let i = 0; i < 12; i++) {
+        const sign = i % 2 ? 1 : -1;
+        const px = x + sign * (26 + i * 2 + (21 + i) * Math.sqrt(p));
+        const py = y - 3 - p * (8 + (i % 4) * 5);
+        c.globalAlpha = (1 - p) ** 2 * 0.8;
+        c.fillStyle = i % 3 ? "#ffe6af" : "#dfa85d";
+        c.beginPath();
+        c.arc(px, py, (2 + (i % 4)) * (1 + p * 1.3), 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+    // All the recovery and seated poses register on the near front
+    // foot. Only the far front foot leaves the ground to reach.
+    const toe = x + 16;
+    if (age < 0.066) this.sprite("catch", toe, y, 127, 0, 0.6);
+    else if (age < 0.134) this.sprite("slide", toe, y, 138, 0, 0.695);
+    else if (age < 0.27) this.sprite("land", toe, y, 139, 0, 0.565);
+    else if (t < 10.66) this.sprite("awake", toe, y, 137, 0, 0.576);
+    else if (t < 10.79) this.sprite("chinUp", toe, y, 129, 0, 0.602);
+    else if (t < 10.94) this.sprite("peek", toe, y, 128, 0, 0.61);
+    else if (t < 11.03) this.sprite("prop", toe, y, 124, 0, 0.627);
+    else if (t < 11.11) this.sprite("liftChin", toe, y, 125, 0, 0.656);
+    else if (t < 11.19) this.sprite("raise", toe, y, 125, 0, 0.656);
+    else if (t < 11.27) this.sprite("straighten", toe, y, 124, 0, 0.655);
+    else if (t < 11.35) this.sprite("brace", toe, y, 121, 0, 0.631);
+    else if (t < 11.43) this.sprite("press", toe, y, 120, 0, 0.646);
+    else if (t < 11.58) this.sprite("kneel", toe, y, 117, 0, 0.66);
+    else if (t < 11.72) this.sprite("fold", toe, y, 110, 0, 0.643);
+    else if (t < 12.08) this.sprite("sit", toe, y, 109, 0, 0.642);
+    else if (t < 14.06 || (t >= 15.42 && t < 16.32))
+      this.sprite("look", toe, y, 94, -1.6 * pulse(t, 12.08, 13.89), 0.696);
+    else if (t < 15.42)
+      this.sprite("appeal", toe, y, 103, -2.4 * pulse(t, 14.06, 15.42), 0.575);
+    else if (t < 16.94)
+      this.sprite("listen", toe, y, 89, 2 * pulse(t, 16.32, 16.94), 0.66);
+    else if (t < 17.65)
+      this.sprite("offer", toe, y, 93, 1.8 * pulse(t, 16.94, 17.65), 0.655);
+    else this.sprite("cheek", toe, y, 90, -2 * pulse(t, 17.65, 18.56), 0.67);
+  }
+
+  private puppy(frame: OpeningFrame) {
+    if (frame.t < 1.82) this.bow(frame.t);
+    else if (frame.t < 4.82) this.run(frame.t);
+    else if (frame.t < impact) this.slip(frame);
+    else this.ledge(frame.t);
   }
 
   paint(frame: OpeningFrame) {
     const c = this.c,
-      { view, t, lever, lift } = frame;
-    const scale = c.canvas.width / view.width;
+      canvas = c.canvas;
+    const { t, lift, lever } = frame;
+    const ratio = canvas.clientWidth / canvas.clientHeight || 1.6;
+    const height = Math.min(1536, Math.round(1920 / ratio));
+    const width = Math.round(height * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const view = stageView(frame, width / height);
+    const scale = width / view.width;
     c.setTransform(scale, 0, 0, scale, -view.x * scale, -view.y * scale);
     c.imageSmoothingEnabled = true;
     c.drawImage(frame.shot === 7 ? this.closeup() : this.art("bridge"), 0, 0);
@@ -573,8 +567,9 @@ export class OpeningStage {
       this.river(t);
       this.bridge(lift);
       this.mother(t);
-      this.brack(t, lever);
+      drawBrack(c, this.source, t, lever);
     }
     this.puppy(frame);
+    if (frame.shot !== 0) this.rail(lift);
   }
 }

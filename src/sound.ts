@@ -310,7 +310,9 @@ export class OpeningMix {
         if (track.playing) audio.pause();
         track.playing = false;
       } else if (!track.playing) {
-        audio.currentTime = position;
+        // Compensate the measured MP3 startup latency on the action tracks.
+        // The guide, replay and resumed tracks keep their full in-points.
+        audio.currentTime = position + (at === 0 && seconds === 0 ? 0.042 : 0);
         track.playing = true;
         audio.play().catch(() => {}); // Autoplay restrictions must not stall the picker.
       } else if (

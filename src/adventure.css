@@ -647,6 +647,9 @@
   outline: 3px solid #fff8c7;
   outline-offset: 2px;
 }
+.mathAnswers [aria-hidden] {
+  visibility: hidden;
+}
 .mathAnswers .reveal {
   animation-name: answerGlow;
 }

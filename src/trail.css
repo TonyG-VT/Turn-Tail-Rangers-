@@ -970,7 +970,7 @@
       .xcoach .single,
       .xproof,
       .xframe .sky,
-      .tinycart,
+      .tinycart:disabled,
       .therule img
     ) {
     animation: assemble 0.32s ease-out both;

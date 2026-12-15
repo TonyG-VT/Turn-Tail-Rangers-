@@ -179,7 +179,15 @@ export function board(g: Millbrook, voice: string) {
           counting ? "Count spark" : "Move spark",
         ),
   ).join("");
-  const numbers = guided ? [total] : small ? [0, 1, 2] : options(t);
+  const numbers = small ? [0, 1, 2] : options(t);
+  // Keep the winning button where the child saw it before the second hint.
+  const space = (cls: string, text = "") =>
+    `<button class="${cls}" aria-hidden="true" disabled>${text}</button>`;
+  const choices = numbers.map((x) =>
+    guided && x !== total
+      ? space("answer")
+      : btn("answer:" + x, String(x), guided ? "answer reveal" : "answer"),
+  );
   const tool = `<div class="toolsBoard ${side}">
  <div class="cluster"><b>${t.step === 0 ? "Glove" : t.step === 1 ? "Wheel" : "Bridge lights"} · ${base + m}</b><div class="tenGrid" id="frame">${first}</div></div>
  <div class="transfer">${t.stage === "sum" && !m ? btn("swap", "⇄<small>Switch sides</small>", "switchSide") : "<strong>+</strong>"}</div>
@@ -209,8 +217,8 @@ export function board(g: Millbrook, voice: string) {
    done
      ? `<div class="payout">${go("releasePower", t.move === "lift" ? "Turn the wheel" : "Use " + labels[t.move])}<b>10 for power &nbsp; +${left} ${t.move === "lift" ? "lights" : t.move === "mirror" ? "shield" : "damage"}</b></div>`
      : `<div class="mathAnswers">${!counting ? "<b>" + (small ? "How many more?" : "How many altogether?") + "</b>" : ""}
- ${counting ? "" : numbers.map((x) => btn("answer:" + x, String(x), "answer " + (guided && x === total ? "reveal" : ""))).join("")}
- ${!guided && !small ? btn("tip", counting ? "Show me" : "Help", "tip") : ""}</div>`
+ ${counting ? "" : choices.join("")}
+ ${small ? "" : guided ? space("tip", "Help") : btn("tip", counting ? "Show me" : "Help", "tip")}</div>`
  }
  </article></section>`;
 }

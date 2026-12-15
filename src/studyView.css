@@ -257,7 +257,6 @@
 }
 #beyond .lesson-card .lesson-answer:active:enabled {
   box-shadow: 0 1px 0 #16575b;
-  translate: 0 3px;
 }
 #beyond .lesson-card .lesson-listen {
   align-self: center;

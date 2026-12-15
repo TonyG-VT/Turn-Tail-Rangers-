@@ -149,6 +149,36 @@ async function frame(p) {
   });
 }
 
+async function checkResize(p) {
+  const time = await canvas(p).getAttribute("data-time");
+  for (const [width, height] of [
+    [2560, 1080],
+    [768, 1024],
+    [1280, 800],
+  ]) {
+    await p.setViewportSize({ width, height });
+    const view = await canvas(p).boundingBox();
+    assert(Math.abs(view.width - Math.min(width, height * 1.6)) < 1);
+    assert(Math.abs(view.width - 1.6 * view.height) < 1);
+    for (const element of [canvas(p), p.locator(".riverCaption")]) {
+      const box = await element.boundingBox();
+      assert(box.x >= -1 && box.y >= -1);
+      assert(
+        box.x + box.width <= width + 1 && box.y + box.height <= height + 1,
+      );
+    }
+    assert.equal(await canvas(p).getAttribute("data-time"), time);
+    console.log(
+      "PASS resized while paused",
+      width,
+      height,
+      "view",
+      view.width,
+      view.height,
+    );
+  }
+}
+
 async function playAndContinue(p) {
   await begin(p, /^Play/);
   await p.touchscreen.tap(600, 410);
@@ -171,11 +201,28 @@ async function playAndContinue(p) {
     await p.evaluate(() => [...window.clips].every((clip) => clip.paused)),
     "Pause the mix",
   );
+  await click(p, "toggle-motion", "toggle-voice");
   await p.keyboard.press("Escape");
+  await p.locator('.prologue canvas[data-shot="1"]').waitFor();
+  const still = await frame(p);
+  await p.waitForTimeout(300);
+  assert(still === (await frame(p)), "Motion off should hold the shot");
+  await p.keyboard.press("Escape");
+  await click(p, "toggle-motion", "close");
+  await p.waitForTimeout(300);
+  assert(still !== (await frame(p)), "Motion on should resume animation");
+  await caption(p, news);
+  await p.waitForTimeout(300);
   assert(
     !(await p.evaluate(() => window.cues.some(([, id]) => id === "story"))),
   );
-  await caption(p, news);
+  await p.keyboard.press("Escape");
+  await action(p, "toggle-voice").waitFor();
+  await checkResize(p);
+  await click(p, "toggle-voice", "close");
+  await p.waitForFunction(() =>
+    window.cues.some(([kind, id]) => kind === "playing" && id === "story"),
+  );
   await caption(p, question);
   await picker(p);
   await p.waitForFunction(() =>
@@ -209,7 +256,7 @@ async function playAndContinue(p) {
   assert.equal(await p.locator(".prologue").count(), 0);
   await checkAudio(p, []);
   console.log(
-    "PASS Play, taps and keys, settings pause, subtitles, picker, Back, village, saved Continue",
+    "PASS Play, taps and keys, settings pause, motion and voice toggles, subtitles, picker, Back, village, saved Continue",
   );
   return { x: fern.x + fern.width / 2, y: fern.y + fern.height / 2 };
 }
@@ -223,8 +270,21 @@ async function newGame(p, fern) {
   await p.locator(".prologue .voice").click();
   await caption(p, news);
   await caption(p, question);
+  const reading = p.locator(".prologue .voice[data-reading]");
+  assert.equal(await reading.count(), 1);
+  await p.keyboard.press("r");
+  assert.equal(await reading.count(), 0);
+  assert(
+    await p.evaluate(() =>
+      [...window.clips].some(
+        (clip) => clip.dataset.cue === "story" && clip.paused,
+      ),
+    ),
+    "R should stop an explicit replay",
+  );
   await p.keyboard.press("r");
   await caption(p, news);
+  assert.equal(await reading.count(), 1);
   await caption(p, question);
   // Hold a finger exactly where the first ranger will appear, across the cut.
   const cdp = await p.context().newCDPSession(p);
@@ -254,7 +314,7 @@ async function newGame(p, fern) {
   await village(p);
   assert.deepEqual((await save(p)).run.warm, [3, 3, 14]);
   console.log(
-    "PASS New game, voice only, speaker and R replays, held touch, warm-up",
+    "PASS New game, voice only, speaker replay, R stop and replay, held touch, warm-up",
   );
 }
 

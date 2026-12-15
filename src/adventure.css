@@ -397,12 +397,10 @@
   line-height: 1.45;
   font-weight: 750;
 }
-.sheet:has(.report),
 .sheet:has(.presenter) {
   width: min(660px, 92vw);
 }
-.presenter .links,
-.report .foot {
+.presenter .links {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -414,6 +412,27 @@
   font: normal 24px Ranger;
   margin: 16px 0 8px;
   color: #173f43;
+}
+/* Keep the heading and actions in view even with expanded charge details. */
+.sheet:has(.report) {
+  display: flex;
+  flex-direction: column;
+  width: min(792px, 95vw);
+  max-height: 94dvh;
+  padding: 24px;
+}
+.sheet:has(.report) h2 {
+  margin-bottom: 10px;
+}
+.report {
+  overflow: auto;
+}
+.report > p {
+  margin: 7px 0;
+  text-wrap: pretty;
+}
+.report h3 {
+  margin: 12px 0 6px;
 }
 .statsRow {
   display: grid;
@@ -447,8 +466,12 @@
 .crumb {
   color: #744019;
 }
-.report .foot {
-  margin-top: 12px;
+.report + .foot {
+  flex-shrink: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  gap: 10px;
+  justify-content: space-between;
 }
 
 .mathShade {

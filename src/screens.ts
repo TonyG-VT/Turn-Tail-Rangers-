@@ -264,7 +264,8 @@ export function report(g: Millbrook) {
  ${r.task && r.task.stage !== "done" ? "<p>In progress · " + r.task.pair.join(" + ") + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
  <p>${r.history.length} prior observations · ${j.slot === "home" ? "Next tier " + tier(h, r.level) : "Fixed presentation order"} · ${r.warm.length ? "Readiness " + r.warm.map((x, i) => ["Pairs", "Split", "Teens"][i] + " " + (x === [3, 3, 14][i] ? "✓" : "needs review")).join(" · ") : "No warm-up"}</p>
  <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. A retry stays assisted. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>
- <div class="foot">${btn("beyondReport", "First six lessons")}${btn("catalog", "K–5 curriculum")}${btn("demo", "Demo controls")}${btn("close", "Back to game", "gold")}</div></div>`;
+ </div>
+ <div class="foot">${btn("beyondReport", "First six lessons")}${btn("catalog", "K–5 curriculum")}${btn("demo", "Demo controls")}${btn("close", "Back to game", "gold")}</div>`;
 }
 function learnLabel(rows: Parameters<typeof mastery>[0]) {
   return mastery(rows);

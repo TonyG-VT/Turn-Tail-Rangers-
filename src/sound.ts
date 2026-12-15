@@ -1,3 +1,5 @@
+import { openingCues } from "./openingCues";
+import { narration } from "./opening";
 import lines from "./lines.json";
 export type Line = keyof typeof lines;
 export const url = (name: string) =>
@@ -255,3 +257,43 @@ document.addEventListener("visibilitychange", () => {
     sound.ctx?.suspend();
   } else if (sound.activated) sound.ctx?.resume().catch(() => {});
 });
+
+// The opening is its own mix. Keep its guide separate from the ordinary
+// read/stop button so Settings can speak without losing the scene position.
+export class OpeningMix {
+  private tracks = [
+    ...openingCues,
+    { at: narration, file: "snd/story.mp3", channel: "voice" } as const,
+  ].map(({ at, file, channel }) => {
+    const audio = new Audio(url(file));
+    audio.dataset.cue = channel === "voice" ? "story" : channel;
+    return { audio, at, channel, playing: false };
+  });
+
+  sync(seconds: number, replay: boolean) {
+    for (const track of this.tracks) {
+      const { audio, at, channel } = track;
+      const position = seconds - at;
+      const enabled = preferences[channel] || (channel === "voice" && replay);
+      if (!enabled || position < 0 || position >= audio.duration) {
+        if (track.playing) audio.pause();
+        track.playing = false;
+      } else if (!track.playing) {
+        audio.currentTime = position;
+        track.playing = true;
+        audio.play().catch(() => {}); // Autoplay restrictions must not stall the picker.
+      } else if (
+        audio.readyState >= 3 &&
+        Math.abs(audio.currentTime - position) > 0.15
+      ) {
+        audio.currentTime = position;
+      }
+    }
+  }
+  pause() {
+    for (const track of this.tracks) {
+      track.audio.pause();
+      track.playing = false;
+    }
+  }
+}

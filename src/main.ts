@@ -1,3 +1,5 @@
+import { OpeningPlayer } from "./openingPlayer";
+import { cels } from "./openingStage";
 import { Journey } from "./journey";
 import Phaser from "phaser";
 import "./style.css";
@@ -35,6 +37,7 @@ const arc = (t: number) => Math.sin(Math.PI * t);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 const preloadNames = [
+  ...cels.map((name) => "opening/" + name),
   "lodge",
   "bun",
   "pip",
@@ -124,6 +127,7 @@ import { Trail } from "./trail";
 export class Millbrook extends Phaser.Scene {
   trail!: Trail;
   ui!: Interface;
+  prologue?: OpeningPlayer;
   mode: Mode = "scene";
   j = new Journey(this);
   area: Area = "village";
@@ -249,6 +253,9 @@ export class Millbrook extends Phaser.Scene {
     this.mirror = this.platform(1041, 487, 89);
     this.trail = new Trail(this);
     this.ui = new Interface(this);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.prologue?.pause();
+    });
     this.j.boot();
     this.ui.render();
     this.game.canvas.addEventListener("pointerdown", (e) => {
@@ -554,10 +561,22 @@ export class Millbrook extends Phaser.Scene {
         );
     }
   }
+  mountOpening(root: HTMLElement | null) {
+    if (!root) {
+      this.prologue?.pause();
+      this.prologue = undefined;
+      return;
+    }
+    this.prologue ??= new OpeningPlayer(
+      (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
+    );
+    this.prologue.mount(root);
+    if (!this.paused && !document.hidden) this.prologue.tick(performance.now());
+  }
   inform(id: Line, toast = false) {
     sound.hush();
     this.line = id;
-    this.ui.announce(id, toast);
+    if (id !== "story") this.ui.announce(id, toast);
     if (toast) this.j.first(id);
   }
   show(m: Mode, line?: Line) {
@@ -1994,6 +2013,13 @@ export class Millbrook extends Phaser.Scene {
   update(_ts: number, dt: number) {
     if (this.trail?.active) return this.trail.tick(dt);
     if (!this.ui) return;
+    if (this.prologue) {
+      if (!this.paused && !document.hidden) {
+        const exit = this.prologue.tick(performance.now());
+        if (exit) this.act(exit);
+      }
+      return;
+    }
     const delta = Math.min(45, dt);
     if (!this.paused) {
       if (

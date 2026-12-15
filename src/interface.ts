@@ -234,6 +234,10 @@ export class Interface {
             : "#ui .voice",
       );
     if (!control) return;
+    if (g.prologue && !this.panel) {
+      g.prologue.replay();
+      return;
+    }
     let id = g.line;
     if (this.panel === "journal") id = this.journalLine;
     else if (this.panel && Object.hasOwn(lines, this.panel))
@@ -817,6 +821,8 @@ export class Interface {
           prev.set(el.dataset.act!.split(":")[1], el.getBoundingClientRect()),
         );
     get("ui").innerHTML = inner;
+    if (g.prologue || (g.mode === "scene" && g.j.run.page === "story"))
+      g.mountOpening(get("ui").querySelector(".prologue"));
     if (prev.size)
       get("ui")
         .querySelectorAll<HTMLElement>(".arrived")
@@ -1010,6 +1016,7 @@ export class Interface {
     if (!this.panel) this.focusBefore = document.activeElement as HTMLElement;
     this.panel = id;
     g.paused = true;
+    g.prologue?.pause();
     g.keys.clear();
     sound.hush();
     sound.fx("tap");

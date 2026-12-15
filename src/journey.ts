@@ -194,6 +194,12 @@ export class Journey {
       const { data, run, seen } = structuredClone(s);
       // Keep old checkpoints playable after removing the bridge repair.
       run.millHp ??= 10;
+      // Continue goes to the first choice if a new or legacy save was
+      // taken during the non-interactive opening.
+      if (data.mode === "scene" && run.page === "story") {
+        run.page = "ranger";
+        data.line = "ranger";
+      }
       if (run.page === "fix") {
         run.page = "brack";
         data.line = "brack";
@@ -332,7 +338,6 @@ export class Journey {
         );
       }
     }
-    sound.fx("woof");
     this.page("story");
   }
   page(p: Page, line?: Line) {
@@ -341,6 +346,7 @@ export class Journey {
   }
   first(id: Line) {
     if (
+      id === "story" ||
       !pref.voice ||
       this.run.heard.includes(id) ||
       this.g.paused ||

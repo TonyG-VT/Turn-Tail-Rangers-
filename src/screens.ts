@@ -43,7 +43,7 @@ export function story(g: Millbrook, voice: string) {
  <div class="playRow">${!j.initialized ? "Packing your bag…" : save ? go("resume", "Continue") + btn("begin", "New game", "quiet") : go("begin", "Play")}</div>
  ${j.slot !== "home" ? crest(slotNames[j.slot]) : ""}</section>${corner()}</div>`;
     case "story":
-      return `<div class="prologue" style="--bg:url(${image("bridge")})"><div class="cutscene">${pic("parent", "dogMom")}${pic("ramup", "bigRam")}${pic("beam", "rise")}${pic("runpup", "lilDog")}</div>${card("pup", "A bark by the river", go("nextScene", "Help Crumb"))}</div>`;
+      return `<div class="prologue"><div class="riverView"><canvas width="1920" height="1200" aria-hidden="true"></canvas><div class="riverCaption"><output></output>${voice}</div></div></div>`;
     case "ranger":
       return panel(
         crest("Millbrook Ranger Lodge") +

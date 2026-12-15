@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:13 PM: one theme per world location (owner, typed in the Claude app)
+
+Sent just before: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The bridge.mp4`, with the question "The bridge music (first choice) was just sent, under the bridge scene. Does it fit what's happening on screen?" The owner typed a message instead of answering:
+
+"We don't need new world music for each scene in the same location. Do you understand what I mean? For the first world location that we're in, we just need one theme music to play in the background."
+
+Claude's note: Millbrook, the first place (the lodge, the village, the mill and the bridge), gets one background theme that plays the whole time the child is there; fights keep the fight music the owner chose (3:59 PM, 4:07 PM). The bridge, lodge and mill loops are not used. Later places follow the same idea: one theme per place. The Millbrook village music goes to the owner next as that theme.
+
 ### 15 Dec 2026, 4:08 PM and 4:10 PM: water mill music (owner, in the Claude app's question boxes)
 
 4:08 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The water mill.mp4` (the mill rescue, first choice under it). Asked: "The water mill music (first choice) was just sent, under the mill rescue. Does it fit what's happening on screen?" Options: "Yes, keep it", "Play the second choice", "No, still wrong".

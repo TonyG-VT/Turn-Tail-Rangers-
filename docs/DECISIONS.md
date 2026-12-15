@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 1:31 PM: music too (owner, in the Claude app)
+
+"Yes, music too"
+
+Claude's note: the owner's answer to "Should the music get the same treatment?" (the music is beeps made in code, like the effects). So the music gets the same ElevenLabs treatment: new music, then a listening file for the owner before anything goes into the game.
+
 ### 15 Dec 2026, about 1:27 PM: voices and sound effects (owner, in the Claude app)
 
 "We need to add voices or sounds effects from Eleven Labs. Current ones are not up to par."

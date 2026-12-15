@@ -49,7 +49,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | I-06 | P1 | The grown-up learning report sits in the child's pack and uses curriculum codes ("WL5", "RNZ", "forms verified"). No separate grown-up view. | Seen [20] |
 | I-07 | P1 | 97 curriculum mapping checks unresolved (91 with no direct standard, 6 with a broader code). | Handoff |
 | I-08 | P2 | The 15-minute presentation route exists per the handoff but hasn't been timed by us. | Handoff |
-| I-09 | P0 | Voices and sounds below the bar (owner, 15 Dec): every character is the same Kokoro reader; later lessons use the device's robot voice; effects are code beeps. In progress: ElevenLabs cast and effects samples (job `~/ai-runs/turntail/voices-sfx-cast-2026-12-15/`), then the full recording after the owner passes the samples. | Owner; Code |
+| I-09 | P0 | Voices and sounds below the bar (owner, 15 Dec): every character is the same Kokoro reader; later lessons use the device's robot voice; effects and music are code beeps (owner 1:31 PM: "Yes, music too"). In progress: music job `~/ai-runs/turntail/music-2026-12-15/`; ElevenLabs cast and effects samples (job `~/ai-runs/turntail/voices-sfx-cast-2026-12-15/`), then the full recording after the owner passes the samples. | Owner; Code |
 
 ## Enhancements
 

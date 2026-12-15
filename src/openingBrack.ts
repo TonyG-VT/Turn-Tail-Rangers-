@@ -1,14 +1,14 @@
-import { clack, ease, progress } from "./opening";
+import { clack, latch, ease, progress } from "./opening";
 
 export const brackCels = ["gallop", "drive", "strike"] as const;
 type Canvas = CanvasRenderingContext2D;
 type Art = (name: string) => HTMLImageElement;
 
-// The playable bridge uses a 48-unit lever at 1.3 scale. The pivot and
-// red ball centre are (91,152) and (137,41) on the original 180×278 art.
-const metal = (48 * 1.3) / 278;
-const pivotX = 930,
-  pivotY = 432 - 126 * metal;
+// Match lever.webp's pivot (91,152) and enamel centre (137,41).
+// Give the mechanism more space in this view so the strike reads in portrait.
+const metal = 0.35;
+const pivotX = 939,
+  pivotY = 402;
 const swing = Math.atan2(46, 111);
 const armLength = Math.hypot(46, 111) * metal;
 function knob(lever: number) {
@@ -56,22 +56,68 @@ function piece(
   c.restore();
 }
 
+// The rod runs from the lever to the far bearing on the moving span.
+// A highlight follows the stroke down to the pin on release.
+function linkage(c: Canvas, art: Art, t: number) {
+  c.save();
+  const p = progress(t, clack, clack + 0.14);
+  const rod = new Path2D("M958 437 L987 445 Q992 447 992 454 V512");
+  c.lineCap = "round";
+  for (const [width, color] of [
+    [11, "#411e13"],
+    [8, "#a04d20"],
+    [5, "#de8839"],
+    [2, "#ffe990"],
+  ] as const) {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke(rod);
+    c.translate(-0.43, 0);
+  }
+  c.restore();
+  for (const y of [450, 485, 507]) {
+    c.save();
+    c.translate(992, y);
+    c.beginPath();
+    c.arc(0, 0, 8.7, 0, Math.PI * 2);
+    c.clip();
+    c.drawImage(art("wheel"), 94, 97, 84, 84, -9, -9, 18, 18);
+    c.restore();
+  }
+  if (p > 0 && p < 1) flare(c, 992, 447 + 64 * p, 16, Math.sin(p * Math.PI));
+  // Capstone and dressed blocks set into the same garden wall as the
+  // bridge support. Darken the recess so the red ball reads against stone.
+  shade(c, pivotX - 4, 461, 81, 19);
+  c.save();
+  c.translate(pivotX, 0);
+  c.save();
+  c.translate(-56, 319);
+  c.scale(112 / 420, 112 / 420);
+  c.clip(
+    new Path2D(
+      "M0 0 H420 V365 L376 368 L369 434 Q278 518 149 506 L33 501 L8 450 Z",
+    ),
+  );
+  c.drawImage(art("opening/ledge"), 0, 0);
+  c.restore();
+  c.save();
+  c.translate(-52, 430);
+  c.scale(0.25, 0.25);
+  // Follow the lower lip of the cut stone rather than leaving a straight crop.
+  c.clip(new Path2D("M0 0 H420 V104 L236 134 L0 132 Z"));
+  c.drawImage(art("opening/ledge"), 0, 0);
+  c.restore();
+  const g = c.createRadialGradient(0, 370, 9, 0, 370, 51);
+  g.addColorStop(0, "#1b2028ba");
+  g.addColorStop(1, "#24182c00");
+  c.fillStyle = g;
+  c.fillRect(-51, 319, 102, 102);
+  c.restore();
+}
+
 function drawLever(c: Canvas, art: Art, lever: number) {
-  shade(c, pivotX, 437, 37, 8);
   c.save();
   c.translate(pivotX, pivotY);
-  // Same painted capstone as the support below the bridge.
-  c.drawImage(
-    art("opening/ledge"),
-    0,
-    0,
-    418,
-    107,
-    -26,
-    19,
-    52,
-    (52 * 107) / 418,
-  );
   c.scale(metal, metal);
   c.translate(-91, -152);
   const plate = art("lever");
@@ -104,24 +150,29 @@ function drawLever(c: Canvas, art: Art, lever: number) {
   c.restore();
 }
 
-// Two alternating diagonal pairs trot in. Each toe stays on one stone
-// between swings, then all four stay there through the drive and recovery.
+// Two heavy strides on alternating diagonals, then one deliberate rake
+// of the near forehoof as he transfers his weight onto his haunches.
 function step(t: number, front: boolean, near: boolean) {
   const [start, middle, end] = front
     ? near
-      ? [617, 705, 787]
-      : [669, 777, 848]
+      ? [575, 652, 752]
+      : [688, 786, 829]
     : near
-      ? [525, 620, 678]
-      : [552, 644, 730];
+      ? [502, 581, 649]
+      : [545, 612, 702];
   const first = front === near ? 4.7 : 4.91,
     last = front === near ? 5.15 : 5.34;
-  const lift = arc(t, first - 0.26, first) + arc(t, last - 0.25, last);
+  const scrape = front && near;
+  const lift =
+    arc(t, first - 0.26, first) +
+    arc(t, last - 0.25, last) +
+    (scrape ? arc(t, 5.35, 5.55) * 0.86 : 0);
   return {
     x:
       start +
       (middle - start) * ease(t, first - 0.26, first) +
-      (end - middle) * ease(t, last - 0.25, last),
+      (end - middle) * ease(t, last - 0.25, last) +
+      (scrape ? 30 * ease(t, 5.35, 5.55) - 26 * ease(t, 5.55, 5.86) : 0),
     y: near ? 470 : 452,
     lift,
   };
@@ -145,7 +196,7 @@ function leg(
   const flex =
     (front ? 1 : -1) *
     Math.sqrt(Math.max(0, 31 ** 2 - (dx * dx + dy * dy) * 0.25)) *
-    0.62;
+    0.54;
   const kx = x + dx * 0.5 + flex,
     ky = y + dy * 0.5;
   const armor = art("opening/strike");
@@ -197,32 +248,111 @@ function leg(
   piece(
     c,
     armor,
-    "M449 372 Q470 388 482 363 Q501 341 526 365 Q537 374 521 405 Q510 402 502 404 Q495 418 476 407 Q445 399 449 372 Z",
+    "M470 383 Q480 380 488 366 Q505 342 524 369 Q536 389 521 400 Q501 404 491 408 Q467 407 470 383 Z",
     kx,
     ky,
-    492,
-    386,
+    499,
+    383,
     lower,
   );
 }
 
+function flare(c: Canvas, x: number, y: number, r: number, amount: number) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, "#fffbcb");
+  g.addColorStop(0.45, "#ffbb4596");
+  g.addColorStop(1, "#ffca3500");
+  c.save();
+  c.globalAlpha = amount;
+  c.fillStyle = g;
+  c.fillRect(x - r, y - r, 2 * r, 2 * r);
+  c.restore();
+}
+
+function impactLight(c: Canvas, t: number, lever: number) {
+  const p = progress(t, clack, clack + 0.32);
+  if (t < clack || p >= 1) return;
+  const ball = knob(lever);
+  c.save();
+  c.translate(ball.x - 40 * metal, ball.y);
+  flare(c, 0, 0, 20, 1 - p);
+  c.globalAlpha = 1 - p * p;
+  for (let i = 0; i < 7; i++) {
+    const length = 12 + 5 * (i % 3);
+    const tip = 3 + length * (1.0 + p);
+    const inner = p * tip;
+    c.save();
+    c.rotate(i * 0.47 - 1.68);
+    c.fillStyle = "#fff9bd";
+    c.strokeStyle = "#de751a";
+    c.lineWidth = 0.8;
+    c.beginPath();
+    c.moveTo(0, inner);
+    c.lineTo(2.6, inner + (tip - inner) * 0.26);
+    c.lineTo(0, tip);
+    c.lineTo(-2.6, inner + (tip - inner) * 0.26);
+    c.closePath();
+    c.stroke();
+    c.fill();
+    c.restore();
+  }
+  c.restore();
+}
+
+// A short puff for the scrape and lighter breath from the nostrils.
+// Particle ages come from the scene clock, including after replay.
+function puff(c: Canvas, t: number, x: number, y: number, breath = false) {
+  if (t < 0 || t > 0.52) return;
+  c.save();
+  c.translate(x, y);
+  const direction = breath ? 1 : -1;
+  for (let i = 0; i < 12; i++) {
+    const p = progress(t, i * 0.013, 0.32 + i * 0.017);
+    const r = ((i % 4) + 3) * (1 + p);
+    if (p <= 0 || p >= 1) continue;
+    const dx = direction * (i * 1.7 + p * (16 + 3 * (i % 5)));
+    const dy = p * (breath ? 10 * p - 21 * ((i % 3) - 1) : -12 - 5 * (i % 4));
+    const g = c.createRadialGradient(dx, dy, 0, dx, dy, r);
+    g.addColorStop(0, breath ? "#fffef4" : "#ffe1a3");
+    g.addColorStop(0.6, breath ? "#ffeec3ac" : "#ffc25ec2");
+    g.addColorStop(1, "#ffe1a300");
+    c.globalAlpha = Math.sin(Math.PI * p) ** 0.6;
+    c.fillStyle = g;
+    c.fillRect(dx - r, dy - r, r * 2, r * 2);
+  }
+  c.restore();
+}
+
 function drawRam(c: Canvas, art: Art, t: number, lever: number) {
-  const load = arc(t, 5.37, 6.1);
-  const push = ease(t, 5.93, 6.24) - ease(t, 6.24, 6.94);
+  const dip = ease(t, 5.46, 5.93) - ease(t, latch, 6.89);
+  const lunge = progress(t, 5.94, clack) ** 1.72;
+  const load = ease(t, 5.34, 5.89) * (1 - lunge);
+  const recoil = ease(t, latch, 6.89);
+  const drive = lunge - recoil;
+  const toss = arc(t, 6.72, 7.39) + 0.72 * arc(t, 13.33, 14.14);
+  const push = ease(t, 5.95, clack) - recoil;
   const plant =
     arc(t, 4.7, 4.91) +
     arc(t, 4.91, 5.15) +
     arc(t, 5.15, 5.34) +
     arc(t, 5.34, 5.55);
-  const idle = Math.sin((t - 7) * 2.9) * ease(t, 6.9, 7.4);
-  // Coast into the last two plants, then load up over the hind legs.
+  const breathe = Math.sin((t - 7) * 3.8) * ease(t, 6.9, 7.4);
+  const sway = Math.sin((t - 7) * 2.8) * ease(t, 6.9, 7.5);
+  const snort = arc(t, 7.5, 7.88);
   const travel = Math.min(t - 4.5, 0.93) - 0.12 * progress(t, 5.19, 5.43) ** 2;
-  const x = 637 + 173 * travel - 9 * load + 14 * push;
-  const y = 395 + 7 * plant ** 2 - 3 * load + 14 * push + 1.3 * idle;
+  // At first contact the outer horn (11,156 in drive.webp) meets
+  // the left edge of the ball. Keep it there through the entire throw.
+  const ball = knob(lever);
+  const contactX = ball.x - 40.5 * metal - (225 - 11) * size;
+  const contactY = ball.y - (156 - 141) * size;
+  const rest = 607 + 178 * travel + 9 * ease(t, 6.91, 7.35);
+  const x = rest * (1 - drive) + (contactX - 62) * drive - 28 * load + 3 * sway;
+  const y =
+    394 - 6 * plant ** 2 + 9 * load + 15 * push - 6 * toss + 3 * breathe;
   shade(c, x - 21, 459, 134, 24);
   leg(c, art, t, false, false, x - 47, y - 9);
   leg(c, art, t, true, false, x + 46, y - 8);
-  const pitch = 0.16 * push - 0.1 * load;
+  const pitch = 0.14 * push + 0.09 * load - 0.09 * toss + 0.02 * breathe;
   c.fillStyle = "#33201d";
   c.beginPath();
   c.ellipse(x - 23, y - 6, 49, 16, pitch, 0, 2 * Math.PI);
@@ -236,41 +366,108 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   c.fill();
   leg(c, art, t, false, true, x - 78, hipY);
   leg(c, art, t, true, true, x, y);
+  // Swing the white plume around its buried root behind the hip.
+  c.save();
+  c.translate(x, y);
+  c.rotate(pitch);
   piece(
     c,
     art("opening/gallop"),
-    "M60 174 H265 L352 190 H565 V289 L492 292 L478 293 Q466 306 480 323 L477 335 Q434 347 409 325 Q388 325 375 311 Q332 349 282 346 Q292 314 256 300 Q222 299 208 340 Q166 342 131 314 L111 294 L82 281 Z",
+    "M407 214 Q419 255 474 285 L493 288 H554 V177 H415 Z",
+    -194 * size,
+    -66 * size,
+    449,
+    235,
+    -0.13 * Math.sin(t * 5.7) - 0.23 * load + 0.19 * push,
+  );
+  c.restore();
+  piece(
+    c,
+    art("opening/gallop"),
+    "M60 174 H265 L352 190 H413 L415 214 Q462 237 480 287 L478 293 Q466 306 480 323 L477 335 Q434 347 409 325 Q388 325 375 311 Q332 349 282 346 Q292 314 256 300 Q222 299 208 340 Q166 342 131 314 L111 294 L82 281 Z",
     x,
     y,
     250,
     301,
     pitch,
   );
-  // The outer horn's leftmost opaque pixel in drive.webp is (11,156).
-  // Place it tangent to the ball at the clack. The handle outruns the
-  // follow-through. Brack lifts his gaze to follow the bridge afterwards.
-  const aim = progress(t, 5.87, clack) ** 1.75 - ease(t, 6.33, 6.9);
-  // Push the first 30% of the swing (~44 ms) against the ball.
-  const ball = knob(Math.min(lever, 0.3) * (1 - ease(t, 6.27, 6.49)));
-  // Contact begins at the outline. Let the brass tuck just behind the
-  // opaque red paint as he presses, even on a downsampled portrait view.
-  const press = 2 * arc(t, clack, clack + 0.06);
-  const hx = ball.x - 40.5 * metal - (225 - 11) * size + press;
-  const hy = ball.y - (156 - 141) * size;
-  const watch = 0.1 * ease(t, 6.9, 8.9) - 0.08 * ease(t, 9, 10);
+  const watch =
+    0.19 * ease(t, 7.95, 8.95) -
+    0.37 * ease(t, 9, 10.15) +
+    0.09 * ease(t, 13.1, 14);
+  const headAngle =
+    -(0.84 + 0.23 * toss + 0.07 * sway + watch - 0.082 * snort) * (1 - dip);
+  // The shoulder travels independently of the last few units of neck
+  // extension. Push the outer edge just behind the opaque enamel.
+  const hx = x + 43 + 10 * dip + 9 * drive + 3.7 * lever * (1 - recoil);
+  const hy =
+    (y - 67 + 23 * dip - 8 * toss + 4 * snort) * (1 - drive) + contactY * drive;
   piece(
     c,
     art("opening/drive"),
     "M0 0 H473 V126 L427 130 L445 143 Q399 140 379 174 L346 194 Q327 245 274 254 Q278 292 276 320 L256 311 L233 364 Q221 363 207 349 L209 355 L185 340 L182 347 Q149 329 151 316 Q124 322 107 307 L0 323 Z",
-    (x + 24) * (1 - aim) + hx * aim - 8 * arc(t, 5.94, clack),
-    (y - 61 - 9 * load) * (1 - aim) + hy * aim,
+    hx,
+    hy,
     225,
     141,
-    -(0.85 + 0.21 * load + 0.018 * idle + watch) * (1 - aim),
+    headAngle,
+  );
+  // A narrowing visor as the head tips down and up.
+  const narrow =
+    arc(t, 5.43, 5.65) +
+    arc(t, 6.13, 6.29) +
+    arc(t, 8.06, 8.23) +
+    arc(t, 13.96, 14.18) +
+    arc(t, 15.37, 15.52);
+  c.save();
+  c.translate(hx, hy);
+  c.rotate(headAngle);
+  c.scale(-size, size);
+  c.translate(-225, -141);
+  c.clip(
+    new Path2D("M130 265 Q140 245 161 227 Q180 247 153 265 Q135 274 130 265Z"),
+  );
+  const rim = c.createLinearGradient(132, 263, 165, 230);
+  rim.addColorStop(0, "#101417");
+  rim.addColorStop(0.8, "#36464a");
+  rim.addColorStop(1, "#131617");
+  c.fillStyle = rim;
+  c.beginPath();
+  c.moveTo(111, 260);
+  c.lineTo(158, 209);
+  c.lineTo(163 + 24 * narrow, 215 + 18 * narrow);
+  c.lineTo(115 + 23 * narrow, 264 + 17 * narrow);
+  c.closePath();
+  c.fill();
+  c.restore();
+  // Keep the near pauldron on top of the mane, using its own gold
+  // piping as the cut line. The shoulder follows the weight shift.
+  piece(
+    c,
+    art("opening/gallop"),
+    "M199 295 Q204 265 222 249 Q252 198 295 201 Q332 216 333 256 L337 273 Q329 299 309 313 Q266 275 216 308 L205 301 Z",
+    x,
+    y,
+    250,
+    301,
+    pitch,
+  );
+  puff(c, t - 5.54, 764, 472);
+  puff(c, t - 6.11, 631, 468);
+  const muzzleX = 116 * size,
+    muzzleY = 150 * size;
+  puff(
+    c,
+    t - 7.64,
+    hx + muzzleX * Math.cos(headAngle) - muzzleY * Math.sin(headAngle),
+    hy + muzzleX * Math.sin(headAngle) + muzzleY * Math.cos(headAngle),
+    true,
   );
 }
 
 export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
+  linkage(c, art, t);
   if (t >= 4.5) drawRam(c, art, t, lever);
   drawLever(c, art, lever);
+  impactLight(c, t, lever);
 }

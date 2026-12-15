@@ -95,3 +95,34 @@ if (process.argv.length === 2 || process.argv.includes("highCall")) {
     .webp({ quality: 96, alphaQuality: 100, effort: 5 })
     .toFile(output + "highCall.webp");
 }
+
+// B2c keeps the pieces in two transparent atlases. The coordinates in
+// openingDogs are in source pixels, including the spacing between parts.
+for (const name of ["familyRig", "pupRig"]) {
+  if (process.argv.length > 2 && !process.argv.includes(name)) continue;
+  await sharp("art/opening/" + name + ".png")
+    .webp({ quality: 96, alphaQuality: 100, effort: 5 })
+    .toFile(output + name + ".webp");
+}
+
+if (process.argv.length === 2 || process.argv.includes("valley")) {
+  // Register the extension to the two bridge abutments. Keep the original
+  // full resolution plaza and river; only feather the outside margins.
+  const inset = 580;
+  const { data, info } = await sharp("public/bridge.webp")
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  for (let y = 0; y < info.height; y++)
+    for (let x = 0; x < info.width; x++) {
+      const d = Math.min(y, info.height - y - 1, info.width - x - 1);
+      data[(y * info.width + x) * 4 + 3] = Math.round(
+        255 * Math.min(1, d / 32),
+      );
+    }
+  await sharp("art/opening/valley.png")
+    .resize(2048)
+    .composite([{ input: data, raw: info, left: 0, top: inset }])
+    .webp({ quality: 94, effort: 5 })
+    .toFile(output + "valley.webp");
+}

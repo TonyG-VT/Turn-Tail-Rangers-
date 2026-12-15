@@ -1,0 +1,67 @@
+// Repack the painted sheets as individual cels. Keep the original alpha
+// edge, discarding detached sketch marks so the foot anchors stay accurate.
+import sharp from "sharp";
+import { mkdirSync } from "node:fs";
+
+const output = "public/opening/";
+mkdirSync(output, { recursive: true });
+const sheets = [
+  ["crumb", 623, 625, "bark", "skid", "fall", "paw"],
+  ["acting", 694, 572, "bow", "bounce", "reach", "hesitate"],
+  ["recover", 709, 470, "land", "alert", "gather", "look"],
+  ["stride", 702, 510, "contact", "tuck", "spring", "brake"],
+  ["mother", 617, 617, "watch", "rise", "call", "lean"],
+];
+
+function silhouette(pixels, width) {
+  const n = pixels.length / 4;
+  const labels = new Uint32Array(n);
+  const queue = new Uint32Array(n);
+  let biggest = 0,
+    keep = 0;
+  for (let i = 0; i < n; i++) {
+    if (labels[i] || pixels[i * 4 + 3] < 18) continue;
+    labels[i] = i + 1;
+    queue[0] = i;
+    let end = 1;
+    for (let j = 0; j < end; j++) {
+      const p = queue[j];
+      for (const q of [p - 1, p + 1, p - width, p + width]) {
+        if (labels[q] === 0 && pixels[q * 4 + 3] >= 18) {
+          labels[q] = i + 1;
+          queue[end++] = q;
+        }
+      }
+    }
+    if (end > biggest) {
+      biggest = end;
+      keep = i + 1;
+    }
+  }
+  if (biggest < 50000) throw Error("Missing painted cel");
+  for (let i = 0; i < n; i++) if (labels[i] !== keep) pixels[i * 4 + 3] = 0;
+}
+
+for (const [sheet, x, y, ...names] of sheets) {
+  const file = "art/opening/" + sheet + ".png";
+  const { width: w, height: h } = await sharp(file).metadata();
+  for (const [i, name] of names.entries()) {
+    const left = i % 2 ? x : 0,
+      top = i > 1 ? y : 0;
+    const width = left ? w - x : x,
+      height = top ? h - y : y;
+    const data = await sharp(file)
+      .extract({ left, top, width, height })
+      .raw()
+      .toBuffer();
+    silhouette(data, width);
+    const result = await sharp(data, { raw: { width, height, channels: 4 } })
+      .trim({ threshold: 1, background: "#00000000" })
+      .webp({ quality: 96, alphaQuality: 100, effort: 5 })
+      .toFile(output + name + ".webp");
+    console.log(name, result.width, result.height);
+  }
+}
+await sharp("art/opening/ledge.png")
+  .webp({ quality: 96, effort: 5 })
+  .toFile(output + "ledge.webp");

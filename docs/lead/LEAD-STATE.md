@@ -14,9 +14,9 @@ Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, in
 ## In flight
 - Team round `~/ai-runs/turntail/takeover-review-2026-12-15/`, runner pid 21684, started 11:56 AM. At 12:37 PM: 7 of 14 stage-1 jobs done (writer PARTIAL: paper whole, no NOTES/Know-how); fable@2 waits for 1:05 PM. Background waiter Bash task b6mx6felq fires on PIPELINE-DONE/STOPPED. Status: `/usr/bin/python3 -I ~/.claude/skills/team-round/scripts/team_round.py status ~/ai-runs/turntail/takeover-review-2026-12-15`.
 
-- M0 defect fixes (D-01, D-02, D-03, D-05, D-06, D-07, D-08): Codex account 2 (gpt-6.3-astra, ultra, full access), started 12:49 PM, pid 1028, in worktree `~/Code/nerdy-games/.helpers/turntail-m0` (branch `m0-demo-fixes` from 09d058c). Job folder `~/ai-runs/turntail/m0-demo-fixes-2026-12-15/` (prompt.md, start.py, PROGRESS.md, NOTES.md). Background waiter Bash task b6v3sialg fires when pid 1028 exits. Then: read NOTES, review the diff, run tests/build myself, play each fix in the browser pane, have a fresh agent grade it blind, freeze as B1, merge to main.
+- M0 defect fixes (D-01, D-02, D-03, D-05, D-06, D-07, D-08): Codex account 2 (gpt-6.3-astra, ultra, full access), started 12:40 PM, pid 1028, in worktree `~/Code/nerdy-games/.helpers/turntail-m0` (branch `m0-demo-fixes` from 09d058c). Job folder `~/ai-runs/turntail/m0-demo-fixes-2026-12-15/` (prompt.md, start.py, PROGRESS.md, NOTES.md). Background waiter Bash task b6v3sialg fires when pid 1028 exits. Then: read NOTES, review the diff, run tests/build myself, play each fix in the browser pane, have a fresh agent grade it blind, freeze as B1, merge to main.
 - Checks: cron job 2fef6c6a at :13, :33, :53 each hour (team round + M0 health, hourly owner update); keep-awake on (session_idle).
-- Last owner update: 12:55 PM, 15 Dec (the takeover report in chat).
+- Last owner update: 12:41 PM, 15 Dec (the takeover report in chat).
 
 ## Blocked
 - GitHub push: studio guard line 38 (owner must add `turn-tail-rangers-`; sed one-liner in `docs/STATUS.md`). Claude must not edit the guard.

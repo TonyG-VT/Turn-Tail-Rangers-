@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:54 PM: bigger places to explore, creatures that turn up (owner, typed in the Claude app)
+
+Sent instead of answering the question box about Pip's third voice choice (`~/ai-runs/turntail/pip-third-2026-12-15/owner/Pip-third.m4a`, still unanswered), and after the lead's thoughts on fights and creatures (4:47 PM), which ended: "Should I start the fights-and-creatures team round and add your words to the current one, or only add them to the current round?"
+
+"Yes all of what you said is spot on..
+
+Also not sure how this would work at the moment, but the worlds/levels more openworld/larger so they can expolor a little bit, also random interaction/attacks by creatures out of no where while they exploring or trying to play the story (Kinda like pokemon)
+
+Thoughts opinions or suggestions?"
+
+Claude's note: the owner agrees with the lead's reading of the fights and creatures, and asks for thoughts on bigger, more open places and creatures that turn up while exploring. Thoughts first; nothing starts until the owner says go.
+
 ### 15 Dec 2026, 4:46 PM: fights, bosses and creatures (owner, typed in the Claude app)
 
 Right after the lead's progress report on the team round:

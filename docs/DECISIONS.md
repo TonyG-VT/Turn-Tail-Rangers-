@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 2:45 PM: is the start of the game an assessment? (owner, in the Claude app)
+
+"Also im guessing the part of the game when it starts after you talk to Nell and collect supplies, is the assessment? If it's the assessment, then there's no way to get a question wrong, so how is it assessing anything?"
+
+Claude's note: yes. After Nell gives you the glove, a new save starts "Getting ready" (`src/main.ts` about line 652 calls `startReady()` in `src/trail.ts`): three questions, "Pack the basket" (7 rolls, how many more fill the tray of ten), "Share berries" (5 berries, give 2 away, how many are left) and "Check the cart" (a full cart and 4 loose crystals). A wrong answer brings a hint and another try, so no question can end wrong. What the game keeps is whether each was right the first time with no hint and no "Do it together" (`result()` in `src/academy.ts`). Three of three sets the harder starting tier; fewer sets the easier tier and adds a make-ten practice. The owner's point holds: in the first two questions the screen does the math (the tray and its "How many more?" counter both stop at 3, and tapping two berries makes "Berries left" show 3 by itself, `src/trailUI.ts` about lines 250-280), so only the cart question asks the child to work anything out, and the starting tier rests on it. Backlog D-27; taken to the team round as an update.
+
 ### 15 Dec 2026, 2:42 PM to 2:44 PM: the crystal task, and Pip's voice (owner, in the Claude app)
 
 2:42 PM, with a screenshot of the "Getting ready" task ("Each full cart holds ten crystals. How many crystals are there altogether?": a cart marked 10 and four round teal shapes, the answer 10 typed, the hint "Count by tens first. Then count the loose crystals." with a ten-rod and four squares):

@@ -821,6 +821,15 @@ export class Interface {
           prev.set(el.dataset.act!.split(":")[1], el.getBoundingClientRect()),
         );
     get("ui").innerHTML = inner;
+    if (g.mode === "scene" && g.j.run.page === "ranger") {
+      // Play can leave the pointer right over Fern. Wait for deliberate motion.
+      const cards = get("ui").querySelector(".trio")!;
+      cards.addEventListener(
+        "pointermove",
+        () => cards.setAttribute("data-pointed", ""),
+        { once: true },
+      );
+    }
     if (g.prologue || (g.mode === "scene" && g.j.run.page === "story"))
       g.mountOpening(get("ui").querySelector(".prologue"));
     if (prev.size)

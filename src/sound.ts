@@ -121,6 +121,7 @@ class Sound {
     offset = 0,
     kind: OscillatorType = "sine",
     pitch = 1,
+    output?: AudioNode,
   ) {
     const c = this.ctx;
     if (!c) return;
@@ -135,7 +136,7 @@ class Sound {
     g.gain.exponentialRampToValueAtTime(v, at + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(output ?? c.destination);
     o.start(at);
     o.stop(at + duration + 0.02);
   }
@@ -165,6 +166,7 @@ class Sound {
       | "bridge"
       | "puzzle"
       | "lodge",
+    output?: AudioNode,
   ) {
     if (!this.activated || !preferences.music || !this.ctx || document.hidden)
       return;
@@ -194,18 +196,24 @@ class Sound {
     this.n++;
     const note = phrases[mode][i],
       bass = phrases[mode][Math.floor(i / 8) * 8] - 24;
+    const play = (
+      key: number,
+      length: number,
+      level: number,
+      wave?: OscillatorType,
+    ) => this.tone(key, beat * length, v * level, off, wave, 1, output);
     if (i % 2 === 0 || battle || this.n % 64 < 32) {
-      this.tone(note, beat * 2.3, v, off, "triangle");
-      this.tone(note + 12, beat * 0.8, v * 0.28, off);
+      play(note, 2.3, 1, "triangle");
+      play(note + 12, 0.8, 0.28);
     }
     if (i % 4 === 0) {
-      this.tone(bass + (i % 8 === 4 ? 7 : 0), beat * 3, v * 1.8, off);
-      this.tone(bass + 19, beat * 4, v * 0.6, off);
+      play(bass + (i % 8 === 4 ? 7 : 0), 3, 1.8);
+      play(bass + 19, 4, 0.6);
     }
     if (battle && i % 2 === 0) this.tone(46, 0.21, v * 2, off, "sine", 0.19);
     if (!battle && i === 21 && preferences.effects) {
       for (let j = 0; j < 3; j++)
-        this.tone(91 + j, 0.12, 0.012, off + j * 0.14, "sine", 1.35);
+        this.tone(91 + j, 0.12, 0.012, off + j * 0.14, "sine", 1.35, output);
     }
   }
   hush() {
@@ -261,6 +269,7 @@ document.addEventListener("visibilitychange", () => {
 // The opening is its own mix. Keep its guide separate from the ordinary
 // read/stop button so Settings can speak without losing the scene position.
 export class OpeningMix {
+  private picker?: GainNode;
   private tracks = [
     ...openingCues,
     { at: narration, file: "snd/story.mp3", channel: "voice" } as const,
@@ -276,7 +285,23 @@ export class OpeningMix {
         track.channel === "voice" && track.playing && !track.audio.ended,
     );
   }
-  sync(seconds: number, voice: boolean) {
+  sync(seconds: number, voice: boolean, dissolve: number) {
+    // Opening tracks already fade out. Bring in the picker's field theme
+    // through its own gain and keep the beat running through the page change.
+    const ctx = sound.ctx;
+    if (dissolve > 0 && preferences.music && ctx) {
+      if (!this.picker) {
+        this.picker = ctx.createGain();
+        this.picker.gain.value = 0;
+        this.picker.connect(ctx.destination);
+      }
+      this.picker.gain.setTargetAtTime(
+        Math.sin((Math.PI * dissolve) / 2),
+        ctx.currentTime,
+        0.01,
+      );
+      sound.step("field", this.picker);
+    }
     for (const track of this.tracks) {
       const { audio, at, channel } = track;
       const position = seconds - at;
@@ -296,7 +321,16 @@ export class OpeningMix {
       }
     }
   }
-  pause() {
+  pause(finished: boolean) {
+    if (this.picker) {
+      // Let the last notes ring on into the picker, mute on pause or rewind.
+      this.picker.gain.setTargetAtTime(
+        finished ? 1 : 0,
+        this.picker.context.currentTime,
+        0.01,
+      );
+      this.picker = undefined;
+    }
     for (const track of this.tracks) {
       track.audio.pause();
       track.playing = false;

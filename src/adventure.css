@@ -167,7 +167,7 @@
   background: linear-gradient(#fffce7, #ffd98c);
   padding: 12px 4px 17px;
 }
-.pickCard:hover,
+.pickCard:not(.heroCard):hover,
 .picked,
 .current {
   background: linear-gradient(#2e7976, #134043);
@@ -188,9 +188,23 @@
 .heroCard img {
   height: min(38vh, 300px);
 }
-.pickCard:hover img,
+.pickCard:not(.heroCard):hover img,
 .picked img {
   animation-duration: 0.62s;
+}
+.trio:not([data-pointed]) .heroCard:hover:enabled:not(:active, :focus-visible) {
+  translate: none;
+  filter: none;
+}
+.heroCard:focus-visible {
+  outline: 4px solid #164b70;
+  outline-offset: 4px;
+}
+.prologue .setup[inert] {
+  pointer-events: none;
+}
+.prologue .heroCard img {
+  animation-play-state: paused;
 }
 .pickCard b {
   font-size: clamp(24px, 3vw, 34px);

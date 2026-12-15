@@ -563,7 +563,7 @@ export class Millbrook extends Phaser.Scene {
   }
   mountOpening(root: HTMLElement | null) {
     if (!root) {
-      this.prologue?.pause();
+      this.prologue?.unmount();
       this.prologue = undefined;
       return;
     }

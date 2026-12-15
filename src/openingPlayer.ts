@@ -1,4 +1,4 @@
-import { OpeningClock, openingFrame } from "./opening";
+import { end, OpeningClock, openingFrame, progress } from "./opening";
 import { OpeningStage } from "./openingStage";
 import { OpeningMix, preferences } from "./sound";
 
@@ -7,18 +7,40 @@ export class OpeningPlayer {
   private mix = new OpeningMix();
   private last?: number;
   private stage!: OpeningStage;
+  private root!: HTMLElement;
+  private preview!: HTMLElement;
   private canvas!: HTMLCanvasElement;
   private caption!: HTMLOutputElement;
   private speaker!: HTMLButtonElement;
   private voiceOverride?: boolean;
   private paintedTime?: number;
+  // Paused and reduced-motion views can resize without advancing frame.t.
+  private resize = new ResizeObserver(() => {
+    this.paintedTime = undefined;
+    this.draw();
+  });
   constructor(private source: (key: string) => HTMLImageElement) {}
 
+  private get dissolve() {
+    return progress(this.clock.seconds, end - 0.4, end);
+  }
+
   mount(root: HTMLElement) {
+    this.root = root;
+    // Keep the preview out of both the tab order and delegated input handlers.
+    const { content } = root.querySelector("template")!;
+    this.preview = content.firstElementChild as HTMLElement;
+    this.preview.inert = true;
+    this.preview.setAttribute("aria-hidden", "true");
+    this.preview.querySelectorAll("[data-act]").forEach((button) => {
+      button.removeAttribute("data-act");
+    });
     this.canvas = root.querySelector("canvas")!;
     this.caption = root.querySelector("output")!;
     this.speaker = root.querySelector(".voice")!;
     this.stage = new OpeningStage(this.canvas, this.source);
+    this.resize.disconnect();
+    this.resize.observe(this.canvas);
     // Touch browsers can synthesize a click on a new element after the
     // original target has been detached during a long press.
     root.addEventListener(
@@ -31,14 +53,18 @@ export class OpeningPlayer {
     this.paintedTime = undefined;
     this.draw();
   }
+  unmount() {
+    this.resize.disconnect();
+    this.pause();
+  }
   pause() {
     this.last = undefined;
-    this.mix.pause();
+    this.mix.pause(this.clock.seconds === end);
   }
   replay() {
     if (this.voiceOverride && this.mix.speaking) {
       this.voiceOverride = false;
-      this.mix.sync(this.clock.seconds, false);
+      this.mix.sync(this.clock.seconds, false, this.dissolve);
       this.draw();
     } else if (this.clock.replay()) {
       this.voiceOverride = true;
@@ -54,7 +80,11 @@ export class OpeningPlayer {
       this.pause();
       return exit;
     }
-    this.mix.sync(this.clock.seconds, this.voiceOverride ?? preferences.voice);
+    this.mix.sync(
+      this.clock.seconds,
+      this.voiceOverride ?? preferences.voice,
+      this.dissolve,
+    );
     this.draw();
   }
   private draw() {
@@ -72,5 +102,9 @@ export class OpeningPlayer {
       this.caption.textContent = frame.caption;
     if (frame.t !== this.paintedTime) this.stage.paint(frame);
     this.paintedTime = frame.t;
+    if (this.dissolve > 0) {
+      if (!this.preview.isConnected) this.root.append(this.preview);
+      this.preview.style.opacity = String(this.dissolve);
+    } else if (this.preview.isConnected) this.preview.remove(); // Replay.
   }
 }

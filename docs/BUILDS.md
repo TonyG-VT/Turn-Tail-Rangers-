@@ -15,6 +15,10 @@ Then add a row here and the play notes (what changed, what to try, known limits)
 | B1b | 15 Dec 2026 | `a86d7acf7afbd379449686bc91eaf227753e9be918978119b833c01ff7cb34c4` | commit `436f8e0`, merged into `main` | B1 plus fixes for Gemini's three layout regressions, D-22 and D-23 (Codex, `~/ai-runs/turntail/m0-fix2-2026-12-15/`). The lead reran Gemini's own checks on it: 0 px moves, no inner scrollbars, every report button visible at 1280×800, 768×1024 and 1024×768. 72 tests pass; `main` rebuilds it byte for byte. Frozen copy in `builds/b1b-m0-layout-fixes/`. |
 | B1c | 15 Dec 2026 | `a91d72c6f41859c5a3a16b785578f46362c78d826ed09761a16230a1ef6f0df9` | commit `e37d405`, merged into `main` | B1b plus the owner's crystal notes (D-26): crystals, sparks, berries and stones drawn as what the words call them, the cart question reworded to "Count ten crystals for each cart, then add the loose ones. How many in all?" (four new read-aloud recordings), and the opening painting kept at its true shape (D-25) (Codex, `~/ai-runs/turntail/crystal-fix-2026-12-15/`). The lead looked at the before and after pictures; 78 tests pass and `main` rebuilds it byte for byte. Frozen copy in `builds/b1c-crystals-opening/`. |
 
+## On the web
+
+- B1c has been live since 15 Dec 2026, 5:52 PM, at https://turntail-rangers.netlify.app (the owner's 5:17 PM request): the same bytes in the site's `b1c/` folder, behind a loading screen that saves it once per device. No sign-in; noindex. Deploys and how to put up a newer build: `deploy/netlify/README.md`.
+
 ## B1c play notes
 
 - Getting ready's last question and Eastbank's carts: one cart marked 10 and crystal pictures, with the new question; the hint shows the same cart and crystals. The add tasks show sparks as sparks, the berries task's help shows berries, the stones task shows stones.

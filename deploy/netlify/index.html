@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#163a37">
+<meta name="robots" content="noindex">
+<title>Turntail Rangers</title>
+<link rel="preload" as="image" href="cover.webp">
+<style>
+  html, body { margin: 0; height: 100%; background: #163a37; color: #fff8e6;
+    font-family: "Avenir Next", "Trebuchet MS", system-ui, sans-serif; overflow: hidden; }
+  .art { position: fixed; inset: 0; background: #163a37 url("cover.webp") center / cover no-repeat; }
+  .shade { position: fixed; inset: 0;
+    background: linear-gradient(to right, rgba(10, 36, 34, 0.74) 0%, rgba(10, 36, 34, 0.42) 34%, rgba(10, 36, 34, 0) 58%); }
+  main { position: fixed; left: clamp(20px, 6vw, 96px); bottom: clamp(28px, 13vh, 150px);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 12px; text-align: left; }
+  h1 { margin: 0; font-size: clamp(30px, 3.6vw, 50px); font-weight: 800; letter-spacing: 0.3px;
+    text-shadow: 0 3px 0 #0d2b29, 0 0 18px rgba(0, 0, 0, 0.55); }
+  .bar { width: min(380px, 30vw); min-width: 220px; height: 14px; border-radius: 7px; background: rgba(255, 248, 230, 0.25);
+    box-shadow: 0 0 0 2px rgba(13, 43, 41, 0.55); overflow: hidden; }
+  .fill { width: 0; height: 100%; border-radius: 7px; background: #f6bf3c; transition: width 0.25s ease-out; }
+  p { margin: 0; font-size: clamp(16px, 1.7vw, 20px); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); min-height: 1.35em;
+    max-width: min(440px, 80vw); }
+  @media (max-aspect-ratio: 1/1) {
+    .art { background-size: auto 80%; background-position: 42% 0; }
+    .shade { background: linear-gradient(to bottom, rgba(22, 58, 55, 0) 62%, #163a37 80%); }
+    main { left: 0; right: 0; bottom: max(3vh, env(safe-area-inset-bottom)); align-items: center; text-align: center;
+      padding: 0 20px; }
+    h1 { font-size: clamp(30px, 8vw, 50px); }
+    .bar { width: min(380px, 78vw); }
+  }
+  .note { font-size: clamp(14px, 1.9vw, 17px); opacity: 0.88; text-wrap: balance; }
+</style>
+</head>
+<body>
+<div class="art" aria-hidden="true"></div>
+<div class="shade" aria-hidden="true"></div>
+<main>
+  <h1>Turntail Rangers</h1>
+  <div class="bar" id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="fill" id="fill"></div>
+  </div>
+  <p id="status">Loading the game…</p>
+  <p class="note" id="note"></p>
+</main>
+<script>
+(function () {
+  // The game is one file in its build folder. Newer builds go in new folders (b1c/, then b2/, ...),
+  // so a saved copy is never mistaken for a newer build.
+  var BUILD = "b1c/", SIZE = 54793483, STORE = "turntail-builds";
+  var gameUrl = new URL(BUILD, location.href).href;
+  var bar = document.getElementById("bar"), fill = document.getElementById("fill"),
+      status = document.getElementById("status"), note = document.getElementById("note");
+  var opened = false;
+
+  function show(fraction) {
+    var pct = Math.max(0, Math.min(100, Math.round(fraction * 100)));
+    fill.style.width = pct + "%";
+    bar.setAttribute("aria-valuenow", String(pct));
+  }
+  function openGame(words) {
+    if (opened) return;
+    opened = true;
+    if (words) status.textContent = words;
+    location.replace(gameUrl);
+  }
+  // Resolves true if the promise settles well within ms, false if time runs out; rejects if it fails.
+  function within(promise, ms) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () { resolve(false); }, ms);
+      promise.then(function () { clearTimeout(timer); resolve(true); },
+                   function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
+  function openAnyway() { openGame(); }
+
+  var canSave = "serviceWorker" in navigator && "caches" in window && window.isSecureContext &&
+      window.ReadableStream && window.Response;
+  // Without a way to save it, open the game straight away: the browser downloads it once.
+  if (!canSave) { openGame("Opening the game…"); return; }
+
+  // The saving only helps once the worker that hands out the saved copy is running. If it isn't
+  // running within 3 seconds, open the game straight away instead, so it is never downloaded twice.
+  var workerReady = navigator.serviceWorker.register("sw.js")
+      .then(function () { return navigator.serviceWorker.ready; });
+
+  within(workerReady, 3000).then(function (ready) {
+    if (!ready) { openGame(); return; }
+    return caches.open(STORE).then(function (store) {
+      return store.match(gameUrl).then(function (saved) {
+        if (saved) {
+          // Seen before on this device: open straight from the saved copy.
+          show(1);
+          openGame("Opening the game…");
+          return;
+        }
+        return download(store);
+      });
+    });
+  }).catch(openAnyway);
+
+  function download(store) {
+    setTimeout(function () {
+      if (!opened) note.textContent = "The first visit takes a little while. After that it opens quickly.";
+    }, 4000);
+    return fetch(gameUrl, { credentials: "same-origin" }).then(function (res) {
+      if (!res.ok || !res.body || !res.body.tee) { openGame(); return; }
+      var two = res.body.tee();
+      var saving = store.put(gameUrl, new Response(two[1], {
+        headers: { "Content-Type": "text/html; charset=utf-8" }
+      }));
+      var reader = two[0].getReader(), got = 0;
+      function readMore() {
+        return reader.read().then(function (part) {
+          if (part.done) return;
+          got += part.value.length;
+          show(Math.min(0.99, got / SIZE));
+          return readMore();
+        });
+      }
+      return Promise.all([readMore(), saving]).then(function () {
+        show(1);
+        status.textContent = "Starting…";
+        // Keep only this build's copy on the device.
+        return store.keys().then(function (keys) {
+          return Promise.all(keys.filter(function (k) { return k.url !== gameUrl; })
+              .map(function (k) { return store.delete(k); }));
+        });
+      }).then(openAnyway, openAnyway);
+    });
+  }
+})();
+</script>
+</body>
+</html>

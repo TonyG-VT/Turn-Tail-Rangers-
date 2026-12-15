@@ -1,6 +1,6 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 15 Dec 2026, 5:17 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 15 Dec 2026, 5:16 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
@@ -32,7 +32,7 @@ Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, in
 - Pip third choice (Esha) SENT 4:52 PM with Pip.png; the owner sent the 4:54 PM message instead of answering. Don't re-ask; wait for the owner.
 - Second voice recast (Otto, Puddle, Sizzle, Tess) running since 4:50 PM, Codex acct 2 (`~/ai-runs/turntail/voice-recast2-2026-12-15/`, waiter bsafuk2p0). Crumb (Teddy Twinkle) passed blind 3; send later, one character at a time.
 - Disk: the studio thread said at 5:10 PM its cleanup keeps all of ~/ai-runs/turntail (owner rule "Get my approval before deleting anything"). To get space back, ask the owner with the list and size. Candidates after the owner hears the themes: place-themes blind/ 2.4 GB and temp/ 1.5 GB.
-- Last owner update: 4:55 PM, 15 Dec (chat: team round findings 4:44, thoughts on fights and creatures 4:47, on open places and encounters 4:55; both await the owner).
+- Last owner update: 5:16 PM, 15 Dec (chat: creature RPG round started 5:13 PM, opening fix round, place music ready, Pip still waiting; asked whether to start the place music now).
 
 ## Blocked
 - Nothing. (Owner added the repo to the guard ~1:05 PM; `origin` = TonyG-VT/Turn-Tail-Rangers-; main pushed 1:11 PM at 29ab249. Add a remote and push in SEPARATE commands: the guard checks the push's remote before the command runs.)

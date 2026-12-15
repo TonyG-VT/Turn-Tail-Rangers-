@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:18 PM and 4:20 PM: cart ride music (owner, in the Claude app's question boxes)
+
+4:18 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The cart ride.mp4` (and a smaller copy with the same sound, `~/ai-runs/turntail/listen-2026-12-15/The cart ride (First).mp4`, because the first was too big for the phone). Asked: "The cart ride music (first choice) was just sent, under the cart ride. Should the ride have this music?" Options: "Yes, keep it", "Play the second choice", "Use the place's theme".
+
+Answer: "Play the second choice"
+
+4:20 PM. Sent: `~/ai-runs/turntail/listen-2026-12-15/The cart ride (Second).mp4`. Asked: "The second choice of cart ride music was just sent, under the same ride. Which one should the ride use?" Options: "The second one", "The first one", "Use both".
+
+Answer: "The second one"
+
+Claude's note: the cart ride plays `picks/rail-2.wav` (69.8 s loop).
+
 ### 15 Dec 2026, 4:16 PM: the theme plays softly (owner, typed in the Claude app)
 
 "And make sure the theme music is softly, subtly played in the background. We don't want it overtaking anything or being overloud. It's just subtle background ambiance, so they're not listening to silence."

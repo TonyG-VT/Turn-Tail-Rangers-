@@ -1,0 +1,428 @@
+// Node 24, Homebrew ffmpeg and studio build-checks. Use fresh output names.
+// node tools/opening-film.mjs "builds/b2-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
+import assert from "node:assert/strict";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
+import { setTimeout as delay } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { chromium } from "@playwright/test";
+import { quiet } from "./quiet.mjs";
+
+const [, , game, output, mode = "all"] = process.argv;
+const sizes = ["1280x800", "2560x1080", "768x1024"];
+assert(game && output && ["all", "stills", ...sizes].includes(mode));
+const hash = (file) =>
+  createHash("sha256").update(readFileSync(file)).digest("hex");
+const build = hash(game);
+const save = (name, data) =>
+  writeFileSync(
+    join(output, name + ".json"),
+    JSON.stringify({ build, ...data }, null, 2) + "\n",
+    { flag: "wx" },
+  );
+const shots = [
+  [0.48, "A bark for you"],
+  [3.9, "There’s Mom"],
+  [6.25, "Brack at the lever"],
+  [8, "The planks tip"],
+  [9.76, "Over the edge"],
+  [10.12, "Four paws on rock"],
+  [14.3, "Safe, but stuck"],
+  [17.9, "One small paw"],
+];
+const fps = 30;
+
+async function space() {
+  for (;;) {
+    const df = execFileSync("df", ["-g", homedir()], { encoding: "utf8" });
+    console.log(df);
+    const free = Number(df.trim().split("\n").at(-1).split(/\s+/)[3]);
+    assert(Number.isFinite(free));
+    if (free >= 45) return;
+    await delay(300000);
+  }
+}
+
+async function stills(page, play) {
+  const dir = join(output, "stills");
+  mkdirSync(dir);
+  const frames = [];
+  // Freeze only this visit. The films below use the browser's real clock.
+  await page.clock.pauseAt(
+    new Date((await page.evaluate(() => Date.now())) + 500),
+  );
+  await play.click();
+  const canvas = page.locator(".prologue canvas");
+  let at = 0;
+  for (const [index, [seconds, title]] of shots.entries()) {
+    // Image decode can span several real frames on the first shot. Read back
+    // the scene time each step so that a slow first draw cannot shift the rest.
+    for (let i = 0; i < 8 && seconds - at > 0.022; i++) {
+      await page.clock.runFor(Math.round((seconds - at) * 1000));
+      at = Number(await canvas.getAttribute("data-time"));
+    }
+    assert(
+      Math.abs(at - seconds) < 0.04,
+      "Scene clock drift at " + seconds + ": " + at,
+    );
+    assert.equal(await canvas.getAttribute("data-shot"), String(index));
+    const name =
+      String(index + 1).padStart(2, "0") +
+      "-" +
+      title.replaceAll(" ", "-") +
+      ".png";
+    await page.screenshot({ path: join(dir, name) });
+    frames.push({ name, title, at });
+  }
+  save("stills", { frames });
+  // Compose on an empty page in memory. No intermediate HTML or frame files.
+  const sheet = await page.context().newPage();
+  await sheet.setViewportSize({ width: 2200, height: 1000 });
+  await sheet.setContent(`<style>
+    body{background:#182a32;color:#fff8e4;font:24px system-ui;margin:36px}
+    h1{font-size:34px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 18px}
+    figure{margin:0}img{display:block;width:100%;margin-bottom:8px;border-radius:8px}
+    b{color:#ffca59}small{float:right}
+  </style><h1>Turntail Rangers · A bark by the river</h1><main>${frames
+    .map(
+      ({ name, title, at }, index) =>
+        `<figure><img src="data:image/png;base64,${readFileSync(join(dir, name)).toString("base64")}">
+      <small>${at.toFixed(2)} s</small><b>${index + 1}</b> &nbsp;${title}</figure>`,
+    )
+    .join("")}</main>`);
+  await sheet.evaluate(() =>
+    Promise.all([...document.images].map((i) => i.decode())),
+  );
+  await sheet.screenshot({
+    path: join(output, "contact-sheet.png"),
+    fullPage: true,
+  });
+}
+
+// A disconnected MediaStream destination receives the exact mix instead of
+// the sound card. Route HTML narration and samples through the same graph.
+function captureMix() {
+  const connect = AudioNode.prototype.connect;
+  const play = HTMLMediaElement.prototype.play;
+  const tracks = new Map();
+  const sources = new WeakSet();
+  AudioNode.prototype.connect = function (target, ...args) {
+    if (target !== this.context.destination)
+      return connect.call(this, target, ...args);
+    if (!tracks.has(this.context)) {
+      const sink = this.context.createMediaStreamDestination();
+      const recorder = new MediaRecorder(sink.stream, {
+        mimeType: "audio/webm;codecs=opus",
+        audioBitsPerSecond: 192000,
+      });
+      const chunks = [];
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      tracks.set(this.context, { at: Date.now(), sink, recorder, chunks });
+      recorder.start(500);
+    }
+    connect.call(this, tracks.get(this.context).sink, ...args);
+    return target;
+  };
+  HTMLMediaElement.prototype.play = function () {
+    if (!sources.has(this)) {
+      const ctx = tracks.keys().next().value ?? new AudioContext();
+      ctx.createMediaElementSource(this).connect(ctx.destination);
+      sources.add(this);
+    }
+    return play.call(this);
+  };
+  window.finishMix = () =>
+    Promise.all(
+      [...tracks.values()].map(
+        ({ at, recorder, chunks }) =>
+          new Promise((resolve, reject) => {
+            recorder.onstop = () => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve({ at, data: reader.result.split(",")[1] });
+              reader.onerror = reject;
+              reader.readAsDataURL(new Blob(chunks));
+            };
+            recorder.stop();
+          }),
+      ),
+    );
+}
+
+async function record(page, play, size, viewport, withSound) {
+  const session = await page.context().newCDPSession(page);
+  const frames = [];
+  session.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    session.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+    frames.push({
+      at: metadata.timestamp * 1000,
+      jpeg: Buffer.from(data, "base64"),
+    });
+  });
+  await page.evaluate(() => {
+    window.cuts = [];
+    window.addEventListener("click", () => (window.clickAt = Date.now()), {
+      once: true,
+      capture: true,
+    });
+    function poll() {
+      const canvas = document.querySelector(".prologue canvas");
+      const shot =
+        canvas?.dataset.shot ??
+        (document.querySelector(".heroCard") ? "picker" : null);
+      if (shot && shot !== window.cuts.at(-1)?.shot) {
+        window.cuts.push({ shot, at: Date.now(), time: canvas?.dataset.time });
+      }
+      if (shot !== "picker") requestAnimationFrame(poll);
+    }
+    requestAnimationFrame(poll);
+  });
+  await session.send("Page.startScreencast", {
+    format: "jpeg",
+    quality: 92,
+    everyNthFrame: 1,
+    maxWidth: viewport.width,
+    maxHeight: viewport.height,
+  });
+  await page.waitForTimeout(400);
+  await play.click();
+  await page.getByRole("heading", { name: "Pick your ranger" }).waitFor();
+  await page.waitForTimeout(2100); // Includes the entire 1.675 s picker prompt.
+  await session.send("Page.stopScreencast");
+  const tracks = withSound ? await page.evaluate(() => window.finishMix()) : [];
+  assert(!withSound || tracks.length);
+  const { cuts, clickAt } = await page.evaluate(() => ({
+    cuts: window.cuts,
+    clickAt: window.clickAt,
+  }));
+  assert.deepEqual(
+    cuts.map((c) => c.shot),
+    ["0", "1", "2", "3", "4", "5", "6", "7", "picker"],
+  );
+  const start = clickAt - 250;
+  const duration = (cuts.at(-1).at + 1900 - start) / 1000;
+  assert(frames.length && frames[0].at <= start, "Missing title frame");
+  // CDP timestamps are uneven. Sample the nearest actual picture at each
+  // 30 Hz tick without changing the duration or interpolating new pictures.
+  const selected = [];
+  let i = 0;
+  for (let n = 0; n < Math.round(duration * fps); n++) {
+    const t = start + (n * 1000) / fps;
+    while (
+      frames[i + 1] &&
+      Math.abs(frames[i + 1].at - t) <= Math.abs(frames[i].at - t)
+    )
+      i++;
+    selected.push(frames[i]);
+  }
+  const file = join(output, "film-" + size + ".mp4");
+  await encode(file, selected, tracks, start);
+  const timeline = cuts.map((c) => ({ ...c, at: c.at - start }));
+  const stamps = selected.map((f) => Math.round(f.at - start));
+  const report = {
+    file,
+    sha256: hash(file),
+    clickMs: clickAt - start,
+    cutsMs: timeline,
+    audioStartsMs: tracks.map((t) => t.at - start),
+    sourceFrames: frames.length,
+    stampsMs: stamps,
+    ...measure(file, viewport, withSound, timeline),
+  };
+  save("film-" + size, report);
+  console.log(size, report.sha256, report.shake, report.changes);
+  if (report.shake.verdict !== "PASS" || report.changes.some((c) => !c.shot))
+    process.exitCode = 1;
+}
+
+// Pipe JPEGs and each browser track straight into one encoder.
+async function encode(file, frames, tracks, start) {
+  const args = [
+    "-nostdin",
+    "-n",
+    "-v",
+    "error",
+    "-f",
+    "image2pipe",
+    "-framerate",
+    String(fps),
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+  ];
+  const filters = tracks.map(({ at }, index) => {
+    args.push("-f", "webm", "-i", "pipe:" + (index + 3));
+    const shift =
+      at >= start
+        ? `adelay=${at - start}:all=1`
+        : `atrim=start=${(start - at) / 1000},asetpts=PTS-STARTPTS`;
+    return `[${index + 1}:a]${shift}[a${index}]`;
+  });
+  args.push("-map", "0:v");
+  if (tracks.length) {
+    filters.push(
+      tracks.map((_, i) => `[a${i}]`).join("") +
+        `amix=inputs=${tracks.length}:normalize=0,apad[mix]`,
+    );
+    args.push(
+      "-filter_complex",
+      filters.join(";"),
+      "-map",
+      "[mix]",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+    );
+  }
+  args.push(
+    "-vf",
+    "scale=in_range=full:out_range=limited,format=yuv420p",
+    "-color_range",
+    "tv",
+    "-c:v",
+    "libx264",
+    "-crf",
+    "17",
+    "-preset",
+    "fast",
+    "-movflags",
+    "+faststart",
+    "-t",
+    String(frames.length / fps),
+    file,
+  );
+  const proc = spawn("ffmpeg", args, {
+    stdio: ["pipe", "ignore", "inherit", ...tracks.map(() => "pipe")],
+  });
+  const ended = once(proc, "close");
+  await Promise.all([
+    pipeline(
+      frames.map((f) => f.jpeg),
+      proc.stdin,
+    ),
+    ...tracks.map((t, i) =>
+      pipeline([Buffer.from(t.data, "base64")], proc.stdio[3 + i]),
+    ),
+  ]);
+  assert.equal((await ended)[0], 0);
+}
+
+function measure(file, viewport, sound, timeline) {
+  const info = JSON.parse(
+    execFileSync("ffprobe", [
+      "-v",
+      "error",
+      "-show_entries",
+      "stream=codec_name,codec_type,width,height,avg_frame_rate,duration,nb_frames",
+      "-of",
+      "json",
+      file,
+    ]),
+  );
+  const video = info.streams.find((s) => s.codec_type === "video");
+  assert.equal(video.width, viewport.width);
+  assert.equal(video.height, viewport.height);
+  assert.equal(video.avg_frame_rate, fps + "/1");
+  assert.equal(
+    info.streams.some((s) => s.codec_type === "audio"),
+    sound,
+  );
+  const check = spawnSync(
+    join(homedir(), ".local/opt/coacd-1.0.14/bin/python"),
+    [
+      "-I",
+      join(homedir(), ".claude/skills/build-checks/scripts/shake.py"),
+      file,
+      "--json",
+    ],
+    { encoding: "utf8" },
+  );
+  assert([0, 1].includes(check.status), check.stderr);
+  const [shake] = JSON.parse(check.stdout);
+  assert.equal(shake.frames, Number(video.nb_frames));
+  // Independent jump candidates. Match large luma changes to the cuts observed
+  // in the running page, including the initial Play and final picker transition.
+  const stats = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-i",
+      file,
+      "-an",
+      "-vf",
+      "signalstats,metadata=mode=print:key=lavfi.signalstats.YDIF:file=-",
+      "-f",
+      "null",
+      "-",
+    ],
+    { encoding: "utf8" },
+  );
+  const values = [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) =>
+    Number(m[1]),
+  );
+  assert.equal(values.length, shake.frames);
+  const changes = [];
+  values.forEach((value, frame) => {
+    if (value <= 20) return;
+    const ms = Math.round((frame * 1000) / fps);
+    const shot = timeline.find((c) => Math.abs(c.at - ms) <= 100)?.shot ?? null;
+    changes.push({ frame, ms, value, shot });
+  });
+  return { streams: info.streams, shake, changes };
+}
+
+async function run(which) {
+  const still = which === "stills";
+  const sound = which === sizes[0];
+  const [width, height] = (still ? sizes[0] : which).split("x").map(Number);
+  const viewport = { width, height };
+  await space();
+  assert.equal(hash(game), build, "Packed file changed");
+  assert(
+    !existsSync(join(output, still ? "stills" : "film-" + which + ".mp4")),
+  );
+  const browser = await chromium.launch({
+    headless: true,
+    channel: "chromium",
+    args: ["--mute-audio", "--disable-background-networking"],
+  });
+  try {
+    const context = await browser.newContext({
+      viewport,
+      deviceScaleFactor: 1,
+      offline: true,
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      speechSynthesis.speak = () => {};
+    });
+    if (sound) await page.addInitScript(captureMix);
+    else await quiet(page);
+    if (still) await page.clock.install();
+    await page.goto(pathToFileURL(game).href);
+    const play = page
+      .locator('button[data-act="begin"]')
+      .filter({ hasText: "Play" });
+    await play.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    if (still) await stills(page, play);
+    else await record(page, play, which, viewport, sound);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}
+
+mkdirSync(output, { recursive: true });
+for (const which of mode === "all" ? ["stills", ...sizes] : [mode])
+  await run(which);

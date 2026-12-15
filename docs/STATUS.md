@@ -1,11 +1,11 @@
 # Turntail Rangers: status
 
-Updated 15 Dec 2026, 1:15 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
+Updated 15 Dec 2026, 3:00 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
 
 ## Where things stand
 
 - **Lead:** Claude took over from Codex on 15 Dec 2026 at the owner's request (`docs/DECISIONS.md`).
-- **The game:** build B0, Codex's handoff (`docs/BUILDS.md`). It runs, saves and rebuilds byte for byte here; 54 tests pass.
+- **The game:** build B1b on `main` (`docs/BUILDS.md`): Codex's handoff plus M0's seven demo-risk fixes and the layout fixes for the three regressions those caused. 72 tests pass and `main` rebuilds it byte for byte. Not pushed yet (pushing waits for the owner's OK).
 - **GitHub:** the code is in the owner's private repo TonyG-VT/Turn-Tail-Rangers-, branch `main` (first push 15 Dec, 1:11 PM, commit `29ab249`). Built games stay on this Mac.
 - **Lead's own play:** about an hour on 15 Dec: the whole Millbrook story to Eastbank, a railway ride, adventures 3, 12 and 17, one full lesson, a mixed review and the learning report (`docs/lead/2026-12-15-firsthand-play.md`).
 - **Verdict in one line:** beautiful painted places and an honest, careful learning engine, but the play is mostly walking between full-screen question windows, characters don't animate, and the 18 later places share one template. A child would likely enjoy the first visit and has few reasons to come back.
@@ -13,10 +13,11 @@ Updated 15 Dec 2026, 1:15 PM, by the lead (Claude). Keep this to one page: where
 
 ## Next
 
-1. Demo-risk fixes (branch `m0-demo-fixes`): the lead and Gemini (blind, three screen sizes) both found all seven fixes working, but Gemini found three layout regressions they caused: large empty space above the answers in 69 lessons (the first lesson in Adventure 3 among them), the title's learning report cutting off "Back to game", and empty bands under the work area. The lead confirmed them from Gemini's full-size screenshots. Codex is fixing them, plus D-22 and D-23, as build B1b (started 2:21 PM); then a check, then freeze and merge. No core mechanic changes.
-2. New sound from ElevenLabs, phase 1 done at 2:04 PM: a cast of 24 different voices, 14 new effects and new music for all nine moods, each picked blind by Gemini against the current sound (which lost every round). The owner rejected all nine music pieces at 2:29 PM: they didn't match what's happening on screen, its drama or feeling (the brief had asked for calm music that stays out of the way). A redo started at 2:32 PM, judged against each scene's film. The voices go to the owner one character at a time, Nell first (sent 2:35 PM); the effects after them. Nothing goes into the game before the owner passes it. Full recording after that: about 33,000 ElevenLabs credits (2,042,251 left this month).
-3. The team round's art director, skipped at 1:05 PM because Fable had no room, runs on Codex GPT-6.3 Astra from 2:01 PM at the owner's word; the round's join waits for it.
-4. Lead: when the team round finishes, check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
+1. B1c, Codex since 2:51 PM (`~/ai-runs/turntail/crystal-fix-2026-12-15/`, branch `crystal-task`): crystals drawn as the game's crystals, a clearer first sentence for the cart question (D-26, the owner's notes at 2:42 and 2:44 PM), and the opening painting kept at its true shape (D-25). Then the lead checks it and shows the owner the old and new question.
+2. Voices, one character at a time: Nell passed (2:35 PM). Pip failed (2:42 PM: a girl's picture with a voice the owner heard as a loud man); Codex is recasting Pip from her picture with pitch checks (`~/ai-runs/turntail/pip-recast-2026-12-15/`), and Gemini is listening blind to all 24 new voices to catch any other voice that doesn't fit its picture before more go to the owner. The music redo runs on Codex since 2:32 PM.
+3. A real opening scene: Codex is storyboarding it since 2:41 PM (`~/ai-runs/turntail/opening-storyboard-2026-12-15/`); the owner sees the frames before anything is built (E-09).
+4. The start-of-game check (D-27, the owner's 2:45 PM question): it can't end wrong and two of its three questions do the math for the child. Taken to the team round as an update; its direction goes to the owner as how the new check would play.
+5. Lead: when the team round finishes (its art director on Codex, then the join, three red teams and the final), check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
 
 ## Blocked
 

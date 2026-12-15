@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 1:24 PM: pushing to GitHub (owner, in the Claude app)
+
+"Done, push it"
+
+Claude's note: the owner's answer to Claude's question "Have you run the guard line, so I can push the code to your new repo?". At about 1:05 PM the owner had run, in the Terminal, the one line Claude gave them, which added this repo to the studio's safety guard (`~/Code/nerdy-games/.claude/hooks/guard.py`, line 38). Claude pushed `main` at 1:11 PM (commit `29ab249`) and pushed the later commits at the owner's "Done, push it". Claude's other question, whether checked work may be pushed without asking each time, has no answer yet, so Claude asks before each push, as the handoff says.
+
 ### 15 Dec 2026, about 11:47 AM: the takeover message (owner, in the Claude app)
 
 Word for word, except the list of file paths, which is shortened:

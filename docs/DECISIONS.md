@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 3:08 PM: build the new opening, with Brack (owner, in the Claude app's question box)
+
+Asked, with the storyboard's 7 frames sent just before: "The new opening has just been sent as 7 frames (Crumb runs onto the bridge, it tips up, he lands on a ledge, then you pick your ranger). Should we build it, and should it show Brack, the brass ram, pulling the lever that makes the bridge go up?" Options: "Build it, with Brack (Recommended)", "Build it as drawn", "Not yet".
+
+Answer: "Build it, with Brack (Recommended)"
+
+Claude's note: so the opening is built from the storyboard (`~/ai-runs/turntail/opening-storyboard-2026-12-15/`), plus one moment where Brack pulls the lever and the bridge rises. That makes Brack the cause of the bridge going up, which the game's words didn't say before; the later lines ("He's guarding the lever. We'll have to beat him before we can lower the bridge.") stay true. The storyboard team had recommended leaving the cause open; the lead recommended Brack so the child meets the villain at the start and the chapter's last fight pays off. Backlog E-09.
+
 ### 15 Dec 2026, 2:45 PM: is the start of the game an assessment? (owner, in the Claude app)
 
 "Also im guessing the part of the game when it starts after you talk to Nell and collect supplies, is the assessment? If it's the assessment, then there's no way to get a question wrong, so how is it assessing anything?"

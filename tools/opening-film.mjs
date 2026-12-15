@@ -201,7 +201,7 @@ async function record(page, play, size, viewport, withSound) {
     maxWidth: viewport.width,
     maxHeight: viewport.height,
   });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   await play.click();
   await page.getByRole("heading", { name: "Pick your ranger" }).waitFor();
   await page.waitForTimeout(2100); // Includes the entire 1.675 s picker prompt.
@@ -452,6 +452,20 @@ async function run(which) {
     args: ["--mute-audio", "--disable-background-networking"],
   });
   try {
+    if (!still) {
+      // Warm Chromium's renderer before measuring motion. This disposable
+      // profile cannot carry a save or settings into the recorded visit.
+      const warm = await browser.newPage({ viewport, offline: true });
+      await quiet(warm);
+      await warm.addInitScript(() => {
+        speechSynthesis.speak = () => {};
+      });
+      await warm.goto(pathToFileURL(game).href);
+      await warm.locator('button[data-act="begin"]').click();
+      await warm.locator(".prologue canvas").waitFor();
+      await warm.waitForTimeout(1200);
+      await warm.close();
+    }
     const context = await browser.newContext({
       viewport,
       deviceScaleFactor: 1,

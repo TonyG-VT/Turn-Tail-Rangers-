@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:08 PM and 4:10 PM: water mill music (owner, in the Claude app's question boxes)
+
+4:08 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The water mill.mp4` (the mill rescue, first choice under it). Asked: "The water mill music (first choice) was just sent, under the mill rescue. Does it fit what's happening on screen?" Options: "Yes, keep it", "Play the second choice", "No, still wrong".
+
+Answer: "Play the second choice"
+
+4:10 PM. Sent: `owner/Second/The water mill.mp4`. Asked: "The second choice of water mill music was just sent, under the same mill rescue. Which one should the mill use?" Options: "The second one", "The first one", "Use both".
+
+Answer (typed): "This part really doesn't need new music. It can use the same as the first part because it's essentially the same task and same location. There's literally only one thing you do right now: grab the pup, and you're out."
+
+Claude's note: my reading is that "the first part" is the walk through Millbrook to the mill (the same place and the same task, finding Crumb), so the mill plays the Millbrook village music, and neither mill loop is used. I say this reading to the owner when the Millbrook village music goes to them. The owner also notes the mill has only one thing to do ("grab the pup, and you're out").
+
 ### 15 Dec 2026, 4:05 PM and 4:07 PM: boss fight music (owner, in the Claude app's question boxes)
 
 4:05 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Guardian fights.mp4` (the fight with Brack, first choice under it). Asked: "The boss fight music (first choice) was just sent, under the fight with Brack. Does it fit a boss fight and what's happening on screen?" Options: "Yes, keep it", "Play the second choice", "No, still wrong".

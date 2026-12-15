@@ -27,7 +27,7 @@ From `docs/source/Turntail-Claude-Takeover.md`:
 - Riverheart and WildSky are separate projects: keep their lore, code and art apart from this game.
 - ElevenLabs: check what's available and what it costs before proposing it; no credentials in files or chat.
 
-The owner's GitHub repo for this game is TonyG-VT/Turn-Tail-Rangers- (private). Pushing to it needs the owner's guard change (`docs/STATUS.md`).
+The owner's GitHub repo for this game is TonyG-VT/Turn-Tail-Rangers- (private): remote `origin`, branch `main`, first pushed 15 Dec 2026. The studio guard allows pushes to it since the owner added it that day. Pushing still needs the owner's OK under the handoff's rule above, unless `docs/DECISIONS.md` records that they relaxed it. Only `main` goes up; work branches stay on this Mac.
 
 ## Where things are
 

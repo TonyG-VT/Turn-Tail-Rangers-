@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:02 PM and 4:04 PM: Pip's new voice (owner, in the Claude app's question boxes)
+
+4:02 PM. Sent: Pip's picture and `~/ai-runs/turntail/pip-recast-2026-12-15/owner/Pip.m4a` (three of her lines, each in the game's current voice and then in the first choice, ElevenLabs library voice Leela). Asked: "Pip's picture and her new voice were just sent (each line plays in the game's current voice first, then the new one). Does the new voice fit her?" Options: "Yes, keep it", "Try the other voice", "No, still wrong".
+
+Answer: "Try the other voice"
+
+4:04 PM. Sent: `~/ai-runs/turntail/listen-2026-12-15/Pip-second-voice.m4a` (the same lines in the runner-up, library voice Jasmine). Asked: "Pip's second voice choice was just sent (same three lines, current voice first). Which voice should Pip have?" Options: "The second one", "The first one", "Neither fits".
+
+Answer (typed): "Give me one more choice. The second one doesn't work because the recording's voice is low quality."
+
+Claude's note: Jasmine is out. Leela was not turned down. A third choice with a clean, full recording is being made; then the owner hears it.
+
 ### 15 Dec 2026, 3:59 PM: fight music, the second choice (owner, in the Claude app's question box)
 
 Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/Second/Fights.mp4` (the same beetle fight with the second choice under it). Asked: "The second choice of fight music was just sent, under the same beetle fight. Which one should the fights use?" Options: "The second one", "The first one", "Neither fits".

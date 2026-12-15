@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:21 PM and 4:22 PM: no separate music during math (owner, in the Claude app's question boxes)
+
+4:21 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Thinking time.mp4` (charging the mirror, 8 + 5). Asked: "The thinking music (first choice) was just sent, under a math task. Should math tasks have this music?" Options: "Yes, keep it", "Play the second choice", "Use the place's theme".
+
+Answer: "Play the second choice"
+
+4:22 PM. Sent: `owner/Second/Thinking time.mp4`. Asked: "The second choice of thinking music was just sent, under the same math task. Which one should math tasks use?" Options: "The second one", "The first one", "Use the place's theme".
+
+Answer (typed): "I don't think we should change the music durning this part, it should use whatever music that's playing at the time, because then it's just a weird switch-up."
+
+Claude's note: a math task never changes the music. Whatever is playing goes on: the place's soft theme in the world, the fight music in a fight. The thinking loops are not used.
+
 ### 15 Dec 2026, 4:20 PM: the mines' theme (owner, in the Claude app's question boxes)
 
 Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The mines and caverns.mp4` (Crystal Cavern). Asked: "The mines music (first choice) was just sent, under Crystal Cavern. Should it be the mines' one theme?" Options: "Yes, use it", "Play the second choice", "No, still wrong".

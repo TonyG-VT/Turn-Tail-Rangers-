@@ -16,6 +16,7 @@ import {
   work,
   lessons,
   readiness,
+  freshProblem,
   refs,
   summary,
   tierLevel,
@@ -778,6 +779,7 @@ export class Trail {
       this.draw();
       return;
     }
+    q = freshProblem(q, s.book, this.g.j.problems.answered);
     s.work = work(q, source);
     s.view = "school";
     if (q.form === "exchange")
@@ -1186,6 +1188,7 @@ export class Trail {
     if (w.done) return;
     const outcome = submitWork(w);
     if (outcome === "ok") {
+      this.g.j.problems.remember(signature(w.q));
       const row = result(
         w,
         this.r.session + "-" + s.book.length,

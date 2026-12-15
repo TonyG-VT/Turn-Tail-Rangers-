@@ -1,5 +1,6 @@
 // Pure domain rules. No rendering or game objects enter this module.
 import lesson from "./lesson.json";
+import { fact, sumKey } from "./academy";
 export { lesson };
 export type Pair = [number, number];
 export type Step = 0 | 1 | 2;
@@ -84,7 +85,12 @@ export function tier(history: Evidence[], start: Level = 1) {
   return tier as Level;
 }
 export const pairKey = ([a, b]: Pair) => Math.min(a, b) * 10 + Math.max(a, b);
-export function generate(seed: number, level: Level, history: Pair[]) {
+export function generate(
+  seed: number,
+  level: Level,
+  history: Pair[],
+  answered: readonly string[] = [],
+) {
   const rules = lesson.skills.find((x) => x.id === lesson.primary)!
     .difficultyTiers[level - 1];
   const possible = all.filter(
@@ -92,8 +98,11 @@ export function generate(seed: number, level: Level, history: Pair[]) {
       a >= rules.min && a <= rules.max && b >= (rules.secondMinimum ?? 1),
   );
   const used = new Set(history.map(pairKey));
-  const fresh = possible.filter((p) => !used.has(pairKey(p)));
-  const options = fresh.length ? fresh : possible;
+  const facts = new Set(answered.map(fact));
+  const unseen = possible.filter(([a, b]) => !facts.has(sumKey(a, b)));
+  const pool = unseen.length ? unseen : possible;
+  const fresh = pool.filter((p) => !used.has(pairKey(p)));
+  const options = fresh.length ? fresh : pool;
   return options[(Math.imul(seed + 7, 2654435761) >>> 0) % options.length];
 }
 function askTotal(step: Step, pair: Pair) {
@@ -109,6 +118,7 @@ export function request(
   history: Evidence[],
   adaptive: boolean,
   start: Level = 1,
+  answered: readonly string[] = [],
 ): Task {
   const level = adaptive ? tier(history, start) : ([1, 2, 3] as Level[])[step];
   const pair = adaptive
@@ -116,6 +126,7 @@ export function request(
         seed + step,
         level,
         history.map((i) => i.pair),
+        answered,
       )
     : (lesson.examples[step] as Pair);
   return {

@@ -8,6 +8,7 @@ import {
   groups,
   keys,
   chaptersFor,
+  digest,
   make,
   openTask,
   logTask,
@@ -720,7 +721,8 @@ export class Range {
     const a = this.a;
     if (!keys[code]) return;
     const key = job + "_" + code;
-    a.pending = a.drafts[key] || openTask(this.b, code, job);
+    a.pending =
+      a.drafts[key] || openTask(this.b, code, job, this.t.g.j.problems.answered);
     a.from = a.view;
     a.highlight = code;
     a.focus = keys[code].adventure - 3;
@@ -863,8 +865,11 @@ export class Range {
     }
     if (cmd === "show") explain(s, x);
     if (cmd === "option" || cmd === "check") {
-      if (check(s, x, cmd === "option" ? i : -1)) sound.fx("win");
-      else if (local && m.fight) {
+      if (check(s, x, cmd === "option" ? i : -1)) {
+        if (s.index === task.steps.length - 1)
+          this.t.g.j.problems.remember(digest(make(s.code, s.seed)));
+        sound.fx("win");
+      } else if (local && m.fight) {
         duel.act(m.fight, "miss");
         if (m.fight.lost) {
           a.drafts[cache] = s;

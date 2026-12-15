@@ -4,6 +4,8 @@ import type { Millbrook } from "./main";
 import { pos } from "./navigation";
 import { type Friend, start, reflecting, type Route } from "./battle";
 import * as learn from "./learning";
+import { readiness, signature, sumKey } from "./academy";
+import { ProblemSession } from "./problemSession";
 import type { Task, Step, Level, Evidence, Move } from "./learning";
 import { sound, preferences as pref, type Line } from "./sound";
 import * as storage from "./saves";
@@ -127,6 +129,10 @@ export class Journey {
     } catch {}
     this.initialized = true;
     if (g.mode === "scene" && this.run.page === "title") g.ui.render();
+  }
+  private sessions: Partial<Record<Slot, ProblemSession>> = {};
+  get problems() {
+    return (this.sessions[this.slot] ??= new ProblemSession(this.slot));
   }
   get history() {
     return this.run.history.concat(this.run.rows);
@@ -281,6 +287,7 @@ export class Journey {
     const { ready, level } = this.run;
     const prior = this.available[slot]?.run;
     this.reset(slot);
+    this.problems.restart();
     const r = this.run;
     r.ready = ready;
     r.level = level;
@@ -378,6 +385,7 @@ export class Journey {
       this.history,
       this.slot === "home",
       r.level,
+      this.problems.answered,
     );
     this.g.show("math", r.task.prompt as Line);
   }
@@ -434,6 +442,7 @@ export class Journey {
       if (!r.rows.some((e) => e.id === t.id)) {
         const e = learn.evidence(t, r.session);
         r.rows.push(e);
+        this.problems.remember(sumKey(...e.pair));
         const follow = g.trail.s;
         if (!e.strategy && !follow.review.includes(1)) follow.review.push(1);
         follow.reviewAt[1] = e.at + 86400000;
@@ -991,6 +1000,7 @@ export class Journey {
       case "warm": {
         const i = r.warm.length;
         r.warm.push(+value);
+        if (readiness[i]) this.problems.remember(signature(readiness[i]));
         if (i === 2) {
           const n = r.warm.filter((x, j) => x === [3, 3, 14][j]).length;
           r.level = n === 3 ? 2 : 1;

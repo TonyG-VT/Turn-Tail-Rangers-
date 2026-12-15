@@ -375,7 +375,7 @@ export function result(
     source: w.source,
   };
 }
-export const signature = (q: Problem) =>
+export const signature = (q: Pick<Problem, "form" | "a" | "b">) =>
   q.form + "-" + (q.b ? [q.a, q.b].sort().join("+") : q.a);
 export function summary(rows: RecordRow[]) {
   if (!rows.length) return "Not introduced";
@@ -436,6 +436,58 @@ export function tierLevel(rows: RecordRow[]) {
   }
   return level;
 }
+
+// A new representation can count as evidence. For picking, prefer
+// a new fact even when the same one was answered in a different form.
+export const sumKey = (a: number, b: number) => signature({ form: "sum", a, b });
+export const fact = (key: string) =>
+  key.replace(/^(bond|story)-/, "sum-").replace(/^missing-/, "frame-");
+
+function variant(q: Problem, tier: number, n: number) {
+  const l = q.lesson;
+  const a =
+    l === 0
+      ? 1 + (n % 9)
+      : l === 1
+        ? 9 - (n % (tier === 1 ? 2 : 5))
+        : l === 2
+          ? 11 + (n % 9)
+          : l === 3
+            ? 10 * (1 + (n % 9))
+            : 20 + (n % 80);
+  const b = l === 1 ? 11 - a + (Math.floor(n / 5) % (a - 1)) : 0;
+  return question(l, q.form, a, b, q.what, q.transfer);
+}
+
+// Only replace an answered problem when starting fresh work. Drafts and
+// in-place retries retain the exact quantities that prompted the help.
+export function freshProblem(
+  q: Problem,
+  rows: RecordRow[],
+  answered: readonly string[],
+): Problem {
+  const facts = new Set(answered.map(fact));
+  // Once every fact has appeared, prefer a new form to an exact repeat.
+  const recency = (p: Problem) => {
+    const key = signature(p);
+    return facts.has(fact(key)) ? answered.lastIndexOf(key) + 1 : -1;
+  };
+  let oldest = recency(q);
+  if (oldest === -1 || q.form === "part") return q;
+  const tier = tierLevel(rows.filter((r) => r.lesson === q.lesson));
+  let chosen = q;
+  for (let i = 0; i < 100; i++) {
+    const candidate = variant(q, tier, i);
+    const age = recency(candidate);
+    if (age < oldest) {
+      chosen = { ...candidate, example: q.example };
+      oldest = age;
+      if (age === -1) break;
+    }
+  }
+  return chosen;
+}
+
 export function nextTask(l: number, rows: RecordRow[], index: number): Problem {
   const local = rows.filter((r) => r.lesson === l);
   const src = lessons[l],
@@ -447,19 +499,8 @@ export function nextTask(l: number, rows: RecordRow[], index: number): Problem {
     return q;
   const tier = tierLevel(local);
   for (let d = 0; d < 100; d++) {
-    let n = local.length * 11 + index * 7 + d;
-    let a =
-      l === 0
-        ? 1 + (n % 9)
-        : l === 1
-          ? 9 - (n % (tier === 1 ? 2 : 5))
-          : l === 2
-            ? 11 + (n % 9)
-            : l === 3
-              ? 10 * (1 + (n % 9))
-              : 20 + (n % 80);
-    const b = l === 1 ? 11 - a + (Math.floor(n / 5) % (a - 1)) : 0;
-    const p = question(l, q.form, a, b, q.what, !!q.transfer);
+    const n = local.length * 11 + index * 7 + d;
+    const p = variant(q, tier, n);
     if (!local.slice(-5).some((x) => signature(x) === signature(p))) return p;
   }
   return { ...q, example: false };

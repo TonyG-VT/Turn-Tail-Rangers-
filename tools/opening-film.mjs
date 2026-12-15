@@ -30,7 +30,7 @@ const shots = [
   [3.9, "There’s Mom"],
   [6.25, "Brack at the lever"],
   [8, "The planks tip"],
-  [9.76, "Over the edge"],
+  [9.83, "Over the edge"],
   [10.12, "Four paws on rock"],
   [14.3, "Safe, but stuck"],
   [17.9, "One small paw"],
@@ -71,6 +71,16 @@ async function stills(page, play) {
       "Scene clock drift at " + seconds + ": " + at,
     );
     assert.equal(await canvas.getAttribute("data-shot"), String(index));
+    // Playwright advances JS time but the 300 ms reset fade uses the browser's
+    // real animation clock. The first shot is already past that fade in game.
+    if (index === 0)
+      await page
+        .locator(".fade")
+        .evaluate((el) =>
+          Promise.all(
+            el.getAnimations().map((animation) => animation.finished),
+          ),
+        );
     const name =
       String(index + 1).padStart(2, "0") +
       "-" +
@@ -160,7 +170,9 @@ async function record(page, play, size, viewport, withSound) {
   session.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
     session.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
     frames.push({
-      at: metadata.timestamp * 1000,
+      at: Number.isFinite(metadata.timestamp)
+        ? metadata.timestamp * 1000
+        : Date.now(),
       jpeg: Buffer.from(data, "base64"),
     });
   });
@@ -206,6 +218,12 @@ async function record(page, play, size, viewport, withSound) {
   );
   const start = clickAt - 250;
   const duration = (cuts.at(-1).at + 1900 - start) / 1000;
+  // Chromium may finish the next JPEG before the previous one, especially
+  // across a cut. Searching an unsorted queue can hold one image forever.
+  const lateFrames = frames.filter(
+    (f, i) => i && f.at < frames[i - 1].at,
+  ).length;
+  frames.sort((a, b) => a.at - b.at);
   assert(frames.length && frames[0].at <= start, "Missing title frame");
   // CDP timestamps are uneven. Sample the nearest actual picture at each
   // 30 Hz tick without changing the duration or interpolating new pictures.
@@ -220,6 +238,18 @@ async function record(page, play, size, viewport, withSound) {
       i++;
     selected.push(frames[i]);
   }
+  const lagMs = Math.max(
+    ...selected.map((frame, n) => {
+      const tick = start + (n * 1000) / fps;
+      return tick >= cuts[0].at && tick <= cuts.at(-1).at
+        ? Math.abs(frame.at - tick)
+        : 0;
+    }),
+  );
+  assert(
+    lagMs < 150,
+    "No fresh picture near at least one scene tick: " + lagMs + " ms",
+  );
   const file = join(output, "film-" + size + ".mp4");
   await encode(file, selected, tracks, start);
   const timeline = cuts.map((c) => ({ ...c, at: c.at - start }));
@@ -231,6 +261,8 @@ async function record(page, play, size, viewport, withSound) {
     cutsMs: timeline,
     audioStartsMs: tracks.map((t) => t.at - start),
     sourceFrames: frames.length,
+    lateFrames,
+    lagMs,
     stampsMs: stamps,
     ...measure(file, viewport, withSound, timeline),
   };
@@ -334,41 +366,59 @@ function measure(file, viewport, sound, timeline) {
     info.streams.some((s) => s.codec_type === "audio"),
     sound,
   );
-  const check = spawnSync(
-    join(homedir(), ".local/opt/coacd-1.0.14/bin/python"),
-    [
-      "-I",
-      join(homedir(), ".claude/skills/build-checks/scripts/shake.py"),
-      file,
-      "--json",
-    ],
-    { encoding: "utf8" },
+  const python = join(homedir(), ".local/opt/coacd-1.0.14/bin/python");
+  const script = join(
+    homedir(),
+    ".claude/skills/build-checks/scripts/shake.py",
   );
-  assert([0, 1].includes(check.status), check.stderr);
-  const [shake] = JSON.parse(check.stdout);
-  assert.equal(shake.frames, Number(video.nb_frames));
+  // Other Macs can still record. A missing studio check must not report a pass.
+  let shake = { verdict: "UNAVAILABLE" };
+  if (existsSync(script) && existsSync(python)) {
+    const check = spawnSync(python, ["-I", script, file, "--json"], {
+      encoding: "utf8",
+    });
+    assert([0, 1].includes(check.status), check.stderr);
+    [shake] = JSON.parse(check.stdout);
+    assert.equal(shake.frames, Number(video.nb_frames));
+  }
   // Independent jump candidates. Match large luma changes to the cuts observed
   // in the running page, including the initial Play and final picker transition.
-  const stats = execFileSync(
-    "ffmpeg",
-    [
-      "-v",
-      "error",
-      "-i",
-      file,
-      "-an",
-      "-vf",
-      "signalstats,metadata=mode=print:key=lavfi.signalstats.YDIF:file=-",
-      "-f",
-      "null",
-      "-",
-    ],
-    { encoding: "utf8" },
+  const luma = (filter = "") => {
+    const stats = execFileSync(
+      "ffmpeg",
+      [
+        "-v",
+        "error",
+        "-i",
+        file,
+        "-an",
+        "-vf",
+        filter +
+          "signalstats,metadata=mode=print:key=lavfi.signalstats.YDIF:file=-",
+        "-f",
+        "null",
+        "-",
+      ],
+      { encoding: "utf8" },
+    );
+    return [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) => Number(m[1]));
+  };
+  // A frozen recording can have perfect shake numbers. Independently compare
+  // the encoded title, each beat and the active picker against the prior view.
+  const sampleFrames = [
+    0,
+    ...timeline.map((c) => Math.round(((c.at + 450) * fps) / 1000)),
+  ];
+  const sampleChanges = luma(
+    "select='" + sampleFrames.map((n) => "eq(n," + n + ")").join("+") + "',",
   );
-  const values = [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) =>
-    Number(m[1]),
+  assert.equal(sampleChanges.length, sampleFrames.length);
+  assert(
+    sampleChanges.slice(1).every((d) => d > 1),
+    "Frozen shot in encoded film " + sampleChanges,
   );
-  assert.equal(values.length, shake.frames);
+  const values = luma();
+  assert.equal(values.length, Number(video.nb_frames));
   const changes = [];
   values.forEach((value, frame) => {
     if (value <= 20) return;
@@ -379,7 +429,7 @@ function measure(file, viewport, sound, timeline) {
         ?.shot ?? null;
     changes.push({ frame, ms, value, shot });
   });
-  return { streams: info.streams, shake, changes };
+  return { streams: info.streams, shake, changes, sampleFrames, sampleChanges };
 }
 
 async function run(which) {
@@ -398,10 +448,7 @@ async function run(which) {
   const browser = await chromium.launch({
     headless: true,
     executablePath,
-    channel:
-      executablePath || existsSync(chromium.executablePath())
-        ? "chromium"
-        : undefined,
+    channel: executablePath ? "chromium" : undefined,
     args: ["--mute-audio", "--disable-background-networking"],
   });
   try {

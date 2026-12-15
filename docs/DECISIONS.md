@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 1:27 PM: voices and sound effects (owner, in the Claude app)
+
+"We need to add voices or sounds effects from Eleven Labs. Current ones are not up to par."
+
+Claude's note: what the game had then: 775 lines voiced by Kokoro (a small free text-to-speech model) with one American woman's voice for 770 of them and a British one for 5; later lessons' generated instructions spoken by the device's built-in browser voice; 14 sound effects and the music made as beeps in code. ElevenLabs on 15 Dec, 1:28 PM: plan "growing_business", 2,299,784 credits a month, 188,889 used, resets 28 Dec, 9:42 PM; extra billing off. Following the handoff's "Demonstrate a proposed new voice or large rewrite with a few examples first", the cast and the new effects go to the owner as listening files before the full recording. Music isn't in the owner's words, so it stays as it is unless they say otherwise.
+
 ### 15 Dec 2026, about 1:24 PM: pushing to GitHub (owner, in the Claude app)
 
 "Done, push it"

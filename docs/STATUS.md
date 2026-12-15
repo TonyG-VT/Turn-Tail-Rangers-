@@ -14,7 +14,8 @@ Updated 15 Dec 2026, 1:15 PM, by the lead (Claude). Keep this to one page: where
 ## Next
 
 1. Lead: review Codex's fixes for the demo-risk defects (branch `m0-demo-fixes`, finished 1:06 PM): read the change, run the tests and build, play each fix, have another AI grade them blind, then freeze build B1 and merge. No core mechanic changes.
-2. Lead: when the team round finishes, check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
+2. Codex is casting new voices and making new sound effects with ElevenLabs (started 1:29 PM). The owner hears one listening file per character, and one for the effects, before the full recording goes into the game.
+3. Lead: when the team round finishes, check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
 
 ## Blocked
 

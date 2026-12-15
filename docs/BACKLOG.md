@@ -17,10 +17,9 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | D-01 | P0 | After any Demo-controls preview, the title's Continue opens the preview save, not the child's game (the child's save still exists as `beyond:home`). | Seen [21]; Code `src/journey.ts:125`, `:159` (`turntail-beyond-current`) |
 | D-02 | P0 | Title → Demo controls → Learning report shows another profile (all zeros) than the child's real report in the pack. A presenter would think nothing was saved. | Seen [20] |
 | D-03 | P1 | Combat damage doesn't match its labels: Bump "2 damage" did 1; Strike+Bump "4" did 3. Nothing explains why. | Seen [9] |
-| D-04 | P1 | "Pack 10" in the Eastbank teens task fills in the answer (Full carts = 1) itself, so Check is a free pass. | Seen [22] |
 | D-05 | P1 | A keypad jumps down when a hint appears, so the child's next tap lands on a different digit (I entered 45 for 12). | Seen [23] |
 | D-06 | P1 | Collect-three tokens: the third token isn't picked up when the ranger stops beside it; it needs a second tap. Happened in adventures 3 and 12. | Seen [25], [26] |
-| D-07 | P1 | Same problem asked twice in a row or across steps: 7 + ? = 10 twice in the bakery; the 9-feather gate problem is task 1 of the next lesson; 9 + 7 re-asked unchanged after the step-down. | Seen [7], [16], [28] |
+| D-07 | P1 | The same problem comes back as if new: 7 + ? = 10 twice in the bakery; the 9-feather gate problem is task 1 of the next lesson. (9 + 7 asked again after the step-down looks like a deliberate return to the first problem, so it is not listed.) | Seen [7], [28] |
 | D-08 | P1 | Berry sharing (5 − 2): the picture keeps showing 5 berries while the answer says 3 are left. | Seen [7] |
 | D-09 | P2 | Cart-of-ten task: crystals inside the cart are gold, the loose ones blue, so they don't look like the same thing. | Seen [7] |
 | D-10 | P2 | Guide button says "Talk to Nell" while the quest says "Get past the Gate Beetle" (beetle off screen). | Seen [8] |
@@ -59,6 +58,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | E-04 | P2 | Wrong-answer help that names the child's actual mistake everywhere (the tray and the glove already do; the comparison gate gives a generic four-sentence rule). | Seen [26], [28] |
 | E-05 | P2 | First load: one 54 MB file takes about 10–20 seconds to the title on this Mac. | Seen [31] |
 | E-06 | P2 | One HUD style across Millbrook and the later places. | Seen [19] |
+| E-07 | P2 | The Eastbank packing task ("Pack 10 crystals") shows no crystals on the platform: the child presses Pack 10 and Add 1 and reads counters. Let the child move real crystals into carts. | Seen [22] |
 
 ## Validation (not done by anyone yet)
 
@@ -74,5 +74,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | V-08 | Adventures 4–11, 13–16 and 18–20 played by someone (the lead opened 3, 12 and 17). |
 
 ## Done
+
+Withdrawn: D-04 (the Eastbank packing counters), 15 Dec 12:45 PM, after re-checking: the counters read back what the child built, so it is not a giveaway; the abstract look is now E-07.
 
 Nothing fixed yet. Build B0 (`docs/BUILDS.md`) is the baseline every fix is measured against.

@@ -13,7 +13,7 @@ Depth before breadth. The build already has breadth (20 places, 118 lesson route
 - The handoff build is frozen as B0 and rebuilds byte for byte from this folder. Done 15 Dec.
 - The code is in git here (commit `1d2807a`). Done 15 Dec.
 - Pushed to GitHub TonyG-VT/Turn-Tail-Rangers-. **Blocked**: the studio guard only allows pushes to the Aetherwild and Riverheart repos; the owner adds this repo to it (steps in `docs/STATUS.md`).
-- The demo-risk defects fixed, as build B1, played through the whole 15-minute route: D-01 to D-08 in `docs/BACKLOG.md`. B0 stays as the fallback.
+- The demo-risk defects fixed, as build B1, played through the whole 15-minute route: D-01, D-02, D-03, D-05, D-06, D-07 and D-08 in `docs/BACKLOG.md`. B0 stays as the fallback.
 
 ## M1: Millbrook plays like a game (proposed: the next playable milestone)
 

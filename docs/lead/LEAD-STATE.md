@@ -19,5 +19,5 @@ Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, in
 
 ## Next
 1. When the round finishes: read join, red teams, final; check every point I rely on against the build; run `team_round.py check`; reconcile with `docs/MILESTONES.md`; bring the owner one direction and their decisions in a question box (one per box, with pictures).
-2. M0 fixes D-01..D-08 as B1 (within approved scope; no core-mechanic change).
+2. M0 fixes D-01, D-02, D-03, D-05, D-06, D-07, D-08 as B1 (within approved scope; no core-mechanic change).
 3. After the owner's guard change: `git remote add origin https://github.com/TonyG-VT/Turn-Tail-Rangers-.git` and push main (the owner gave the repo; the handoff asks for approval before pushing, and the owner's message giving the repo is that approval only for this baseline).

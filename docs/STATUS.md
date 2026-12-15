@@ -14,7 +14,7 @@ Updated 15 Dec 2026, 12:40 PM, by the lead (Claude). Keep this to one page: wher
 
 1. Owner: add this game's GitHub repo to the studio guard (steps below), so the baseline can be pushed.
 2. Lead: when the team round finishes, check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
-3. Lead: M0's demo-risk fixes (D-01 to D-08 in `docs/BACKLOG.md`) as build B1, without changing any core mechanic.
+3. Lead: M0's demo-risk fixes (D-01, D-02, D-03, D-05, D-06, D-07, D-08 in `docs/BACKLOG.md`) as build B1, without changing any core mechanic.
 
 ## Blocked
 

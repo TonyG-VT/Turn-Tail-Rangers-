@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:20 PM: the mines' theme (owner, in the Claude app's question boxes)
+
+Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The mines and caverns.mp4` (Crystal Cavern). Asked: "The mines music (first choice) was just sent, under Crystal Cavern. Should it be the mines' one theme?" Options: "Yes, use it", "Play the second choice", "No, still wrong".
+
+Answer: "Play the second choice"
+
+Sent: `owner/Second/The mines and caverns.mp4`. Asked: "The second choice of mines music was just sent, under the same cavern. Which one should be the mines' theme?" Options: "The second one", "The first one", "Use both".
+
+Answer: "The second one"
+
+Claude's note: the mines' theme is `picks/depths-2.wav` (64.4 s loop), played softly everywhere underground outside fights and the cart ride.
+
 ### 15 Dec 2026, 4:19 PM: cart ride music (owner, in the Claude app's question boxes)
 
 4:19 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The cart ride.mp4` (and a smaller copy with the same sound, `~/ai-runs/turntail/listen-2026-12-15/The cart ride (First).mp4`, because the first was too big for the phone). Asked: "The cart ride music (first choice) was just sent, under the cart ride. Should the ride have this music?" Options: "Yes, keep it", "Play the second choice", "Use the place's theme".

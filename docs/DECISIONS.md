@@ -4,6 +4,23 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 2:29 PM and 2:30 PM: the music doesn't pass; redo all of it (owner, in the Claude app)
+
+2:29 PM, after listening to the music file (all nine places in one file):
+
+"Give me one at a time next time so its easier to listen
+
+water mill needs to be changed its just two notes over and over.
+The bridge isn't music either, its just one long note
+Fights is a calming guitar not fight/battle music
+Guardian fights are also some weak mellow music, not fight/battle music
+
+None of these that you sent match what's taking place, the drama or emotional factor to it."
+
+2:30 PM: "All the music needs to be redone"
+
+Claude's note: the cause was the lead's brief, not the owner's ear. It asked for music that never pulls attention and sits quietly under talking and math; the music job then judged every take on being friendly, non-frightening, never busy under a voice, with no build-up or dramatic lift. So the judge picked the calmest takes and even turned down a guardian-fight take for sounding frightening. The redo judges each piece on matching what's happening on screen, its drama and feeling, with all nine rejected pieces as known-bad examples. From now on the owner gets one piece per file, one at a time.
+
 ### 15 Dec 2026, 1:58 PM: the art director on Codex (owner, in the Claude app)
 
 "You can run the Art director on Codex Astra 6.3

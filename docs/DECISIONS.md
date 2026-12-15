@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:14 PM and 4:15 PM: Millbrook's theme (owner, in the Claude app's question boxes)
+
+4:14 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Millbrook village.mp4`, with Claude's answer to the owner's 4:13 PM question in its caption ("Yes, I understand: Millbrook, the first place (the lodge, the village, the mill and the bridge), gets one theme that plays in the background the whole time you're there ..."). Asked: "The Millbrook village music was just sent. Should it be Millbrook's one theme, playing everywhere in Millbrook outside of fights?" Options: "Yes, use it", "Play the second choice", "No, still wrong".
+
+Answer: "Play the second choice"
+
+4:15 PM. Sent: `owner/Second/Millbrook village.mp4`. Asked: "The second choice for Millbrook's theme was just sent, under the same village scene. Which one should be Millbrook's theme?" Options: "The second one", "The first one", "Use both".
+
+Answer: "The first one"
+
+Claude's note: Millbrook's theme is `picks/field.wav` (69.9 s loop), everywhere in Millbrook outside fights.
+
 ### 15 Dec 2026, 4:13 PM: one theme per world location (owner, typed in the Claude app)
 
 Sent just before: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/The bridge.mp4`, with the question "The bridge music (first choice) was just sent, under the bridge scene. Does it fit what's happening on screen?" The owner typed a message instead of answering:

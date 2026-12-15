@@ -2,6 +2,11 @@ import { expect, it, vi } from "vitest";
 import {
   boardPoint,
   clack,
+  latch,
+  release,
+  impact,
+  stageView,
+  stride,
   cuts,
   end,
   hinge,
@@ -24,10 +29,12 @@ vi.mock("../src/sound", () => ({
 }));
 
 it("stages the ram between the crossing and the slip, keeps the hinge fixed and lands on dry rock", () => {
-  expect(cuts).toEqual([0, 2, 4.5, 7, 9, 10, 13, 16]);
+  expect(cuts).toEqual([0, 1.78, 4.5, 7, 9, 10.32, 13, 16]);
   expect(openingFrame(6).lever).toBe(0);
-  expect(openingFrame(6.13).lever).toBeCloseTo(0.5);
-  expect(openingFrame(clack)).toMatchObject({ lever: 1, lift: 0 });
+  expect(openingFrame(clack - 0.001).lever).toBe(0);
+  expect(openingFrame(clack)).toMatchObject({ lever: 0, lift: 0 });
+  expect(openingFrame(latch).lever).toBe(1);
+  expect(openingFrame(latch).lift).toBeGreaterThan(4);
   const heights = [];
   for (let i = 0; i <= 19 * 60; i++) {
     const t = i / 60,
@@ -48,12 +55,58 @@ it("stages the ram between the crossing and the slip, keeps the hinge fixed and 
   }
   expect(heights).toEqual([...heights].sort((a, b) => b - a));
   expect(openingFrame(9).lift).toBe(48);
-  expect(openingFrame(9).crumb).toEqual(boardPoint(48, 125));
+  expect(openingFrame(release).crumb).toEqual(boardPoint(48, 150));
   const y = (t: number) => openingFrame(t).crumb.y;
-  expect(y(9.5) - y(9)).toBeCloseTo((y(10) - y(9)) / 4);
+  expect(y((release + impact) / 2) - y(release)).toBeCloseTo(
+    (y(impact) - y(release)) / 4,
+  );
   expect(openingFrame(10).crumb).toEqual(landing);
 });
 
+it("holds the shot through impact and keeps the hinge, lever, ram, raised span and shelf together", () => {
+  expect(openingFrame(impact - 0.05).shot).toBe(
+    openingFrame(impact + 0.25).shot,
+  );
+  let lastLever = 0,
+    lastX = Infinity;
+  for (let i = 0; i < 19 * 60; i++) {
+    const frame = openingFrame(i / 60);
+    const { lever, t, crumb, shot } = frame;
+    expect(lever).toBeGreaterThanOrEqual(lastLever);
+    lastLever = lever;
+    if (t >= 7 && t <= impact) {
+      expect(crumb.x).toBeLessThanOrEqual(lastX);
+      lastX = crumb.x;
+    }
+    for (const aspect of [1.6, 4 / 3, 1, 768 / 937]) {
+      const { x, y, width, height } = stageView(frame, aspect);
+      expect(
+        x >= 0 && x + width <= 1536 && y >= 0 && y + height <= 1024.001,
+      ).toBe(true);
+      if ([3, 4, 6].includes(shot)) {
+        expect(x < 635 && x + width > 1420 && y < 245 && y + height > 724).toBe(
+          true,
+        );
+        expect(boardPoint(frame.lift, span, 78).y).toBeGreaterThan(y);
+      }
+    }
+  }
+});
+it("holds each supporting paw on its stone or board during the five bounds", () => {
+  for (let i = 0; i < 5; i++) {
+    const at = 2.2 + 0.6 * i;
+    const front = stride(at),
+      rear = stride(at + 0.221);
+    expect(front.leg).toBe("front");
+    expect(rear.leg).toBe("hind");
+    expect(front.fore >= hinge.x).toBe(i >= 2);
+    for (let j = 1; j < 38; j++) {
+      const sample = stride(at + j / 100);
+      if (j !== 22) expect(sample.toe).toBe(j < 22 ? front.toe : rear.toe);
+    }
+    expect(stride(at + 0.49).air).toBeCloseTo(1);
+  }
+});
 it("holds a single reduced-motion pose per beat and uses exactly the existing story", () => {
   for (const [i, at] of cuts.entries()) {
     const last = (cuts[i + 1] ?? end) - 0.001;

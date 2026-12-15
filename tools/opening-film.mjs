@@ -1,5 +1,5 @@
 // Node 24, Homebrew ffmpeg and studio build-checks. Use fresh output names.
-// node tools/opening-film.mjs "builds/b2-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
+// node tools/opening-film.mjs "builds/b2b-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -28,10 +28,10 @@ const save = (name, data) =>
 const shots = [
   [0.48, "A bark for you"],
   [3.9, "There’s Mom"],
-  [6.25, "Brack at the lever"],
+  [6.22, "Brack at the lever"],
   [8, "The planks tip"],
   [9.83, "Over the edge"],
-  [10.12, "Four paws on rock"],
+  [10.47, "Four paws on rock"],
   [14.3, "Safe, but stuck"],
   [17.9, "One small paw"],
 ];
@@ -85,8 +85,8 @@ async function stills(page, play) {
       String(index + 1).padStart(2, "0") +
       "-" +
       title.replaceAll(" ", "-") +
-      ".png";
-    await page.screenshot({ path: join(dir, name) });
+      ".jpg";
+    await page.screenshot({ path: join(dir, name), quality: 96 });
     frames.push({ name, title, at });
   }
   save("stills", { frames });
@@ -101,7 +101,7 @@ async function stills(page, play) {
   </style><h1>Turntail Rangers · A bark by the river</h1><main>${frames
     .map(
       ({ name, title, at }, index) =>
-        `<figure><img src="data:image/png;base64,${readFileSync(join(dir, name)).toString("base64")}">
+        `<figure><img src="data:image/jpeg;base64,${readFileSync(join(dir, name)).toString("base64")}">
       <small>${at.toFixed(2)} s</small><b>${index + 1}</b> &nbsp;${title}</figure>`,
     )
     .join("")}</main>`);
@@ -109,7 +109,8 @@ async function stills(page, play) {
     Promise.all([...document.images].map((i) => i.decode())),
   );
   await sheet.screenshot({
-    path: join(output, "contact-sheet.png"),
+    path: join(output, "contact-sheet.jpg"),
+    quality: 95,
     fullPage: true,
   });
 }
@@ -196,7 +197,8 @@ async function record(page, play, size, viewport, withSound) {
   });
   await session.send("Page.startScreencast", {
     format: "jpeg",
-    quality: 92,
+    // Keep the large viewport's JPEG stream within the capture bandwidth.
+    quality: viewport.width > 1920 ? 90 : 92,
     everyNthFrame: 1,
     maxWidth: viewport.width,
     maxHeight: viewport.height,
@@ -228,6 +230,7 @@ async function record(page, play, size, viewport, withSound) {
   // CDP timestamps are uneven. Sample the nearest actual picture at each
   // 30 Hz tick without changing the duration or interpolating new pictures.
   const selected = [];
+  let freshSamples = 0;
   let i = 0;
   for (let n = 0; n < Math.round(duration * fps); n++) {
     const t = start + (n * 1000) / fps;
@@ -236,6 +239,19 @@ async function record(page, play, size, viewport, withSound) {
       Math.abs(frames[i + 1].at - t) <= Math.abs(frames[i].at - t)
     )
       i++;
+    // An uneven stream can put the same source nearest two ticks. Prefer
+    // the next real frame if it falls within this tick's 33 ms interval.
+    // Keep longer stalls intact so they still fail the repeat check.
+    if (
+      selected.at(-1) === frames[i] &&
+      frames[i + 1] &&
+      frames[i + 1].at < t + 1000 / fps &&
+      t >= cuts[0].at &&
+      t < cuts.at(-1).at
+    ) {
+      i++;
+      freshSamples++;
+    }
     selected.push(frames[i]);
   }
   const lagMs = Math.max(
@@ -261,6 +277,7 @@ async function record(page, play, size, viewport, withSound) {
     cutsMs: timeline,
     audioStartsMs: tracks.map((t) => t.at - start),
     sourceFrames: frames.length,
+    freshSamples,
     lateFrames,
     lagMs,
     stampsMs: stamps,

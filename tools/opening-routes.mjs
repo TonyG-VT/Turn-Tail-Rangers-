@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { quiet } from "./quiet.mjs";
 
-const file = process.argv[2] ?? "builds/b2-opening/Turntail Rangers.html";
+const file = process.argv[2] ?? "builds/b2b-opening/Turntail Rangers.html";
 console.log(
   file,
   createHash("sha256").update(readFileSync(file)).digest("hex"),
@@ -80,7 +80,7 @@ async function launch(reducedMotion = "no-preference") {
       }
       return play.call(this);
     };
-    // The ordinary synthesized field music and bark should stay out of the scene.
+    // Only the final dissolve should overlap the picker's field music.
     const tone = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (...args) {
       // Settings makes its own tap before inserting the panel in this task.
@@ -89,7 +89,13 @@ async function launch(reducedMotion = "no-preference") {
           document.querySelector(".prologue") &&
           !document.querySelector("#modal .sheet")
         )
-          window.cues.push(["playing", "synth", performance.now()]);
+          window.cues.push([
+            "playing",
+            document.querySelector(".prologue .setup[inert]")
+              ? "dissolve"
+              : "synth",
+            performance.now(),
+          ]);
       });
       return tone.apply(this, args);
     };
@@ -119,7 +125,7 @@ async function checkAudio(p, expected) {
     [
       ...new Set(
         starts.filter((id) =>
-          ["music", "effects", "story", "synth"].includes(id),
+          ["music", "effects", "story", "synth", "dissolve"].includes(id),
         ),
       ),
     ].sort(),
@@ -157,9 +163,16 @@ async function checkResize(p) {
     [1280, 800],
   ]) {
     await p.setViewportSize({ width, height });
+    await p.waitForFunction(() => {
+      const c = document.querySelector(".prologue canvas");
+      return (
+        Math.abs(c.width / c.height - c.clientWidth / c.clientHeight) < 0.005
+      );
+    });
     const view = await canvas(p).boundingBox();
     assert(Math.abs(view.width - Math.min(width, height * 1.6)) < 1);
-    assert(Math.abs(view.width - 1.6 * view.height) < 1);
+    if (height > width) assert(view.height >= height * 0.8);
+    else assert(Math.abs(view.width - 1.6 * view.height) < 1);
     for (const element of [canvas(p), p.locator(".riverCaption")]) {
       const box = await element.boundingBox();
       assert(box.x >= -1 && box.y >= -1);
@@ -179,7 +192,71 @@ async function checkResize(p) {
   }
 }
 
+async function checkHandoff(p, play) {
+  // Leave the pointer at the actual Play position, even after visiting Settings.
+  await p.mouse.move(play.x + play.width / 2, play.y + play.height / 2);
+  await p.waitForFunction(() => {
+    const scene = document.querySelector(".prologue canvas");
+    if (!scene) return true;
+    const layer = document.querySelector(".prologue .setup");
+    if (!layer) return false;
+    (window.dissolve ??= []).push({
+      time: Number(scene.dataset.time),
+      opacity: Number(getComputedStyle(layer).opacity),
+      inert: layer.inert && !layer.querySelector("[data-act], [data-primary]"),
+      cards: layer.querySelectorAll(".heroCard").length,
+    });
+    return false;
+  });
+  const frames = await p.evaluate(() => window.dissolve);
+  assert(frames?.length >= 3, "Missing picker dissolve");
+  assert(frames[0].opacity < 0.3 && frames.at(-1).opacity > 0.7);
+  for (const frame of frames) {
+    assert(frame.inert && frame.cards === 3);
+    assert(Math.abs(frame.opacity - (frame.time - 18.6) / 0.4) < 0.005);
+  }
+  await picker(p);
+  await p.waitForTimeout(200);
+  const cards = p.locator(".heroCard");
+  const neutral = await cards.evaluateAll((elements) =>
+    elements.map((card) => {
+      const css = getComputedStyle(card);
+      return [
+        css.backgroundImage,
+        css.filter,
+        css.translate,
+        card.classList.contains("picked"),
+      ];
+    }),
+  );
+  assert(await cards.first().evaluate((el) => el.matches(":hover")));
+  assert.deepEqual(neutral[0], neutral[1]);
+  assert.deepEqual(neutral[0], neutral[2]);
+  assert.equal(neutral[0][3], false);
+  await cards.nth(1).hover();
+  await cards.nth(1).focus();
+  await p.keyboard.press("Tab");
+  const reed = cards.nth(2);
+  assert(
+    await reed.evaluate(
+      (el) =>
+        el.matches(":focus-visible") &&
+        getComputedStyle(el).outlineStyle !== "none",
+    ),
+  );
+  const colors = await cards.evaluateAll((elements) =>
+    elements.map((el) => getComputedStyle(el).backgroundImage),
+  );
+  assert(colors.every((value) => value === neutral[0][0]));
+  console.log(
+    "PASS inert picker dissolve,",
+    frames.length,
+    "samples, Play pointer over Fern, hover and keyboard focus distinct from selection",
+  );
+}
+
 async function playAndContinue(p) {
+  const play = await action(p, "begin").boundingBox();
   await begin(p, /^Play/);
   await p.touchscreen.tap(600, 410);
   await p.keyboard.press("Enter");
@@ -224,11 +301,11 @@ async function playAndContinue(p) {
     window.cues.some(([kind, id]) => kind === "playing" && id === "story"),
   );
   await caption(p, question);
-  await picker(p);
+  await checkHandoff(p, play);
   await p.waitForFunction(() =>
     window.cues.some(([kind, id]) => kind === "playing" && id === "ranger"),
   );
-  const starts = await checkAudio(p, ["effects", "music", "story"]);
+  const starts = await checkAudio(p, ["effects", "music", "story", "dissolve"]);
   assert.equal(starts.filter((id) => id === "story").length, 1);
   assert.equal(starts.filter((id) => id === "ranger").length, 1);
   assert(
@@ -241,7 +318,8 @@ async function playAndContinue(p) {
     ),
   );
   const fern = await action(p, "skin:0").boundingBox();
-  await click(p, "skin:2", "nextScene");
+  await p.keyboard.press("Enter");
+  await click(p, "nextScene");
   await picker(p);
   await click(p, "skin:1", "starter:turtle", "startTeam");
   await village(p);

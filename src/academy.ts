@@ -300,7 +300,7 @@ export const hints: Record<string, string> = {
   "Extra cart":
     "A cart with fewer than ten crystals isn't full. Keep those crystals on the platform.",
   "Extra stone cart":
-    "A cart with fewer than ten stones isn't full. Keep those stones on the platform.",
+    "Each cart holds ten stones. Try taking one cart away.",
   Groups:
     "Make one group of ten at a time. Count the full groups, then the ones left over.",
   Rods: "Touch each long block and count by tens. Then count each small block as one.",

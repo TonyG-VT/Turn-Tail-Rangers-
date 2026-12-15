@@ -86,7 +86,9 @@ it("uses stones throughout packing, including the extra-cart response", () => {
   const { w, draw } = example(lessons[5][5]);
   w.counts = [7, 1, 0];
   expect(submitWork(w)).toBe("miss");
-  expect(message(w)).toContain("ten stones");
+  expect(message(w)).toBe(
+    "Each cart holds ten stones. Try taking one cart away.",
+  );
   expect(spoken.has(message(w))).toBe(true);
   expect(draw()).not.toContain("crystal");
   handleWork(w, "minus", 0);

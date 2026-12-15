@@ -17,8 +17,6 @@ p.on("pageerror", (e) => {
 await p.exposeFunction("heard", (id) => events.push(id));
 await quiet(p);
 await p.addInitScript(() => {
-  if (!localStorage.getItem("turntail-beyond-current"))
-    localStorage.setItem("turntail-beyond-current", "demo");
   const play = HTMLAudioElement.prototype.play;
   HTMLAudioElement.prototype.play = function () {
     this.addEventListener("playing", () => window.heard(this.dataset.cue), {
@@ -54,7 +52,7 @@ async function awaitEvent(id) {
 }
 try {
   await p.goto(url);
-  await doAll("begin");
+  await doAll("demo", "profile:demo", "begin");
   await awaitEvent("story");
   await doAll("#r", 80);
   assert.equal(await p.locator("[data-reading]").count(), 0);
@@ -90,7 +88,7 @@ try {
   assert.equal(events.at(-1), "gloveTwo");
   await doAll("spark:2", "spark:3", "spark:4", "answer:13");
   await p.reload();
-  await doAll("resume", "releasePower");
+  await doAll("demo", "resumePreview", "releasePower");
   await sel("guard").waitFor();
   assert.equal(await sel("go").count(), 1);
   assert.equal((await dump()).preview.data.fight.hp, 4);
@@ -104,7 +102,7 @@ try {
   let data = await dump();
   assert.equal(data.preview.run.rows.length, 1);
   assert.deepEqual(data.demo, save);
-  await doAll("#Escape", "demo", "profile:demo", "resume");
+  await doAll("#Escape", "demo", "profile:demo", "resumeProfile");
   assert.match(await p.locator(".quest").innerText(), /Beetle/);
   await doAll(
     "#Escape",
@@ -173,8 +171,6 @@ try {
   await sel("strike").waitFor();
   assert.equal((await dump()).preview.run.rows.length, 1);
   await p.addInitScript(() => {
-    if (!localStorage.getItem("turntail-beyond-current"))
-      localStorage.setItem("turntail-beyond-current", "demo");
     Object.defineProperty(window, "indexedDB", {
       get() {
         throw Error("Unavailable");

@@ -41,7 +41,7 @@ try {
   );
   await tap("demo", "jump:split", "spark:0", "spark:1", "answer:15");
   await p.reload();
-  await tap("resume");
+  await tap("demo", "resumePreview");
   await sel("spark:2").waitFor();
   let state = await snap();
   assert.equal(state.data.fight.hp, 4);

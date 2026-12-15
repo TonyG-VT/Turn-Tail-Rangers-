@@ -71,7 +71,8 @@ try {
   );
   await p.keyboard.press("Escape");
   await p.reload();
-  await key("resume");
+  await key("demo");
+  await key("resumePreview");
   await p.locator(".atlas").waitFor();
   assert.deepEqual(errors, []);
   console.log(

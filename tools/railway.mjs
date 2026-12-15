@@ -155,7 +155,8 @@ try {
         await click("pause");
         if (!film) {
           await page.reload();
-          await click("@resume", 250);
+          await click("@demo");
+          await click("@resumePreview", 250);
         }
         await click("back");
         if (opts.has("short")) break;

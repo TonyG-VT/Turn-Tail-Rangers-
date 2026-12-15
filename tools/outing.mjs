@@ -85,7 +85,7 @@ try {
   await p.locator(".tile.point").waitFor();
   await tap("plank:4");
   await p.reload();
-  await tap("resume");
+  await tap("demo", "resumePreview");
   assert.equal((await save()).run.creek.tiles[4], 5);
   await tap("befriend");
   await p.waitForFunction(
@@ -109,7 +109,7 @@ try {
   await next(1);
   await shot("injury");
   await p.reload();
-  await tap("resume");
+  await tap("demo", "resumePreview");
   assert.equal((await save()).run.duel.hearts, 6);
   await tap("spar:rest");
   await next(2);

@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 2:40 PM: Nell's new voice passes (owner, in the Claude app)
+
+"Yes, keep it"
+
+Claude's note: the owner's answer to "Does Nell's new voice fit her?" after hearing her three opening lines in the old and new voice (`~/ai-runs/turntail/voices-sfx-cast-2026-12-15/listen/Nell.m4a`). Nell's voice: ElevenLabs designed voice `jY2gtI9kZPMWiAQC7TGA` (eleven_v4, stability 0.5, similarity 0.75).
+
 ### 15 Dec 2026, 2:29 PM and 2:30 PM: the music doesn't pass; redo all of it (owner, in the Claude app)
 
 2:29 PM, after listening to the music file (all nine places in one file):

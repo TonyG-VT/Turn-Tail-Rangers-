@@ -35,6 +35,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | D-20 | P3 | Feedback reads mechanically: "5 = 5. We found 5 feathers." | Seen [28] |
 | D-21 | P3 | Intro says Crumb must get back "to his mom"; Nell calls him "My puppy". | Seen [6] |
 | D-22 | P2 | Later-lesson windows: the help row re-centres when "Show me" appears after the first Hint, so Hint and Example move about 71 px left; a quick second tap on Example lands in the gap. The answer choices stay put. | Seen in B1, 15 Dec (lead review) |
+| D-25 | P1 | The opening scene ("A bark by the river", the first thing after Play; owner asked about it 15 Dec ~2:37 PM with a screenshot): the 1536x1024 painting is stretched to fill the window (`background: ... 100% 100%` in `src/adventure.css` `.cutscene`), so on wide windows everything is drawn too wide (the owner's window: about 1.55 times); the bridge tilts and Crumb hops for 1.45 s and ends in mid-air on the raised beam, while the words say he "fell onto a ledge" and Nell later says "stuck under the bridge"; Brack, the giant brass ram, rears in the square with no word about who he is or what he did (named only before his fight); the "bark" is a code beep; then the picture holds still under a text card. `src/screens.ts` 45-46, `src/journey.ts` 323-324. | Lead; owner for a new opening (E-09) |
 | D-24 | P3 | "Pip" may name more than one character: the rival with Rumble, the Lily Hollow letter writer ("he" in one line, a girl inventor in the play notes), a puppy nickname and a name in a word problem. Found by the voice job's speaker map (`~/ai-runs/turntail/voices-sfx-cast-2026-12-15/SPEAKERS.md`). Settle before recording. | Writer; continuity |
 | D-23 | P3 | At impact, a springboard-powered Strike reads "Spring −4" while its button says "Strike 4 damage". | Seen in B1, 15 Dec |
 
@@ -64,6 +65,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | E-06 | P2 | One HUD style across Millbrook and the later places. | Seen [19] |
 | E-07 | P2 | The Eastbank packing task ("Pack 10 crystals") shows no crystals on the platform: the child presses Pack 10 and Add 1 and reads counters. Let the child move real crystals into carts. | Seen [22] |
 | E-08 | P3 | B1 keeps an empty band where help will appear (about 90 to 130 px at 1280x800) so answers never move. Stable, but the windows look emptier than before; fill the band with something calm (the friend's portrait and a short "Stuck? Tap Help") when the windows are redesigned in M1. | Seen in B1, 15 Dec |
+| E-09 | P1 | A real opening: a short scene that shows what happened (Brack charges, the bridge goes up, Crumb tumbles onto the ledge, his mom barks from the far bank), with motion, sound and words that match the picture, then Nell runs up. Needs the owner's OK; fits M1 ("Millbrook plays like a game"). | Owner; lead |
 
 ## Validation (not done by anyone yet)
 

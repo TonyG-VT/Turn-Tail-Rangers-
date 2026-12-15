@@ -14,13 +14,6 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 
 | ID | P | What happens | How we know |
 |---|---|---|---|
-| D-01 | P0 | After any Demo-controls preview, the title's Continue opens the preview save, not the child's game (the child's save still exists as `beyond:home`). | Seen [21]; Code `src/journey.ts:125`, `:159` (`turntail-beyond-current`) |
-| D-02 | P0 | Title → Demo controls → Learning report shows another profile (all zeros) than the child's real report in the pack. A presenter would think nothing was saved. | Seen [20] |
-| D-03 | P1 | Combat damage doesn't match its labels: Bump "2 damage" did 1; Strike+Bump "4" did 3. Nothing explains why. | Seen [9] |
-| D-05 | P1 | A keypad jumps down when a hint appears, so the child's next tap lands on a different digit (I entered 45 for 12). | Seen [23] |
-| D-06 | P1 | Collect-three tokens: the third token isn't picked up when the ranger stops beside it; it needs a second tap. Happened in adventures 3 and 12. | Seen [25], [26] |
-| D-07 | P1 | The same problem comes back as if new: 7 + ? = 10 twice in the bakery; the 9-feather gate problem is task 1 of the next lesson. (9 + 7 asked again after the step-down looks like a deliberate return to the first problem, so it is not listed.) | Seen [7], [28] |
-| D-08 | P1 | Berry sharing (5 − 2): the picture keeps showing 5 berries while the answer says 3 are left. | Seen [7] |
 | D-09 | P2 | Cart-of-ten task: crystals inside the cart are gold, the loose ones blue, so they don't look like the same thing. | Seen [7] |
 | D-10 | P2 | Guide button says "Talk to Nell" while the quest says "Get past the Gate Beetle" (beetle off screen). | Seen [8] |
 | D-11 | P2 | Quest says "Meet Otto inside the station" while Otto stands outside next to the ranger. | Seen [22] |
@@ -77,4 +70,16 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 
 Withdrawn: D-04 (the Eastbank packing counters), 15 Dec 12:45 PM, after re-checking: the counters read back what the child built, so it is not a giveaway; the abstract look is now E-07.
 
-Nothing fixed yet. Build B0 (`docs/BUILDS.md`) is the baseline every fix is measured against.
+### B1 · 15 Dec 2026 · Local review on `m0-demo-fixes`
+
+These are the original B0 observations. See `docs/BUILDS.md` for the checks and limits. For D-03 the ordinary opening already showed 2 + 1 in B0. The confirmed mismatch was a move promising more damage than the target had left.
+
+| ID | P | B0 observation | How we know |
+|---|---|---|---|
+| D-01 | P0 | After any Demo-controls preview, the title's Continue opens the preview save, not the child's game (the child's save still exists as `beyond:home`). | Seen [21]; Code `src/journey.ts:125`, `:159` (`turntail-beyond-current`) |
+| D-02 | P0 | Title → Demo controls → Learning report shows another profile (all zeros) than the child's real report in the pack. A presenter would think nothing was saved. | Seen [20] |
+| D-03 | P1 | Combat damage doesn't match its labels: Bump "2 damage" did 1; Strike+Bump "4" did 3. Nothing explains why. | Seen [9] |
+| D-05 | P1 | A keypad jumps down when a hint appears, so the child's next tap lands on a different digit (I entered 45 for 12). | Seen [23] |
+| D-06 | P1 | Collect-three tokens: the third token isn't picked up when the ranger stops beside it; it needs a second tap. Happened in adventures 3 and 12. | Seen [25], [26] |
+| D-07 | P1 | The same problem comes back as if new: 7 + ? = 10 twice in the bakery; the 9-feather gate problem is task 1 of the next lesson. (9 + 7 asked again after the step-down looks like a deliberate return to the first problem, so it is not listed.) | Seen [7], [28] |
+| D-08 | P1 | Berry sharing (5 − 2): the picture keeps showing 5 berries while the answer says 3 are left. | Seen [7] |

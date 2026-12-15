@@ -1,5 +1,6 @@
 import {
   coached,
+  cartQuestion,
   answer,
   hints,
   isAdd,
@@ -105,19 +106,48 @@ export function battleUI(b: Clash, members: Mate[], name: string) {
  <div class="xrow">${btn("switch", pic(b.mate) + "Switch", "", members.length < 2)}${btn("pet:basic", "Team hit", b.pet === false ? "primary" : "")}${btn("pet:power", mates[b.mate][1], b.pet ? "primary" : "", b.specials.includes(b.mate))}
  ${btn("go", "Go!", "primary", !b.hero || b.pet == null)}</div></div></footer></div>`;
 }
-function ten(n: number, extra = 0) {
-  return `<div class="xframe">${repeat(10, (i) => `<i class="${i < n ? "sun" : i < n + extra ? "sky" : ""}"></i>`)}</div>`;
+type Piece = "crystal" | "stone" | "berry" | "block" | "spark";
+
+function piece(kind: Piece, dim = false) {
+  const cls = `gem ${kind}${dim ? " dim" : ""}`;
+  if (kind === "block") return `<i class="${cls}"></i>`;
+  if (kind === "spark")
+    return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M20 2 Q23 16 37 20 Q23 24 20 38 Q17 24 3 20 Q17 16 20 2Z" fill="currentColor" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M20 11 L23 19 L29 20 L22 22 L20 29 L18 22 L11 20 L18 18Z" fill="#fffce1" stroke="none"/>
+    </svg>`;
+  return pic(kind === "stone" ? "token16" : kind, cls);
 }
-const unit = (i: number, w: Work) =>
-  btn(
-    "touch:" + i,
-    `<i class="gem ${w.touched.includes(i) ? "dim" : ""}"></i>`,
-    "unit",
-  );
+
+function ten(n: number, extra = 0, kind?: Piece) {
+  return `<div class="xframe">${repeat(10, (i) => {
+    const filled = i < n ? "sun" : i < n + extra ? "sky" : "";
+    return `<i class="${filled}">${filled && kind ? piece(kind) : ""}</i>`;
+  })}</div>`;
+}
+
+const cart = () => pic("cart") + "<b>10</b>";
+
+// A saved draft includes its old label. Use today's words for both the heading and Read.
+function prompt(w: Work) {
+  const { q } = w;
+  if (q.form === "read") return cartQuestion(q.a, q.what);
+  if (w.swap && q.form === "bond")
+    return `Split ${q.a} so you can make ten with ${q.b}. How many are there altogether?`;
+  return q.label;
+}
+
 export function message(w: Work) {
   if (w.done || w.guided) return explanation(w.q, w.swap);
   if (w.hints >= 2) return coached(w);
-  if (w.errors.length) return hints[w.errors.at(-1)!];
+  if (w.errors.length) {
+    const error = w.errors.at(-1)!;
+    return hints[
+      error === "Extra cart" && w.q.what === "stones"
+        ? "Extra stone cart"
+        : error
+    ];
+  }
   if (w.hints)
     return isAdd(w.q)
       ? hints.Split
@@ -128,9 +158,7 @@ export function message(w: Work) {
           : w.q.form === "rods"
             ? hints.Rods
             : hints.Groups;
-  if (w.swap && w.q.form === "bond")
-    return `Split ${w.q.a} so you can make ten with ${w.q.b}. How many are there altogether?`;
-  return w.q.label;
+  return prompt(w);
 }
 // Preserve which berries the child tapped. The stepper gives away another
 // berry from the right, or puts the last one back. Older saves can disagree.
@@ -157,8 +185,12 @@ export function school(s: Expedition) {
     `<div class="wheel"><small>${cap}</small><div>${btn("minus:" + i, "−", "step", w.counts[i] === 0 || locked)}<b>${w.counts[i]}</b>${btn("plus:" + i, "+", "step", locked || (f === "part" && x >= q.a))}</div></div>`;
   const input = (i: number, title: string) =>
     `<div class="wheel"><small>${title}</small>${btn("select:" + i, String(w.counts[i] || "?"), w.selected === i ? "selected num" : "num")}</div>`;
-  const dots = (n: number) =>
-    `<div class="outside">${repeat(n, (i) => unit(i, w))}</div>`;
+  const kind =
+    f === "rods" ? "block" : q.what === "stones" ? "stone" : "crystal";
+  const loose = (n: number) =>
+    `<div class="outside">${repeat(n, (i) =>
+      btn("touch:" + i, piece(kind, w.touched.includes(i)), "unit"),
+    )}</div>`;
   let view = "",
     packing = "",
     controls = "",
@@ -172,7 +204,7 @@ export function school(s: Expedition) {
     if (split)
       view = `<div class="xrow split-head">${view}${btn("swap", "Switch groups ⇄")}</div>`;
     if (f === "sum" || support || w.done) {
-      view += `<div class="addrow">${btn("undo", ten(a, x), "board", w.done || !x)}${split ? "" : btn("swap", "⇄", "circle", w.done)}<div>${repeat(b, (i) => btn("move:" + i, `<i class="gem ${i < x ? "dim" : ""}"></i>`, "unit", i < x || w.done))}</div></div>`;
+      view += `<div class="addrow">${btn("undo", ten(a, x, "spark"), "board", w.done || !x)}${split ? "" : btn("swap", "⇄", "circle", w.done)}<div>${repeat(b, (i) => btn("move:" + i, piece("spark", i < x), "unit", i < x || w.done))}</div></div>`;
       if (a + x === 10 && b - x === y)
         view += `<strong>${q.a} + ${q.b} = 10 + ${y}</strong>`;
       else
@@ -200,13 +232,13 @@ export function school(s: Expedition) {
   } else if (two(q)) {
     const open = f === "exchange",
       total = x * 10 + y;
-    view = `<div class="eqX">${q.a} crystals　·　${x * 10} + ${y} = ${total}</div>`;
+    view = `<div class="eqX">${q.a} ${q.what}　·　${x * 10} + ${y} = ${total}</div>`;
     if (f !== "digits" || support || w.done) {
-      view += `<div class="loadX">${repeat(x, (i) => btn("unseal", pic("cart") + "<b>10</b>", "tinycart", w.done))}${dots(y)}</div>`;
+      view += `<div class="loadX">${repeat(x, (i) => btn("unseal", cart(), "tinycart", w.done))}${loose(y)}</div>`;
       instruction = open
         ? "Tap one cart to open it."
         : f === "build"
-          ? "Pack ten at a time, then add the loose crystals."
+          ? `Pack ten at a time, then add the loose ${q.what}.`
           : "Each full cart holds ten.";
     }
     if (!w.done && f === "build")
@@ -221,7 +253,7 @@ export function school(s: Expedition) {
     if (f === "tens" && !support)
       view = `<div class="eqX">${q.a} crystals</div>`;
     else
-      view = `<div class="loadX">${repeat(t, (i) => btn("inspect:" + i, f === "rods" ? `<span class="rod">${repeat(10, () => "<i></i>")}</span>` : pic("cart") + "<b>10</b>", "tinycart " + (w.touched.includes(50 + i) ? "counted" : ""), w.done))}${dots(u)}</div>`;
+      view = `<div class="loadX">${repeat(t, (i) => btn("inspect:" + i, f === "rods" ? `<span class="rod">${repeat(10, () => "<i></i>")}</span>` : cart(), "tinycart " + (w.touched.includes(50 + i) ? "counted" : ""), w.done))}${loose(u)}</div>`;
     controls = input(0, f === "tens" ? "Full carts" : "Total");
     keypad = true;
   }
@@ -237,15 +269,32 @@ export function school(s: Expedition) {
         : q.form === "exchange"
           ? `${q.a} = ${m * 10} + ${r}`
           : `${q.a} = ${t * 10} + ${u}`;
+  function coachingPicture() {
+    if (plus) return ten(w.swap ? q.b : q.a, m, "spark");
+    if (f === "part") return repeat(q.a, (i) => piece("berry", i < q.b));
+    if (q.lesson === 0) return ten(q.a, m);
+    if (f === "rods")
+      return (
+        repeat(
+          t,
+          (i) =>
+            `<i style="--order:${i}" class="bundle">${repeat(10, () => "<i></i>")}</i>`,
+        ) + repeat(u, () => '<i class="single"></i>')
+      );
+    const opened = f === "exchange" && w.guided;
+    return (
+      repeat(opened ? m : t, () => `<div class="coach-cart">${cart()}</div>`) +
+      repeat(opened ? r : u, () => piece(kind))
+    );
+  }
   const model = w.done
     ? `<div class="xproof">${solved}</div>`
     : w.hints >= 2
-      ? `<div class="xcoach">${isAdd(q) ? ten(w.swap ? q.b : q.a, m) : q.lesson === 0 ? (f === "part" ? repeat(q.a, (i) => `<i class="gem ${i < q.b ? "dim" : ""}"></i>`) : ten(q.a, m)) : repeat(t, (i) => `<i style="--order:${i}" class="bundle">${repeat(10, () => "<i></i>")}</i>`) + repeat(u, () => '<i class="single"></i>')}</div>`
+      ? `<div class="xcoach">${coachingPicture()}</div>`
       : "";
   if (f === "digits" && !support && !w.done)
     view = `<div class="eqX">${q.a}</div>`;
   if (w.done && isAdd(q)) view = view.replace(/<strong>.*?<\/strong>/, "");
-  if (f === "rods") view = view.replaceAll('class="gem', 'class="gem block');
 
   // Opening a cart should not re-centre the loose crystals under a finger.
   const inspected = w.touched.some((n) => n >= 50) && !w.done;
@@ -256,10 +305,10 @@ export function school(s: Expedition) {
         ? "<strong>10</strong>"
         : "";
   const note = feedback
-    ? `<div class="therule" aria-live="polite">${inspected ? ten(10) : ""}${feedback}</div>`
+    ? `<div class="therule" aria-live="polite">${inspected ? ten(10, 0, kind) : ""}${feedback}</div>`
     : "";
   return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : objectives[q.lesson]}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
- <h2>${w.swap && q.form === "bond" ? `Split ${q.a} so you can make ten with ${q.b}. How many are there altogether?` : q.label}</h2>${w.done ? model : ""}
+ <h2>${prompt(w)}</h2>${w.done ? model : ""}
  <div class="studybody"><div class="mathscene"><div class="study-model" data-form="${f}">${view}${instruction && !w.done ? `<small>${instruction}</small>` : ""}</div>${packing}<div class="xrow">${controls}</div></div>
  ${keypad && !w.done ? `<div class="numX">${repeat(9, (i) => btn("digit:" + (i + 1), String(i + 1)))}${btn("clear", "⌫")}${btn("digit:0", "0")}${btn("check", "✓", "primary")}</div>` : ""}</div>
  ${note}

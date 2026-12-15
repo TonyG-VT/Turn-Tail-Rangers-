@@ -1,0 +1,126 @@
+import { expect, it, vi } from "vitest";
+import {
+  answer,
+  lessons,
+  question,
+  readiness,
+  submitWork,
+  work,
+  type Problem,
+} from "../src/academy";
+import { createExpedition } from "../src/expedition";
+import { handleWork, message, school } from "../src/trailUI";
+import lines from "../src/lines.json";
+
+vi.mock("../src/sound", () => ({ image: (id: string) => id }));
+
+const spoken = new Set(Object.values(lines));
+const example = (q: Problem) => {
+  const s = createExpedition("fox");
+  const w = (s.work = work(q, "ready"));
+  return { w, draw: () => school(s) };
+};
+
+it("asks for every full cart and only the loose crystals that are there", () => {
+  const fixed = [...readiness, ...lessons.flat()].filter(
+    (q) => q.form === "read",
+  );
+  expect(fixed.map((q) => q.a)).toEqual([
+    14, 12, 13, 19, 14, 40, 80, 32, 52, 89,
+  ]);
+  expect(fixed.every((q) => q.what === "crystals")).toBe(true);
+  // The generator can also make any teen, whole ten or number from 20 to 99.
+  const generated = Array.from({ length: 90 }, (_, i) => {
+    const n = i + 10;
+    return question(n % 10 === 0 ? 3 : n < 20 ? 2 : 4, "read", n);
+  });
+  for (const q of [...fixed, ...generated]) {
+    const { w, draw } = example(q);
+    const units = q.a % 10;
+    const carts = Math.floor(q.a / 10);
+    const expected =
+      units === 0
+        ? "Count ten crystals for each cart. How many in all?"
+        : units === 1
+          ? "Count ten crystals for each cart, then add the loose crystal. How many in all?"
+          : "Count ten crystals for each cart, then add the loose ones. How many in all?";
+    expect(q.label).toBe(expected);
+    expect(message(w)).toBe(expected);
+    expect(spoken.has(expected)).toBe(true);
+    expect(answer(q)).toEqual([carts * 10 + units]);
+    const main = draw();
+    expect(main.match(/src="cart"/g)).toHaveLength(carts);
+    expect(main.match(/<b>10<\/b>/g)).toHaveLength(carts);
+    expect(main.match(/src="crystal"/g) ?? []).toHaveLength(units);
+    w.hints = 2;
+    expect(message(w)).toBe(
+      "Count by tens first. Then count the loose crystals.",
+    );
+    const coach = draw().split('class="xcoach"')[1];
+    expect(coach.match(/src="cart"/g)).toHaveLength(carts);
+    expect(coach.match(/src="crystal"/g) ?? []).toHaveLength(units);
+    expect(coach).not.toContain("bundle");
+  }
+});
+
+it("refreshes old draft wording and keeps the 10 → hint → 14 retry intact", () => {
+  const { w, draw } = example({ ...readiness[2], label: "old draft wording" });
+  expect(message(w)).toBe(readiness[2].label);
+  expect(draw()).toContain(`<h2>${message(w)}</h2>`);
+  handleWork(w, "touch", 2);
+  expect(draw().match(/gem crystal dim/g)).toHaveLength(1);
+  handleWork(w, "inspect", 0);
+  expect(draw().match(/src="crystal"/g)).toHaveLength(14);
+  w.counts[0] = 10;
+  expect(submitWork(w)).toBe("miss");
+  expect(w.errors).toEqual(["Missed loose ones"]);
+  handleWork(w, "hint", 0);
+  expect(draw()).toContain(
+    "Count by tens first. Then count the loose crystals.",
+  );
+  w.counts[0] = 14;
+  expect(submitWork(w)).toBe("ok");
+});
+
+it("uses stones throughout packing, including the extra-cart response", () => {
+  const { w, draw } = example(lessons[5][5]);
+  w.counts = [7, 1, 0];
+  expect(submitWork(w)).toBe("miss");
+  expect(message(w)).toContain("ten stones");
+  expect(spoken.has(message(w))).toBe(true);
+  expect(draw()).not.toContain("crystal");
+  handleWork(w, "minus", 0);
+  handleWork(w, "hint", 0);
+  expect(draw().match(/src="token16"/g)).toHaveLength(2);
+  expect(draw()).toContain("61 stones");
+  expect(draw()).toContain("loose stones");
+});
+
+it("keeps the rod and its individual blocks distinct from crystals", () => {
+  const { w, draw } = example(question(2, "rods", 16));
+  expect(draw().match(/gem block/g)).toHaveLength(6);
+  handleWork(w, "inspect", 0);
+  expect(draw().match(/gem block/g)).toHaveLength(16);
+  expect(draw()).not.toContain("crystal");
+});
+
+it("dims the given berries in the coaching picture", () => {
+  const { w, draw } = example(readiness[1]);
+  w.hints = 2;
+  const coach = draw().split('class="xcoach"')[1];
+  expect(coach.match(/src="berry"/g)).toHaveLength(5);
+  expect(coach.match(/gem berry dim/g)).toHaveLength(2);
+});
+
+it("moves a blue spark to the tray without adding a countable spark", () => {
+  for (const q of lessons[1]) {
+    const { w, draw } = example(q);
+    w.hints = 1;
+    expect(draw().match(/class="gem spark"/g)).toHaveLength(q.a + q.b);
+    handleWork(w, "move", 0);
+    const html = draw();
+    expect(html.match(/class="gem spark"/g)).toHaveLength(q.a + q.b);
+    expect(html.match(/class="gem spark dim"/g)).toHaveLength(1);
+    expect(html).toContain('<i class="sky"><svg class="gem spark"');
+  }
+});

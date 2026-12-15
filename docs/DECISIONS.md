@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 3:59 PM: fight music, the second choice (owner, in the Claude app's question box)
+
+Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/Second/Fights.mp4` (the same beetle fight with the second choice under it). Asked: "The second choice of fight music was just sent, under the same beetle fight. Which one should the fights use?" Options: "The second one", "The first one", "Neither fits".
+
+Answer: "The second one"
+
+Claude's note: the regular fights get `~/ai-runs/turntail/music-redo-2026-12-15/picks/battle-2.wav` (64.9 s loop). It goes into the game with the other scenes' music once the owner has heard each scene.
+
 ### 15 Dec 2026, 3:54 PM: the new fight music, first choice (owner, in the Claude app's question box)
 
 Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Fights.mp4` (the beetle fight with the first choice playing under it). Asked: "The new fight music (first choice) was just sent, playing under the beetle fight. Does it sound like fight music that fits what's happening on screen?" Options: "Yes, keep it", "Play the second choice", "No, still wrong".

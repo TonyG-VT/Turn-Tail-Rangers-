@@ -30,3 +30,7 @@ Written 15 Dec 2026 for the owner to share with their boss, alongside the link t
 - Friends that level up, learn moves and evolve, opening new places.
 - Pick your team before each fight; creature types matter.
 - Math powers everything: charging moves, growing friends and winning creatures over.
+
+**How the math works** (the owner asked for one paragraph at about 6:05 PM; checked against `src/learning.ts` and `src/fieldBook.ts`)
+
+In Turntail Rangers, math is how kids get things done: they make ten to power the ranger's glove, count crystals by tens to load mine carts, and solve problems to help the people of Millbrook, all following the Grade 1 math curriculum. A quick check at the start decides whether a child practices making ten first or moves straight on. In the main lessons, the numbers get harder after two answers right on their own and easier after two misses. When a child is stuck, help comes in steps: a hint, a guided step, a smaller problem, then a friend showing how. The game gives more practice on the skills a child finds hardest and moves them along once they show a skill on their own. A skill only counts as mastered when the child solves it alone, including a new kind of problem, and again on another day, and skills come back for review, spaced further apart each time the child gets them right. Grown-ups get a report that suggests what to practice next, based on the child's own mistakes.

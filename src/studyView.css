@@ -184,6 +184,18 @@
   object-fit: contain;
   filter: drop-shadow(0 3px 0 #311d1f31);
 }
+#beyond .lesson-pictures {
+  display: grid;
+  width: 100%;
+}
+#beyond .lesson-pictures .lesson-figure {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+#beyond .lesson-figure[aria-hidden],
+#beyond .lesson-message:empty {
+  visibility: hidden;
+}
 #beyond .lesson-figure {
   background: #fffdf3;
   border: 2px solid #d4a56a;
@@ -297,6 +309,11 @@
 #beyond .lesson-message svg {
   flex-shrink: 0;
 }
+#beyond .lesson-message:not(.success) {
+  height: calc(3lh + 24px);
+  align-items: safe center;
+  overflow: auto;
+}
 #beyond .lesson-message.success {
   background: #cdf6d9;
   color: #134c3f;
@@ -361,7 +378,7 @@
   color: #fff;
 }
 #beyond .lesson-build.words .lesson-slots span {
-  min-width: 80px;
+  width: 100px;
   font-size: 18px;
   padding: 3px 6px;
 }
@@ -471,6 +488,12 @@
   }
   #beyond .lesson-help .lesson-tool {
     padding: 3px 9px;
+  }
+}
+@media (max-width: 365px) {
+  #beyond .lesson-help {
+    min-height: 119px;
+    align-content: center;
   }
 }
 @media (max-width: 504px) {

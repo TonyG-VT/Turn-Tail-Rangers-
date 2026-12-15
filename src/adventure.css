@@ -485,6 +485,8 @@
 .mathPrompt {
   font-size: clamp(17px, 2.75vh, 23px);
   line-height: 1.25;
+  min-height: 2lh;
+  align-content: center;
   margin: 0.5em auto 0.65em;
   max-width: 655px;
   text-wrap: balance;
@@ -644,6 +646,14 @@
   animation: shimmer 0.95s ease-in-out infinite alternate;
   outline: 3px solid #fff8c7;
   outline-offset: 2px;
+}
+.mathAnswers .reveal {
+  animation-name: answerGlow;
+}
+@keyframes answerGlow {
+  to {
+    filter: brightness(1.35);
+  }
 }
 .checked span:after {
   background: white;

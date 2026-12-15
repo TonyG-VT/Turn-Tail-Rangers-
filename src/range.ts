@@ -1417,7 +1417,7 @@ export class Range {
       (a.view === "fight" && !this.m.fight)
     )
       a.view = "";
-    const saved = t.hud.querySelector<HTMLElement>(".vpaper, .lesson-mask")?.scrollTop || 0;
+    const saved = t.hud.querySelector(".vpaper, .lesson-mask")?.scrollTop || 0;
     const prev = t.hud.dataset.view;
     const focus = (document.activeElement as HTMLElement)?.dataset.x;
     t.hud.dataset.view = a.view;
@@ -1425,8 +1425,9 @@ export class Range {
     t.hud.style.setProperty("--tint", this.z.tint);
     t.hud.innerHTML = this.screen();
     const p = t.hud.querySelector(".vpaper, .lesson-mask");
-    if (prev === a.view && p && (!a.pending || +t.hud.dataset.part! === a.pending.index))
-      p.scrollTop = saved;
+    const sameStep = a.view !== "study" ||
+      (!a.pending?.complete && Number(t.hud.dataset.part) === a.pending?.index);
+    if (prev === a.view && p && sameStep) p.scrollTop = saved;
     if (t.quick && focus)
       t.hud
         .querySelector<HTMLButtonElement>('[data-x="' + focus + '"]')

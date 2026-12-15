@@ -422,6 +422,7 @@
 }
 .mathscene {
   background: #fff9e6;
+  min-width: 0;
   min-height: 210px;
   flex: 1;
   border: 2px solid #ce9855;
@@ -433,8 +434,39 @@
   flex-direction: column;
   gap: 13px;
 }
+/* Keep room for a tray, an opened cart or a second line of working.
+   The answer row and keypad stay outside the changing picture. */
+.study-model {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: inherit;
+  width: 100%;
+}
+.study-model > * {
+  flex-shrink: 0;
+}
+.study:has([data-x="check"]) .study-model:not([data-form="part"], [data-form="frame"]) {
+  height: clamp(175px, 14vw, 210px);
+  overflow: auto;
+}
+.study:has([data-x="check"]) .study-model:is([data-form="sum"], [data-form="bond"], [data-form="story"]) {
+  height: clamp(195px, 17vw, 245px);
+}
+#beyond .study-model .addrow + :is(strong, small) {
+  height: clamp(30px, 3vw, 45px);
+  margin: 0;
+  align-content: center;
+}
+.study-model > .xframe i {
+  width: 18px;
+}
+.mathscene .xrow > strong {
+  min-width: 8em;
+}
 .eqX,
-.mathscene > strong {
+.study-model > strong {
   font: clamp(23px, 2.2vw, 36px) Ranger;
   color: #123d48;
 }
@@ -592,12 +624,40 @@
   margin: 12px 0;
   font-size: 1.04em;
 }
+.study:has([data-x="check"]) .therule {
+  height: max(95px, 4lh);
+  overflow: auto;
+  justify-content: safe center;
+  align-items: safe center;
+}
+.therule:empty {
+  visibility: hidden;
+}
+.therule .xcoach {
+  margin: 0;
+  flex: none;
+}
+@media (max-width: 900px) {
+  .study:has([data-x="check"]) .therule {
+    flex-wrap: wrap;
+    height: calc(100px + 3lh);
+    gap: 5px;
+  }
+  .therule .xcoach {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
 #beyond .therule img {
   width: 58px;
   height: 58px;
 }
 #beyond .study > .xrow button {
   min-width: 110px;
+}
+#beyond .study > .xrow button:is([data-x="hint"], [data-x="guide"]) {
+  width: min(8.5em, 48%);
+  padding-inline: 6px;
 }
 #beyond .study > .xrow {
   margin: 13px auto 4px;

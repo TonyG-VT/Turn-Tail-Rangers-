@@ -70,6 +70,10 @@ button:active:enabled {
   translate: 0 2px;
   filter: brightness(0.95);
 }
+/* Keep answer targets fixed when a tap leaves hover on a redrawn button. */
+:is(#ui .sparkCase, #beyond .study, #beyond .lesson-board) button:is(:hover, :active):enabled {
+  translate: none;
+}
 button:focus-visible {
   outline: 4px solid white;
   outline-offset: 6px;

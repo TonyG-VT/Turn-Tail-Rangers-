@@ -130,7 +130,7 @@ export function studyView(v: View): string {
     done || v.showDemo ? q.worked : v.showExample ? v.task.example : v.hint;
   const msg = hint
     ? `<div class="lesson-message ${done ? "success" : ""}" aria-live="polite">${icon(done ? "star" : v.showDemo ? "eye" : v.showExample ? "book" : "bulb")}<span>${esc(hint)}</span></div>`
-    : "";
+    : '<div class="lesson-message" aria-hidden="true"></div>';
   // The two measure models have one 18×18 or 37×37 target for each unit.
   // Build the learner's cubes directly in that row or stack.
   const measured = (v.code === "EE.10" || v.code === "EE.9") && !!q.fill;
@@ -147,9 +147,15 @@ export function studyView(v: View): string {
           }) + "</svg>",
         )
       : model;
-  const drawing = model
+  const figure = model
     ? `<div class="lesson-figure" ${q.say && !v.showDemo && !done ? 'role="img" aria-label="' + esc(q.say) + '"' : ""}>${overlay}</div>`
     : "";
+  // The worked picture can be taller or shorter. Stack the two sizes so
+  // switching to the demonstration never shifts the row of answers.
+  const alternate = v.showDemo ? q.model : q.demo;
+  const drawing = !done && q.demo && q.demo !== q.model
+    ? `<div class="lesson-pictures">${figure}<div class="lesson-figure" aria-hidden="true">${alternate || ""}</div></div>`
+    : figure;
   const next = last ? "Continue" : "Next";
   const progress = repeat(
     v.task.steps.length,
@@ -175,8 +181,7 @@ export function studyView(v: View): string {
  <div><h2>${esc(done ? (last ? "You did it!" : "That’s right!") : q.ask)}</h2></div>${speaker}</div>
  ${q.hear && !done ? button("hear", icon("hear") + "Hear the number", "sound", "Hear the number") : ""}
  ${drawing}
- ${msg}
- ${done ? button("next", next + icon("next"), "go", next) : construction}
+ ${done ? msg + button("next", next + icon("next"), "go", next) : construction + msg}
  </div>
  ${
    done

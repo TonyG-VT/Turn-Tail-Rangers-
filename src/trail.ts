@@ -1943,7 +1943,7 @@ export class Trail {
  <div class="xbottom"><div class="xgo">${btn("guide", pic("compass") + `<span>${q.name}${tip === q.name ? "" : "<small>" + tip + "</small>"}</span>`)}${reader()}</div><div>${s.drafts?.length ? btn("pending", "Finish packing", "primary") : review >= 0 ? btn("review:" + review, "Help out", "primary") : btn("orders", "Deliveries")}${btn("map", pic("map"), "circle")}</div></div>`;
         }
       }
-    const region = this.hud.querySelector(".xpanel")?.scrollTop || 0;
+    const region = this.hud.querySelector(s.view === "school" ? ".study" : ".xpanel")?.scrollTop || 0;
     this.hud.innerHTML = html + `<div class="xtoast" aria-live="polite"></div>`;
     const labels: Record<string, string> = {
       read: "Read aloud",
@@ -2002,7 +2002,8 @@ export class Trail {
     if (this.readText)
       document.getElementById("live")!.textContent = this.readText;
 
-    if (this.popup) this.hud.querySelector(".xpanel")?.scrollTo(0, region);
+    if (this.popup || (s.view === "school" && !s.work?.done))
+      this.hud.querySelector(".xpanel")?.scrollTo(0, region);
     if (focus && this.quick)
       this.hud
         .querySelector<HTMLButtonElement>('[data-x="' + focus + '"]')

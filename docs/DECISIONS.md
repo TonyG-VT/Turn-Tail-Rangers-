@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:17 PM: the theme plays softly (owner, typed in the Claude app)
+
+"And make sure the theme music is softly, subtly played in the background. We don't want it overtaking anything or being overloud. It's just subtle background ambiance, so they're not listening to silence."
+
+Claude's note: each place's theme plays quietly under everything (voices, effects, the child's own taps), as background so the game is never silent; it never competes with a line or a sound. Measured in the game's mix before the owner hears it.
+
 ### 15 Dec 2026, 4:14 PM and 4:15 PM: Millbrook's theme (owner, in the Claude app's question boxes)
 
 4:14 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Millbrook village.mp4`, with Claude's answer to the owner's 4:13 PM question in its caption ("Yes, I understand: Millbrook, the first place (the lodge, the village, the mill and the bridge), gets one theme that plays in the background the whole time you're there ..."). Asked: "The Millbrook village music was just sent. Should it be Millbrook's one theme, playing everywhere in Millbrook outside of fights?" Options: "Yes, use it", "Play the second choice", "No, still wrong".

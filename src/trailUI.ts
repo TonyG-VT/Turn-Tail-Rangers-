@@ -132,7 +132,19 @@ export function message(w: Work) {
     return `Split ${w.q.a} so you can make ten with ${w.q.b}. How many are there altogether?`;
   return w.q.label;
 }
+// Preserve which berries the child tapped. The stepper gives away another
+// berry from the right, or puts the last one back. Older saves can disagree.
+function syncBerries(w: Work) {
+  if (w.q.form !== "part") return;
+  w.counts[0] = Math.min(w.q.a, w.counts[0]);
+  const given = w.q.a - w.counts[0];
+  w.touched = w.touched.slice(0, given);
+  for (let i = w.q.a - 1; w.touched.length < given && i >= 0; i--)
+    if (!w.touched.includes(i)) w.touched.push(i);
+}
+
 export function school(s: Expedition) {
+  syncBerries(s.work!);
   const w = s.work!,
     q = w.q,
     [x, y, z] = w.counts,
@@ -142,7 +154,7 @@ export function school(s: Expedition) {
     support = w.hints > 0 || w.guided,
     plus = isAdd(q);
   const field = (i: number, cap: string) =>
-    `<div class="wheel"><small>${cap}</small><div>${btn("minus:" + i, "−", "step", w.counts[i] === 0 || w.done)}<b>${w.counts[i]}</b>${btn("plus:" + i, "+", "step", w.done)}</div></div>`;
+    `<div class="wheel"><small>${cap}</small><div>${btn("minus:" + i, "−", "step", w.counts[i] === 0 || w.done)}<b>${w.counts[i]}</b>${btn("plus:" + i, "+", "step", w.done || (f === "part" && x >= q.a))}</div></div>`;
   const input = (i: number, title: string) =>
     `<div class="wheel"><small>${title}</small>${btn("select:" + i, String(w.counts[i] || "?"), w.selected === i ? "selected num" : "num")}</div>`;
   const dots = (n: number) =>
@@ -172,7 +184,7 @@ export function school(s: Expedition) {
     }
   } else if (q.lesson === 0) {
     if (f === "part") {
-      view = `<div class="outside">${repeat(q.a, (i) => btn("touch:" + i, pic("berry"), "unit " + (w.touched.includes(i) ? "dim" : ""), w.done))}</div>`;
+      view = `<div class="outside">${repeat(q.a, (i) => btn("touch:" + i, pic("berry", w.touched.includes(i) ? "dim" : ""), "unit", w.done))}</div>`;
       instruction = "Tap the berries you want to give away.";
     } else if (f === "frame" || support || w.done) {
       view = btn("plus:0", ten(q.a, x), "board", w.done || x + q.a >= 10);
@@ -292,6 +304,7 @@ export function handleWork(w: Work, id: string, i: number) {
     w.guided = true;
     w.counts = [a[0], a[1] || 0, a[2] || 0];
   } else return;
+  syncBerries(w);
   w.steps.push(id + (Number.isFinite(i) ? ":" + i : ""));
   return true;
 }

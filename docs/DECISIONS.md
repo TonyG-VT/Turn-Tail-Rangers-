@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:24 PM: the thinking music fits other places (owner, typed in the Claude app)
+
+Right after the 4:22 PM answer about the two thinking-music choices:
+
+"But both are those are good for other location music"
+
+Claude's note: the two thinking loops (`picks/puzzle.wav`, `picks/puzzle-2.wav`) become candidate themes for later places; the owner hears each one under the place it would play in before it's used there.
+
 ### 15 Dec 2026, 4:21 PM and 4:22 PM: no separate music during math (owner, in the Claude app's question boxes)
 
 4:21 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Thinking time.mp4` (charging the mirror, 8 + 5). Asked: "The thinking music (first choice) was just sent, under a math task. Should math tasks have this music?" Options: "Yes, keep it", "Play the second choice", "Use the place's theme".

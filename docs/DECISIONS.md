@@ -4,6 +4,19 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 5:17 PM: put the current version on Netlify, and a list of what's coming (owner, typed in the Claude app)
+
+"Then what I need you to do, is put the most current version on Netlify
+Give me the link
+
+And then based on the teams opions and changes that were going to be made, As well as the thoughts and changes/addions we just sent them.
+
+Give me a bulleted list of everything that's going to be added or improved in the game moving forward, just so I can give my boss the link to what's currently there and let him know what's in the works.
+
+Do you understand what I'm asking for and why?"
+
+Claude's note: this is the owner's go-ahead to upload and deploy the current build (B1c) to a new Netlify site in the company's team, under the handoff's rule on uploading and deploying. The studio guard blocks every Netlify site except Riverheart's, and Claude may not change the guard, so the owner runs `~/ai-runs/turntail/netlify/allow-netlify-for-turntail.py` (tested on a copy) to allow one more site, turntail-rangers. The list is `docs/lead/2026-12-15-whats-coming.md`.
+
 ### 15 Dec 2026, 4:57 PM: start the team round and put it all together (owner, typed in the Claude app)
 
 Asked in the next-step box after the lead's thoughts on bigger places and creature encounters: "Start one team round on exploring, creature encounters, fights, bosses and growing friends?" Buttons: "Yes, start it", "Not yet".

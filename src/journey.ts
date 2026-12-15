@@ -4,6 +4,8 @@ import type { Millbrook } from "./main";
 import { pos } from "./navigation";
 import { type Friend, start, reflecting, type Route } from "./battle";
 import * as learn from "./learning";
+import { readiness, signature, sumKey } from "./academy";
+import { ProblemSession } from "./problemSession";
 import type { Task, Step, Level, Evidence, Move } from "./learning";
 import { sound, preferences as pref, type Line } from "./sound";
 import * as storage from "./saves";
@@ -121,12 +123,20 @@ export class Journey {
   async boot() {
     const g = this.g;
     for (const key of slots) this.available[key] = await storage.load(key);
-    try {
-      const id = localStorage.getItem("turntail-beyond-current") as Slot;
-      if (slots.includes(id)) this.slot = id;
-    } catch {}
+    // The last writer can be a demo. Only Demo controls select another slot.
     this.initialized = true;
     if (g.mode === "scene" && this.run.page === "title") g.ui.render();
+  }
+  private sessions: Partial<Record<Slot, ProblemSession>> = {};
+  get problems() {
+    return (this.sessions[this.slot] ??= new ProblemSession(this.slot));
+  }
+  get reportRun(): Run {
+    return this.title ? (this.available[this.slot]?.run ?? this.run) : this.run;
+  }
+  get reportTitle() {
+    const profile = slotNames[this.slot];
+    return "Learning report · " + (this.slot === "home" ? profile : "Demo · " + profile);
   }
   get history() {
     return this.run.history.concat(this.run.rows);
@@ -159,10 +169,11 @@ export class Journey {
       localStorage.setItem("turntail-beyond-current", this.slot);
     } catch {}
   }
-  restore() {
+  restore(slot: Slot) {
     const g = this.g,
-      s = this.available[this.slot];
+      s = this.available[slot];
     if (!s) return;
+    this.slot = slot;
     try {
       if (
         !["mill", "village", "bridge", "lodge"].includes(s.data.area) ||
@@ -231,7 +242,7 @@ export class Journey {
       sound.hush();
       if (run.expedition?.view) g.trail.restore();
     } catch {
-      this.reset(this.slot);
+      this.reset("home");
       this.page("title");
     }
   }
@@ -281,6 +292,7 @@ export class Journey {
     const { ready, level } = this.run;
     const prior = this.available[slot]?.run;
     this.reset(slot);
+    this.problems.restart();
     const r = this.run;
     r.ready = ready;
     r.level = level;
@@ -378,6 +390,7 @@ export class Journey {
       this.history,
       this.slot === "home",
       r.level,
+      this.problems.answered,
     );
     this.g.show("math", r.task.prompt as Line);
   }
@@ -434,6 +447,7 @@ export class Journey {
       if (!r.rows.some((e) => e.id === t.id)) {
         const e = learn.evidence(t, r.session);
         r.rows.push(e);
+        this.problems.remember(sumKey(...e.pair));
         const follow = g.trail.s;
         if (!e.strategy && !follow.review.includes(1)) follow.review.push(1);
         follow.reviewAt[1] = e.at + 86400000;
@@ -940,19 +954,22 @@ export class Journey {
         g.trail.start("market");
         return true;
       case "beyondReport":
-        g.trail.enter();
-        g.trail.loadMap();
-        g.trail.popup = "report";
-        g.trail.draw();
+        g.trail.openReport();
         return true;
       case "begin":
         this.begin();
         return true;
       case "resume":
-        this.restore();
+        this.restore("home");
+        return true;
+      case "resumeProfile":
+        this.restore(this.slot);
+        return true;
+      case "resumePreview":
+        this.restore("preview");
         return true;
       case "new":
-        this.reset(this.slot);
+        this.reset("home");
         this.page("title");
         return true;
       case "profile":
@@ -991,6 +1008,7 @@ export class Journey {
       case "warm": {
         const i = r.warm.length;
         r.warm.push(+value);
+        if (readiness[i]) this.problems.remember(signature(readiness[i]));
         if (i === 2) {
           const n = r.warm.filter((x, j) => x === [3, 3, 14][j]).length;
           r.level = n === 3 ? 2 : 1;

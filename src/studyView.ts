@@ -147,9 +147,17 @@ export function studyView(v: View): string {
           }) + "</svg>",
         )
       : model;
-  const drawing = model
+  const figure = model
     ? `<div class="lesson-figure" ${q.say && !v.showDemo && !done ? 'role="img" aria-label="' + esc(q.say) + '"' : ""}>${overlay}</div>`
     : "";
+  // Only stack pictures when there is something to see in both states.
+  // A worked diagram with no initial model belongs with the feedback.
+  const separate = !done && !q.model && !!q.demo;
+  const alternate = v.showDemo ? q.model : q.demo;
+  const drawing =
+    !done && q.model && q.demo && q.demo !== q.model
+      ? `<div class="lesson-pictures">${figure}<div class="lesson-figure" aria-hidden="true">${alternate || ""}</div></div>`
+      : figure;
   const next = last ? "Continue" : "Next";
   const progress = repeat(
     v.task.steps.length,
@@ -163,7 +171,7 @@ export function studyView(v: View): string {
       : choices(v, q);
   const speaker = button("read", icon("hear"), "voice", "Read aloud");
 
-  return `<div class="lesson-mask"><section class="lesson-board" role="dialog" aria-label="${esc(v.task.concept)}">
+  return `<div class="lesson-mask${separate ? " with-demo" : ""}"><section class="lesson-board" role="dialog" aria-label="${esc(v.task.concept)}">
  <div class="lesson-band">${done ? "" : button("back", icon("back"), "back", "Go back")}
  <div class="lesson-place">${esc(v.context || v.task.concept)}</div>
  ${v.hp == null ? "" : `<span class="lesson-hp" aria-label="${v.hp} hearts">♥ ${v.hp}</span>`}
@@ -174,9 +182,8 @@ export function studyView(v: View): string {
  <div class="lesson-pet"><img alt="" draggable="false" src="${image(v.pet)}"></div>
  <div><h2>${esc(done ? (last ? "You did it!" : "That’s right!") : q.ask)}</h2></div>${speaker}</div>
  ${q.hear && !done ? button("hear", icon("hear") + "Hear the number", "sound", "Hear the number") : ""}
- ${drawing}
- ${msg}
- ${done ? button("next", next + icon("next"), "go", next) : construction}
+ ${separate ? "" : drawing}
+ ${done ? msg + button("next", next + icon("next"), "go", next) : construction}
  </div>
  ${
    done
@@ -185,7 +192,8 @@ export function studyView(v: View): string {
  ${button("hint", icon("bulb") + "Hint", "tool", "Give me a hint", v.showDemo)}
  ${button("example", icon("book") + "Example", "tool", "Show an example", v.showDemo)}
  ${v.hint && !v.showDemo ? button("show", icon("eye") + "Show me", "tool", "Show me how") : ""}
- </div>`
+ </div>
+ ${msg ? `<div class="lesson-note">${separate ? drawing : ""}${msg}</div>` : ""}`
  }
  </section></div>`;
 }

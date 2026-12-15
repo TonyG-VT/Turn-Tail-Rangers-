@@ -34,7 +34,7 @@ export function story(g: Millbrook, voice: string) {
   const say = lines[g.line];
   const card = (art: string, title: string, controls: string) =>
     `<section class="eventCard"><div class="medal">${pic(art)}</div><div><h2>${title}</h2><p>${say}</p></div>${voice}<div class="actions">${controls}</div></section>`;
-  const save = !!j.available[j.slot];
+  const save = !!j.available.home;
   switch (r.page) {
     case "title":
       return `<div class="cover" style="--bg:url(${image("cover")})"><div class="brand">Varsity Tutors</div><section>
@@ -179,7 +179,20 @@ export function board(g: Millbrook, voice: string) {
           counting ? "Count spark" : "Move spark",
         ),
   ).join("");
-  const numbers = guided ? [total] : small ? [0, 1, 2] : options(t);
+  const numbers = small ? [0, 1, 2] : options(t);
+  // Keep the winning button where the child saw it before the second hint.
+  const space = (cls: string, text = "") =>
+    `<button class="${cls}" aria-hidden="true" disabled>${text}</button>`;
+  const choices = numbers.map((x) =>
+    guided && x !== total
+      ? space("answer")
+      : btn("answer:" + x, String(x), guided ? "answer reveal" : "answer"),
+  );
+  // In counting mode put the instruction in the same footprint as the
+  // choices, keeping both trays and the Help / Show me target in place.
+  const answers = counting
+    ? `<div class="countGuide">${numbers.map(() => space("answer")).join("")}<span>${t.touched.length ? "You’ve counted " + (10 + t.touched.length) + " sparks so far." : "Start at ten. Tap each spark outside."}</span></div>`
+    : choices.join("");
   const tool = `<div class="toolsBoard ${side}">
  <div class="cluster"><b>${t.step === 0 ? "Glove" : t.step === 1 ? "Wheel" : "Bridge lights"} · ${base + m}</b><div class="tenGrid" id="frame">${first}</div></div>
  <div class="transfer">${t.stage === "sum" && !m ? btn("swap", "⇄<small>Switch sides</small>", "switchSide") : "<strong>+</strong>"}</div>
@@ -188,17 +201,13 @@ export function board(g: Millbrook, voice: string) {
     ? `${base} + ${need} + ${left} = 10 + ${left} = ${total}`
     : small
       ? "9 + ? = 10"
-      : counting
-        ? t.touched.length
-          ? "You’ve counted " + (10 + t.touched.length) + " sparks so far."
-          : "Start at ten. Tap each spark outside."
-        : m
-          ? `${base} + ${extra} = ${base + m} + ${remain}`
-          : t.step === 2
-            ? "Make a group of ten on either side. Then count all the sparks."
-            : t.step === 1
-              ? "Tap the blue sparks to fill the wheel."
-              : "Tap the blue sparks to fill your glove first.";
+      : m
+        ? `${base} + ${extra} = ${base + m} + ${remain}`
+        : t.step === 2
+          ? "Make a group of ten on either side. Then count all the sparks."
+          : t.step === 1
+            ? "Tap the blue sparks to fill the wheel."
+            : "Tap the blue sparks to fill your glove first.";
   return `<section class="mathShade"><article class="sparkCase">
  <div class="mathHead">${pic(id)}<div>${crest("Charge the " + labels[t.move].toLowerCase())}<h1>${formula}</h1></div>${voice}</div>
  ${done ? "" : '<div class="atRisk"><b>♥ ' + hp + "</b> " + warning + "</div>"}
@@ -208,26 +217,26 @@ export function board(g: Millbrook, voice: string) {
  ${
    done
      ? `<div class="payout">${go("releasePower", t.move === "lift" ? "Turn the wheel" : "Use " + labels[t.move])}<b>10 for power &nbsp; +${left} ${t.move === "lift" ? "lights" : t.move === "mirror" ? "shield" : "damage"}</b></div>`
-     : `<div class="mathAnswers">${!counting ? "<b>" + (small ? "How many more?" : "How many altogether?") + "</b>" : ""}
- ${counting ? "" : numbers.map((x) => btn("answer:" + x, String(x), "answer " + (guided && x === total ? "reveal" : ""))).join("")}
- ${!guided && !small ? btn("tip", counting ? "Show me" : "Help", "tip") : ""}</div>`
+     : `<div class="mathAnswers"><b>${small ? "How many more?" : "How many altogether?"}</b>
+ ${answers}
+ ${small ? "" : guided ? space("tip", "Help") : btn("tip", counting ? "Show me" : "Help", "tip")}</div>`
  }
  </article></section>`;
 }
 export function controls(g: Millbrook) {
   const j = g.j,
     r = j.run;
-  return `<div class="presenter"><p>${slotNames[j.slot]} · ${volatile ? "This tab only" : "Local progress"} · Bridge challenges ${r.rows.length}/3</p>
- ${btn("insights", "Learning report", "gold")} ${btn("catalog", "K–5 curriculum")}<h3>Explore Grade 1</h3><div class="links">${btn("rush", "Eastbank & carts", "gold")}${btn("valley", "Adventures 3–20", "gold")}${btn("allskills", "Grade 1 lessons")}</div><p>These previews use a separate save.</p><h3>Start or resume a profile</h3><div class="links">${(["demo", "home", "sample"] as Slot[]).map((k) => btn("profile:" + k, slotNames[k], k === j.slot ? "gold" : "sub")).join("")}</div>
+  return `<div class="presenter"><p>${slotNames[j.slot]} · ${volatile ? "This tab only" : "Local progress"} · Bridge challenges ${j.reportRun.rows.length}/3</p>
+ ${btn("insights", "Learning report", "gold")} ${btn("catalog", "K–5 curriculum")}<h3>Explore Grade 1</h3><div class="links">${btn("rush", "Eastbank & carts", "gold")}${btn("valley", "Adventures 3–20", "gold")}${btn("allskills", "Grade 1 lessons")}</div><p>These previews use a separate save.</p>${j.title && j.available.preview ? btn("resumePreview", "Resume preview") : ""}<h3>Start or resume a profile</h3><div class="links">${(["demo", "home", "sample"] as Slot[]).map((k) => btn("profile:" + k, slotNames[k], k === j.slot ? "gold" : "sub")).join("")}</div>
  <p>Presentation uses fixed questions. Adaptive play picks new ones. Sample history uses four simulated successes from yesterday.</p>
- ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resume", "Resume") : ""}` : ""}
+ ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resumeProfile", "Resume") : ""}` : ""}
  <h3>Preview a scene</h3><p>Jumps use a separate practice slot. Your run stays saved.</p><div class="links">${["Village", "Gate", "Split", "Creek", "Mill", "Bridge", "Boss", "Lodge"].map((n) => btn("jump:" + n.toLowerCase(), n)).join("")}</div>
  <p>Split opens 8 + 5 with the mirror selected. Move two sparks and pick 15. You lose your turn and the beetle hits you. Your friend then helps you count the sparks.</p></div>`;
 }
 export function report(g: Millbrook) {
   const j = g.j,
-    r = j.run,
-    h = j.history,
+    r = j.reportRun,
+    h = r.history.concat(r.rows),
     n = r.rows.length,
     skill = lesson.skills.find((k) => k.id === lesson.primary)!;
   const good = r.rows.filter((e) => e.independent).length;
@@ -241,6 +250,7 @@ export function report(g: Millbrook) {
   const hints = r.rows.reduce((n, row) => n + row.hints.length, 0);
   return `<div class="report">
  <b class="crumb">${slotNames[j.slot]} · Grade 1 · ${j.slot === "sample" ? "SIMULATED PRIOR HISTORY" : j.slot === "preview" ? "PREVIEW ONLY" : "Millbrook Valley"}</b>
+ ${j.title ? g.trail.reportOverview(r).html : ""}
  <h3>${skill.name}</h3><div class="statsRow">${[
    [n + "/3", "Completed"],
    [rate, "First try"],
@@ -255,7 +265,8 @@ export function report(g: Millbrook) {
  ${r.task && r.task.stage !== "done" ? "<p>In progress · " + r.task.pair.join(" + ") + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
  <p>${r.history.length} prior observations · ${j.slot === "home" ? "Next tier " + tier(h, r.level) : "Fixed presentation order"} · ${r.warm.length ? "Readiness " + r.warm.map((x, i) => ["Pairs", "Split", "Teens"][i] + " " + (x === [3, 3, 14][i] ? "✓" : "needs review")).join(" · ") : "No warm-up"}</p>
  <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. A retry stays assisted. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>
- <div class="foot">${btn("beyondReport", "First six lessons")}${btn("catalog", "K–5 curriculum")}${btn("demo", "Demo controls")}${btn("close", "Back to game", "gold")}</div></div>`;
+ </div>
+ <div class="foot">${btn("beyondReport", "First six lessons")}${btn("catalog", "K–5 curriculum")}${btn("demo", "Demo controls")}${btn("close", "Back to game", "gold")}</div>`;
 }
 function learnLabel(rows: Parameters<typeof mastery>[0]) {
   return mastery(rows);

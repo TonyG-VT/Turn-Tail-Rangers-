@@ -245,7 +245,8 @@ try {
     invalid: [],
   });
   await page.reload();
-  await act("resume");
+  await act("demo");
+  await act("resumePreview");
   await wait("v:focus:0");
   assert.deepEqual(await storage(), first);
   assert.equal(await summary(), before);

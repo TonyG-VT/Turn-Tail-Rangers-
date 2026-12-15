@@ -8,6 +8,7 @@ import {
   groups,
   keys,
   chaptersFor,
+  digest,
   make,
   openTask,
   logTask,
@@ -49,6 +50,8 @@ const rewardText = (l: string) =>
   valley[+l.slice(0, 2) - 3].tasks[l.charCodeAt(2) - 65];
 const sequence = (n: number) => Array.from({ length: n }, (_, i) => i);
 const day = 86400000;
+const glowRadius = 92;
+const glowOffset = 44;
 const coord = (x: number, y: number) => ({ x, y });
 const gcd = (x: number) => Math.abs(Math.sin(x * 11.9898 + 24.21) * 1131) % 1;
 const label = (s: string) =>
@@ -476,9 +479,13 @@ export class Range {
       v = c.y + y / c.k;
     const obj = this.nodes.find(
       (n) =>
-        Math.abs(n.x - u) < Math.max(57, n.h * 0.5) &&
-        v > n.y - n.h - 16 &&
-        v < n.y + 30,
+        (Math.abs(n.x - u) < Math.max(57, n.h * 0.5) &&
+          v > n.y - n.h - 16 &&
+          v < n.y + 30) ||
+        // Include the entire glow so a tap at its edge keeps the pickup
+        // destination through the walk, just like tapping the center.
+        (n.id.startsWith("item") &&
+          Math.hypot(n.x - u, n.y - glowOffset - v) <= glowRadius),
     );
     if (obj) this.visit(obj.id);
     else this.walk(clamp(u, 128, 1408), clamp(v, 487, 906));
@@ -720,7 +727,8 @@ export class Range {
     const a = this.a;
     if (!keys[code]) return;
     const key = job + "_" + code;
-    a.pending = a.drafts[key] || openTask(this.b, code, job);
+    a.pending =
+      a.drafts[key] || openTask(this.b, code, job, this.t.g.j.problems.answered);
     a.from = a.view;
     a.highlight = code;
     a.focus = keys[code].adventure - 3;
@@ -863,8 +871,11 @@ export class Range {
     }
     if (cmd === "show") explain(s, x);
     if (cmd === "option" || cmd === "check") {
-      if (check(s, x, cmd === "option" ? i : -1)) sound.fx("win");
-      else if (local && m.fight) {
+      if (check(s, x, cmd === "option" ? i : -1)) {
+        if (s.index === task.steps.length - 1)
+          this.t.g.j.problems.remember(digest(make(s.code, s.seed)));
+        sound.fx("win");
+      } else if (local && m.fight) {
         duel.act(m.fight, "miss");
         if (m.fight.lost) {
           a.drafts[cache] = s;
@@ -1406,15 +1417,17 @@ export class Range {
       (a.view === "fight" && !this.m.fight)
     )
       a.view = "";
-    const saved = t.hud.querySelector<HTMLElement>(".vpaper")?.scrollTop || 0;
+    const saved = t.hud.querySelector(".vpaper, .lesson-mask")?.scrollTop || 0;
     const prev = t.hud.dataset.view;
     const focus = (document.activeElement as HTMLElement)?.dataset.x;
     t.hud.dataset.view = a.view;
     t.hud.classList.add("valley");
     t.hud.style.setProperty("--tint", this.z.tint);
     t.hud.innerHTML = this.screen();
-    const p = t.hud.querySelector(".vpaper");
-    if (prev === a.view && p) p.scrollTop = saved;
+    const p = t.hud.querySelector(".vpaper, .lesson-mask");
+    const sameStep = a.view !== "study" ||
+      (!a.pending?.complete && Number(t.hud.dataset.part) === a.pending?.index);
+    if (prev === a.view && p && sameStep) p.scrollTop = saved;
     if (t.quick && focus)
       t.hud
         .querySelector<HTMLButtonElement>('[data-x="' + focus + '"]')
@@ -1585,11 +1598,11 @@ export class Range {
         if (item || (pet && a.evolved.includes(a.pet))) {
           const g = c.createRadialGradient(
             o.x,
-            o.y - 44,
+            o.y - glowOffset,
             15,
             o.x,
-            o.y - 44,
-            92,
+            o.y - glowOffset,
+            glowRadius,
           );
           g.addColorStop(0, "#fff18ed9");
           g.addColorStop(1, "#ffe13b00");

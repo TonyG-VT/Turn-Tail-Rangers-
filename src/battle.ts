@@ -7,6 +7,7 @@ export const friends: Record<Friend, [string, string, string, string, string]> =
     bat: ["Whisk", "Wing Tap", "Distract", "Dodge a hit", "bat"],
     pup: ["Crumb", "Nip", "Pounce", "Knock it down", "bell"],
   };
+export const strikeName = "Strike";
 export type Hero = "strike" | "guard" | "snack";
 export type Pet = "bite" | "flame";
 export type Fight = {
@@ -160,5 +161,16 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
     hitsBell,
     bitesBell,
     skip,
+  };
+}
+
+// Before the ranger picks, show the companion's own hit if Snack is an
+// option. Once Strike is chosen, only the health it leaves can be taken.
+export function moveDamage(f: Fight, hero?: Hero) {
+  const plan = hero ?? (f.snack && f.hp < f.max ? "snack" : "strike");
+  return {
+    strike: resolve(f, "strike", "bite").hit,
+    bite: resolve(f, plan, "bite").bite,
+    flame: f.leap ? resolve(f, plan, "flame").bite : 0,
   };
 }

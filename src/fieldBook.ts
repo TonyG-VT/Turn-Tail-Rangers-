@@ -249,17 +249,24 @@ function taskAt(code: string, seed: number, challenge: boolean) {
   return t;
 }
 export const taskFor = (s: Study) => taskAt(s.code, s.seed, s.challenge);
-export function openTask(b: Book, code: string, job: Job): Study {
+export function openTask(
+  b: Book,
+  code: string,
+  job: Job,
+  answered: readonly string[] = [],
+): Study {
   const sc = (b[code] ??= empty());
+  // Prefer unseen tasks across the whole sitting, even when Demo controls
+  // opened a fresh preview. If a small pool runs out, reuse the oldest.
+  const recent = [...sc.rows.slice(-8).map((r) => r.sig), ...answered];
   let seed = sc.next;
-  let length = Math.min(8, sc.rows.length);
-  outer: for (; length > 0; length--) {
-    for (let i = 0; i < 48; i++) {
-      const sig = digest(make(code, sc.next + i));
-      if (!sc.rows.slice(-length).some((r) => r.sig === sig)) {
-        seed = sc.next + i;
-        break outer;
-      }
+  let oldest = recent.length;
+  for (let i = 0; i < 120 && oldest >= 0; i++) {
+    const sig = digest(make(code, sc.next + i));
+    const age = recent.lastIndexOf(sig);
+    if (age < oldest) {
+      seed = sc.next + i;
+      oldest = age;
     }
   }
   sc.next = seed + 1;

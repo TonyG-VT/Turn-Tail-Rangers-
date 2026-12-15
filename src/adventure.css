@@ -397,12 +397,10 @@
   line-height: 1.45;
   font-weight: 750;
 }
-.sheet:has(.report),
 .sheet:has(.presenter) {
   width: min(660px, 92vw);
 }
-.presenter .links,
-.report .foot {
+.presenter .links {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -414,6 +412,27 @@
   font: normal 24px Ranger;
   margin: 16px 0 8px;
   color: #173f43;
+}
+/* Keep the heading and actions in view even with expanded charge details. */
+.sheet:has(.report) {
+  display: flex;
+  flex-direction: column;
+  width: min(792px, 95vw);
+  max-height: 94dvh;
+  padding: 24px;
+}
+.sheet:has(.report) h2 {
+  margin-bottom: 10px;
+}
+.report {
+  overflow: auto;
+}
+.report > p {
+  margin: 7px 0;
+  text-wrap: pretty;
+}
+.report h3 {
+  margin: 12px 0 6px;
 }
 .statsRow {
   display: grid;
@@ -447,8 +466,12 @@
 .crumb {
   color: #744019;
 }
-.report .foot {
-  margin-top: 12px;
+.report + .foot {
+  flex-shrink: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  gap: 10px;
+  justify-content: space-between;
 }
 
 .mathShade {
@@ -485,6 +508,9 @@
 .mathPrompt {
   font-size: clamp(17px, 2.75vh, 23px);
   line-height: 1.25;
+  /* Two laid-out lines can round slightly taller than 2lh. */
+  min-height: calc(2lh + 1px);
+  align-content: center;
   margin: 0.5em auto 0.65em;
   max-width: 655px;
   text-wrap: balance;
@@ -645,6 +671,17 @@
   outline: 3px solid #fff8c7;
   outline-offset: 2px;
 }
+.mathAnswers [aria-hidden] {
+  visibility: hidden;
+}
+.mathAnswers .reveal {
+  animation-name: answerGlow;
+}
+@keyframes answerGlow {
+  to {
+    filter: brightness(1.35);
+  }
+}
 .checked span:after {
   background: white;
   clip-path: polygon(0 45%, 17% 32%, 40% 55%, 85% 6%, 100% 23%, 40% 88%);
@@ -701,6 +738,24 @@
 }
 .mathAnswers b {
   width: 100%;
+}
+.mathAnswers .tip {
+  min-width: 100px;
+}
+.countGuide {
+  display: flex;
+  position: relative;
+  gap: inherit;
+  max-width: 100%;
+}
+.countGuide span {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  font: clamp(17px, 2vw, 22px)/1.15 Ranger;
+  text-wrap: balance;
+  background: #10313e;
+  border-radius: 14px;
 }
 .payout b {
   font-size: 19px;

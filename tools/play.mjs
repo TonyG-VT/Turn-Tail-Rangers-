@@ -46,8 +46,6 @@ p.setDefaultTimeout(18000);
 await p.exposeFunction("trackCue", (name, time) => audio.push({ name, time }));
 if (!film) await quiet(p);
 await p.addInitScript(() => {
-  if (!localStorage.getItem("turntail-beyond-current"))
-    localStorage.setItem("turntail-beyond-current", "demo");
   const f = HTMLAudioElement.prototype.play;
   HTMLAudioElement.prototype.play = function () {
     this.muted = true;
@@ -147,6 +145,8 @@ try {
   await sel("begin").waitFor();
   await shot("title");
   if (film) await wait(1500);
+  await tap("demo");
+  await tap("profile:demo");
   await tap("begin", 4400);
   await shot("story");
   await tap("nextScene", 1800);
@@ -201,7 +201,9 @@ try {
     await shot("count");
     if (!film) {
       await p.reload();
-      await tap("resume");
+      await tap("demo");
+      await tap("profile:demo");
+      await tap("resumeProfile");
       assert.match(await p.locator(".mathPrompt").innerText(), /already/);
     }
     await tap("spark:2");

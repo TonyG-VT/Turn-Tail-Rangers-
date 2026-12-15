@@ -132,7 +132,19 @@ export function message(w: Work) {
     return `Split ${w.q.a} so you can make ten with ${w.q.b}. How many are there altogether?`;
   return w.q.label;
 }
+// Preserve which berries the child tapped. The stepper gives away another
+// berry from the right, or puts the last one back. Older saves can disagree.
+function syncBerries(w: Work) {
+  if (w.q.form !== "part") return;
+  w.counts[0] = Math.min(w.q.a, w.counts[0]);
+  const given = w.q.a - w.counts[0];
+  w.touched = w.touched.slice(0, given);
+  for (let i = w.q.a - 1; w.touched.length < given && i >= 0; i--)
+    if (!w.touched.includes(i)) w.touched.push(i);
+}
+
 export function school(s: Expedition) {
+  syncBerries(s.work!);
   const w = s.work!,
     q = w.q,
     [x, y, z] = w.counts,
@@ -141,13 +153,14 @@ export function school(s: Expedition) {
     u = q.a % 10,
     support = w.hints > 0 || w.guided,
     plus = isAdd(q);
-  const field = (i: number, cap: string) =>
-    `<div class="wheel"><small>${cap}</small><div>${btn("minus:" + i, "−", "step", w.counts[i] === 0 || w.done)}<b>${w.counts[i]}</b>${btn("plus:" + i, "+", "step", w.done)}</div></div>`;
+  const field = (i: number, cap: string, locked = w.done) =>
+    `<div class="wheel"><small>${cap}</small><div>${btn("minus:" + i, "−", "step", w.counts[i] === 0 || locked)}<b>${w.counts[i]}</b>${btn("plus:" + i, "+", "step", locked || (f === "part" && x >= q.a))}</div></div>`;
   const input = (i: number, title: string) =>
     `<div class="wheel"><small>${title}</small>${btn("select:" + i, String(w.counts[i] || "?"), w.selected === i ? "selected num" : "num")}</div>`;
   const dots = (n: number) =>
     `<div class="outside">${repeat(n, (i) => unit(i, w))}</div>`;
   let view = "",
+    packing = "",
     controls = "",
     keypad = false,
     instruction = "";
@@ -155,24 +168,29 @@ export function school(s: Expedition) {
     const a = w.swap ? q.b : q.a,
       b = w.swap ? q.a : q.b;
     view = `<div class="eqX">${q.a} + ${q.b} = ${w.done ? z : "?"}</div>`;
+    const split = f !== "sum" && !w.done;
+    if (split)
+      view = `<div class="xrow split-head">${view}${btn("swap", "Switch groups ⇄")}</div>`;
     if (f === "sum" || support || w.done) {
-      view += `<div class="addrow">${btn("undo", ten(a, x), "board", w.done || !x)}${btn("swap", "⇄", "circle", w.done)}<div>${repeat(b, (i) => btn("move:" + i, `<i class="gem ${i < x ? "dim" : ""}"></i>`, "unit", i < x || w.done))}</div></div>`;
+      view += `<div class="addrow">${btn("undo", ten(a, x), "board", w.done || !x)}${split ? "" : btn("swap", "⇄", "circle", w.done)}<div>${repeat(b, (i) => btn("move:" + i, `<i class="gem ${i < x ? "dim" : ""}"></i>`, "unit", i < x || w.done))}</div></div>`;
       if (a + x === 10 && b - x === y)
         view += `<strong>${q.a} + ${q.b} = 10 + ${y}</strong>`;
       else
         instruction =
           "Tap a blue spark to move it. Tap the tray to put it back.";
-      controls = input(2, "Total");
-      keypad = true;
     } else {
-      view += `<p>${x + y === b && a + x === 10 ? `${a} + ${x} + ${y} = 10 + ${y}` : `How many of the ${b} go with ${a} to make ten?`}</p>${btn("swap", "Switch groups ⇄")}`;
-      controls =
-        field(0, "Move from " + b) + field(1, "Left over") + input(2, "Total");
-      keypad = true;
+      view += `<p>${x + y === b && a + x === 10 ? `${a} + ${x} + ${y} = 10 + ${y}` : `How many of the ${b} go with ${a} to make ten?`}</p>`;
     }
+    // Guided splits use sparks instead of steppers. Keep their readouts in
+    // place so switching to help doesn't move Total or the keypad.
+    if (split)
+      controls =
+        field(0, "Move from " + b, support) + field(1, "Left over", support);
+    controls += input(2, "Total");
+    keypad = true;
   } else if (q.lesson === 0) {
     if (f === "part") {
-      view = `<div class="outside">${repeat(q.a, (i) => btn("touch:" + i, pic("berry"), "unit " + (w.touched.includes(i) ? "dim" : ""), w.done))}</div>`;
+      view = `<div class="outside">${repeat(q.a, (i) => btn("touch:" + i, pic("berry", w.touched.includes(i) ? "dim" : ""), "unit", w.done))}</div>`;
       instruction = "Tap the berries you want to give away.";
     } else if (f === "frame" || support || w.done) {
       view = btn("plus:0", ten(q.a, x), "board", w.done || x + q.a >= 10);
@@ -192,7 +210,7 @@ export function school(s: Expedition) {
           : "Each full cart holds ten.";
     }
     if (!w.done && f === "build")
-      view += `<div class="xbin">${btn("pack", "Pack 10", "", total + 10 > q.a)}${btn("one", "Add 1", "", total >= q.a)}${btn("reset", "Start over")}</div>`;
+      packing = `<div class="xbin">${btn("pack", "Pack 10", "", total + 10 > q.a)}${btn("one", "Add 1", "", total >= q.a)}${btn("reset", "Start over")}</div>`;
     controls =
       f === "exchange"
         ? `<strong>${x} full · ${y} loose</strong>` +
@@ -204,7 +222,6 @@ export function school(s: Expedition) {
       view = `<div class="eqX">${q.a} crystals</div>`;
     else
       view = `<div class="loadX">${repeat(t, (i) => btn("inspect:" + i, f === "rods" ? `<span class="rod">${repeat(10, () => "<i></i>")}</span>` : pic("cart") + "<b>10</b>", "tinycart " + (w.touched.includes(50 + i) ? "counted" : ""), w.done))}${dots(u)}</div>`;
-    if (w.touched.some((n) => n >= 50)) view += ten(10);
     controls = input(0, f === "tens" ? "Full carts" : "Total");
     keypad = true;
   }
@@ -230,11 +247,22 @@ export function school(s: Expedition) {
   if (w.done && isAdd(q)) view = view.replace(/<strong>.*?<\/strong>/, "");
   if (f === "rods") view = view.replaceAll('class="gem', 'class="gem block');
 
+  // Opening a cart should not re-centre the loose crystals under a finger.
+  const inspected = w.touched.some((n) => n >= 50) && !w.done;
+  const feedback =
+    w.errors.length || support || w.done
+      ? `${pic(w.done ? "badge" : s.pet)}${w.done ? "" : model}<span>${text}</span>`
+      : inspected
+        ? "<strong>10</strong>"
+        : "";
+  const note = feedback
+    ? `<div class="therule" aria-live="polite">${inspected ? ten(10) : ""}${feedback}</div>`
+    : "";
   return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : objectives[q.lesson]}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
- <h2>${w.swap && q.form === "bond" ? `Split ${q.a} so you can make ten with ${q.b}. How many are there altogether?` : q.label}</h2>${model}
- <div class="studybody"><div class="mathscene">${view}${instruction && !w.done ? `<small>${instruction}</small>` : ""}<div class="xrow">${controls}</div></div>
+ <h2>${w.swap && q.form === "bond" ? `Split ${q.a} so you can make ten with ${q.b}. How many are there altogether?` : q.label}</h2>${w.done ? model : ""}
+ <div class="studybody"><div class="mathscene"><div class="study-model" data-form="${f}">${view}${instruction && !w.done ? `<small>${instruction}</small>` : ""}</div>${packing}<div class="xrow">${controls}</div></div>
  ${keypad && !w.done ? `<div class="numX">${repeat(9, (i) => btn("digit:" + (i + 1), String(i + 1)))}${btn("clear", "⌫")}${btn("digit:0", "0")}${btn("check", "✓", "primary")}</div>` : ""}</div>
- ${w.errors.length || w.guided || w.hints || w.done ? `<div class="therule">${pic(w.done ? "badge" : s.pet)}<span>${text}</span></div>` : ""}
+ ${note}
  <div class="xrow">${w.done ? btn("collect", danger ? "Use the cargo ›" : "Continue ›", "primary") : (w.hints >= 2 ? "" : btn("hint", w.hints ? "Show me" : "Help")) + (w.hints >= 2 ? btn("guide", "Do it together") : "") + btn("check", danger ? "Use power" : "Check", "primary")}</div></section></div>`;
 }
 export function handleWork(w: Work, id: string, i: number) {
@@ -292,6 +320,7 @@ export function handleWork(w: Work, id: string, i: number) {
     w.guided = true;
     w.counts = [a[0], a[1] || 0, a[2] || 0];
   } else return;
+  syncBerries(w);
   w.steps.push(id + (Number.isFinite(i) ? ":" + i : ""));
   return true;
 }

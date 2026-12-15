@@ -1,7 +1,7 @@
 import { catalog, bindCatalog } from "./catalog";
 import "./extra.css";
 import { board, story, controls, report } from "./screens";
-import { friends } from "./battle";
+import { friends, strikeName } from "./battle";
 import { slotNames } from "./journey";
 import {
   createElement,
@@ -41,7 +41,7 @@ import {
 import type { Millbrook } from "./main";
 import { image, sound, preferences as pref, type Line } from "./sound";
 import { type Point, pos } from "./navigation";
-import { intent, resolve } from "./battle";
+import { intent, moveDamage, resolve } from "./battle";
 import lines from "./lines.json";
 const icons = {
   Settings,
@@ -309,11 +309,11 @@ export class Interface {
       this.dialog(action);
       return;
     }
-    if (g.paused) this.close();
+    if (g.paused) this.close(false);
     if (action.startsWith("visit:")) g.visit(action.slice(6));
     else if (action === "goal") g.visit(g.goal);
     else if (action === "reset") {
-      g.j.reset(g.j.slot);
+      g.j.reset("home");
       g.j.page("title");
     } else if (action === "restart") this.dialog("restart");
     else g.act(action);
@@ -503,7 +503,7 @@ export class Interface {
       f = g.fight,
       heavy = intent(f) === 5,
       mirror = f.route === "mirror" && !f.reflected,
-      spring = f.route === "spring";
+      damage = moveDamage(f, g.hero);
     const move = (
       act: string,
       name: string,
@@ -528,7 +528,7 @@ export class Interface {
           : 'aria-pressed="' + (act === g.hero || act === g.buddy) + '"',
       );
     const h =
-      move("strike", "Strike", "glove", spring ? "4 damage" : "2 damage") +
+      move("strike", strikeName, "glove", damage.strike + " damage") +
       move(
         "guard",
         "Guard",
@@ -550,13 +550,18 @@ export class Interface {
       );
     const [name, basic, special, sub, iconKey] = friends[f.friend];
     const friend = f.friend === "pup" ? g.j.run.name : name;
+    let effect = sub;
+    if (!f.leap) effect = "Used";
+    else if (f.friend === "pup" && !f.bell) effect = "Bell down";
+    else if (f.friend === "fox") effect = damage.flame + " damage";
+    else if (f.friend === "turtle" && !damage.flame) effect = "3 shield";
     const b =
-      move("bite", basic, f.friend, "1 damage") +
+      move("bite", basic, f.friend, damage.bite + " damage") +
       move(
         "flame",
         special,
         iconKey,
-        !f.leap ? "Used" : f.friend === "pup" && !f.bell ? "Bell down" : sub,
+        effect,
         !f.leap || (f.friend === "pup" && !f.bell),
       );
     const boss = f.boss
@@ -1017,7 +1022,7 @@ export class Interface {
       title = "K–5 math curriculum";
       text = catalog(g.j.run.page === "lodge" ? g.j.run.region : 1);
     } else if (id === "insights") {
-      title = "Learning report";
+      title = g.j.reportTitle;
       text = report(g);
     } else if (id === "settings") {
       title = "Settings";
@@ -1224,8 +1229,12 @@ export class Interface {
     if (id === "catalog") bindCatalog(g);
     get("modal").querySelector("button")?.focus({ preventScroll: true });
   }
-  close() {
+  close(dismiss = true) {
     if (!this.panel) return;
+    if (dismiss && this.g.j.title && this.g.j.slot !== "home") {
+      this.g.j.reset("home");
+      this.g.ui.render();
+    }
     sound.hush();
     this.panel = "";
     this.g.paused = false;

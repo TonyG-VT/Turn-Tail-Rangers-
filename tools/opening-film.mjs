@@ -1,5 +1,5 @@
 // Node 24, Homebrew ffmpeg and studio build-checks. Use fresh output names.
-// node tools/opening-film.mjs "builds/b2b-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
+// node tools/opening-film.mjs "builds/b2c-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -26,9 +26,9 @@ const save = (name, data) =>
     { flag: "wx" },
   );
 const shots = [
-  [0.48, "A bark for you"],
+  [0.31, "A bark for you"],
   [3.9, "There’s Mom"],
-  [6.22, "Brack at the lever"],
+  [6.3, "Brack at the lever"],
   [8, "The planks tip"],
   [9.83, "Over the edge"],
   [10.47, "Four paws on rock"],
@@ -73,7 +73,7 @@ async function stills(page, play) {
     assert.equal(await canvas.getAttribute("data-shot"), String(index));
     // Playwright advances JS time but the 300 ms reset fade uses the browser's
     // real animation clock. The first shot is already past that fade in game.
-    if (index === 0)
+    if (index === 0 && (await page.locator(".fade").count()))
       await page
         .locator(".fade")
         .evaluate((el) =>
@@ -179,6 +179,7 @@ async function record(page, play, size, viewport, withSound) {
   });
   await page.evaluate(() => {
     window.cuts = [];
+    window.sceneTicks = [];
     window.addEventListener("click", () => (window.clickAt = Date.now()), {
       once: true,
       capture: true,
@@ -191,6 +192,8 @@ async function record(page, play, size, viewport, withSound) {
       if (shot && shot !== window.cuts.at(-1)?.shot) {
         window.cuts.push({ shot, at: Date.now(), time: canvas?.dataset.time });
       }
+      if (canvas)
+        window.sceneTicks.push([Date.now(), Number(canvas.dataset.time)]);
       if (shot !== "picker") requestAnimationFrame(poll);
     }
     requestAnimationFrame(poll);
@@ -210,9 +213,10 @@ async function record(page, play, size, viewport, withSound) {
   await session.send("Page.stopScreencast");
   const tracks = withSound ? await page.evaluate(() => window.finishMix()) : [];
   assert(!withSound || tracks.length);
-  const { cuts, clickAt } = await page.evaluate(() => ({
+  const { cuts, clickAt, sceneTicks } = await page.evaluate(() => ({
     cuts: window.cuts,
     clickAt: window.clickAt,
+    sceneTicks: window.sceneTicks,
   }));
   assert.deepEqual(
     cuts.map((c) => c.shot),
@@ -267,6 +271,7 @@ async function record(page, play, size, viewport, withSound) {
     "No fresh picture near at least one scene tick: " + lagMs + " ms",
   );
   const file = join(output, "film-" + size + ".mp4");
+  assert.equal(hash(game), build, "Packed file changed while recording");
   await encode(file, selected, tracks, start);
   const timeline = cuts.map((c) => ({ ...c, at: c.at - start }));
   const stamps = selected.map((f) => Math.round(f.at - start));
@@ -277,6 +282,13 @@ async function record(page, play, size, viewport, withSound) {
     cutsMs: timeline,
     audioStartsMs: tracks.map((t) => t.at - start),
     sourceFrames: frames.length,
+    selectedFrames: selected.length,
+    sourceDuplicates: selected.flatMap((f, n) =>
+      f === selected[n - 1] ? [n] : [],
+    ),
+    // The page clock and Chromium's presentation timestamps form two
+    // independent records. The final MP4 still needs a pixel comparison.
+    sceneTicks: sceneTicks.map(([at, seconds]) => [at - start, seconds]),
     freshSamples,
     lateFrames,
     lagMs,
@@ -440,10 +452,13 @@ function measure(file, viewport, sound, timeline) {
   values.forEach((value, frame) => {
     if (value <= 20) return;
     const ms = Math.round((frame * 1000) / fps);
-    // Shot 4 continues the tilt from 3, so a cut there is unexpected.
+    // Shot 4 continues the tilt. Play and the picker use dissolves.
     const shot =
-      timeline.find((c) => c.shot !== "4" && Math.abs(c.at - ms) <= 100)
-        ?.shot ?? null;
+      timeline.find(
+        (c) =>
+          ["1", "2", "3", "5", "6", "7"].includes(c.shot) &&
+          Math.abs(c.at - ms) <= 100,
+      )?.shot ?? null;
     changes.push({ frame, ms, value, shot });
   });
   return { streams: info.streams, shake, changes, sampleFrames, sampleChanges };

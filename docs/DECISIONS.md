@@ -4,6 +4,20 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 2:42 PM to 2:44 PM: the crystal task, and Pip's voice (owner, in the Claude app)
+
+2:42 PM, with a screenshot of the "Getting ready" task ("Each full cart holds ten crystals. How many crystals are there altogether?": a cart marked 10 and four round teal shapes, the answer 10 typed, the hint "Count by tens first. Then count the loose crystals." with a ten-rod and four squares):
+
+"These don't look like crystals
+Nor is it easy to understand you need to count the cart by itself and then the crystals
+
+---
+Also on the voice you sent, it doesn't make sence, you sent me a photo of a girl and gave me a voice of loud man"
+
+About 2:44 PM: "I see. Count by 10 first, then count the loose crystals. I guess that's clear. It's the first sentence that was throwing me, and I didn't read the second."
+
+Claude's note: the loose crystals are drawn as plain round shapes (`.gem` in `src/trail.css`), not as the game's crystal picture (`public/crystal.webp`), and the opening sentence of the task is what confused the owner. Pip's new voice fails: Pip is drawn as a girl, and the voice job had cast "youthful and androgynous" (a hedge over D-24) and picked a voice the owner heard as a loud man. Pip gets recast as the girl in her picture, and every other voice is checked against its character's picture before more go to the owner.
+
 ### 15 Dec 2026, 2:35 PM and 2:39 PM: the opening scene, and a storyboard for a new one (owner, in the Claude app)
 
 2:35 PM, with a screenshot of the opening ("A bark by the river": the bridge raised, Crumb in mid-air on it, his mom on the far bank, the brass ram Brack rearing in the square): "Why is the very first thing that happens/shown when you start a new game?"

@@ -447,6 +447,16 @@
 .study-model > * {
   flex-shrink: 0;
 }
+.study-model:has(.split-head) {
+  justify-content: flex-start;
+  gap: 6px;
+}
+#beyond .split-head button {
+  min-height: 52px;
+}
+#beyond .split-head + p {
+  margin: auto 0;
+}
 .study:has([data-x="check"]) .study-model:not([data-form="part"], [data-form="frame"]) {
   height: clamp(175px, 14vw, 210px);
   overflow: auto;
@@ -459,7 +469,7 @@
   margin: 0;
   align-content: center;
 }
-.study-model > .xframe i {
+.therule > .xframe i {
   width: 18px;
 }
 .mathscene .xrow > strong {
@@ -624,14 +634,30 @@
   margin: 12px 0;
   font-size: 1.04em;
 }
-.study:has([data-x="check"]) .therule {
-  height: max(95px, 4lh);
+/* While answering, keep the work and footer together and let the note
+   open below the card. On short screens the whole stack can scroll. */
+.xshade:has(.study [data-x="check"]) {
+  display: flex;
+  flex-direction: column;
   overflow: auto;
-  justify-content: safe center;
-  align-items: safe center;
+  padding-block: 16px;
 }
-.therule:empty {
-  visibility: hidden;
+.xshade:has(.study [data-x="check"])::after {
+  content: "";
+  flex: 0 1 110px;
+}
+#beyond .study:has([data-x="check"]) {
+  position: relative;
+  margin: auto;
+  max-height: none;
+  overflow: visible;
+  flex: none;
+}
+#beyond .study:has([data-x="check"]) .therule {
+  position: absolute;
+  inset: calc(100% + 18px) 0 auto;
+  margin: 0;
+  box-shadow: var(--border);
 }
 .therule .xcoach {
   margin: 0;
@@ -640,7 +666,6 @@
 @media (max-width: 900px) {
   .study:has([data-x="check"]) .therule {
     flex-wrap: wrap;
-    height: calc(100px + 3lh);
     gap: 5px;
   }
   .therule .xcoach {

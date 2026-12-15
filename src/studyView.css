@@ -4,12 +4,24 @@
   inset: 0;
   pointer-events: auto;
   display: flex;
-  padding: clamp(16px, 4vmin, 42px) clamp(14px, 3vw, 44px);
+  padding: 16px clamp(14px, 3vw, 44px);
   overflow: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
   background: radial-gradient(ellipse, #12282b3b, #12252d9c);
   isolation: isolate;
+}
+/* Center the card a little high. The space below it is scenery until
+   feedback opens. Only the card's actual content sets its height. */
+#beyond .lesson-mask:has(.lesson-help) {
+  flex-direction: column;
+}
+#beyond .lesson-mask:has(.lesson-help)::after {
+  content: "";
+  flex: 0 1 110px;
+}
+#beyond .lesson-mask.with-demo::after {
+  flex-basis: 180px;
 }
 #beyond .lesson-board {
   margin: auto;
@@ -28,7 +40,7 @@
   font:
     850 clamp(17px, 1.55vw, 21px)/1.25 Text,
     sans-serif;
-  --spacing: clamp(12px, 2vh, 22px);
+  --spacing: clamp(12px, 2vh, 18px);
 }
 #beyond .lesson-board :is(button, span, div) {
   max-width: 100%;
@@ -192,8 +204,7 @@
   grid-area: 1 / 1;
   align-self: center;
 }
-#beyond .lesson-figure[aria-hidden],
-#beyond .lesson-message:empty {
+#beyond .lesson-figure[aria-hidden] {
   visibility: hidden;
 }
 #beyond .lesson-figure {
@@ -308,10 +319,24 @@
 #beyond .lesson-message svg {
   flex-shrink: 0;
 }
-#beyond .lesson-message:not(.success) {
-  height: calc(3lh + 24px);
-  align-items: safe center;
-  overflow: auto;
+#beyond .lesson-note {
+  position: absolute;
+  top: calc(100% + 22px);
+  width: 100%;
+  display: flex;
+  background: #ffe1a1;
+  border-radius: 16px;
+  box-shadow: var(--border);
+}
+#beyond .lesson-note .lesson-figure {
+  flex: 0 1 55%;
+}
+#beyond .lesson-note .lesson-message {
+  flex: 1;
+  border: 0;
+}
+#beyond .lesson-note .lesson-figure svg {
+  max-height: 148px;
 }
 #beyond .lesson-message.success {
   background: #cdf6d9;
@@ -320,7 +345,7 @@
 }
 #beyond .lesson-help {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
   border-top: 2px dashed #ba854872;
   padding: 7px 10px 11px;
@@ -337,6 +362,17 @@
   border: 2px solid #a87641;
   box-shadow: 0 2px 0 #a87641;
   font-size: 18px;
+}
+/* Equal outer columns keep the first pair centred as Show me appears. */
+@media (min-width: 620px) {
+  #beyond .lesson-help {
+    display: grid;
+    grid-template-columns: 1fr auto auto 1fr;
+    justify-items: start;
+  }
+  #beyond .lesson-help::before {
+    content: "";
+  }
 }
 #beyond .lesson-line,
 #beyond .lesson-slots,
@@ -443,6 +479,9 @@
   min-width: 0;
 }
 @media (max-width: 690px) {
+  #beyond .lesson-note {
+    flex-direction: column;
+  }
   #beyond .lesson-answers.picture[style*="--cols:4"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

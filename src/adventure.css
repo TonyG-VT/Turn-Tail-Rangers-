@@ -508,7 +508,8 @@
 .mathPrompt {
   font-size: clamp(17px, 2.75vh, 23px);
   line-height: 1.25;
-  min-height: 2lh;
+  /* Two laid-out lines can round slightly taller than 2lh. */
+  min-height: calc(2lh + 1px);
   align-content: center;
   margin: 0.5em auto 0.65em;
   max-width: 655px;
@@ -737,6 +738,24 @@
 }
 .mathAnswers b {
   width: 100%;
+}
+.mathAnswers .tip {
+  min-width: 100px;
+}
+.countGuide {
+  display: flex;
+  position: relative;
+  gap: inherit;
+  max-width: 100%;
+}
+.countGuide span {
+  position: absolute;
+  inset: 0;
+  align-content: center;
+  font: clamp(17px, 2vw, 22px)/1.15 Ranger;
+  text-wrap: balance;
+  background: #10313e;
+  border-radius: 14px;
 }
 .payout b {
   font-size: 19px;

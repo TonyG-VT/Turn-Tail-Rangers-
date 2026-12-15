@@ -130,7 +130,7 @@ export function studyView(v: View): string {
     done || v.showDemo ? q.worked : v.showExample ? v.task.example : v.hint;
   const msg = hint
     ? `<div class="lesson-message ${done ? "success" : ""}" aria-live="polite">${icon(done ? "star" : v.showDemo ? "eye" : v.showExample ? "book" : "bulb")}<span>${esc(hint)}</span></div>`
-    : '<div class="lesson-message" aria-hidden="true"></div>';
+    : "";
   // The two measure models have one 18×18 or 37×37 target for each unit.
   // Build the learner's cubes directly in that row or stack.
   const measured = (v.code === "EE.10" || v.code === "EE.9") && !!q.fill;
@@ -150,12 +150,14 @@ export function studyView(v: View): string {
   const figure = model
     ? `<div class="lesson-figure" ${q.say && !v.showDemo && !done ? 'role="img" aria-label="' + esc(q.say) + '"' : ""}>${overlay}</div>`
     : "";
-  // The worked picture can be taller or shorter. Stack the two sizes so
-  // switching to the demonstration never shifts the row of answers.
+  // Only stack pictures when there is something to see in both states.
+  // A worked diagram with no initial model belongs with the feedback.
+  const separate = !done && !q.model && !!q.demo;
   const alternate = v.showDemo ? q.model : q.demo;
-  const drawing = !done && q.demo && q.demo !== q.model
-    ? `<div class="lesson-pictures">${figure}<div class="lesson-figure" aria-hidden="true">${alternate || ""}</div></div>`
-    : figure;
+  const drawing =
+    !done && q.model && q.demo && q.demo !== q.model
+      ? `<div class="lesson-pictures">${figure}<div class="lesson-figure" aria-hidden="true">${alternate || ""}</div></div>`
+      : figure;
   const next = last ? "Continue" : "Next";
   const progress = repeat(
     v.task.steps.length,
@@ -169,7 +171,7 @@ export function studyView(v: View): string {
       : choices(v, q);
   const speaker = button("read", icon("hear"), "voice", "Read aloud");
 
-  return `<div class="lesson-mask"><section class="lesson-board" role="dialog" aria-label="${esc(v.task.concept)}">
+  return `<div class="lesson-mask${separate ? " with-demo" : ""}"><section class="lesson-board" role="dialog" aria-label="${esc(v.task.concept)}">
  <div class="lesson-band">${done ? "" : button("back", icon("back"), "back", "Go back")}
  <div class="lesson-place">${esc(v.context || v.task.concept)}</div>
  ${v.hp == null ? "" : `<span class="lesson-hp" aria-label="${v.hp} hearts">♥ ${v.hp}</span>`}
@@ -180,8 +182,8 @@ export function studyView(v: View): string {
  <div class="lesson-pet"><img alt="" draggable="false" src="${image(v.pet)}"></div>
  <div><h2>${esc(done ? (last ? "You did it!" : "That’s right!") : q.ask)}</h2></div>${speaker}</div>
  ${q.hear && !done ? button("hear", icon("hear") + "Hear the number", "sound", "Hear the number") : ""}
- ${drawing}
- ${done ? msg + button("next", next + icon("next"), "go", next) : construction + msg}
+ ${separate ? "" : drawing}
+ ${done ? msg + button("next", next + icon("next"), "go", next) : construction}
  </div>
  ${
    done
@@ -190,7 +192,8 @@ export function studyView(v: View): string {
  ${button("hint", icon("bulb") + "Hint", "tool", "Give me a hint", v.showDemo)}
  ${button("example", icon("book") + "Example", "tool", "Show an example", v.showDemo)}
  ${v.hint && !v.showDemo ? button("show", icon("eye") + "Show me", "tool", "Show me how") : ""}
- </div>`
+ </div>
+ ${msg ? `<div class="lesson-note">${separate ? drawing : ""}${msg}</div>` : ""}`
  }
  </section></div>`;
 }

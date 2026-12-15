@@ -188,6 +188,11 @@ export function board(g: Millbrook, voice: string) {
       ? space("answer")
       : btn("answer:" + x, String(x), guided ? "answer reveal" : "answer"),
   );
+  // In counting mode put the instruction in the same footprint as the
+  // choices, keeping both trays and the Help / Show me target in place.
+  const answers = counting
+    ? `<div class="countGuide">${numbers.map(() => space("answer")).join("")}<span>${t.touched.length ? "You’ve counted " + (10 + t.touched.length) + " sparks so far." : "Start at ten. Tap each spark outside."}</span></div>`
+    : choices.join("");
   const tool = `<div class="toolsBoard ${side}">
  <div class="cluster"><b>${t.step === 0 ? "Glove" : t.step === 1 ? "Wheel" : "Bridge lights"} · ${base + m}</b><div class="tenGrid" id="frame">${first}</div></div>
  <div class="transfer">${t.stage === "sum" && !m ? btn("swap", "⇄<small>Switch sides</small>", "switchSide") : "<strong>+</strong>"}</div>
@@ -196,17 +201,13 @@ export function board(g: Millbrook, voice: string) {
     ? `${base} + ${need} + ${left} = 10 + ${left} = ${total}`
     : small
       ? "9 + ? = 10"
-      : counting
-        ? t.touched.length
-          ? "You’ve counted " + (10 + t.touched.length) + " sparks so far."
-          : "Start at ten. Tap each spark outside."
-        : m
-          ? `${base} + ${extra} = ${base + m} + ${remain}`
-          : t.step === 2
-            ? "Make a group of ten on either side. Then count all the sparks."
-            : t.step === 1
-              ? "Tap the blue sparks to fill the wheel."
-              : "Tap the blue sparks to fill your glove first.";
+      : m
+        ? `${base} + ${extra} = ${base + m} + ${remain}`
+        : t.step === 2
+          ? "Make a group of ten on either side. Then count all the sparks."
+          : t.step === 1
+            ? "Tap the blue sparks to fill the wheel."
+            : "Tap the blue sparks to fill your glove first.";
   return `<section class="mathShade"><article class="sparkCase">
  <div class="mathHead">${pic(id)}<div>${crest("Charge the " + labels[t.move].toLowerCase())}<h1>${formula}</h1></div>${voice}</div>
  ${done ? "" : '<div class="atRisk"><b>♥ ' + hp + "</b> " + warning + "</div>"}
@@ -216,8 +217,8 @@ export function board(g: Millbrook, voice: string) {
  ${
    done
      ? `<div class="payout">${go("releasePower", t.move === "lift" ? "Turn the wheel" : "Use " + labels[t.move])}<b>10 for power &nbsp; +${left} ${t.move === "lift" ? "lights" : t.move === "mirror" ? "shield" : "damage"}</b></div>`
-     : `<div class="mathAnswers">${!counting ? "<b>" + (small ? "How many more?" : "How many altogether?") + "</b>" : ""}
- ${counting ? "" : choices.join("")}
+     : `<div class="mathAnswers"><b>${small ? "How many more?" : "How many altogether?"}</b>
+ ${answers}
  ${small ? "" : guided ? space("tip", "Help") : btn("tip", counting ? "Show me" : "Help", "tip")}</div>`
  }
  </article></section>`;

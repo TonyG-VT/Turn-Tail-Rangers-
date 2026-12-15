@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 2:35 PM and 2:39 PM: the opening scene, and a storyboard for a new one (owner, in the Claude app)
+
+2:35 PM, with a screenshot of the opening ("A bark by the river": the bridge raised, Crumb in mid-air on it, his mom on the far bank, the brass ram Brack rearing in the square): "Why is the very first thing that happens/shown when you start a new game?"
+
+2:39 PM, answering "Should I storyboard a new opening for you?": "Yes, storyboard it"
+
+Claude's note: the lead's answer named what's wrong (D-25: the painting stretched on wide windows, Crumb shown in mid-air while the words say he fell onto a ledge, Brack unexplained, a second and a half of cut-out motion then a still, the bark a beep) and proposed a real opening scene (E-09). The storyboard comes first, sent to the owner before anything is built. The stretch is fixed as a plain defect.
+
 ### 15 Dec 2026, 2:35 PM: Nell's new voice passes (owner, in the Claude app)
 
 "Yes, keep it"

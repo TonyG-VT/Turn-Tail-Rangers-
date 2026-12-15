@@ -5,8 +5,8 @@ Updated 15 Dec 2026, 3:00 PM, by the lead (Claude). Keep this to one page: where
 ## Where things stand
 
 - **Lead:** Claude took over from Codex on 15 Dec 2026 at the owner's request (`docs/DECISIONS.md`).
-- **The game:** build B1b on `main` (`docs/BUILDS.md`): Codex's handoff plus M0's seven demo-risk fixes and the layout fixes for the three regressions those caused. 72 tests pass and `main` rebuilds it byte for byte. Not pushed yet (pushing waits for the owner's OK).
-- **GitHub:** the code is in the owner's private repo TonyG-VT/Turn-Tail-Rangers-, branch `main` (first push 15 Dec, 1:11 PM, commit `29ab249`). Built games stay on this Mac.
+- **The game:** build B1c on `main` (`docs/BUILDS.md`): Codex's handoff plus M0's seven demo-risk fixes, the layout fixes for the three regressions those caused (B1b), and the owner's crystal notes and the opening's shape (B1c). 78 tests pass and `main` rebuilds B1c byte for byte.
+- **GitHub:** the code is in the owner's private repo TonyG-VT/Turn-Tail-Rangers-, branch `main` (first push 15 Dec, 1:11 PM; B1b and B1c pushed 4:28 PM at the owner's "Yes, push it", commit `f690571`). Built games stay on this Mac.
 - **Lead's own play:** about an hour on 15 Dec: the whole Millbrook story to Eastbank, a railway ride, adventures 3, 12 and 17, one full lesson, a mixed review and the learning report (`docs/lead/2026-12-15-firsthand-play.md`).
 - **Verdict in one line:** beautiful painted places and an honest, careful learning engine, but the play is mostly walking between full-screen question windows, characters don't animate, and the 18 later places share one template. A child would likely enjoy the first visit and has few reasons to come back.
 - **AI team review:** running since 11:56 AM in `~/ai-runs/turntail/takeover-review-2026-12-15/` (14 independent answers, then a join, three red teams and a final). Expected to finish this afternoon or evening.

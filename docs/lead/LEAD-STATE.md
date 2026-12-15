@@ -34,4 +34,4 @@ Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, in
 ## Next
 1. When the round finishes: read join, red teams, final; check every point I rely on against the build; run `team_round.py check`; reconcile with `docs/MILESTONES.md`; bring the owner one direction and their decisions in a question box (one per box, with pictures).
 2. M0 fixes D-01, D-02, D-03, D-05, D-06, D-07, D-08 as B1 (within approved scope; no core-mechanic change).
-3. Pushing: the owner said "Done, push it" at 1:24 PM; main pushed to 1dd5508. The standing question (push checked work without asking each time) is unanswered, so ask before each push (handoff rule) and log each yes in docs/DECISIONS.md.
+3. Pushing: the owner said "Done, push it" at 1:24 PM; main pushed to 1dd5508. The standing question (push checked work without asking each time) is unanswered, so ask before each push (handoff rule) and log each yes in docs/DECISIONS.md. 4:27 PM the owner said "Yes, push it" (B1b, B1c): main pushed 4:28 PM to f690571 after gitleaks (no leaks) and a size check. Each later push still needs the owner's OK.

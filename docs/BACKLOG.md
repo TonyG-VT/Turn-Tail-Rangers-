@@ -35,6 +35,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | D-20 | P3 | Feedback reads mechanically: "5 = 5. We found 5 feathers." | Seen [28] |
 | D-21 | P3 | Intro says Crumb must get back "to his mom"; Nell calls him "My puppy". | Seen [6] |
 | D-22 | P2 | Later-lesson windows: the help row re-centres when "Show me" appears after the first Hint, so Hint and Example move about 71 px left; a quick second tap on Example lands in the gap. The answer choices stay put. | Seen in B1, 15 Dec (lead review) |
+| D-24 | P3 | "Pip" may name more than one character: the rival with Rumble, the Lily Hollow letter writer ("he" in one line, a girl inventor in the play notes), a puppy nickname and a name in a word problem. Found by the voice job's speaker map (`~/ai-runs/turntail/voices-sfx-cast-2026-12-15/SPEAKERS.md`). Settle before recording. | Writer; continuity |
 | D-23 | P3 | At impact, a springboard-powered Strike reads "Spring −4" while its button says "Strike 4 damage". | Seen in B1, 15 Dec |
 
 ## Incomplete
@@ -49,7 +50,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | I-06 | P1 | The grown-up learning report sits in the child's pack and uses curriculum codes ("WL5", "RNZ", "forms verified"). No separate grown-up view. | Seen [20] |
 | I-07 | P1 | 97 curriculum mapping checks unresolved (91 with no direct standard, 6 with a broader code). | Handoff |
 | I-08 | P2 | The 15-minute presentation route exists per the handoff but hasn't been timed by us. | Handoff |
-| I-09 | P0 | Voices and sounds below the bar (owner, 15 Dec): every character is the same Kokoro reader; later lessons use the device's robot voice; effects and music are code beeps (owner 1:31 PM: "Yes, music too"). In progress: music job `~/ai-runs/turntail/music-2026-12-15/`; ElevenLabs cast and effects samples (job `~/ai-runs/turntail/voices-sfx-cast-2026-12-15/`), then the full recording after the owner passes the samples. | Owner; Code |
+| I-09 | P0 | Voices and sounds below the bar (owner, 15 Dec): every character is the same Kokoro reader; later lessons use the device's robot voice; effects and music are code beeps (owner 1:31 PM: "Yes, music too"). Phase 1 done 15 Dec 2:04 PM: 24-voice cast, 14 effects, nine music loops (`~/ai-runs/turntail/voices-sfx-cast-2026-12-15/`, `~/ai-runs/turntail/music-2026-12-15/`). Owner review under way (music sent 2:12 PM). Phase 2 after the owner's pass: fix the flagged wording first (54 keys; show the owner a few examples), then record all lines, voice the later lessons' generated prompts (49,752 step prompts have no recording today), wire effects and music into the game with a mixer, film it with sound. | Owner; Code |
 
 ## Enhancements
 

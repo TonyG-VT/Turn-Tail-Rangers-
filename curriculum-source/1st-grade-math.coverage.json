@@ -1,0 +1,1057 @@
+{
+ "subject": "1st Grade Math",
+ "subject_id": "7729bf2a-4fbb-4d0e-99f6-0d582e6b2929",
+ "grade": "1",
+ "read_on": "2026-12-15",
+ "source": "Content Hub develop copy, read 2026-12-15; before/after links normalised by coverage.py (rows with a note read skill->related; rows with no note read related->skill)",
+ "counts": {
+  "active_skills": 23,
+  "inactive_skills_left_out": 13,
+  "layers": 3,
+  "with_a_whiteboard_lesson": 7,
+  "only_practised_in_a_whiteboard_lesson": 6,
+  "with_a_doodle_pop_lesson": 1,
+  "with_a_content_hub_lesson": 23
+ },
+ "warnings": [],
+ "skills": [
+  {
+   "skill_id": "f02e410c-d776-4a7e-b1f0-7fe164aa7e76",
+   "skill": "Attributes of Shapes",
+   "skill_slug": "attributes-of-shapes",
+   "standard": "1.G.1",
+   "standard_text": "Distinguish between defining attributes (e.g., triangles are closed and three-sided) versus non-defining attributes (e.g., color, orientation, overall size); build and draw shapes to possess defining attributes.",
+   "domain": "Geometry",
+   "cluster": "Shapes And Their Attributes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Analyze And Compare Shapes (Kindergarten Math)",
+    "Identify 2D And 3D Shapes (Kindergarten Math)",
+    "Name Shapes (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Identify and Draw Basic Shapes (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "83a5c1f3-d104-4971-86e7-d8f0d6c316f3",
+     "title": "Attributes of Shapes"
+    }
+   ],
+   "standards": [
+    "CCSS.1.G.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "3c587a1c-d36e-44d4-97c1-f079679ac313",
+   "skill": "Compose 2D and 3D Shapes",
+   "skill_slug": "compose-2d-and-3d-shapes",
+   "standard": "1.G.2",
+   "standard_text": "Compose two-dimensional shapes (rectangles, squares, trapezoids, triangles, half-circles, and quarter-circles) or three-dimensional shapes (cubes, right rectangular prisms, right circular cones, and right circular cylinders) to create a composite shape, and compose new shapes from the composite shape",
+   "domain": "Geometry",
+   "cluster": "Shapes And Their Attributes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compose Shapes (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Partition Circles And Rectangles"
+   ],
+   "leads_to_later": [
+    "Identify and Draw Lines of Symmetry (4th Grade Math)",
+    "Understand Area as Square Units (3rd Grade Math)",
+    "Understand Unit Square Concept (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "6baa0140-02ba-47ad-b0fe-d250c929469b",
+     "title": "Compose 2D and 3D Shapes"
+    }
+   ],
+   "standards": [
+    "CCSS.1.G.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "ae83fe43-90ca-4371-a786-457d97b8d672",
+   "skill": "Order & Compare Objects By Length",
+   "skill_slug": "order-and-compare-objects-by-length",
+   "standard": "1.MD.1",
+   "standard_text": "Order three objects by length; compare the lengths of two objects indirectly by using a third object.",
+   "domain": "Measurement and Data",
+   "cluster": "Measure Lengths",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compare Objects By Attributes (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Express The Length Of An Object"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "b17b8734-1fa6-434b-afc7-0746ce443762",
+     "title": "Ordering Objects by Length & Comparing Indirectly"
+    }
+   ],
+   "standards": [
+    "CCSS.1.MD.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "7d0b5dc5-8df4-428b-9869-823f999f92ce",
+   "skill": "Tell And Write Time",
+   "skill_slug": "tell-and-write-time",
+   "standard": "1.MD.3",
+   "standard_text": "Tell and write time in hours and half-hours using analog and digital clocks.",
+   "domain": "Measurement and Data",
+   "cluster": "Tell And Write Time",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Understand Concepts of Time (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Tell Time to Five Minutes (2nd Grade Math)",
+    "Tell Time to the Quarter-Hour (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "5471fc34-26e9-4bdd-912d-46da0f3b3f9b",
+     "title": "Telling Time in Hours and Half-Hours"
+    }
+   ],
+   "standards": [
+    "CCSS.1.MD.3"
+   ],
+   "inactive_links": [
+    "Tell Time to the Quarter-Hour (2nd Grade Math)",
+    "Understand Concepts of Time (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "179614c8-5521-4b8f-83e6-f9ce34f3d55c",
+   "skill": "Counting Up To 120",
+   "skill_slug": "counting-up-to-120",
+   "standard": "1.NBT.1",
+   "standard_text": "Count to 120, starting at any number less than 120. In this range, read and write numerals and represent a number of objects with a written numeral.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Extend The Counting Sequence",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Count To 100 By Ones And Tens (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "The Tens Digit",
+    "Understanding Teens",
+    "Understanding Tens"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "count-to-120",
+     "title": "Clack Clack Ding!",
+     "grades": {
+      "min": 0,
+      "max": 1
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "669a8a79-8ee7-4de1-b432-681de3d65c0b",
+     "title": "Counting to 120"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "6b15a7f8-5f79-404c-b96b-8d8df40e95b2",
+   "skill": "Addition And Subtraction In Word Problems",
+   "skill_slug": "addition-and-subtraction-in-word-problems",
+   "standard": "1.OA.1",
+   "standard_text": "Use addition and subtraction within 20 to solve word problems involving situations of adding to, taking from, putting together, taking apart, and comparing, with unknowns in all positions, e.g., by using objects, drawings, and equations with a symbol for the unknown number to represent the problem",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Word Problems With Addition and Subtraction",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Addition And Subtraction Fluency",
+    "Determine Unknown Whole Numbers"
+   ],
+   "builds_on_earlier": [
+    "Add And Subtract Within 10 (Kindergarten Math)",
+    "Use Addition and Subtraction Within (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Three Numbers In Word Problems",
+    "Organize, Represent and Interpret Data"
+   ],
+   "leads_to_later": [
+    "Solve Two-Step Word Problems (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "add-subtract-word-problems",
+     "title": "Snip and Tape Stories",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "397d65a3-24ce-47d5-a9f6-43b03e8f7727",
+     "title": "Solving Word Problems with Addition & Subtraction Within 20"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.1"
+   ],
+   "inactive_links": [
+    "Use Addition and Subtraction Within (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "a702e1e8-de7f-4278-89eb-f2626abfef4a",
+   "skill": "Addition And Subtraction Properties",
+   "skill_slug": "addition-and-subtraction-properties",
+   "standard": "1.OA.3",
+   "standard_text": "Apply properties of operations as strategies to add and subtract.3 Examples: If 8 + 3 = 11 is known, then 3 + 8 = 11 is also known. (Commutative property of addition.) To add 2 + 6 + 4, the second two numbers can be added to make a ten, so 2 + 6 + 4 = 2 + 10 = 12. (Associative property of addition.)",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Relating Addition and Subtraction",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Subtraction As An Unknown-Addend Problem"
+   ],
+   "builds_on_earlier": [
+    "Add And Subtract Within 10 (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Addition And Subtraction Fluency"
+   ],
+   "leads_to_later": [
+    "Add and Subtract Mixed Numbers (4th Grade Math)",
+    "Decompose Fractions Multiple Ways (4th Grade Math)",
+    "Explain Addition and Subtraction Strategies (2nd Grade Math)",
+    "Generate Equivalent Expressions (6th Grade Math)",
+    "Identify Equivalent Expressions (6th Grade Math)",
+    "Understand Fraction Addition and Subtraction (4th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "count-on-count-back",
+     "title": "Doodle's Elevator"
+    },
+    {
+     "id": "fact-families",
+     "title": "The Great Doodini"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "773ec500-b82b-4635-930d-d1d445b6806d",
+     "title": "Apply Properties of Operations as Strategies to Add and Subtract"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "5a4a3c8c-2ed3-4928-b7c9-462393e130a3",
+   "skill": "Subtraction As An Unknown-Addend Problem",
+   "skill_slug": "subtraction-as-an-unknown-addend-problem",
+   "standard": "1.OA.4",
+   "standard_text": "Understand subtraction as an unknown-addend problem. For example, subtract 10 – 8 by finding the number that makes 10 when added to 8.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Relating Addition and Subtraction",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Addition And Subtraction Properties"
+   ],
+   "builds_on_earlier": [
+    "Add And Subtract Within 10 (Kindergarten Math)",
+    "Use Addition and Subtraction Within (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Addition And Subtraction Fluency"
+   ],
+   "leads_to_later": [
+    "Add and Subtract Mixed Numbers (4th Grade Math)",
+    "Add and Subtract Within 1000 (3rd Grade Math)",
+    "Decompose Fractions Multiple Ways (4th Grade Math)",
+    "Explain Addition and Subtraction Strategies (2nd Grade Math)",
+    "Understand Fraction Addition and Subtraction (4th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "fact-families",
+     "title": "The Great Doodini",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [
+    {
+     "id": "count-on-count-back",
+     "title": "Doodle's Elevator"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "323dae2d-8dcc-4e7b-a9e9-4a01603eb650",
+     "title": "Subtraction Is a Missing Number Puzzle!"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.4"
+   ],
+   "inactive_links": [
+    "Use Addition and Subtraction Within (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "833db633-244f-4e3e-bf05-969f432bcb80",
+   "skill": "Relate Counting To Addition And Subtraction",
+   "skill_slug": "relate-counting-to-addition-and-subtraction",
+   "standard": "1.OA.5",
+   "standard_text": "Relate counting to addition and subtraction (e.g., by counting on 2 to add 2).",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Add And Subtract Within 20",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Each Number Is One More (Kindergarten Math)",
+    "Subitize and Use Ordinal Numbers (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Addition And Subtraction Fluency"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "count-on-count-back",
+     "title": "Doodle's Elevator",
+     "grades": {
+      "min": 1,
+      "max": 1
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "5dd69e36-cf52-4814-8682-8bf69a75d2b8",
+     "title": "Counting On and Counting Back to Add and Subtract"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.5"
+   ],
+   "inactive_links": [
+    "Subitize and Use Ordinal Numbers (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fe73f327-fe2c-4543-bf76-201ba5e78084",
+   "skill": "The Equals Sign",
+   "skill_slug": "the-equals-sign",
+   "standard": "1.OA.7",
+   "standard_text": "Understand the meaning of the equal sign, and determine if equations involving addition and subtraction are true or false. For example, which of the following equations are true and which are false? 6 = 6, 7 = 8 – 1, 5 + 2 = 2 + 5, 4 + 1 = 5 + 2.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Addition And Subtraction Equations",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Determine Unknown Whole Numbers"
+   ],
+   "leads_to_later": [
+    "Identify Odd and Even Numbers (2nd Grade Math)",
+    "Use Arrays to Add Equal Groups (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "equal-sign-unknowns",
+     "title": "The Wobbly Seesaw",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "ed8c7aed-5e9e-405a-b0f1-81407a0addad",
+     "title": "What Does the Equal Sign Mean?"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.7"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "9afdb57f-2d6e-4fc2-839c-6f9a404cad4a",
+   "skill": "Partition Circles And Rectangles",
+   "skill_slug": "partition-circles-and-rectangles",
+   "standard": "1.G.3",
+   "standard_text": "Partition circles and rectangles into two and four equal shares, describe the shares using the words halves, fourths, and quarters, and use the phrases half of, fourth of, and quarter of. Describe the whole as two of, or four of the shares. Understand for these examples that decomposing into more equal shares creates smaller shares",
+   "domain": "Geometry",
+   "cluster": "Shapes And Their Attributes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Compose 2D and 3D Shapes",
+     "skill_id": "3c587a1c-d36e-44d4-97c1-f079679ac313"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Partition Shapes Into Equal Parts (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "6960e647-84f2-4ac9-bfb5-d413a1fbc6b4",
+     "title": "Halves and Fourths: Sharing Shapes Equally"
+    }
+   ],
+   "standards": [
+    "CCSS.1.G.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "19feea3b-a377-4504-9326-84fb4533e58b",
+   "skill": "Express The Length Of An Object",
+   "skill_slug": "express-the-length-of-an-object",
+   "standard": "1.MD.2",
+   "standard_text": "Express the length of an object as a whole number of length units, by laying multiple copies of a shorter object (the length unit) end to end; understand that the length measurement of an object is the number of same-size length units that span it with no gaps or overlaps. Limit to contexts where the object being measured is spanned by a whole number of length units with no gaps or overlaps.",
+   "domain": "Measurement and Data",
+   "cluster": "Measure Lengths",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Order & Compare Objects By Length",
+     "skill_id": "ae83fe43-90ca-4371-a786-457d97b8d672"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Measure Length With Appropriate Tools (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "b9b252f4-e2f3-40b9-b9ee-72e61204b5d6",
+     "title": "Measuring Length by Laying Objects End to End"
+    }
+   ],
+   "standards": [
+    "CCSS.1.MD.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+   "skill": "Understanding Tens",
+   "skill_slug": "understanding-tens",
+   "standard": "1.NBT.2.a",
+   "standard_text": "10 can be thought of as a bundle of ten ones — called a “ten.”",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Counting Up To 120",
+     "skill_id": "179614c8-5521-4b8f-83e6-f9ce34f3d55c"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compose And Decompose 11 To 19 (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Within 100",
+    "Adding & Subtracting 10",
+    "Compare Two-Digit Numbers",
+    "Subtract Multiples of 10"
+   ],
+   "leads_to_later": [
+    "Understand 100 as Ten Tens (2nd Grade Math)",
+    "Understand Hundreds Place Value (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "tens-and-ones",
+     "title": "Yee-Haw Tens",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [
+    {
+     "id": "add-within-100",
+     "title": "Caterpillar Math"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "701bc1c3-e0b6-4266-a7b1-45c707710a49",
+     "title": "Understanding Tens"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.2.a"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": [
+    {
+     "lesson": "tie-a-ten",
+     "title": "Tie a Ten",
+     "status": "playable"
+    }
+   ]
+  },
+  {
+   "skill_id": "34b4257c-032f-4622-bdf3-e513eecf5371",
+   "skill": "Understanding Teens",
+   "skill_slug": "understanding-teens",
+   "standard": "1.NBT.2.b",
+   "standard_text": "The numbers from 11 to 19 are composed of a ten and one, two, three, four, five, six, seven, eight, or nine ones.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Counting Up To 120",
+     "skill_id": "179614c8-5521-4b8f-83e6-f9ce34f3d55c"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compose And Decompose 11 To 19 (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Within 100",
+    "Adding & Subtracting 10",
+    "Compare Two-Digit Numbers",
+    "Subtract Multiples of 10"
+   ],
+   "leads_to_later": [
+    "Understand 100 as Ten Tens (2nd Grade Math)",
+    "Understand Hundreds Place Value (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "dfaacb10-c9ea-4da0-8f11-83fabd175d63",
+     "title": "Understanding Teens"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.2.b"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e0e62be1-8bd5-4785-b659-90edfe4d911c",
+   "skill": "The Tens Digit",
+   "skill_slug": "the-tens-digit",
+   "standard": "1.NBT.2.c",
+   "standard_text": "The numbers 10, 20, 30, 40, 50, 60, 70, 80, 90 refer to one, two, three, four, five, six, seven, eight, or nine tens (and 0 ones).",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Counting Up To 120",
+     "skill_id": "179614c8-5521-4b8f-83e6-f9ce34f3d55c"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compose And Decompose 11 To 19 (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Within 100",
+    "Adding & Subtracting 10",
+    "Compare Two-Digit Numbers",
+    "Subtract Multiples of 10"
+   ],
+   "leads_to_later": [
+    "Understand 100 as Ten Tens (2nd Grade Math)",
+    "Understand Hundreds Place Value (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "tens-and-ones",
+     "title": "Yee-Haw Tens"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "07c5f0a8-7c93-4d49-a188-7f6478c94e80",
+     "title": "Read the Tens Digit in 10–90"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.2.c"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "5b77ae45-ab4c-40b1-8a13-9dc47fc0e13b",
+   "skill": "Add Three Numbers In Word Problems",
+   "skill_slug": "add-three-numbers-in-word-problems",
+   "standard": "1.OA.2",
+   "standard_text": "Solve word problems that call for addition of three whole numbers whose sum is less than or equal to 20, e.g., by using objects, drawings, and equations with a symbol for the unknown number to represent the problem.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Word Problems With Addition and Subtraction",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Addition And Subtraction In Word Problems",
+     "skill_id": "6b15a7f8-5f79-404c-b96b-8d8df40e95b2"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Organize, Represent and Interpret Data"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "09f206bf-3caa-4487-8e55-6475d6b6cc3f",
+     "title": "Adding Three Numbers Up to 20"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb",
+   "skill": "Addition And Subtraction Fluency",
+   "skill_slug": "addition-and-subtraction-fluency",
+   "standard": "1.OA.6",
+   "standard_text": "Add and subtract within 20, demonstrating fluency for addition and subtraction within 10. Use strategies such as counting on; making ten (e.g., 8 + 6 = 8 + 2 + 4 = 10 + 4 = 14); decomposing a number leading to a ten (e.g., 13 – 4 = 13 – 3 – 1 = 10 – 1 = 9); using the relationship between addition and subtraction (e.g., knowing that 8 + 4 = 12, one knows 12 – 8 = 4); and creating equivalent but easier or known sums (e.g., adding 6 + 7 by creating the known equivalent 6 + 6 + 1 = 12 + 1 = 13).",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Add And Subtract Within 20",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Addition And Subtraction Properties",
+     "skill_id": "a702e1e8-de7f-4278-89eb-f2626abfef4a"
+    },
+    {
+     "skill": "Relate Counting To Addition And Subtraction",
+     "skill_id": "833db633-244f-4e3e-bf05-969f432bcb80"
+    },
+    {
+     "skill": "Subtraction As An Unknown-Addend Problem",
+     "skill_id": "5a4a3c8c-2ed3-4928-b7c9-462393e130a3"
+    }
+   ],
+   "corequisites": [
+    "Addition And Subtraction In Word Problems"
+   ],
+   "builds_on_earlier": [
+    "Add And Subtract Within 10 (Kindergarten Math)",
+    "Decompose Numbers To 10 (Kindergarten Math)",
+    "Find Pairs That Make 10 (Kindergarten Math)",
+    "Fluently Add And Subtract Within 5 (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Within 100"
+   ],
+   "leads_to_later": [
+    "Fluently Add and Subtract Within 20 (2nd Grade Math)",
+    "Use Addition and Subtraction Facts in Equations (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "make-ten-strategy",
+     "title": "The Ten Bus",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [
+    {
+     "id": "count-on-count-back",
+     "title": "Doodle's Elevator"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "549d2724-e102-4a66-a1bd-c044968ea36c",
+     "title": "Adding and Subtracting\nWithin 20"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.6"
+   ],
+   "inactive_links": [
+    "Use Addition and Subtraction Facts in Equations (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "ebd45bb9-1ec8-43e2-b218-42a43cf52308",
+   "skill": "Determine Unknown Whole Numbers",
+   "skill_slug": "determine-unknown-whole-numbers",
+   "standard": "1.OA.8",
+   "standard_text": "Determine the unknown whole number in an addition or subtraction equation relating three whole numbers. For example, determine the unknown number that makes the equation true in each of the equations 8 + ? = 11, 5 = � – 3, 6 + 6 = �",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Addition And Subtraction Equations",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "The Equals Sign",
+     "skill_id": "fe73f327-fe2c-4543-bf76-201ba5e78084"
+    }
+   ],
+   "corequisites": [
+    "Addition And Subtraction In Word Problems"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Add and Subtract Angle Measures (4th Grade Math)",
+    "Determine Unknown Values in Equations (4th Grade Math)",
+    "Solve Fraction Addition/Subtraction Word Problems (4th Grade Math)",
+    "Write and Interpret Numerical Expressions (5th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "equal-sign-unknowns",
+     "title": "The Wobbly Seesaw"
+    },
+    {
+     "id": "fact-families",
+     "title": "The Great Doodini"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "861e6c5d-b158-4157-aa7a-196bc047c2b3",
+     "title": "Find the Unknown Number"
+    }
+   ],
+   "standards": [
+    "CCSS.1.OA.8"
+   ],
+   "inactive_links": [
+    "Determine Unknown Values in Equations (4th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "5443459b-f8bc-46e3-a287-9e4aa0100928",
+   "skill": "Organize, Represent and Interpret Data",
+   "skill_slug": "organize-represent-and-interpret-data",
+   "standard": "1.MD.4",
+   "standard_text": "Organize, represent, and interpret data with up to three categories; ask and answer questions about the total number of data points, how many in each category, and how many more or less are in one category than in another.",
+   "domain": "Measurement and Data",
+   "cluster": "Represent And Interpret Data",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Add Three Numbers In Word Problems",
+     "skill_id": "5b77ae45-ab4c-40b1-8a13-9dc47fc0e13b"
+    },
+    {
+     "skill": "Addition And Subtraction In Word Problems",
+     "skill_id": "6b15a7f8-5f79-404c-b96b-8d8df40e95b2"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Classify And Count By Category (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Create and Interpret Bar Graphs (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "graphs-data",
+     "title": "Doodle's Pancake Graphs"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "cd043a9c-c472-415b-91fe-0b4cb80ed1fb",
+     "title": "Sorting and Showing What We Learn About Data"
+    }
+   ],
+   "standards": [
+    "CCSS.1.MD.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "60819731-11f4-4bfe-9053-20d097663c7b",
+   "skill": "Compare Two-Digit Numbers",
+   "skill_slug": "compare-two-digit-numbers",
+   "standard": "1.NBT.3",
+   "standard_text": "Compare two two-digit numbers based on meanings of the tens and ones digits, recording the results of comparisons with the symbols >, =, and <.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Place Value",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "The Tens Digit",
+     "skill_id": "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+    },
+    {
+     "skill": "Understanding Teens",
+     "skill_id": "34b4257c-032f-4622-bdf3-e513eecf5371"
+    },
+    {
+     "skill": "Understanding Tens",
+     "skill_id": "b13d70ff-71dd-4261-9198-1d5ac1467c0e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compare Written Numerals (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "tens-and-ones",
+     "title": "Yee-Haw Tens"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "037e68ba-3dd7-4412-91b2-781f396f1584",
+     "title": "Comparing Two-Digit Numbers"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "dc6c5252-43c0-4c08-baaf-c0edf08ef493",
+   "skill": "Add Within 100",
+   "skill_slug": "add-within-100",
+   "standard": "1.NBT.4",
+   "standard_text": "Add within 100, including adding a two-digit number and a one-digit number, and adding a two-digit number and a multiple of 10, using concrete models or drawings and strategies based on place value, properties of operations, and/or the relationship between addition and subtraction; relate the strategy to a written method and explain the reasoning used. Understand that in adding two-digit numbers, one adds tens and tens, ones and ones; and sometimes it is necessary to compose a ten.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value and Addition/Subtraction Properties",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Addition And Subtraction Fluency",
+     "skill_id": "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb"
+    },
+    {
+     "skill": "The Tens Digit",
+     "skill_id": "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+    },
+    {
+     "skill": "Understanding Teens",
+     "skill_id": "34b4257c-032f-4622-bdf3-e513eecf5371"
+    },
+    {
+     "skill": "Understanding Tens",
+     "skill_id": "b13d70ff-71dd-4261-9198-1d5ac1467c0e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Add and Subtract Within 100 (2nd Grade Math)",
+    "Solve Two-Step Word Problems (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "add-within-100",
+     "title": "Caterpillar Math"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "241a9b55-d344-41ae-be68-e216e0e672e5",
+     "title": "Adding a Two-Digit Number and a One-Digit Number"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "51c036bc-144e-4141-ab12-3f4a07b80f06",
+   "skill": "Adding & Subtracting 10",
+   "skill_slug": "adding-and-subtracting-10",
+   "standard": "1.NBT.5",
+   "standard_text": "Given a two-digit number, mentally find 10 more or 10 less than the number, without having to count; explain the reasoning used.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value and Addition/Subtraction Properties",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "The Tens Digit",
+     "skill_id": "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+    },
+    {
+     "skill": "Understanding Teens",
+     "skill_id": "34b4257c-032f-4622-bdf3-e513eecf5371"
+    },
+    {
+     "skill": "Understanding Tens",
+     "skill_id": "b13d70ff-71dd-4261-9198-1d5ac1467c0e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Add and Subtract Within 100 (2nd Grade Math)",
+    "Solve Two-Step Word Problems (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "22c25e72-a487-4348-ad69-96bfcd55380f",
+     "title": "Jump by Tens: 10 More and 10 Less"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.5"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e2da5a91-fe41-4710-8f1a-14032e25cd5e",
+   "skill": "Subtract Multiples of 10",
+   "skill_slug": "subtract-multiples-of-10",
+   "standard": "1.NBT.6",
+   "standard_text": "Subtract multiples of 10 in the range 10-90 from multiples of 10 in the range 10-90 (positive or zero differences), using concrete models or drawings and strategies based on place value, properties of operations, and/or the relationship between addition and subtraction; relate the strategy to a written method and explain the reasoning used.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value and Addition/Subtraction Properties",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "The Tens Digit",
+     "skill_id": "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+    },
+    {
+     "skill": "Understanding Teens",
+     "skill_id": "34b4257c-032f-4622-bdf3-e513eecf5371"
+    },
+    {
+     "skill": "Understanding Tens",
+     "skill_id": "b13d70ff-71dd-4261-9198-1d5ac1467c0e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Add and Subtract Within 100 (2nd Grade Math)",
+    "Solve Two-Step Word Problems (2nd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "1fe4d255-8364-4347-a37e-26f83eefab7b",
+     "title": "Subtracting Multiples of 10"
+    }
+   ],
+   "standards": [
+    "CCSS.1.NBT.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  }
+ ]
+}

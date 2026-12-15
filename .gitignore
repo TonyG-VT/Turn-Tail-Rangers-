@@ -1,0 +1,20 @@
+# Installed packages
+node_modules/
+tools/node_modules
+
+# Build output (rebuild with npm run build; shipped copies live in builds/ with checksums in docs/BUILDS.md)
+dist/
+release/
+builds/
+play/
+
+# Large local-only files (kept on this Mac, listed in docs/BUILDS.md)
+art/*.wav
+*.zip
+reports/**/*.png
+reports/**/*.jpg
+reports/**/*.webm
+reports/**/*.mp4
+test-results/
+playwright-report/
+.DS_Store

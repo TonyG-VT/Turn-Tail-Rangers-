@@ -1,0 +1,1561 @@
+{
+ "subject": "5th Grade Math",
+ "subject_id": "895fed43-2a63-486c-bf17-ae2a102664d9",
+ "grade": "5",
+ "read_on": "2026-12-15",
+ "source": "Content Hub develop copy, read 2026-12-15; before/after links normalised by coverage.py (rows with a note read skill->related; rows with no note read related->skill)",
+ "counts": {
+  "active_skills": 34,
+  "inactive_skills_left_out": 21,
+  "layers": 5,
+  "with_a_whiteboard_lesson": 6,
+  "only_practised_in_a_whiteboard_lesson": 7,
+  "with_a_doodle_pop_lesson": 0,
+  "with_a_content_hub_lesson": 34
+ },
+ "warnings": [],
+ "skills": [
+  {
+   "skill_id": "b6ef3e97-516d-4e80-939a-16656bd1a2e1",
+   "skill": "Understand the Coordinate Plane System",
+   "skill_slug": "understand-the-coordinate-plane-system",
+   "standard": "5.G.1",
+   "standard_text": "Use a pair of perpendicular number lines, called axes, to define a coordinate system, with the intersection of the lines (the origin) arranged to coincide with the 0 on each line and a given point in the plane located by using an ordered pair of numbers, called its coordinates. Understand that the first number indicates how far to travel from the origin in the direction of one axis, and the second number indicates how far to travel in the direction of the second axis, with the convention that the names of the two axes and the coordinates correspond (e.g., x-axis and x-coordinate, y-axis and y-coordinate).",
+   "domain": "Geometry",
+   "cluster": "Graph Points on Coordinate Plane",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Graph and Interpret Coordinate Points"
+   ],
+   "builds_on_earlier": [
+    "Place Fractions on Number Lines (3rd Grade Math)",
+    "Place Unit Fractions on Number Lines (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Graph Points on the Coordinate Plane (5th Grade Math)",
+    "Position Rational Numbers on Diagrams (6th Grade Math)",
+    "Understand Signs in Coordinate Plane (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "da3f5da0-7ca8-42fd-ada6-7b341321c8a0",
+     "title": "Understand the Coordinate Plane System"
+    }
+   ],
+   "standards": [
+    "CCSS.5.G.1"
+   ],
+   "inactive_links": [
+    "Graph Points on the Coordinate Plane (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "38133d4f-517a-447e-b7b2-7d7ca493199d",
+   "skill": "Graph and Interpret Coordinate Points",
+   "skill_slug": "graph-and-interpret-coordinate-points",
+   "standard": "5.G.2",
+   "standard_text": "Represent real world and mathematical problems by graphing points in the first quadrant of the coordinate plane, and interpret coordinate values of points in the context of the situation.",
+   "domain": "Geometry",
+   "cluster": "Graph Points on Coordinate Plane",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Graph Points on the Coordinate Plane (5th Grade Math)",
+    "Understand the Coordinate Plane System"
+   ],
+   "builds_on_earlier": [
+    "Place Fractions on Number Lines (3rd Grade Math)",
+    "Place Unit Fractions on Number Lines (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Create and Use Equivalent Ratio Tables (6th Grade Math)",
+    "Draw Polygons on Coordinate Plane (6th Grade Math)",
+    "Graph Points in Four Quadrants (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "98273016-be96-4dd9-9bfe-48f5200cc360",
+     "title": "Graphing Points in the First Quadrant of the Coordinate Plane"
+    }
+   ],
+   "standards": [
+    "CCSS.5.G.2"
+   ],
+   "inactive_links": [
+    "Graph Points on the Coordinate Plane (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "77f58cdb-8521-4e5c-9fc3-ad77db9256e0",
+   "skill": "Understand Shape Category Attribute Hierarchy",
+   "skill_slug": "understand-shape-category-attribute-hierarchy",
+   "standard": "5.G.3",
+   "standard_text": "Understand that attributes belonging to a category of two dimensional figures also belong to all subcategories of that category. For example, all rectangles have four right angles and squares are rectangles, so all squares have four right angles.",
+   "domain": "Geometry",
+   "cluster": "Classify Shapes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Classify Figures by Lines and Angles (4th Grade Math)",
+    "Classify Quadrilaterals by Shared Attributes (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Classify Figures in Property Hierarchy"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "5bf43344-efde-41c5-a19a-734add807a0f",
+     "title": "Understand Shape Category Attribute Hierarchy"
+    }
+   ],
+   "standards": [
+    "CCSS.5.G.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "054a812c-893e-4878-975f-514e9a79b0c4",
+   "skill": "Understand Unit Cube Concept",
+   "skill_slug": "understand-unit-cube-concept",
+   "standard": "5.MD.3.a",
+   "standard_text": "A cube with side length 1 unit, called a \"unit cube,\" is said to have \"one cubic unit\" of volume, and can be used to measure volume.",
+   "domain": "Measurement and Data",
+   "cluster": "Understand and Calculate Volume",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Understand Area as Square Units (3rd Grade Math)",
+    "Understand Unit Square Concept (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Find Prism Volume by Packing",
+    "Find Volume of Composite Figures",
+    "Measure Volume by Counting Cubes"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "678ffcfd-17fa-4c44-91f8-bebe6a456a0c",
+     "title": "Understand Unit Cube Concept"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.3.a"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e",
+   "skill": "Understand Volume as Cubic Units",
+   "skill_slug": "understand-volume-as-cubic-units",
+   "standard": "5.MD.3.b",
+   "standard_text": "A solid figure which can be packed without gaps or overlaps using n unit cubes is said to have a volume of n cubic units.",
+   "domain": "Measurement and Data",
+   "cluster": "Understand and Calculate Volume",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Understand Area as Square Units (3rd Grade Math)",
+    "Understand Unit Square Concept (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Find Prism Volume by Packing",
+    "Find Volume of Composite Figures",
+    "Measure Volume by Counting Cubes"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "6a4c916c-4e5d-4030-bd1e-837a47250c76",
+     "title": "Unit Cubes and Measuring Volume"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.3.b"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad",
+   "skill": "Understand Decimal Place Value Relationships",
+   "skill_slug": "understand-decimal-place-value-relationships",
+   "standard": "5.NBT.1",
+   "standard_text": "Recognize that in a multi-digit number, a digit in one place represents 10 times as much as it represents in the place to its right and 1/10 of what it represents in the place to its left.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Decimal Place Value",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Add Tenths and Hundredths (4th Grade Math)",
+    "Compare Decimals to Hundredths (4th Grade Math)",
+    "Connect Decimals and Fractions (4th Grade Math)",
+    "Understand Place Value Relationships (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Compare Decimals to Thousandths",
+    "Divide by Two-Digit Divisors",
+    "Multiply Multi-Digit Whole Numbers",
+    "Perform Operations With Decimals",
+    "Read and Write Decimals",
+    "Round Decimals to Any Place",
+    "Understand Powers of 10 Patterns"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "place-value-big-numbers",
+     "title": "The Ten-Times Slide"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "7389d61b-9402-48e6-ba59-c45e23331593",
+     "title": "Understand Decimal Place Value Relationships"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "600cea53-47c8-4361-9535-a8fff0c54dfa",
+   "skill": "Add and Subtract Unlike Fractions",
+   "skill_slug": "add-and-subtract-unlike-fractions",
+   "standard": "5.NF.1",
+   "standard_text": "Add and subtract fractions with unlike denominators (including mixed numbers) by replacing given fractions with equivalent fractions in such a way as to produce an equivalent sum or difference of fractions with like denominators. For example, 2/3 + 5/4 = 8/12 + 15/12 = 23/12. (In general, a/b + c/d = (ad + bc)/bd.)",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Add and Subtract Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Add and Subtract Mixed Numbers (4th Grade Math)",
+    "Decompose Fractions Multiple Ways (4th Grade Math)",
+    "Generate Equivalent Fractions Using Multiplication (4th Grade Math)",
+    "Solve Fraction Addition/Subtraction Word Problems (4th Grade Math)",
+    "Understand Fraction Addition and Subtraction (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Perform Operations With Decimals",
+    "Solve Fraction Addition/Subtraction Problems"
+   ],
+   "leads_to_later": [
+    "Add and Subtract Rational Numbers (7th Grade Math)",
+    "Solve One-Step Equations (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "add-subtract-fractions",
+     "title": "Doodle's Fraction Bakery",
+     "grades": {
+      "min": 4,
+      "max": 5
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "ee5d1714-6a5d-4ae6-bd1c-2c74fad374be",
+     "title": "Adding & Subtracting Fractions with Unlike Denominators"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "385b2da5-8847-4afc-a751-11ec1cc517a0",
+   "skill": "Interpret Fractions as Division",
+   "skill_slug": "interpret-fractions-as-division",
+   "standard": "5.NF.3",
+   "standard_text": "Interpret a fraction as division of the numerator by the denominator (a/b = a ÷ b). Solve word problems involving division of whole numbers leading to answers in the form of fractions or mixed numbers, e.g., by using visual fraction models or equations to represent the problem. For example, interpret 3/4 as the result of dividing 3 by 4, noting that 3/4 multiplied by 4 equals 3, and that when 3 wholes are shared equally among 4 people each person has a share of size 3/4. If 9 people want to share a 50-pound sack of rice equally by weight, how many pounds of rice should each person get? Between what two whole numbers does your answer lie?",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Compare Products to Factor Sizes",
+    "Explain Effects of Fraction Multiplication",
+    "Interpret Fraction Multiplication Products"
+   ],
+   "builds_on_earlier": [
+    "Interpret Division as Equal Shares (3rd Grade Math)",
+    "Interpret Multiplication as Comparison (4th Grade Math)",
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)",
+    "Solve Measurement Word Problems (4th Grade Math)",
+    "Solve Multiplicative Comparison Word Problems (4th Grade Math)",
+    "Understand Division as Missing Factor (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Interpret Quotients in Different Forms (5th Grade Math)",
+    "Understand Unit Rate Concept (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "7062320b-d49e-440d-9adf-0b86eb56031a",
+     "title": "Interpret Fractions as Division"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.3"
+   ],
+   "inactive_links": [
+    "Interpret Quotients in Different Forms (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "7c36ce88-cc44-41de-b87b-ae7fe564eb7c",
+   "skill": "Interpret Fraction Multiplication Products",
+   "skill_slug": "interpret-fraction-multiplication-products",
+   "standard": "5.NF.4.a",
+   "standard_text": "Interpret the product (a/b) × q as a parts of a partition of q into b equal parts; equivalently, as the result of a sequence of operations a × q ÷ b.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Divide Unit Fractions by Whole Numbers",
+    "Divide Whole Numbers by Unit Fractions",
+    "Interpret Fractions as Division",
+    "Solve Fraction Multiplication Problems",
+    "Solve Unit Fraction Division Problems"
+   ],
+   "builds_on_earlier": [
+    "Multiply Fractions by Whole Numbers (4th Grade Math)",
+    "Multiply Side Lengths for Area (3rd Grade Math)",
+    "Solve Fraction Multiplication Word Problems (4th Grade Math)",
+    "Understand Fractions as Unit Fraction Multiples (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Compare Products to Factor Sizes",
+    "Explain Effects of Fraction Multiplication",
+    "Find Area With Fractional Sides",
+    "Perform Operations With Decimals"
+   ],
+   "leads_to_later": [
+    "Assess Visual Overlap of Distributions (7th Grade Math)",
+    "Find Area by Composing and Decomposing (6th Grade Math)",
+    "Solve One-Step Equations (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "multiply-fractions",
+     "title": "The Fraction Copier",
+     "grades": {
+      "min": 4,
+      "max": 5
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "9a08d228-36d8-41dd-ad80-22111983528e",
+     "title": "Making Sense of Fraction × Whole Number Products"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.4.a"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "2e19a8e3-1eb7-4ae4-a5fb-0b6838d6ee64",
+   "skill": "Solve Fraction Multiplication Problems",
+   "skill_slug": "solve-fraction-multiplication-problems",
+   "standard": "5.NF.6",
+   "standard_text": "Solve real world problems involving multiplication of fractions and mixed numbers, e.g., by using visual fraction models or equations to represent the problem.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Compare Products to Factor Sizes",
+    "Divide Unit Fractions by Whole Numbers",
+    "Divide Whole Numbers by Unit Fractions",
+    "Explain Effects of Fraction Multiplication",
+    "Find Area With Fractional Sides",
+    "Interpret Fraction Multiplication Products",
+    "Solve Unit Fraction Division Problems"
+   ],
+   "builds_on_earlier": [
+    "Interpret Division as Equal Shares (3rd Grade Math)",
+    "Interpret Multiplication as Comparison (4th Grade Math)",
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)",
+    "Solve Measurement Word Problems (4th Grade Math)",
+    "Solve Multiplicative Comparison Word Problems (4th Grade Math)",
+    "Understand Division as Missing Factor (3rd Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Create and Analyze Fractional Line Plots"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "multiply-fractions",
+     "title": "The Fraction Copier"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "cd6183b3-d47d-44d2-b182-56ac4ba94ce6",
+     "title": "Solving Real-World Problems with Fraction & Mixed Number Multiplication"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "ce8a6982-2b0a-4df0-a4dc-807c3a5e5af9",
+   "skill": "Divide Unit Fractions by Whole Numbers",
+   "skill_slug": "divide-unit-fractions-by-whole-numbers",
+   "standard": "5.NF.7.a",
+   "standard_text": "Interpret division of a unit fraction by a non-zero whole number, and compute such quotients.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Divide with Unit Fractions and Whole Numbers (5th Grade Math)",
+    "Find Area With Fractional Sides",
+    "Interpret Fraction Multiplication Products",
+    "Solve Fraction Multiplication Problems"
+   ],
+   "builds_on_earlier": [
+    "Multiply Fractions by Whole Numbers (4th Grade Math)",
+    "Solve Fraction Multiplication Word Problems (4th Grade Math)",
+    "Understand Division as Missing Factor (3rd Grade Math)",
+    "Understand Fractions as Equal Parts (3rd Grade Math)",
+    "Understand Fractions as Unit Fraction Multiples (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Perform Operations With Decimals"
+   ],
+   "leads_to_later": [
+    "Divide Fractions by Fractions (6th Grade Math)",
+    "Understand Unit Rate Concept (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "cfd952d0-ab46-434c-aa2a-cf93f326354c",
+     "title": "Dividing with Unit Fractions & Whole Numbers"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.7.a"
+   ],
+   "inactive_links": [
+    "Divide with Unit Fractions and Whole Numbers (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "a6198d39-0f54-4bf3-b0f6-2bb7105e9f5e",
+   "skill": "Divide Whole Numbers by Unit Fractions",
+   "skill_slug": "divide-whole-numbers-by-unit-fractions",
+   "standard": "5.NF.7.b",
+   "standard_text": "Interpret division of a whole number by a unit fraction, and compute such quotients.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Find Area With Fractional Sides",
+    "Interpret Fraction Multiplication Products",
+    "Solve Fraction Multiplication Problems"
+   ],
+   "builds_on_earlier": [
+    "Multiply Fractions by Whole Numbers (4th Grade Math)",
+    "Solve Fraction Multiplication Word Problems (4th Grade Math)",
+    "Understand Division as Missing Factor (3rd Grade Math)",
+    "Understand Fractions as Equal Parts (3rd Grade Math)",
+    "Understand Fractions as Unit Fraction Multiples (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Perform Operations With Decimals"
+   ],
+   "leads_to_later": [
+    "Divide Fractions by Fractions (6th Grade Math)",
+    "Understand Unit Rate Concept (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "c7dbf27c-5858-4b61-a1b9-1568cd79b878",
+     "title": "Dividing with Unit Fractions & Whole Numbers"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.7.b"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "6e7a6f40-3ca2-4a3f-95ac-f0ba337d061c",
+   "skill": "Solve Unit Fraction Division Problems",
+   "skill_slug": "solve-unit-fraction-division-problems",
+   "standard": "5.NF.7.c",
+   "standard_text": "Solve real world problems involving division of unit fractions by non-zero whole numbers and division of whole numbers by unit fractions, using visual fraction models and equations to represent the problem.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Find Area With Fractional Sides",
+    "Interpret Fraction Multiplication Products",
+    "Solve Fraction Multiplication Problems"
+   ],
+   "builds_on_earlier": [
+    "Divide with Unit Fractions and Whole Numbers (5th Grade Math)",
+    "Multiply Fractions by Whole Numbers (4th Grade Math)",
+    "Solve Fraction Multiplication Word Problems (4th Grade Math)",
+    "Understand Division as Missing Factor (3rd Grade Math)",
+    "Understand Fractions as Equal Parts (3rd Grade Math)",
+    "Understand Fractions as Unit Fraction Multiples (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Create and Analyze Fractional Line Plots",
+    "Perform Operations With Decimals"
+   ],
+   "leads_to_later": [
+    "Divide Fractions by Fractions (6th Grade Math)",
+    "Understand Unit Rate Concept (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "cb274eb5-5a36-4d2b-9318-7a11bc2e979d",
+     "title": "Solve Unit Fraction Division Problems"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.7.c"
+   ],
+   "inactive_links": [
+    "Divide with Unit Fractions and Whole Numbers (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "9368fda0-452a-4ff2-82b2-59a45e11feef",
+   "skill": "Evaluate Expressions With Grouping Symbols",
+   "skill_slug": "evaluate-expressions-with-grouping-symbols",
+   "standard": "5.OA.1",
+   "standard_text": "Use parentheses, brackets, or braces in numerical expressions, and evaluate expressions with these symbols.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Write and Interpret Numerical Expressions",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Write and Interpret Numerical Expressions"
+   ],
+   "leads_to_later": [
+    "Use Order of Operations with Technology (7th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "order-of-operations",
+     "title": "Pop the Bubbles",
+     "grades": {
+      "min": 5,
+      "max": 5
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "502583d5-a964-49df-9b02-5881ee6bd364",
+     "title": "Parentheses, Brackets & Braces in Numerical Expressions"
+    }
+   ],
+   "standards": [
+    "CCSS.5.OA.1"
+   ],
+   "inactive_links": [
+    "Use Order of Operations with Technology (7th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "0d6fa25d-b8f4-43c2-bb4c-57416397dc0d",
+   "skill": "Analyze and Graph Number Patterns",
+   "skill_slug": "analyze-and-graph-number-patterns",
+   "standard": "5.OA.3",
+   "standard_text": "Generate two numerical patterns using two given rules. Identify apparent relationships between corresponding terms. Form ordered pairs consisting of corresponding terms from the two patterns, and graph the ordered pairs on a coordinate plane. For example, given the rule \"Add 3\" and the starting number 0, and given the rule \"Add 6\" and the starting number 0, generate terms in the resulting sequences, and observe that the terms in one sequence are twice the corresponding terms in the other sequence. Explain informally why this is so.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Analyze Relationships in Number Patterns",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Analyze Patterns and Represent Data on Graphs (5th Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "Generate and Analyze Number Patterns (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Analyze Dependent and Independent Variables (6th Grade Math)",
+    "Evaluate Expressions With Variables (6th Grade Math)",
+    "Identify Parts of an Expression (6th Grade Math)",
+    "Understand Ratio Concept and Language (6th Grade Math)",
+    "Write Expressions With Numbers and Variables (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "a442f782-46c8-467e-8eb1-f6aea42b400d",
+     "title": "Analyze and Graph Number Patterns"
+    }
+   ],
+   "standards": [
+    "CCSS.5.OA.3"
+   ],
+   "inactive_links": [
+    "Analyze Patterns and Represent Data on Graphs (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "de132c23-cb48-4927-86cf-660fe675eff2",
+   "skill": "Classify Figures in Property Hierarchy",
+   "skill_slug": "classify-figures-in-property-hierarchy",
+   "standard": "5.G.4",
+   "standard_text": "Classify two-dimensional figures in a hierarchy based on properties",
+   "domain": "Geometry",
+   "cluster": "Classify Shapes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Understand Shape Category Attribute Hierarchy",
+     "skill_id": "77f58cdb-8521-4e5c-9fc3-ad77db9256e0"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "bbea4749-60a8-4772-b19f-e3b94b0e2855",
+     "title": "Classifying 2D Figures in a Hierarchy"
+    }
+   ],
+   "standards": [
+    "CCSS.5.G.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e973b82f-219e-4082-97cc-851871cb3d67",
+   "skill": "Measure Volume by Counting Cubes",
+   "skill_slug": "measure-volume-by-counting-cubes",
+   "standard": "5.MD.4",
+   "standard_text": "Measure volumes by counting unit cubes, using cubic cm, cubic in, cubic ft, and improvised units.",
+   "domain": "Measurement and Data",
+   "cluster": "Understand and Calculate Volume",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Understand Unit Cube Concept",
+     "skill_id": "054a812c-893e-4878-975f-514e9a79b0c4"
+    },
+    {
+     "skill": "Understand Volume as Cubic Units",
+     "skill_id": "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Find Prism Volume by Packing"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "5630dabd-d0bf-4de1-abed-7d0888dc450f",
+     "title": "Measuring Volumes by Counting Unit Cubes"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "cec6663e-7a68-4975-9a8f-e21df5753feb",
+   "skill": "Understand Powers of 10 Patterns",
+   "skill_slug": "understand-powers-of-10-patterns",
+   "standard": "5.NBT.2",
+   "standard_text": "Explain patterns in the number of zeros of the product when multiplying a number by powers of 10, and explain patterns in the placement of the decimal point when a decimal is multiplied or divided by a power of 10. Use whole-number exponents to denote powers of 10.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Decimal Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [
+    "Multiply Multi-Digit Whole Numbers",
+    "Perform Operations With Decimals"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Estimate With Powers of 10 (8th Grade Math)",
+    "Evaluate Expressions With Exponents (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "c5756414-87fd-4b4b-89bb-291e9a6aa04a",
+     "title": "Understand Powers of 10 Patterns"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e51dde39-327a-4fe6-9bcf-3a89e53a3c37",
+   "skill": "Read and Write Decimals",
+   "skill_slug": "read-and-write-decimals",
+   "standard": "5.NBT.3.a",
+   "standard_text": "Read and write decimals to thousandths using base-ten numerals, number names, and expanded form.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Decimal Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [
+    "Read, Write, and Compare Decimals to Thousandths (5th Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "Compare Decimals to Hundredths (4th Grade Math)",
+    "Read, Write, Compare Multi-Digit Numbers (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Round Decimals to Any Place"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "83d2f133-2324-4c26-bca7-eb1f7ad10295",
+     "title": "Read & Write Decimals to Thousandths"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.3.a"
+   ],
+   "inactive_links": [
+    "Read, Write, and Compare Decimals to Thousandths (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "04ea23ff-a052-41ee-bd08-c7ef5dedbbec",
+   "skill": "Compare Decimals to Thousandths",
+   "skill_slug": "compare-decimals-to-thousandths",
+   "standard": "5.NBT.3.b",
+   "standard_text": "Compare two decimals to thousandths based on meanings of the digits in each place, using >, =, and < symbols to record the results of comparisons.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Decimal Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [
+    "Read, Write, and Compare Decimals to Thousandths (5th Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "Compare Decimals to Hundredths (4th Grade Math)",
+    "Read, Write, Compare Multi-Digit Numbers (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Round Decimals to Any Place"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "d51003d1-9362-41d5-9d1a-77e23d871495",
+     "title": "Comparing Decimals to Thousandths"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.3.b"
+   ],
+   "inactive_links": [
+    "Read, Write, and Compare Decimals to Thousandths (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "04414843-3710-4af4-b246-5818fe79d40c",
+   "skill": "Multiply Multi-Digit Whole Numbers",
+   "skill_slug": "multiply-multi-digit-whole-numbers",
+   "standard": "5.NBT.5",
+   "standard_text": "Fluently multiply multi-digit whole numbers using the standard algorithm.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Perform Multi-Digit and Decimal Operations",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [
+    "Perform Operations With Decimals",
+    "Understand Powers of 10 Patterns"
+   ],
+   "builds_on_earlier": [
+    "Add and Subtract Multi-Digit Numbers (4th Grade Math)",
+    "Multiply Multi-Digit Numbers (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Divide by Two-Digit Divisors"
+   ],
+   "leads_to_later": [
+    "Perform Operations With Multi-Digit Decimals (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "standard-algorithm-multiplication",
+     "title": "The Row Press",
+     "grades": {
+      "min": 4,
+      "max": 5
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "1c87e399-8657-4dc8-83a3-7d5a44032735",
+     "title": "Multiply Multi-Digit Whole Numbers Using the Standard Algorithm"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.5"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "9ea9ef3e-8ba7-469a-9603-26f3c0a42b1c",
+   "skill": "Solve Fraction Addition/Subtraction Problems",
+   "skill_slug": "solve-fraction-addition-subtraction-problems",
+   "standard": "5.NF.2",
+   "standard_text": "Solve word problems involving addition and subtraction of fractions referring to the same whole, including cases of unlike denominators, e.g., by using visual fraction models or equations to represent the problem. Use benchmark fractions and number sense of fractions to estimate mentally and assess the reasonableness of answers. For example, recognize an incorrect result 2/5 + 1/2 = 3/7, by observing that 3/7 < 1/2.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Add and Subtract Fractions",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Add and Subtract Unlike Fractions",
+     "skill_id": "600cea53-47c8-4361-9535-a8fff0c54dfa"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Compare Fractions With Unlike Parts (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Create and Analyze Fractional Line Plots"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "add-subtract-fractions",
+     "title": "Doodle's Fraction Bakery"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "8eb46f00-9be8-4294-84e9-c16718afc7c0",
+     "title": "Solving Word Problems with Adding & Subtracting Fractions"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "ff3ce2fb-eec2-49dd-8025-c82927e506b1",
+   "skill": "Find Area With Fractional Sides",
+   "skill_slug": "find-area-with-fractional-sides",
+   "standard": "5.NF.4.b",
+   "standard_text": "Find the area of a rectangle with fractional side lengths by tiling it with unit squares of the appropriate unit fraction side lengths, and show that the area is the same as would be found by multiplying the side lengths.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Interpret Fraction Multiplication Products",
+     "skill_id": "7c36ce88-cc44-41de-b87b-ae7fe564eb7c"
+    }
+   ],
+   "corequisites": [
+    "Divide Unit Fractions by Whole Numbers",
+    "Divide Whole Numbers by Unit Fractions",
+    "Solve Fraction Multiplication Problems",
+    "Solve Unit Fraction Division Problems"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Compare Products to Factor Sizes",
+    "Explain Effects of Fraction Multiplication",
+    "Perform Operations With Decimals"
+   ],
+   "leads_to_later": [
+    "Assess Visual Overlap of Distributions (7th Grade Math)",
+    "Find Area by Composing and Decomposing (6th Grade Math)",
+    "Solve One-Step Equations (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "ba3290a1-bf0e-4810-a1a2-e5f750f3a93f",
+     "title": "Finding the Area of a Rectangle with Fractional Side Lengths"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.4.b"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "25c776c8-f3aa-467d-bec3-56b71c19965e",
+   "skill": "Write and Interpret Numerical Expressions",
+   "skill_slug": "write-and-interpret-numerical-expressions",
+   "standard": "5.OA.2",
+   "standard_text": "Write simple expressions that record calculations with numbers, and interpret numerical expressions without evaluating them. For example, express the calculation \"add 8 and 7, then multiply by 2\" as 2 × (8 + 7). Recognize that 3 × (18932 + 921) is three times as large as 18932 + 921, without having to calculate the indicated sum or product.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Write and Interpret Numerical Expressions",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Evaluate Expressions With Grouping Symbols",
+     "skill_id": "9368fda0-452a-4ff2-82b2-59a45e11feef"
+    }
+   ],
+   "corequisites": [
+    "Compare Products to Factor Sizes",
+    "Explain Effects of Fraction Multiplication"
+   ],
+   "builds_on_earlier": [
+    "Determine Unknown Whole Numbers (1st Grade Math)",
+    "Fluently Add And Subtract Within 5 (Kindergarten Math)",
+    "Interpret Division as Equal Shares (3rd Grade Math)",
+    "Interpret Multiplication as Comparison (4th Grade Math)",
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)",
+    "Solve Multiplicative Comparison Word Problems (4th Grade Math)",
+    "Use Arrays to Add Equal Groups (2nd Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Evaluate Expressions With Variables (6th Grade Math)",
+    "Find GCF and LCM (6th Grade Math)",
+    "Generate Equivalent Expressions (6th Grade Math)",
+    "Identify Equivalent Expressions (6th Grade Math)",
+    "Identify Parts of an Expression (6th Grade Math)",
+    "Write Expressions With Numbers and Variables (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "order-of-operations",
+     "title": "Pop the Bubbles"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "1733ce6b-3c74-48b2-bd6b-a3065341d077",
+     "title": "Writing & Interpreting Numerical Expressions"
+    }
+   ],
+   "standards": [
+    "CCSS.5.OA.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e334797c-2b60-4f29-9e64-f59d88bae1cb",
+   "skill": "Create and Analyze Fractional Line Plots",
+   "skill_slug": "create-and-analyze-fractional-line-plots",
+   "standard": "5.MD.2",
+   "standard_text": "Make a line plot to display a data set of measurements in fractions of a unit (1/2, 1/4, 1/8). Use operations on fractions for this grade to solve problems involving information presented in line plots. For example, given different measurements of liquid in identical beakers, find the amount of liquid each beaker would contain if the total amount in all the beakers were redistributed equally.",
+   "domain": "Measurement and Data",
+   "cluster": "Convert Units and Display Data",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Solve Fraction Addition/Subtraction Problems",
+     "skill_id": "9ea9ef3e-8ba7-469a-9603-26f3c0a42b1c"
+    },
+    {
+     "skill": "Solve Fraction Multiplication Problems",
+     "skill_id": "2e19a8e3-1eb7-4ae4-a5fb-0b6838d6ee64"
+    },
+    {
+     "skill": "Solve Unit Fraction Division Problems",
+     "skill_id": "6e7a6f40-3ca2-4a3f-95ac-f0ba337d061c"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Create and Interpret Fractional Line Plots (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Display Data in Statistical Plots (6th Grade Math)",
+    "Recognize Statistical Questions (6th Grade Math)",
+    "Understand Data Distribution Characteristics (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "df22675e-009e-4da0-87ce-6808fca1a603",
+     "title": "Create and Analyze Fractional Line Plots"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "3bc61fae-e9cd-4c06-a69f-120d237b11fa",
+   "skill": "Find Prism Volume by Packing",
+   "skill_slug": "find-prism-volume-by-packing",
+   "standard": "5.MD.5.a",
+   "standard_text": "Find the volume of a right rectangular prism with whole-number side lengths by packing it with unit cubes, and show that the volume is the same as would be found by multiplying the edge lengths, equivalently by multiplying the height by the area of the base. Represent threefold whole-number products as volumes, e.g., to represent the associative property of multiplication.",
+   "domain": "Measurement and Data",
+   "cluster": "Understand and Calculate Volume",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Measure Volume by Counting Cubes",
+     "skill_id": "e973b82f-219e-4082-97cc-851871cb3d67"
+    },
+    {
+     "skill": "Understand Unit Cube Concept",
+     "skill_id": "054a812c-893e-4878-975f-514e9a79b0c4"
+    },
+    {
+     "skill": "Understand Volume as Cubic Units",
+     "skill_id": "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Apply Properties of Multiplication (3rd Grade Math)",
+    "Apply Rectangle Area and Perimeter Formulas (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Apply Volume Formulas to Prisms"
+   ],
+   "leads_to_later": [
+    "Find Volume With Fractional Edge Lengths (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "443eaa9e-beec-4ef6-a4d6-a3c8aa2553c3",
+     "title": "Finding Volume by Packing with Unit Cubes"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.5.a"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "b6e11c42-02fe-48a1-b181-dfd57dc1d2d8",
+   "skill": "Round Decimals to Any Place",
+   "skill_slug": "round-decimals-to-any-place",
+   "standard": "5.NBT.4",
+   "standard_text": "Use place value understanding to round decimals to any place.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Understand Decimal Place Value",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Compare Decimals to Thousandths",
+     "skill_id": "04ea23ff-a052-41ee-bd08-c7ef5dedbbec"
+    },
+    {
+     "skill": "Read and Write Decimals",
+     "skill_id": "e51dde39-327a-4fe6-9bcf-3a89e53a3c37"
+    },
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Round Multi-Digit Numbers (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "rounding-big-numbers",
+     "title": "Zoom Out, Doodle!"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "c69ccaad-bfe0-4cbb-b3ae-5b9b37ef7adc",
+     "title": "Rounding Decimals to Any Place"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fa1ff02a-b9a0-4c52-beaf-69a94b4f2a63",
+   "skill": "Divide by Two-Digit Divisors",
+   "skill_slug": "divide-by-two-digit-divisors",
+   "standard": "5.NBT.6",
+   "standard_text": "Find whole-number quotients of whole numbers with up to four-digit dividends and two-digit divisors, using strategies based on place value, the properties of operations, and/or the relationship between multiplication and division. Illustrate and explain the calculation by using equations, rectangular arrays, and/or area models.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Perform Multi-Digit and Decimal Operations",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Multiply Multi-Digit Whole Numbers",
+     "skill_id": "04414843-3710-4af4-b246-5818fe79d40c"
+    },
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [
+    "Perform Operations With Decimals"
+   ],
+   "builds_on_earlier": [
+    "Add and Subtract Multi-Digit Numbers (4th Grade Math)",
+    "Divide Multi-Digit Numbers (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Divide Multi-Digit Numbers (6th Grade Math)",
+    "Perform Operations With Multi-Digit Decimals (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "long-division",
+     "title": "Doodle's Digger",
+     "grades": {
+      "min": 4,
+      "max": 5
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "d33cb42c-298a-4220-a95d-021d941845fa",
+     "title": "Dividing Big Numbers by Two-Digit Divisors Using Place Value"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+   "skill": "Perform Operations With Decimals",
+   "skill_slug": "perform-operations-with-decimals",
+   "standard": "5.NBT.7",
+   "standard_text": "Add, subtract, multiply, and divide decimals to hundredths, using concrete models or drawings and strategies based on place value, properties of operations, and/or the relationship between addition and subtraction; relate the strategy to a written method and explain the reasoning used.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Perform Multi-Digit and Decimal Operations",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Add and Subtract Unlike Fractions",
+     "skill_id": "600cea53-47c8-4361-9535-a8fff0c54dfa"
+    },
+    {
+     "skill": "Divide Unit Fractions by Whole Numbers",
+     "skill_id": "ce8a6982-2b0a-4df0-a4dc-807c3a5e5af9"
+    },
+    {
+     "skill": "Divide Whole Numbers by Unit Fractions",
+     "skill_id": "a6198d39-0f54-4bf3-b0f6-2bb7105e9f5e"
+    },
+    {
+     "skill": "Find Area With Fractional Sides",
+     "skill_id": "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+    },
+    {
+     "skill": "Interpret Fraction Multiplication Products",
+     "skill_id": "7c36ce88-cc44-41de-b87b-ae7fe564eb7c"
+    },
+    {
+     "skill": "Solve Unit Fraction Division Problems",
+     "skill_id": "6e7a6f40-3ca2-4a3f-95ac-f0ba337d061c"
+    },
+    {
+     "skill": "Understand Decimal Place Value Relationships",
+     "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+    }
+   ],
+   "corequisites": [
+    "Divide by Two-Digit Divisors",
+    "Multiply Multi-Digit Whole Numbers",
+    "Understand Powers of 10 Patterns"
+   ],
+   "builds_on_earlier": [
+    "Add and Subtract Multi-Digit Numbers (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Convert Units and Solve Problems"
+   ],
+   "leads_to_later": [
+    "Perform Operations With Multi-Digit Decimals (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "decimal-operations",
+     "title": "Decimal Dock",
+     "grades": {
+      "min": 5,
+      "max": 5
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "b81929fb-dec0-457a-8868-6ced884d9339",
+     "title": "Perform Operations With Decimals"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NBT.7"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fc95533f-08ac-4791-af5f-96d254133003",
+   "skill": "Compare Products to Factor Sizes",
+   "skill_slug": "compare-products-to-factor-sizes",
+   "standard": "5.NF.5.a",
+   "standard_text": "Comparing the size of a product to the size of one factor on the basis of the size of the other factor, without performing the indicated multiplication.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Find Area With Fractional Sides",
+     "skill_id": "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+    },
+    {
+     "skill": "Interpret Fraction Multiplication Products",
+     "skill_id": "7c36ce88-cc44-41de-b87b-ae7fe564eb7c"
+    }
+   ],
+   "corequisites": [
+    "Interpret Fractions as Division",
+    "Solve Fraction Multiplication Problems",
+    "Write and Interpret Numerical Expressions"
+   ],
+   "builds_on_earlier": [
+    "Generate Equivalent Fractions Using Multiplication (4th Grade Math)",
+    "Interpret Division as Equal Shares (3rd Grade Math)",
+    "Interpret Multiplication as Comparison (4th Grade Math)",
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)",
+    "Solve Measurement Word Problems (4th Grade Math)",
+    "Solve Multiplicative Comparison Word Problems (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Understand Ratio Concept and Language (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "multiply-fractions",
+     "title": "The Fraction Copier"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "c0874851-4ccf-4f8e-b751-59168b9feff9",
+     "title": "Comparing Products to Factors Without Multiplying"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.5.a"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "8da714e7-7ca0-43a0-a635-31f097dc3548",
+   "skill": "Explain Effects of Fraction Multiplication",
+   "skill_slug": "explain-effects-of-fraction-multiplication",
+   "standard": "5.NF.5.b",
+   "standard_text": "Explaining why multiplying a given number by a fraction greater than 1 results in a product greater than the given number; explaining why multiplying a given number by a fraction less than 1 results in a product smaller than the given number; and relating the principle of fraction equivalence a/b = (n×a)/(n×b) to the effect of multiplying a/b by 1.",
+   "domain": "Number and Operations—Fractions",
+   "cluster": "Multiply and Divide Fractions",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Find Area With Fractional Sides",
+     "skill_id": "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+    },
+    {
+     "skill": "Interpret Fraction Multiplication Products",
+     "skill_id": "7c36ce88-cc44-41de-b87b-ae7fe564eb7c"
+    }
+   ],
+   "corequisites": [
+    "Interpret Fractions as Division",
+    "Solve Fraction Multiplication Problems",
+    "Write and Interpret Numerical Expressions"
+   ],
+   "builds_on_earlier": [
+    "Generate Equivalent Fractions Using Multiplication (4th Grade Math)",
+    "Interpret Division as Equal Shares (3rd Grade Math)",
+    "Interpret Multiplication as Comparison (4th Grade Math)",
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)",
+    "Solve Measurement Word Problems (4th Grade Math)",
+    "Solve Multiplicative Comparison Word Problems (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Understand Ratio Concept and Language (6th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "84c34980-0b63-443b-a0ef-883bea465769",
+     "title": "Explain Effects of Fraction Multiplication"
+    }
+   ],
+   "standards": [
+    "CCSS.5.NF.5.b"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "c81aceec-85e0-4544-b9b8-3f400c4e215f",
+   "skill": "Convert Units and Solve Problems",
+   "skill_slug": "convert-units-and-solve-problems",
+   "standard": "5.MD.1",
+   "standard_text": "Convert among different-sized standard measurement units within a given measurement system (e.g., convert 5 cm to 0.05 m), and use these conversions in solving multi-step, real world problems.",
+   "domain": "Measurement and Data",
+   "cluster": "Convert Units and Display Data",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Perform Operations With Decimals",
+     "skill_id": "64bcf1cc-2780-4b39-8c47-3c5f57e62757"
+    }
+   ],
+   "corequisites": [
+    "Convert Between Metric and Customary Units (5th Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "Convert Measurement Units Within Systems (4th Grade Math)",
+    "Solve Measurement Word Problems (4th Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "measurement-conversions",
+     "title": "Inchy and the Giant Foot"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "fb875a6d-98ec-4cef-9f51-464e9ed73d2b",
+     "title": "Convert Units and Solve Problems"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.1"
+   ],
+   "inactive_links": [
+    "Convert Between Metric and Customary Units (5th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f5271957-ecc0-4fff-9877-30c928ad157c",
+   "skill": "Apply Volume Formulas to Prisms",
+   "skill_slug": "apply-volume-formulas-to-prisms",
+   "standard": "5.MD.5.b",
+   "standard_text": "Apply the formulas V = l × w × h and V = b × h for rectangular prisms to find volumes of right rectangular prisms with whole-number edge lengths in the context of solving real world and mathematical problems.",
+   "domain": "Measurement and Data",
+   "cluster": "Understand and Calculate Volume",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Find Prism Volume by Packing",
+     "skill_id": "3bc61fae-e9cd-4c06-a69f-120d237b11fa"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Find Volume of Composite Figures"
+   ],
+   "leads_to_later": [
+    "Find Volume With Fractional Edge Lengths (6th Grade Math)",
+    "Find Volume of Prisms and Pyramids (7th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "2da2ed06-ce10-4edf-b272-be85f3e5af96",
+     "title": "Finding the Volume of Rectangular Prisms"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.5.b"
+   ],
+   "inactive_links": [
+    "Find Volume of Prisms and Pyramids (7th Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f5991b58-65b6-4c8e-9de0-0e52cac4ec0f",
+   "skill": "Find Volume of Composite Figures",
+   "skill_slug": "find-volume-of-composite-figures",
+   "standard": "5.MD.5.c",
+   "standard_text": "Recognize volume as additive. Find volumes of solid figures composed of two non-overlapping right rectangular prisms by adding the volumes of the non-overlapping parts, applying this technique to solve real world problems.",
+   "domain": "Measurement and Data",
+   "cluster": "Understand and Calculate Volume",
+   "layer": 5,
+   "needs_in_grade": [
+    {
+     "skill": "Apply Volume Formulas to Prisms",
+     "skill_id": "f5271957-ecc0-4fff-9877-30c928ad157c"
+    },
+    {
+     "skill": "Understand Unit Cube Concept",
+     "skill_id": "054a812c-893e-4878-975f-514e9a79b0c4"
+    },
+    {
+     "skill": "Understand Volume as Cubic Units",
+     "skill_id": "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "60b58228-2489-4d91-b018-744536b5d746",
+     "title": "Find Volume of Composite Figures"
+    }
+   ],
+   "standards": [
+    "CCSS.5.MD.5.c"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  }
+ ]
+}

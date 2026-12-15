@@ -1,0 +1,389 @@
+{
+ "order": [
+  {
+   "layer": 1,
+   "skill_id": "b6ef3e97-516d-4e80-939a-16656bd1a2e1",
+   "skill": "Understand the Coordinate Plane System",
+   "standard": "5.G.1",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "38133d4f-517a-447e-b7b2-7d7ca493199d",
+   "skill": "Graph and Interpret Coordinate Points",
+   "standard": "5.G.2",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "77f58cdb-8521-4e5c-9fc3-ad77db9256e0",
+   "skill": "Understand Shape Category Attribute Hierarchy",
+   "standard": "5.G.3",
+   "needs": [],
+   "leads_to_in_grade": [
+    "de132c23-cb48-4927-86cf-660fe675eff2"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "054a812c-893e-4878-975f-514e9a79b0c4",
+   "skill": "Understand Unit Cube Concept",
+   "standard": "5.MD.3.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "3bc61fae-e9cd-4c06-a69f-120d237b11fa",
+    "e973b82f-219e-4082-97cc-851871cb3d67",
+    "f5991b58-65b6-4c8e-9de0-0e52cac4ec0f"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e",
+   "skill": "Understand Volume as Cubic Units",
+   "standard": "5.MD.3.b",
+   "needs": [],
+   "leads_to_in_grade": [
+    "3bc61fae-e9cd-4c06-a69f-120d237b11fa",
+    "e973b82f-219e-4082-97cc-851871cb3d67",
+    "f5991b58-65b6-4c8e-9de0-0e52cac4ec0f"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad",
+   "skill": "Understand Decimal Place Value Relationships",
+   "standard": "5.NBT.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "04414843-3710-4af4-b246-5818fe79d40c",
+    "04ea23ff-a052-41ee-bd08-c7ef5dedbbec",
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+    "b6e11c42-02fe-48a1-b181-dfd57dc1d2d8",
+    "cec6663e-7a68-4975-9a8f-e21df5753feb",
+    "e51dde39-327a-4fe6-9bcf-3a89e53a3c37",
+    "fa1ff02a-b9a0-4c52-beaf-69a94b4f2a63"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "600cea53-47c8-4361-9535-a8fff0c54dfa",
+   "skill": "Add and Subtract Unlike Fractions",
+   "standard": "5.NF.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+    "9ea9ef3e-8ba7-469a-9603-26f3c0a42b1c"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "385b2da5-8847-4afc-a751-11ec1cc517a0",
+   "skill": "Interpret Fractions as Division",
+   "standard": "5.NF.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "7c36ce88-cc44-41de-b87b-ae7fe564eb7c",
+   "skill": "Interpret Fraction Multiplication Products",
+   "standard": "5.NF.4.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+    "8da714e7-7ca0-43a0-a635-31f097dc3548",
+    "fc95533f-08ac-4791-af5f-96d254133003",
+    "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "2e19a8e3-1eb7-4ae4-a5fb-0b6838d6ee64",
+   "skill": "Solve Fraction Multiplication Problems",
+   "standard": "5.NF.6",
+   "needs": [],
+   "leads_to_in_grade": [
+    "e334797c-2b60-4f29-9e64-f59d88bae1cb"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "ce8a6982-2b0a-4df0-a4dc-807c3a5e5af9",
+   "skill": "Divide Unit Fractions by Whole Numbers",
+   "standard": "5.NF.7.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "a6198d39-0f54-4bf3-b0f6-2bb7105e9f5e",
+   "skill": "Divide Whole Numbers by Unit Fractions",
+   "standard": "5.NF.7.b",
+   "needs": [],
+   "leads_to_in_grade": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "6e7a6f40-3ca2-4a3f-95ac-f0ba337d061c",
+   "skill": "Solve Unit Fraction Division Problems",
+   "standard": "5.NF.7.c",
+   "needs": [],
+   "leads_to_in_grade": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+    "e334797c-2b60-4f29-9e64-f59d88bae1cb"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "9368fda0-452a-4ff2-82b2-59a45e11feef",
+   "skill": "Evaluate Expressions With Grouping Symbols",
+   "standard": "5.OA.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "25c776c8-f3aa-467d-bec3-56b71c19965e"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "0d6fa25d-b8f4-43c2-bb4c-57416397dc0d",
+   "skill": "Analyze and Graph Number Patterns",
+   "standard": "5.OA.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "de132c23-cb48-4927-86cf-660fe675eff2",
+   "skill": "Classify Figures in Property Hierarchy",
+   "standard": "5.G.4",
+   "needs": [
+    "77f58cdb-8521-4e5c-9fc3-ad77db9256e0"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "e973b82f-219e-4082-97cc-851871cb3d67",
+   "skill": "Measure Volume by Counting Cubes",
+   "standard": "5.MD.4",
+   "needs": [
+    "054a812c-893e-4878-975f-514e9a79b0c4",
+    "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e"
+   ],
+   "leads_to_in_grade": [
+    "3bc61fae-e9cd-4c06-a69f-120d237b11fa"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "cec6663e-7a68-4975-9a8f-e21df5753feb",
+   "skill": "Understand Powers of 10 Patterns",
+   "standard": "5.NBT.2",
+   "needs": [
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "e51dde39-327a-4fe6-9bcf-3a89e53a3c37",
+   "skill": "Read and Write Decimals",
+   "standard": "5.NBT.3.a",
+   "needs": [
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+   ],
+   "leads_to_in_grade": [
+    "b6e11c42-02fe-48a1-b181-dfd57dc1d2d8"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "04ea23ff-a052-41ee-bd08-c7ef5dedbbec",
+   "skill": "Compare Decimals to Thousandths",
+   "standard": "5.NBT.3.b",
+   "needs": [
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+   ],
+   "leads_to_in_grade": [
+    "b6e11c42-02fe-48a1-b181-dfd57dc1d2d8"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "04414843-3710-4af4-b246-5818fe79d40c",
+   "skill": "Multiply Multi-Digit Whole Numbers",
+   "standard": "5.NBT.5",
+   "needs": [
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+   ],
+   "leads_to_in_grade": [
+    "fa1ff02a-b9a0-4c52-beaf-69a94b4f2a63"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "9ea9ef3e-8ba7-469a-9603-26f3c0a42b1c",
+   "skill": "Solve Fraction Addition/Subtraction Problems",
+   "standard": "5.NF.2",
+   "needs": [
+    "600cea53-47c8-4361-9535-a8fff0c54dfa"
+   ],
+   "leads_to_in_grade": [
+    "e334797c-2b60-4f29-9e64-f59d88bae1cb"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "ff3ce2fb-eec2-49dd-8025-c82927e506b1",
+   "skill": "Find Area With Fractional Sides",
+   "standard": "5.NF.4.b",
+   "needs": [
+    "7c36ce88-cc44-41de-b87b-ae7fe564eb7c"
+   ],
+   "leads_to_in_grade": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+    "8da714e7-7ca0-43a0-a635-31f097dc3548",
+    "fc95533f-08ac-4791-af5f-96d254133003"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "25c776c8-f3aa-467d-bec3-56b71c19965e",
+   "skill": "Write and Interpret Numerical Expressions",
+   "standard": "5.OA.2",
+   "needs": [
+    "9368fda0-452a-4ff2-82b2-59a45e11feef"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "e334797c-2b60-4f29-9e64-f59d88bae1cb",
+   "skill": "Create and Analyze Fractional Line Plots",
+   "standard": "5.MD.2",
+   "needs": [
+    "2e19a8e3-1eb7-4ae4-a5fb-0b6838d6ee64",
+    "6e7a6f40-3ca2-4a3f-95ac-f0ba337d061c",
+    "9ea9ef3e-8ba7-469a-9603-26f3c0a42b1c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "3bc61fae-e9cd-4c06-a69f-120d237b11fa",
+   "skill": "Find Prism Volume by Packing",
+   "standard": "5.MD.5.a",
+   "needs": [
+    "054a812c-893e-4878-975f-514e9a79b0c4",
+    "e973b82f-219e-4082-97cc-851871cb3d67",
+    "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e"
+   ],
+   "leads_to_in_grade": [
+    "f5271957-ecc0-4fff-9877-30c928ad157c"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "b6e11c42-02fe-48a1-b181-dfd57dc1d2d8",
+   "skill": "Round Decimals to Any Place",
+   "standard": "5.NBT.4",
+   "needs": [
+    "04ea23ff-a052-41ee-bd08-c7ef5dedbbec",
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad",
+    "e51dde39-327a-4fe6-9bcf-3a89e53a3c37"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "fa1ff02a-b9a0-4c52-beaf-69a94b4f2a63",
+   "skill": "Divide by Two-Digit Divisors",
+   "standard": "5.NBT.6",
+   "needs": [
+    "04414843-3710-4af4-b246-5818fe79d40c",
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "64bcf1cc-2780-4b39-8c47-3c5f57e62757",
+   "skill": "Perform Operations With Decimals",
+   "standard": "5.NBT.7",
+   "needs": [
+    "600cea53-47c8-4361-9535-a8fff0c54dfa",
+    "6e7a6f40-3ca2-4a3f-95ac-f0ba337d061c",
+    "7c36ce88-cc44-41de-b87b-ae7fe564eb7c",
+    "a6198d39-0f54-4bf3-b0f6-2bb7105e9f5e",
+    "b3cdf5de-ddec-4dfc-aaa8-6bf47cb3f9ad",
+    "ce8a6982-2b0a-4df0-a4dc-807c3a5e5af9",
+    "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+   ],
+   "leads_to_in_grade": [
+    "c81aceec-85e0-4544-b9b8-3f400c4e215f"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "fc95533f-08ac-4791-af5f-96d254133003",
+   "skill": "Compare Products to Factor Sizes",
+   "standard": "5.NF.5.a",
+   "needs": [
+    "7c36ce88-cc44-41de-b87b-ae7fe564eb7c",
+    "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "8da714e7-7ca0-43a0-a635-31f097dc3548",
+   "skill": "Explain Effects of Fraction Multiplication",
+   "standard": "5.NF.5.b",
+   "needs": [
+    "7c36ce88-cc44-41de-b87b-ae7fe564eb7c",
+    "ff3ce2fb-eec2-49dd-8025-c82927e506b1"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "c81aceec-85e0-4544-b9b8-3f400c4e215f",
+   "skill": "Convert Units and Solve Problems",
+   "standard": "5.MD.1",
+   "needs": [
+    "64bcf1cc-2780-4b39-8c47-3c5f57e62757"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "f5271957-ecc0-4fff-9877-30c928ad157c",
+   "skill": "Apply Volume Formulas to Prisms",
+   "standard": "5.MD.5.b",
+   "needs": [
+    "3bc61fae-e9cd-4c06-a69f-120d237b11fa"
+   ],
+   "leads_to_in_grade": [
+    "f5991b58-65b6-4c8e-9de0-0e52cac4ec0f"
+   ]
+  },
+  {
+   "layer": 5,
+   "skill_id": "f5991b58-65b6-4c8e-9de0-0e52cac4ec0f",
+   "skill": "Find Volume of Composite Figures",
+   "standard": "5.MD.5.c",
+   "needs": [
+    "054a812c-893e-4878-975f-514e9a79b0c4",
+    "f3a7d4f6-96ca-4b58-8c2b-547adfe39f4e",
+    "f5271957-ecc0-4fff-9877-30c928ad157c"
+   ],
+   "leads_to_in_grade": []
+  }
+ ]
+}

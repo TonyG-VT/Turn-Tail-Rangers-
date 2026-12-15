@@ -1,0 +1,26 @@
+{
+  "name": "turntail-rangers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node tools/pack.mjs",
+    "test": "vitest run",
+    "e2e": "node tools/play.mjs"
+  },
+  "dependencies": {
+    "phaser": "4.3.0",
+    "@fontsource-variable/nunito": "^5.2.0",
+    "@fontsource/fredoka": "^5.2.0",
+    "lucide": "^0.563.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0",
+    "vitest": "^4.0.0",
+    "sharp": "^0.34.0",
+    "prettier": "^3.6.2"
+  }
+}

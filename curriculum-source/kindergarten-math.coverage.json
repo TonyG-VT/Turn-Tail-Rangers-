@@ -1,0 +1,833 @@
+{
+ "subject": "Kindergarten Math",
+ "subject_id": "09090abb-b017-4c9d-9d56-36c5a3e6ab3d",
+ "grade": "K",
+ "read_on": "2026-12-15",
+ "source": "Content Hub develop copy, read 2026-12-15; before/after links normalised by coverage.py (rows with a note read skill->related; rows with no note read related->skill)",
+ "counts": {
+  "active_skills": 24,
+  "inactive_skills_left_out": 16,
+  "layers": 4,
+  "with_a_whiteboard_lesson": 2,
+  "only_practised_in_a_whiteboard_lesson": 6,
+  "with_a_doodle_pop_lesson": 0,
+  "with_a_content_hub_lesson": 0
+ },
+ "warnings": [
+  "these skills need each other in a circle and share a layer: Name Shapes, Identify 2D And 3D Shapes, Analyze And Compare Shapes"
+ ],
+ "skills": [
+  {
+   "skill_id": "5a3a17d9-7bed-400b-b20e-54696f96ba2c",
+   "skill": "Count To 100 By Ones And Tens",
+   "skill_slug": "count-to-100-by-ones-and-tens",
+   "standard": "K.CC.1",
+   "standard_text": "Count to 100 by ones and by tens.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Know Number Names and Count Sequence",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Count Forward From Any Number",
+    "One-To-One Correspondence In Counting"
+   ],
+   "leads_to_later": [
+    "Counting Up To 120 (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "count-to-120",
+     "title": "Clack Clack Ding!"
+    }
+   ],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fea7a6e3-cb46-478b-b222-edcc1446bf0d",
+   "skill": "Write Numbers 0 To 20",
+   "skill_slug": "write-numbers-0-to-20",
+   "standard": "K.CC.3",
+   "standard_text": "Write numbers from 0 to 20. Represent a number of objects with a written numeral 0-20 (with 0 representing a count of no objects).",
+   "domain": "Counting and Cardinality",
+   "cluster": "Know Number Names and Count Sequence",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "da5005c2-79fb-48b1-b79b-3d93a655c9f7",
+   "skill": "Compare Groups Of Objects",
+   "skill_slug": "compare-groups-of-objects",
+   "standard": "K.CC.6",
+   "standard_text": "Identify whether the number of objects in one group is greater than, less than, or equal to the number of objects in another group, e.g., by using matching and counting strategies.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Compare Numbers",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Count Objects Up To 20",
+    "Each Number Is One More"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Classify And Count By Category",
+    "Compare Written Numerals"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fba74f02-8f86-4665-b67e-fc487994f76c",
+   "skill": "Describe Shapes In The Environment",
+   "skill_slug": "describe-shapes-in-the-environment",
+   "standard": "K.G.1",
+   "standard_text": "Describe objects in the environment using names of shapes, and describe the relative positions of these objects using terms such as above, below, beside, in front of, behind, and next to.",
+   "domain": "Geometry",
+   "cluster": "Identify and Describe Shapes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Analyze And Compare Shapes",
+    "Identify 2D And 3D Shapes"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "shapes-2d-3d",
+     "title": "Shape Footprints"
+    }
+   ],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.G.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f238e55b-ff8c-441a-bef6-30f224187e81",
+   "skill": "Build And Draw Shapes",
+   "skill_slug": "build-and-draw-shapes",
+   "standard": "K.G.5",
+   "standard_text": "Model shapes in the world by building shapes from components (e.g., sticks and clay balls) and drawing shapes.",
+   "domain": "Geometry",
+   "cluster": "Analyze and Compose Shapes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Identify and Use 2D and 3D Shapes (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.G.5"
+   ],
+   "inactive_links": [
+    "Identify and Use 2D and 3D Shapes (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "9d133c18-9d7f-4214-bad5-c873859cc3ba",
+   "skill": "Describe Measurable Attributes",
+   "skill_slug": "describe-measurable-attributes",
+   "standard": "K.MD.1",
+   "standard_text": "Describe measurable attributes of objects, such as length or weight. Describe several measurable attributes of a single object.",
+   "domain": "Measurement and Data",
+   "cluster": "Describe and Compare Attributes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Compare Objects By Attributes"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.MD.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "b208c30d-dcd4-453c-988a-322043a2a364",
+   "skill": "Represent Addition And Subtraction",
+   "skill_slug": "represent-addition-and-subtraction",
+   "standard": "K.OA.1",
+   "standard_text": "Represent addition and subtraction with objects, fingers, mental images, drawings, sounds (e.g., claps), acting out situations, verbal explanations, expressions, or equations.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Understand Addition and Subtraction",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Add And Subtract Within 10"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "add-subtract-within-10",
+     "title": "Frog Log"
+    }
+   ],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.OA.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "aebc06f3-9fb9-4381-b716-0d11575fea4e",
+   "skill": "Count Forward From Any Number",
+   "skill_slug": "count-forward-from-any-number",
+   "standard": "K.CC.2",
+   "standard_text": "Count forward beginning from a given number within the known sequence (instead of having to begin at 1).",
+   "domain": "Counting and Cardinality",
+   "cluster": "Know Number Names and Count Sequence",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Count To 100 By Ones And Tens",
+     "skill_id": "5a3a17d9-7bed-400b-b20e-54696f96ba2c"
+    }
+   ],
+   "corequisites": [
+    "Each Number Is One More"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Each Number Is One More"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fa5aa98a-92d4-4b5c-b147-b46102b791d8",
+   "skill": "One-To-One Correspondence In Counting",
+   "skill_slug": "one-to-one-correspondence-in-counting",
+   "standard": "K.CC.4.a",
+   "standard_text": "When counting objects, say the number names in the standard order, pairing each object with one and only one number name and each number name with one and only one object.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Count to Tell Number of Objects",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Count To 100 By Ones And Tens",
+     "skill_id": "5a3a17d9-7bed-400b-b20e-54696f96ba2c"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Last Number Tells The Count"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.4.a"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "2b14366f-dde5-45a6-997b-f1cf386c6b5d",
+   "skill": "Compare Written Numerals",
+   "skill_slug": "compare-written-numerals",
+   "standard": "K.CC.7",
+   "standard_text": "Compare two numbers between 1 and 10 presented as written numerals.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Compare Numbers",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Compare Groups Of Objects",
+     "skill_id": "da5005c2-79fb-48b1-b79b-3d93a655c9f7"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Understand Ordinal Numbers (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Compare Two-Digit Numbers (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.7"
+   ],
+   "inactive_links": [
+    "Understand Ordinal Numbers (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "6f145282-0de4-4c22-83ab-9e217b2205b9",
+   "skill": "Name Shapes",
+   "skill_slug": "name-shapes",
+   "standard": "K.G.2",
+   "standard_text": "Correctly name shapes regardless of their orientations or overall size.",
+   "domain": "Geometry",
+   "cluster": "Identify and Describe Shapes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Analyze And Compare Shapes",
+     "skill_id": "e0f79c39-18de-4f42-b2a4-564d0b299588"
+    },
+    {
+     "skill": "Identify 2D And 3D Shapes",
+     "skill_id": "b35adb38-3dd5-4a32-b8c3-448901efe305"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Analyze And Compare Shapes",
+    "Compose Shapes",
+    "Identify 2D And 3D Shapes"
+   ],
+   "leads_to_later": [
+    "Attributes of Shapes (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "shapes-2d-3d",
+     "title": "Shape Footprints"
+    }
+   ],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.G.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "b35adb38-3dd5-4a32-b8c3-448901efe305",
+   "skill": "Identify 2D And 3D Shapes",
+   "skill_slug": "identify-2d-and-3d-shapes",
+   "standard": "K.G.3",
+   "standard_text": "Identify shapes as two-dimensional (lying in a plane, \"flat\") or three-dimensional (\"solid\").",
+   "domain": "Geometry",
+   "cluster": "Identify and Describe Shapes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Describe Shapes In The Environment",
+     "skill_id": "fba74f02-8f86-4665-b67e-fc487994f76c"
+    },
+    {
+     "skill": "Name Shapes",
+     "skill_id": "6f145282-0de4-4c22-83ab-9e217b2205b9"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Name Shapes"
+   ],
+   "leads_to_later": [
+    "Attributes of Shapes (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "shapes-2d-3d",
+     "title": "Shape Footprints",
+     "grades": {
+      "min": 0,
+      "max": 1
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.G.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e0f79c39-18de-4f42-b2a4-564d0b299588",
+   "skill": "Analyze And Compare Shapes",
+   "skill_slug": "analyze-and-compare-shapes",
+   "standard": "K.G.4",
+   "standard_text": "Analyze and compare two- and three-dimensional shapes, in different sizes and orientations, using informal language to describe their similarities, differences, parts and other attributes.",
+   "domain": "Geometry",
+   "cluster": "Analyze and Compose Shapes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Describe Shapes In The Environment",
+     "skill_id": "fba74f02-8f86-4665-b67e-fc487994f76c"
+    },
+    {
+     "skill": "Name Shapes",
+     "skill_id": "6f145282-0de4-4c22-83ab-9e217b2205b9"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Name Shapes"
+   ],
+   "leads_to_later": [
+    "Attributes of Shapes (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "shapes-2d-3d",
+     "title": "Shape Footprints"
+    }
+   ],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.G.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "3685f0bf-b24d-4cd8-bd4f-7de953bda270",
+   "skill": "Compare Objects By Attributes",
+   "skill_slug": "compare-objects-by-attributes",
+   "standard": "K.MD.2",
+   "standard_text": "Directly compare two objects with a measurable attribute in common, to see which object has \"more of\"/\"less of\" the attribute, and describe the difference.",
+   "domain": "Measurement and Data",
+   "cluster": "Describe and Compare Attributes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Describe Measurable Attributes",
+     "skill_id": "9d133c18-9d7f-4214-bad5-c873859cc3ba"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Classify And Count By Category"
+   ],
+   "leads_to_later": [
+    "Order & Compare Objects By Length (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.MD.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "52e98ff1-4f09-4e95-b02e-4b5dc385f3d6",
+   "skill": "Add And Subtract Within 10",
+   "skill_slug": "add-and-subtract-within-10",
+   "standard": "K.OA.2",
+   "standard_text": "Solve addition and subtraction word problems, and add and subtract within 10, e.g., by using objects or drawings to represent the problem.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Understand Addition and Subtraction",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Represent Addition And Subtraction",
+     "skill_id": "b208c30d-dcd4-453c-988a-322043a2a364"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Decompose Numbers To 10"
+   ],
+   "leads_to_later": [
+    "Addition And Subtraction Fluency (1st Grade Math)",
+    "Addition And Subtraction In Word Problems (1st Grade Math)",
+    "Addition And Subtraction Properties (1st Grade Math)",
+    "Subtraction As An Unknown-Addend Problem (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "add-subtract-within-10",
+     "title": "Frog Log",
+     "grades": {
+      "min": -1,
+      "max": 0
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.OA.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "074a67dc-55ff-4f74-afbd-351ca19f20af",
+   "skill": "Last Number Tells The Count",
+   "skill_slug": "last-number-tells-the-count",
+   "standard": "K.CC.4.b",
+   "standard_text": "Understand that the last number name said tells the number of objects counted. The number of objects is the same regardless of their arrangement or the order in which they were counted.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Count to Tell Number of Objects",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "One-To-One Correspondence In Counting",
+     "skill_id": "fa5aa98a-92d4-4b5c-b147-b46102b791d8"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Count Objects Up To 20"
+   ],
+   "leads_to_later": [
+    "Subitize and Use Ordinal Numbers (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.4.b"
+   ],
+   "inactive_links": [
+    "Subitize and Use Ordinal Numbers (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "623cbb1e-f16d-46f5-be98-291ddcbd6a2c",
+   "skill": "Each Number Is One More",
+   "skill_slug": "each-number-is-one-more",
+   "standard": "K.CC.4.c",
+   "standard_text": "Understand that each successive number name refers to a quantity that is one larger.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Count to Tell Number of Objects",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Count Forward From Any Number",
+     "skill_id": "aebc06f3-9fb9-4381-b716-0d11575fea4e"
+    }
+   ],
+   "corequisites": [
+    "Compare Groups Of Objects",
+    "Count Forward From Any Number",
+    "Generate Numbers One More or One Less (Kindergarten Math)"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Relate Counting To Addition And Subtraction (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.4.c"
+   ],
+   "inactive_links": [
+    "Generate Numbers One More or One Less (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "19fc508f-93a5-4bd0-ad28-294682db377b",
+   "skill": "Compose Shapes",
+   "skill_slug": "compose-shapes",
+   "standard": "K.G.6",
+   "standard_text": "Compose simple shapes to form larger shapes. For example, \"Can you join these two triangles with full sides touching to make a rectangle?\"",
+   "domain": "Geometry",
+   "cluster": "Analyze and Compose Shapes",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Name Shapes",
+     "skill_id": "6f145282-0de4-4c22-83ab-9e217b2205b9"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Compose 2D and 3D Shapes (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.G.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "07b60a7f-7b84-4841-8660-cf89b530f4c3",
+   "skill": "Classify And Count By Category",
+   "skill_slug": "classify-and-count-by-category",
+   "standard": "K.MD.3",
+   "standard_text": "Classify objects into given categories; count the numbers of objects in each category and sort the categories by count.",
+   "domain": "Measurement and Data",
+   "cluster": "Classify and Count By Category",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Compare Groups Of Objects",
+     "skill_id": "da5005c2-79fb-48b1-b79b-3d93a655c9f7"
+    },
+    {
+     "skill": "Compare Objects By Attributes",
+     "skill_id": "3685f0bf-b24d-4cd8-bd4f-7de953bda270"
+    }
+   ],
+   "corequisites": [
+    "Sort and Organize Data into Categories (Kindergarten Math)"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Organize, Represent and Interpret Data (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.MD.3"
+   ],
+   "inactive_links": [
+    "Sort and Organize Data into Categories (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3",
+   "skill": "Decompose Numbers To 10",
+   "skill_slug": "decompose-numbers-to-10",
+   "standard": "K.OA.3",
+   "standard_text": "Decompose numbers less than or equal to 10 into pairs in more than one way, e.g., by using objects or drawings, and record each decomposition by a drawing or equation (e.g., 5 = 2 + 3 and 5 = 4 + 1).",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Understand Addition and Subtraction",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Add And Subtract Within 10",
+     "skill_id": "52e98ff1-4f09-4e95-b02e-4b5dc385f3d6"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Compose And Decompose 11 To 19",
+    "Find Pairs That Make 10",
+    "Fluently Add And Subtract Within 5"
+   ],
+   "leads_to_later": [
+    "Addition And Subtraction Fluency (1st Grade Math)",
+    "Compose 10 with Two or More Addends (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.OA.3"
+   ],
+   "inactive_links": [
+    "Compose 10 with Two or More Addends (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "ecf8454f-4d8b-446a-b82a-1c15e0ffe65c",
+   "skill": "Count Objects Up To 20",
+   "skill_slug": "count-objects-up-to-20",
+   "standard": "K.CC.5",
+   "standard_text": "Count to answer \"how many?\" questions about as many as 20 things arranged in a line, a rectangular array, or a circle, or as many as 10 things in a scattered configuration; given a number from 1-20, count out that many objects.",
+   "domain": "Counting and Cardinality",
+   "cluster": "Count to Tell Number of Objects",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Last Number Tells The Count",
+     "skill_id": "074a67dc-55ff-4f74-afbd-351ca19f20af"
+    }
+   ],
+   "corequisites": [
+    "Compare Groups Of Objects"
+   ],
+   "builds_on_earlier": [
+    "Connect Counting to Cardinality (Kindergarten Math)",
+    "Count Objects and Understand Cardinality (Kindergarten Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.CC.5"
+   ],
+   "inactive_links": [
+    "Connect Counting to Cardinality (Kindergarten Math)",
+    "Count Objects and Understand Cardinality (Kindergarten Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "55bb7934-e6b0-4cce-9248-335ec278e051",
+   "skill": "Compose And Decompose 11 To 19",
+   "skill_slug": "compose-and-decompose-11-to-19",
+   "standard": "K.NBT.1",
+   "standard_text": "Compose and decompose numbers from 11 to 19 into ten ones and some further ones, e.g., by using objects or drawings, and record each composition or decomposition by a drawing or equation (e.g., 18 = 10 + 8).",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Foundations For Place Value",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Decompose Numbers To 10",
+     "skill_id": "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "The Tens Digit (1st Grade Math)",
+    "Understanding Teens (1st Grade Math)",
+    "Understanding Tens (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.NBT.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fef48f74-bd79-4fe7-9054-8899cedec03c",
+   "skill": "Find Pairs That Make 10",
+   "skill_slug": "find-pairs-that-make-10",
+   "standard": "K.OA.4",
+   "standard_text": "For any number from 1 to 9, find the number that makes 10 when added to the given number, e.g., by using objects or drawings, and record the answer with a drawing or equation.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Understand Addition and Subtraction",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Decompose Numbers To 10",
+     "skill_id": "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+    }
+   ],
+   "corequisites": [
+    "Compose 10 with Two or More Addends (1st Grade Math)"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Addition And Subtraction Fluency (1st Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "make-ten-strategy",
+     "title": "The Ten Bus"
+    }
+   ],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.OA.4"
+   ],
+   "inactive_links": [
+    "Compose 10 with Two or More Addends (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "12611f82-2500-45b3-8a3b-9e8de63e0610",
+   "skill": "Fluently Add And Subtract Within 5",
+   "skill_slug": "fluently-add-and-subtract-within-5",
+   "standard": "K.OA.5",
+   "standard_text": "Fluently add and subtract within 5.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Understand Addition and Subtraction",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Decompose Numbers To 10",
+     "skill_id": "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Addition And Subtraction Fluency (1st Grade Math)",
+    "Write and Interpret Numerical Expressions (5th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [],
+   "standards": [
+    "CCSS.K.OA.5"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  }
+ ]
+}

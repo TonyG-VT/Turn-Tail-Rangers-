@@ -1,0 +1,1127 @@
+{
+ "subject": "2nd Grade Math",
+ "subject_id": "afeb02f2-1f46-450e-bbb3-e951f144a2e6",
+ "grade": "2",
+ "read_on": "2026-12-15",
+ "source": "Content Hub develop copy, read 2026-12-15; before/after links normalised by coverage.py (rows with a note read skill->related; rows with no note read related->skill)",
+ "counts": {
+  "active_skills": 27,
+  "inactive_skills_left_out": 17,
+  "layers": 4,
+  "with_a_whiteboard_lesson": 7,
+  "only_practised_in_a_whiteboard_lesson": 5,
+  "with_a_doodle_pop_lesson": 0,
+  "with_a_content_hub_lesson": 27
+ },
+ "warnings": [],
+ "skills": [
+  {
+   "skill_id": "818ca1a7-654c-4080-af29-0be0b12ac269",
+   "skill": "Identify and Draw Basic Shapes",
+   "skill_slug": "identify-and-draw-basic-shapes",
+   "standard": "2.G.1",
+   "standard_text": "Recognize and draw shapes having specified attributes, such as a given number of angles or a given number of equal faces.5 Identify triangles, quadrilaterals, pentagons, hexagons, and cubes.",
+   "domain": "Geometry",
+   "cluster": "Shapes And Their Attributes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Recognize and Compose 2D Shapes (2nd Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "Attributes of Shapes (1st Grade Math)",
+    "Identify and Sort 2D and 3D Shapes by Attributes (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Classify Quadrilaterals by Shared Attributes (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "f2baae7b-5ba8-472f-a2c2-bf79d97d3beb",
+     "title": "Identify Triangles"
+    }
+   ],
+   "standards": [
+    "CCSS.2.G.1"
+   ],
+   "inactive_links": [
+    "Identify and Sort 2D and 3D Shapes by Attributes (1st Grade Math)",
+    "Recognize and Compose 2D Shapes (2nd Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "caad138b-f2a8-489a-a3fd-1fe5643ce05a",
+   "skill": "Partition Rectangles Into Equal Squares",
+   "skill_slug": "partition-rectangles-into-equal-squares",
+   "standard": "2.G.2",
+   "standard_text": "Partition a rectangle into rows and columns of same-size squares and count to find the total number of them.",
+   "domain": "Geometry",
+   "cluster": "Shapes And Their Attributes",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Partition Shapes Into Equal Parts"
+   ],
+   "leads_to_later": [
+    "Measure Area by Counting Squares (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "674ff243-33fd-4c44-8c71-f81210fdf185",
+     "title": "Splitting Rectangles into Rows and Columns of Squares"
+    }
+   ],
+   "standards": [
+    "CCSS.2.G.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f87f7db0-a7cb-424f-a525-1d733a1c6731",
+   "skill": "Measure Length With Appropriate Tools",
+   "skill_slug": "measure-length-with-appropriate-tools",
+   "standard": "2.MD.1",
+   "standard_text": "Measure the length of an object by selecting and using appropriate tools such as rulers, yardsticks, meter sticks, and measuring tapes.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Measure and Calculate Mass and Volume (3rd Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "Express The Length Of An Object (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Compare Measurements Using Different Units",
+    "Estimate Lengths in Standard Units"
+   ],
+   "leads_to_later": [
+    "Understand Area as Square Units (3rd Grade Math)",
+    "Understand Unit Square Concept (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "829fb8e4-6338-4268-aca2-f813af55acf6",
+     "title": "Measuring Length with the Right Tool"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "41cf37ae-e5c9-49eb-8021-8897543e5c27",
+   "skill": "Use Number Lines for Operations",
+   "skill_slug": "use-number-lines-for-operations",
+   "standard": "2.MD.6",
+   "standard_text": "Represent whole numbers as lengths from 0 on a number line diagram with equally spaced points corresponding to the numbers 0, 1, 2, ..., and represent whole-number sums and differences within 100 on a number line diagram.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Create Line Plots From Measurements",
+    "Solve Length Word Problems"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Place Fractions on Number Lines (3rd Grade Math)",
+    "Place Unit Fractions on Number Lines (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "761ed793-ee7b-4cc7-aa33-681885875e20",
+     "title": "Jump, Add, Subtract: Number Lines to 100"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f36a7a43-7ebb-462f-a9ee-151fe87c5ca9",
+   "skill": "Tell Time to Five Minutes",
+   "skill_slug": "tell-time-to-five-minutes",
+   "standard": "2.MD.7",
+   "standard_text": "Tell and write time from analog and digital clocks to the nearest five minutes, using a.m. and p.m.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Tell And Write Time (1st Grade Math)",
+    "Tell Time to the Quarter-Hour (2nd Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "telling-time-5-minutes",
+     "title": "Frog Pond Clock",
+     "grades": {
+      "min": 2,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "53a9871b-0926-4a60-9f90-8befd6be749d",
+     "title": "Telling Time to the Nearest Five Minutes"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.7"
+   ],
+   "inactive_links": [
+    "Tell Time to the Quarter-Hour (2nd Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f4f70359-669a-4252-8aa3-54eeff477377",
+   "skill": "Solve Money Word Problems",
+   "skill_slug": "solve-money-word-problems",
+   "standard": "2.MD.8",
+   "standard_text": "Solve word problems involving dollar bills, quarters, dimes, nickels, and pennies, using $ and ¢ symbols appropriately. Example: If you have 2 dimes and 3 pennies, how many cents do you have?",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Solve Two-Step Word Problems"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "money-coins",
+     "title": "Coin Stairs",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "74173487-95c2-4461-b16a-c2f48e7958db",
+     "title": "Solve Money Word Problems with Coins and Bills"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.8"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "5ba25308-0461-4ba0-88a0-8bda5e5042d8",
+   "skill": "Create Line Plots From Measurements",
+   "skill_slug": "create-line-plots-from-measurements",
+   "standard": "2.MD.9",
+   "standard_text": "Generate measurement data by measuring lengths of several objects to the nearest whole unit, or by making repeated measurements of the same object. Show the measurements by making a line plot, where the horizontal scale is marked off in whole-number units.",
+   "domain": "Measurement and Data",
+   "cluster": "Data and Statistics",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Use Number Lines for Operations"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "a03f2873-77e1-4258-b48e-d8d1caacde57",
+     "title": "Measure and Make Line Plots in Whole Units"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.9"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "84b2c91d-1c71-448c-b8d0-8901ea3d77c3",
+   "skill": "Create and Interpret Bar Graphs",
+   "skill_slug": "create-and-interpret-bar-graphs",
+   "standard": "2.MD.10",
+   "standard_text": "Draw a picture graph and a bar graph (with single-unit scale) to represent a data set with up to four categories. Solve simple put together, take-apart, and compare problems 4 using information presented in a bar graph.",
+   "domain": "Measurement and Data",
+   "cluster": "Data and Statistics",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Solve Two-Step Word Problems"
+   ],
+   "builds_on_earlier": [
+    "Create and Interpret Picture and Bar Graphs (1st Grade Math)",
+    "Organize, Represent and Interpret Data (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Analyze Patterns and Represent Data on Graphs (5th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "graphs-data",
+     "title": "Doodle's Pancake Graphs",
+     "grades": {
+      "min": 1,
+      "max": 3
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "a7657236-13d3-40dd-909b-72c0a7ee4530",
+     "title": "Bar Graphs: Collect, Draw, and Compare Data"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.10"
+   ],
+   "inactive_links": [
+    "Analyze Patterns and Represent Data on Graphs (5th Grade Math)",
+    "Create and Interpret Picture and Bar Graphs (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "0733bb2b-8ac8-4a6f-aff9-cb8ccc0f1a5f",
+   "skill": "Skip Count by 5s, 10s, 100s",
+   "skill_slug": "skip-count-by-5s-10s-100s",
+   "standard": "2.NBT.2",
+   "standard_text": "Count within 1000; skip-count by 5s, 10s, and 100s.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Identify Odd and Even Numbers"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Understand 100 as Ten Tens",
+    "Understand Hundreds Place Value"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "skip-counting",
+     "title": "Giant Boots",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "694a433f-4423-4f4e-b832-02349edafbde",
+     "title": "Count within 1,000: Skip-Count by 5s, 10s, and 100s"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "3600a1d9-9142-4691-852e-cf61256141b4",
+   "skill": "Explain Addition and Subtraction Strategies",
+   "skill_slug": "explain-addition-and-subtraction-strategies",
+   "standard": "2.NBT.9",
+   "standard_text": "Explain why addition and subtraction strategies work, using place value and the properties of operations.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Addition and Subtraction with Place Value",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Add and Subtract Within 1000",
+    "Mentally Add/Subtract 10 or 100"
+   ],
+   "builds_on_earlier": [
+    "Addition And Subtraction Properties (1st Grade Math)",
+    "Subtraction As An Unknown-Addend Problem (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "regrouping-multidigit",
+     "title": "No Room for Ten"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "d0004a66-1256-41cc-829a-417011b4363c",
+     "title": "Why Addition & Subtraction Strategies Work"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.9"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fb8bca36-738a-4e7d-8c28-e5abd9dce2a0",
+   "skill": "Solve Two-Step Word Problems",
+   "skill_slug": "solve-two-step-word-problems",
+   "standard": "2.OA.1",
+   "standard_text": "Use addition and subtraction within 100 to solve one- and two-step word problems involving situations of adding to, taking from, putting together, taking apart, and comparing, with unknowns in all positions, e.g., by using drawings and equations with a symbol for the unknown number to represent the problem",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Addition and Subtraction",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Add and Subtract Within 100",
+    "Create and Interpret Bar Graphs",
+    "Solve Length Word Problems",
+    "Solve Money Word Problems"
+   ],
+   "builds_on_earlier": [
+    "Add Within 100 (1st Grade Math)",
+    "Adding & Subtracting 10 (1st Grade Math)",
+    "Addition And Subtraction In Word Problems (1st Grade Math)",
+    "Subtract Multiples of 10 (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Add and Subtract Mixed Numbers (4th Grade Math)",
+    "Decompose Fractions Multiple Ways (4th Grade Math)",
+    "Solve Two-Step Multi-Operation Problems (3rd Grade Math)",
+    "Understand Fraction Addition and Subtraction (4th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "facc3bef-7e65-42b6-b97c-9c3016a46e87",
+     "title": "Solving Word Problems with Addition & Subtraction"
+    }
+   ],
+   "standards": [
+    "CCSS.2.OA.1"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f5b538b8-895b-43b0-8058-f2b63750b190",
+   "skill": "Fluently Add and Subtract Within 20",
+   "skill_slug": "fluently-add-and-subtract-within-20",
+   "standard": "2.OA.2",
+   "standard_text": "Fluently add and subtract within 20 using mental strategies.2 By end of Grade 2, know from memory all sums of two one-digit numbers.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Addition and Subtraction",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Addition And Subtraction Fluency (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add and Subtract Within 100"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "make-ten-strategy",
+     "title": "The Ten Bus"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "2a90c2b3-b4ed-4ba8-b445-72bc2cc6060b",
+     "title": "Add & Subtract Within 20\nUsing Mental Strategies"
+    }
+   ],
+   "standards": [
+    "CCSS.2.OA.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "918b6e75-fff4-4b82-9084-75c45ed1fd4b",
+   "skill": "Identify Odd and Even Numbers",
+   "skill_slug": "identify-odd-and-even-numbers",
+   "standard": "2.OA.3",
+   "standard_text": "Determine whether a group of objects (up to 20) has an odd or even number of members, e.g., by pairing objects or counting them by 2s; write an equation to express an even number as a sum of two equal addends",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Foundations for Multiplication",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Skip Count by 5s, 10s, 100s"
+   ],
+   "builds_on_earlier": [
+    "The Equals Sign (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Identify and Explain Arithmetic Patterns (3rd Grade Math)",
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "681f8d2c-5fac-4f90-9922-c81650088153",
+     "title": "Odd or Even? Pairing and Counting by 2s"
+    }
+   ],
+   "standards": [
+    "CCSS.2.OA.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "fc1d9672-4750-4092-a8b4-9813639aa9dd",
+   "skill": "Use Arrays to Add Equal Groups",
+   "skill_slug": "use-arrays-to-add-equal-groups",
+   "standard": "2.OA.4",
+   "standard_text": "Use addition to find the total number of objects arranged in rectangular arrays with up to 5 rows and up to 5 columns; write an equation to express the total as a sum of equal addends.",
+   "domain": "Operations and Algebraic Thinking",
+   "cluster": "Foundations for Multiplication",
+   "layer": 1,
+   "needs_in_grade": [],
+   "corequisites": [
+    "Model Multiplication and Division Situations (2nd Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "The Equals Sign (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Interpret Multiplication as Equal Groups (3rd Grade Math)",
+    "Write and Interpret Numerical Expressions (5th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "b145afe5-8d2b-4c8a-b505-3ce91eb49caa",
+     "title": "Add Equal Groups Using Arrays (Up to 5×5)"
+    }
+   ],
+   "standards": [
+    "CCSS.2.OA.4"
+   ],
+   "inactive_links": [
+    "Model Multiplication and Division Situations (2nd Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "7aa587ec-584e-4e97-a881-62df96fa43de",
+   "skill": "Partition Shapes Into Equal Parts",
+   "skill_slug": "partition-shapes-into-equal-parts",
+   "standard": "2.G.3",
+   "standard_text": "Partition circles and rectangles into two, three, or four equal shares, describe the shares using the words halves, thirds, half of, a third of, etc., and describe the whole as two halves, three thirds, four fourths. Recognize that equal shares of identical wholes need not have the same shape.",
+   "domain": "Geometry",
+   "cluster": "Shapes And Their Attributes",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Partition Rectangles Into Equal Squares",
+     "skill_id": "caad138b-f2a8-489a-a3fd-1fe5643ce05a"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Partition Circles And Rectangles (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Understand Fractions as Equal Parts (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "65676f88-f1f4-4cff-9d00-b49f0d28e888",
+     "title": "Fair Shares: Halves, Thirds, and Fourths"
+    }
+   ],
+   "standards": [
+    "CCSS.2.G.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "92cd1d9a-ccbc-417b-8af9-c266f0e06290",
+   "skill": "Estimate Lengths in Standard Units",
+   "skill_slug": "estimate-lengths-in-standard-units",
+   "standard": "2.MD.3",
+   "standard_text": "Estimate lengths using units of inches, feet, centimeters, and meters.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Measure Length With Appropriate Tools",
+     "skill_id": "f87f7db0-a7cb-424f-a525-1d733a1c6731"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "Describe a Length to the Nearest Whole (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Compare Lengths of Two Objects",
+    "Compare Measurements Using Different Units"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "f2bee5fa-22f0-4ac1-bf99-66dc73042a96",
+     "title": "Estimate Lengths Using Inches, Feet, Centimeters, and Meters"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.3"
+   ],
+   "inactive_links": [
+    "Describe a Length to the Nearest Whole (1st Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "8d1d5f3a-d62c-4f70-9554-7092b2ef604e",
+   "skill": "Understand 100 as Ten Tens",
+   "skill_slug": "understand-100-as-ten-tens",
+   "standard": "2.NBT.1.a",
+   "standard_text": "100 can be thought of as a bundle of ten tens — called a “hundred.”",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Skip Count by 5s, 10s, 100s",
+     "skill_id": "0733bb2b-8ac8-4a6f-aff9-cb8ccc0f1a5f"
+    }
+   ],
+   "corequisites": [
+    "Understand Place Value of Three-Digit Numbers (2nd Grade Math)"
+   ],
+   "builds_on_earlier": [
+    "The Tens Digit (1st Grade Math)",
+    "Understanding Teens (1st Grade Math)",
+    "Understanding Tens (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Four Two-Digit Numbers",
+    "Add and Subtract Within 1000",
+    "Compare Three-Digit Numbers",
+    "Mentally Add/Subtract 10 or 100",
+    "Read and Write Three-Digit Numbers"
+   ],
+   "leads_to_later": [
+    "Multiply by Multiples of 10 (3rd Grade Math)",
+    "Round to Nearest 10 or 100 (3rd Grade Math)",
+    "Understand Place Value Relationships (4th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "place-value-1000",
+     "title": "Number Taffy"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "4ed30c4c-e93a-4417-9659-09a71dbfb044",
+     "title": "Build 100: Ten Tens Make a Hundred"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.1.a"
+   ],
+   "inactive_links": [
+    "Understand Place Value of Three-Digit Numbers (2nd Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "3deaa1cd-652f-4543-8204-3a154934ab1f",
+   "skill": "Understand Hundreds Place Value",
+   "skill_slug": "understand-hundreds-place-value",
+   "standard": "2.NBT.1.b",
+   "standard_text": "The numbers 100, 200, 300, 400, 500, 600, 700, 800, 900 refer to one, two, three, four, five, six, seven, eight, or nine hundreds (and 0 tens and 0 ones).",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Skip Count by 5s, 10s, 100s",
+     "skill_id": "0733bb2b-8ac8-4a6f-aff9-cb8ccc0f1a5f"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [
+    "The Tens Digit (1st Grade Math)",
+    "Understanding Teens (1st Grade Math)",
+    "Understanding Tens (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [
+    "Add Four Two-Digit Numbers",
+    "Add and Subtract Within 1000",
+    "Compare Three-Digit Numbers",
+    "Mentally Add/Subtract 10 or 100",
+    "Read and Write Three-Digit Numbers"
+   ],
+   "leads_to_later": [
+    "Multiply by Multiples of 10 (3rd Grade Math)",
+    "Round to Nearest 10 or 100 (3rd Grade Math)",
+    "Understand Place Value Relationships (4th Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "5675f1b6-01fe-45fe-ab84-638f42da00b8",
+     "title": "Hundreds Numbers: 100–900 and What They Mean"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.1.b"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "a8f28506-8b7f-460f-8f2c-47feb14f9401",
+   "skill": "Add and Subtract Within 100",
+   "skill_slug": "add-and-subtract-within-100",
+   "standard": "2.NBT.5",
+   "standard_text": "Fluently add and subtract within 100 using strategies based on place value, properties of operations, and/or the relationship between addition and subtraction.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Addition and Subtraction with Place Value",
+   "layer": 2,
+   "needs_in_grade": [
+    {
+     "skill": "Fluently Add and Subtract Within 20",
+     "skill_id": "f5b538b8-895b-43b0-8058-f2b63750b190"
+    }
+   ],
+   "corequisites": [
+    "Solve Two-Step Word Problems"
+   ],
+   "builds_on_earlier": [
+    "Add Within 100 (1st Grade Math)",
+    "Adding & Subtracting 10 (1st Grade Math)",
+    "Estimate Sums and Differences (2nd Grade Math)",
+    "Subtract Multiples of 10 (1st Grade Math)"
+   ],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "add-within-100",
+     "title": "Caterpillar Math",
+     "grades": {
+      "min": 1,
+      "max": 2
+     }
+    }
+   ],
+   "also_touched_by": [
+    {
+     "id": "regrouping-multidigit",
+     "title": "No Room for Ten"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "32f4cf05-7f99-4155-bb9d-a38d9c2e1105",
+     "title": "Adding and Subtracting Within 100"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.5"
+   ],
+   "inactive_links": [
+    "Estimate Sums and Differences (2nd Grade Math)"
+   ],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "7f6ce3b5-ab6a-46be-b8e5-a15d12f7b633",
+   "skill": "Compare Measurements Using Different Units",
+   "skill_slug": "compare-measurements-using-different-units",
+   "standard": "2.MD.2",
+   "standard_text": "Measure the length of an object twice, using length units of different lengths for the two measurements; describe how the two measurements relate to the size of the unit chosen.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Estimate Lengths in Standard Units",
+     "skill_id": "92cd1d9a-ccbc-417b-8af9-c266f0e06290"
+    },
+    {
+     "skill": "Measure Length With Appropriate Tools",
+     "skill_id": "f87f7db0-a7cb-424f-a525-1d733a1c6731"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Understand Fractions as Equal Parts (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "6608bf0b-1a7b-41c9-885e-bee8749efd1f",
+     "title": "Measuring the Same Thing with Different Units"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.2"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "310165fd-9a8a-4a95-9464-78ffeacf8e21",
+   "skill": "Compare Lengths of Two Objects",
+   "skill_slug": "compare-lengths-of-two-objects",
+   "standard": "2.MD.4",
+   "standard_text": "Measure to determine how much longer one object is than another, expressing the length difference in terms of a standard length unit.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Estimate Lengths in Standard Units",
+     "skill_id": "92cd1d9a-ccbc-417b-8af9-c266f0e06290"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Solve Length Word Problems"
+   ],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "b93c0c0f-d176-409b-8f84-de864915fddf",
+     "title": "How Much Longer? Comparing Lengths in Inches"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "a70d0888-0af7-4abe-8582-e7c9a48dca1e",
+   "skill": "Read and Write Three-Digit Numbers",
+   "skill_slug": "read-and-write-three-digit-numbers",
+   "standard": "2.NBT.3",
+   "standard_text": "Read and write numbers to 1000 using base-ten numerals, number names, and expanded form.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Understand 100 as Ten Tens",
+     "skill_id": "8d1d5f3a-d62c-4f70-9554-7092b2ef604e"
+    },
+    {
+     "skill": "Understand Hundreds Place Value",
+     "skill_id": "3deaa1cd-652f-4543-8204-3a154934ab1f"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "place-value-1000",
+     "title": "Number Taffy",
+     "grades": {
+      "min": 2,
+      "max": 3
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "b86281e9-3707-4609-900c-12e53bdcfbe8",
+     "title": "Three-Digit Numbers: Names, Numerals & Expanded Form"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.3"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "dc03a75c-4827-4229-b67f-45f590d27f71",
+   "skill": "Compare Three-Digit Numbers",
+   "skill_slug": "compare-three-digit-numbers",
+   "standard": "2.NBT.4",
+   "standard_text": "Compare two three-digit numbers based on meanings of the hundreds, tens, and ones digits, using >, =, and < symbols to record the results of comparisons.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Place Value",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Understand 100 as Ten Tens",
+     "skill_id": "8d1d5f3a-d62c-4f70-9554-7092b2ef604e"
+    },
+    {
+     "skill": "Understand Hundreds Place Value",
+     "skill_id": "3deaa1cd-652f-4543-8204-3a154934ab1f"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "place-value-1000",
+     "title": "Number Taffy"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "d86f162b-d083-4a02-82f4-23cdf288d8e6",
+     "title": "Comparing Two Three-Digit Numbers"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.4"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "e5496eb5-75a0-4278-902c-ae0687b3db29",
+   "skill": "Add and Subtract Within 1000",
+   "skill_slug": "add-and-subtract-within-1000",
+   "standard": "2.NBT.7",
+   "standard_text": "Add and subtract within 1000, using concrete models or drawings and strategies based on place value, properties of operations, and/or the relationship between addition and subtraction; relate the strategy to a written method. Understand that in adding or subtracting three digit numbers, one adds or subtracts hundreds and hundreds, tens and tens, ones and ones; and sometimes it is necessary to compose or decompose tens or hundreds.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Addition and Subtraction with Place Value",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Understand 100 as Ten Tens",
+     "skill_id": "8d1d5f3a-d62c-4f70-9554-7092b2ef604e"
+    },
+    {
+     "skill": "Understand Hundreds Place Value",
+     "skill_id": "3deaa1cd-652f-4543-8204-3a154934ab1f"
+    }
+   ],
+   "corequisites": [
+    "Explain Addition and Subtraction Strategies",
+    "Mentally Add/Subtract 10 or 100"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [
+    "Add Four Two-Digit Numbers"
+   ],
+   "leads_to_later": [
+    "Add and Subtract Within 1000 (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [
+    {
+     "id": "regrouping-multidigit",
+     "title": "No Room for Ten",
+     "grades": {
+      "min": 2,
+      "max": 4
+     }
+    }
+   ],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "59a18481-9e9d-480b-badd-aa53624b7d37",
+     "title": "Add and Subtract Within 1,000"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.7"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "3af86f24-5f3f-4103-bc26-0c01c7c754cb",
+   "skill": "Mentally Add/Subtract 10 or 100",
+   "skill_slug": "mentally-add-subtract-10-or-100",
+   "standard": "2.NBT.8",
+   "standard_text": "Mentally add 10 or 100 to a given number 100–900, and mentally subtract 10 or 100 from a given number 100–900.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Addition and Subtraction with Place Value",
+   "layer": 3,
+   "needs_in_grade": [
+    {
+     "skill": "Understand 100 as Ten Tens",
+     "skill_id": "8d1d5f3a-d62c-4f70-9554-7092b2ef604e"
+    },
+    {
+     "skill": "Understand Hundreds Place Value",
+     "skill_id": "3deaa1cd-652f-4543-8204-3a154934ab1f"
+    }
+   ],
+   "corequisites": [
+    "Add and Subtract Within 1000",
+    "Explain Addition and Subtraction Strategies"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [
+    "Add and Subtract Within 1000 (3rd Grade Math)"
+   ],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "0d990cb3-c8f1-4fa1-8758-e1746922ffbb",
+     "title": "Adding and Subtracting 10 or 100 in Your Head!"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.8"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "9ec3ebc3-8b4f-4baf-a04a-4731ab75163e",
+   "skill": "Solve Length Word Problems",
+   "skill_slug": "solve-length-word-problems",
+   "standard": "2.MD.5",
+   "standard_text": "Use addition and subtraction within 100 to solve word problems involving lengths that are given in the same units, e.g., by using drawings (such as drawings of rulers) and equations with a symbol for the unknown number to represent the problem.",
+   "domain": "Measurement and Data",
+   "cluster": "Measurement",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Compare Lengths of Two Objects",
+     "skill_id": "310165fd-9a8a-4a95-9464-78ffeacf8e21"
+    }
+   ],
+   "corequisites": [
+    "Solve Two-Step Word Problems",
+    "Use Number Lines for Operations"
+   ],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [
+    {
+     "id": "add-subtract-word-problems",
+     "title": "Snip and Tape Stories"
+    }
+   ],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "9120bb95-c21a-469d-9cc0-db0594ff21ba",
+     "title": "Solving Money Word Problems"
+    }
+   ],
+   "standards": [
+    "CCSS.2.MD.5"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  },
+  {
+   "skill_id": "f15a790c-b9f2-46a3-9fdf-f6aaec3b844a",
+   "skill": "Add Four Two-Digit Numbers",
+   "skill_slug": "add-four-two-digit-numbers",
+   "standard": "2.NBT.6",
+   "standard_text": "Add up to four two-digit numbers using strategies based on place value and properties of operations.",
+   "domain": "Number and Operations in Base Ten",
+   "cluster": "Addition and Subtraction with Place Value",
+   "layer": 4,
+   "needs_in_grade": [
+    {
+     "skill": "Add and Subtract Within 1000",
+     "skill_id": "e5496eb5-75a0-4278-902c-ae0687b3db29"
+    },
+    {
+     "skill": "Understand 100 as Ten Tens",
+     "skill_id": "8d1d5f3a-d62c-4f70-9554-7092b2ef604e"
+    },
+    {
+     "skill": "Understand Hundreds Place Value",
+     "skill_id": "3deaa1cd-652f-4543-8204-3a154934ab1f"
+    }
+   ],
+   "corequisites": [],
+   "builds_on_earlier": [],
+   "leads_to_in_grade": [],
+   "leads_to_later": [],
+   "existing_whiteboard_lesson": [],
+   "also_touched_by": [],
+   "content_hub_lesson": [
+    {
+     "lesson_id": "9a6ed23f-b720-4ed4-b779-b1e89aef3aca",
+     "title": "Adding Up to Four Two-Digit Numbers"
+    }
+   ],
+   "standards": [
+    "CCSS.2.NBT.6"
+   ],
+   "inactive_links": [],
+   "doodle_pop_lesson": []
+  }
+ ]
+}

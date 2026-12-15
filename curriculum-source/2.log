@@ -1,0 +1,30 @@
+2nd Grade Math (grade 2): 27 active skills in 4 layers, 17 inactive left out
+  a whiteboard lesson mainly teaches it: 7 (only practised in one: 5); with a Doodle Pop lesson: 0; with a Content Hub lesson: 27
+  1  2.G.1        Identify and Draw Basic Shapes
+  1  2.G.2        Partition Rectangles Into Equal Squares
+  1  2.MD.1       Measure Length With Appropriate Tools
+  1  2.MD.6       Use Number Lines for Operations
+  1  2.MD.7       Tell Time to Five Minutes   [whiteboard: telling-time-5-minutes]
+  1  2.MD.8       Solve Money Word Problems   [whiteboard: money-coins]
+  1  2.MD.9       Create Line Plots From Measurements
+  1  2.MD.10      Create and Interpret Bar Graphs   [whiteboard: graphs-data]
+  1  2.NBT.2      Skip Count by 5s, 10s, 100s   [whiteboard: skip-counting]
+  1  2.NBT.9      Explain Addition and Subtraction Strategies
+  1  2.OA.1       Solve Two-Step Word Problems
+  1  2.OA.2       Fluently Add and Subtract Within 20
+  1  2.OA.3       Identify Odd and Even Numbers
+  1  2.OA.4       Use Arrays to Add Equal Groups
+  2  2.G.3        Partition Shapes Into Equal Parts   needs: Partition Rectangles Into Equal Squares
+  2  2.MD.3       Estimate Lengths in Standard Units   needs: Measure Length With Appropriate Tools
+  2  2.NBT.1.a    Understand 100 as Ten Tens   needs: Skip Count by 5s, 10s, 100s
+  2  2.NBT.1.b    Understand Hundreds Place Value   needs: Skip Count by 5s, 10s, 100s
+  2  2.NBT.5      Add and Subtract Within 100   needs: Fluently Add and Subtract Within 20   [whiteboard: add-within-100]
+  3  2.MD.2       Compare Measurements Using Different Units   needs: Estimate Lengths in Standard Units, Measure Length With Appropriate Tools
+  3  2.MD.4       Compare Lengths of Two Objects   needs: Estimate Lengths in Standard Units
+  3  2.NBT.3      Read and Write Three-Digit Numbers   needs: Understand 100 as Ten Tens, Understand Hundreds Place Value   [whiteboard: place-value-1000]
+  3  2.NBT.4      Compare Three-Digit Numbers   needs: Understand 100 as Ten Tens, Understand Hundreds Place Value
+  3  2.NBT.7      Add and Subtract Within 1000   needs: Understand 100 as Ten Tens, Understand Hundreds Place Value   [whiteboard: regrouping-multidigit]
+  3  2.NBT.8      Mentally Add/Subtract 10 or 100   needs: Understand 100 as Ten Tens, Understand Hundreds Place Value
+  4  2.MD.5       Solve Length Word Problems   needs: Compare Lengths of Two Objects
+  4  2.NBT.6      Add Four Two-Digit Numbers   needs: Add and Subtract Within 1000, Understand 100 as Ten Tens, Understand Hundreds Place Value
+wrote /Users/tony.guillaro/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/work/curriculum-data/2nd-grade-math.coverage.json and 2nd-grade-math.sequence.json

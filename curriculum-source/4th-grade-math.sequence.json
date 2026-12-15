@@ -1,0 +1,383 @@
+{
+ "order": [
+  {
+   "layer": 1,
+   "skill_id": "a65d4b09-fbc1-467d-94f1-1a2556c9b965",
+   "skill": "Draw and Identify Geometric Elements",
+   "standard": "4.G.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "1c794b25-f865-4f15-b9a5-fba1029d731a"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "14aea5ea-5482-4c95-8ba3-605d6e9e8bbc",
+   "skill": "Identify and Draw Lines of Symmetry",
+   "standard": "4.G.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "a4aad2e8-65a3-464d-ac44-bab3ea4910ed",
+   "skill": "Convert Measurement Units Within Systems",
+   "standard": "4.MD.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "9011943a-a03a-4556-8f34-dabc5c9fae8b",
+   "skill": "Apply Rectangle Area and Perimeter Formulas",
+   "standard": "4.MD.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "135dc019-7449-4f66-bfd7-7dd5d52d2949",
+   "skill": "Create and Interpret Fractional Line Plots",
+   "standard": "4.MD.4",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "b6dc7d16-ee67-4a74-9132-f397301e554c",
+   "skill": "Understand Angle Measurement With Circles",
+   "standard": "4.MD.5.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "59fbb476-1ef6-4055-82c4-a91169c9ffcf",
+    "63a6a2a6-0960-42a5-9995-0b15fb2749f5"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "ab361ef8-a080-49f6-86ac-9b537e2703ce",
+   "skill": "Understand Degree as Angle Unit",
+   "standard": "4.MD.5.b",
+   "needs": [],
+   "leads_to_in_grade": [
+    "59fbb476-1ef6-4055-82c4-a91169c9ffcf",
+    "63a6a2a6-0960-42a5-9995-0b15fb2749f5"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "9f4d8aaa-06b4-4b8c-bcd1-2415f2e19a01",
+   "skill": "Understand Place Value Relationships",
+   "standard": "4.NBT.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "0d3fbbd2-2014-42f8-a404-9db1c9de6d98",
+    "6bf0757c-5f1e-4b2d-8744-e9fccd3c5a84",
+    "bbaf4d83-fef0-45ea-96e3-82b231b91d1e",
+    "e148e3c2-46e2-4e4c-a78c-983215600c87",
+    "fac1fda5-02c7-436b-83c0-4dc744ecf407"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "9af8302b-23d7-4759-91d6-23108aeacc94",
+   "skill": "Understand Fraction Addition and Subtraction",
+   "standard": "4.NF.3.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "5a3a80bb-3429-45d0-8f9d-91e86704f32d",
+    "6b226595-858c-4ca1-8301-f65698b5af97",
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "5f4092d6-1fcb-41fd-8816-df0d9b8e9ee2",
+   "skill": "Decompose Fractions Multiple Ways",
+   "standard": "4.NF.3.b",
+   "needs": [],
+   "leads_to_in_grade": [
+    "5a3a80bb-3429-45d0-8f9d-91e86704f32d",
+    "6b226595-858c-4ca1-8301-f65698b5af97",
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "fcd6f7b5-36d5-48ff-bbe0-96244500e3b5",
+   "skill": "Solve Fraction Multiplication Word Problems",
+   "standard": "4.NF.4.c",
+   "needs": [],
+   "leads_to_in_grade": [
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "af8903a1-41e0-46e5-bff6-40df0ca2aa3a",
+   "skill": "Connect Decimals and Fractions",
+   "standard": "4.NF.6",
+   "needs": [],
+   "leads_to_in_grade": [
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d",
+    "c10b1edd-7a22-4c0a-b36c-d6baf0cc9957"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "01c7ed6c-a48f-4576-9ebd-0025b2cfb49b",
+   "skill": "Interpret Multiplication as Comparison",
+   "standard": "4.OA.1",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "d3de5560-2fc0-42e6-b68e-3eb4a434ebb2",
+   "skill": "Solve Multiplicative Comparison Word Problems",
+   "standard": "4.OA.2",
+   "needs": [],
+   "leads_to_in_grade": [
+    "458fe7f2-9cd1-4dbb-95a2-eda2d7ca4e5d",
+    "8d277b1b-5612-43af-827b-5ba3c605bc66"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "78daa12f-e67b-4b6e-838e-db9439d70fc8",
+   "skill": "Find Factors and Identify Primes",
+   "standard": "4.OA.4",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "771d02b9-d694-45eb-bcd2-22f86a786c31",
+   "skill": "Generate and Analyze Number Patterns",
+   "standard": "4.OA.5",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "1c794b25-f865-4f15-b9a5-fba1029d731a",
+   "skill": "Classify Figures by Lines and Angles",
+   "standard": "4.G.2",
+   "needs": [
+    "a65d4b09-fbc1-467d-94f1-1a2556c9b965"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "63a6a2a6-0960-42a5-9995-0b15fb2749f5",
+   "skill": "Measure and Sketch Angles",
+   "standard": "4.MD.6",
+   "needs": [
+    "ab361ef8-a080-49f6-86ac-9b537e2703ce",
+    "b6dc7d16-ee67-4a74-9132-f397301e554c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "59fbb476-1ef6-4055-82c4-a91169c9ffcf",
+   "skill": "Add and Subtract Angle Measures",
+   "standard": "4.MD.7",
+   "needs": [
+    "ab361ef8-a080-49f6-86ac-9b537e2703ce",
+    "b6dc7d16-ee67-4a74-9132-f397301e554c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "e148e3c2-46e2-4e4c-a78c-983215600c87",
+   "skill": "Read, Write, Compare Multi-Digit Numbers",
+   "standard": "4.NBT.2",
+   "needs": [
+    "9f4d8aaa-06b4-4b8c-bcd1-2415f2e19a01"
+   ],
+   "leads_to_in_grade": [
+    "bbaf4d83-fef0-45ea-96e3-82b231b91d1e"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "fac1fda5-02c7-436b-83c0-4dc744ecf407",
+   "skill": "Add and Subtract Multi-Digit Numbers",
+   "standard": "4.NBT.4",
+   "needs": [
+    "9f4d8aaa-06b4-4b8c-bcd1-2415f2e19a01"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "6bf0757c-5f1e-4b2d-8744-e9fccd3c5a84",
+   "skill": "Multiply Multi-Digit Numbers",
+   "standard": "4.NBT.5",
+   "needs": [
+    "9f4d8aaa-06b4-4b8c-bcd1-2415f2e19a01"
+   ],
+   "leads_to_in_grade": [
+    "0d3fbbd2-2014-42f8-a404-9db1c9de6d98"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "8d277b1b-5612-43af-827b-5ba3c605bc66",
+   "skill": "Generate Equivalent Fractions Using Multiplication",
+   "standard": "4.NF.1",
+   "needs": [
+    "d3de5560-2fc0-42e6-b68e-3eb4a434ebb2"
+   ],
+   "leads_to_in_grade": [
+    "5a3a80bb-3429-45d0-8f9d-91e86704f32d",
+    "646d0cd7-c37d-439e-8583-4d5f59264256",
+    "8cfadfe5-fdda-43e0-8b95-004146d747e5"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "458fe7f2-9cd1-4dbb-95a2-eda2d7ca4e5d",
+   "skill": "Understand Fractions as Unit Fraction Multiples",
+   "standard": "4.NF.4.a",
+   "needs": [
+    "d3de5560-2fc0-42e6-b68e-3eb4a434ebb2"
+   ],
+   "leads_to_in_grade": [
+    "ac1bc124-84b6-4556-b13c-a97b9580c92b"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "bbaf4d83-fef0-45ea-96e3-82b231b91d1e",
+   "skill": "Round Multi-Digit Numbers",
+   "standard": "4.NBT.3",
+   "needs": [
+    "9f4d8aaa-06b4-4b8c-bcd1-2415f2e19a01",
+    "e148e3c2-46e2-4e4c-a78c-983215600c87"
+   ],
+   "leads_to_in_grade": [
+    "aabaf5da-2a5d-4a5d-b8fe-514c29b0f765"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "0d3fbbd2-2014-42f8-a404-9db1c9de6d98",
+   "skill": "Divide Multi-Digit Numbers",
+   "standard": "4.NBT.6",
+   "needs": [
+    "6bf0757c-5f1e-4b2d-8744-e9fccd3c5a84",
+    "9f4d8aaa-06b4-4b8c-bcd1-2415f2e19a01"
+   ],
+   "leads_to_in_grade": [
+    "aabaf5da-2a5d-4a5d-b8fe-514c29b0f765"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "8cfadfe5-fdda-43e0-8b95-004146d747e5",
+   "skill": "Compare Fractions With Unlike Parts",
+   "standard": "4.NF.2",
+   "needs": [
+    "8d277b1b-5612-43af-827b-5ba3c605bc66"
+   ],
+   "leads_to_in_grade": [
+    "c10b1edd-7a22-4c0a-b36c-d6baf0cc9957"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "646d0cd7-c37d-439e-8583-4d5f59264256",
+   "skill": "Add and Subtract Mixed Numbers",
+   "standard": "4.NF.3.c",
+   "needs": [
+    "8d277b1b-5612-43af-827b-5ba3c605bc66"
+   ],
+   "leads_to_in_grade": [
+    "5a3a80bb-3429-45d0-8f9d-91e86704f32d",
+    "6b226595-858c-4ca1-8301-f65698b5af97",
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "ac1bc124-84b6-4556-b13c-a97b9580c92b",
+   "skill": "Multiply Fractions by Whole Numbers",
+   "standard": "4.NF.4.b",
+   "needs": [
+    "458fe7f2-9cd1-4dbb-95a2-eda2d7ca4e5d"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "6b226595-858c-4ca1-8301-f65698b5af97",
+   "skill": "Solve Fraction Addition/Subtraction Word Problems",
+   "standard": "4.NF.3.d",
+   "needs": [
+    "5f4092d6-1fcb-41fd-8816-df0d9b8e9ee2",
+    "646d0cd7-c37d-439e-8583-4d5f59264256",
+    "9af8302b-23d7-4759-91d6-23108aeacc94"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "5a3a80bb-3429-45d0-8f9d-91e86704f32d",
+   "skill": "Add Tenths and Hundredths",
+   "standard": "4.NF.5",
+   "needs": [
+    "5f4092d6-1fcb-41fd-8816-df0d9b8e9ee2",
+    "646d0cd7-c37d-439e-8583-4d5f59264256",
+    "8d277b1b-5612-43af-827b-5ba3c605bc66",
+    "9af8302b-23d7-4759-91d6-23108aeacc94"
+   ],
+   "leads_to_in_grade": [
+    "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d"
+   ]
+  },
+  {
+   "layer": 4,
+   "skill_id": "c10b1edd-7a22-4c0a-b36c-d6baf0cc9957",
+   "skill": "Compare Decimals to Hundredths",
+   "standard": "4.NF.7",
+   "needs": [
+    "8cfadfe5-fdda-43e0-8b95-004146d747e5",
+    "af8903a1-41e0-46e5-bff6-40df0ca2aa3a"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "aabaf5da-2a5d-4a5d-b8fe-514c29b0f765",
+   "skill": "Solve Multi-Step Word Problems",
+   "standard": "4.OA.3",
+   "needs": [
+    "0d3fbbd2-2014-42f8-a404-9db1c9de6d98",
+    "bbaf4d83-fef0-45ea-96e3-82b231b91d1e"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 5,
+   "skill_id": "bfbe7ceb-01ab-4509-a0f9-87e1b89d164d",
+   "skill": "Solve Measurement Word Problems",
+   "standard": "4.8.d",
+   "needs": [
+    "5a3a80bb-3429-45d0-8f9d-91e86704f32d",
+    "5f4092d6-1fcb-41fd-8816-df0d9b8e9ee2",
+    "646d0cd7-c37d-439e-8583-4d5f59264256",
+    "9af8302b-23d7-4759-91d6-23108aeacc94",
+    "a4aad2e8-65a3-464d-ac44-bab3ea4910ed",
+    "af8903a1-41e0-46e5-bff6-40df0ca2aa3a",
+    "fcd6f7b5-36d5-48ff-bbe0-96244500e3b5"
+   ],
+   "leads_to_in_grade": []
+  }
+ ]
+}

@@ -1,0 +1,539 @@
+/* The field notebook fits the game's paper, brass and teal controls. */
+#beyond .lesson-mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  padding: clamp(16px, 4vmin, 42px) clamp(14px, 3vw, 44px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  background: radial-gradient(ellipse, #12282b3b, #12252d9c);
+  isolation: isolate;
+}
+#beyond .lesson-board {
+  margin: auto;
+  position: relative;
+  width: min(100%, 800px);
+  border-radius: 29px;
+  color: #28364a;
+  flex: none;
+  box-shadow:
+    0 0 0 3px #512e1b,
+    0 0 0 6px #fadb91,
+    0 0 0 8px #693e23,
+    0 7px 0 8px #3b241a,
+    0 17px 30px 5px #1f101969;
+  background: radial-gradient(ellipse at top, #fffcdf, #ffefc8 74%, #fcdda1);
+  font:
+    850 clamp(17px, 1.55vw, 21px)/1.25 Text,
+    sans-serif;
+  --spacing: clamp(12px, 2vh, 22px);
+}
+#beyond .lesson-board :is(button, span, div) {
+  max-width: 100%;
+}
+#beyond .lesson-board button {
+  min-height: 56px;
+  min-width: 56px;
+  line-height: 1.15;
+  font-size: inherit;
+  letter-spacing: 0;
+  padding: 6px 12px;
+  touch-action: manipulation;
+}
+#beyond .lesson-board button:focus-visible {
+  outline: 4px solid #007976;
+  outline-offset: 3px;
+  z-index: 3;
+}
+#beyond .lesson-board button svg {
+  flex-shrink: 0;
+}
+#beyond .lesson-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  position: relative;
+  min-height: 62px;
+  padding: 7px 19px 10px 12px;
+  color: #fff8dc;
+  background: linear-gradient(175deg, #246966, #134649 78%);
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow:
+    inset 0 2px 0 #80bbb5,
+    inset 0 -3px 0 #0b3539,
+    0 3px 0 #ebba73;
+}
+#beyond .lesson-place {
+  margin-right: auto;
+  padding-left: 5px;
+  min-width: 0;
+  font:
+    normal clamp(18px, 2vw, 25px)/1.1 Ranger,
+    sans-serif;
+  text-shadow: 0 2px 0 #0c3435;
+}
+#beyond .lesson-band .lesson-back,
+#beyond .lesson-question .lesson-voice,
+#beyond .lesson-erase,
+#beyond .lesson-listen {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 0;
+  flex: none;
+}
+#beyond .lesson-band .lesson-back {
+  background: #10373f;
+  color: #fff1bb;
+  border-color: #6caaa4;
+  box-shadow: 0 2px 0 #0a262c;
+}
+#beyond .lesson-hp {
+  border-radius: 20px;
+  background: #a73438;
+  padding: 3px 12px;
+  color: white;
+  box-shadow:
+    inset 0 -3px 0 #752024,
+    0 0 0 2px #f7ce8e;
+  white-space: nowrap;
+}
+#beyond .lesson-dots {
+  display: flex;
+  gap: 9px;
+  padding: 3px 6px;
+}
+#beyond .lesson-dots i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+  rotate: 45deg;
+  background: #10343a;
+  box-shadow: 0 0 0 2px #6ca9a9;
+}
+#beyond .lesson-dots .past {
+  background: #91efc1;
+}
+#beyond .lesson-dots .here {
+  background: #ffd053;
+  box-shadow:
+    0 0 0 2px #ffefa6,
+    0 0 8px 3px #ffba2280;
+}
+#beyond .lesson-paper {
+  padding: var(--spacing) clamp(13px, 2.8vw, 32px) calc(var(--spacing) + 5px);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: var(--spacing);
+}
+#beyond .lesson-question {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+}
+#beyond .lesson-question > div:nth-child(2) {
+  flex: 1;
+}
+#beyond .lesson-question h2 {
+  font:
+    normal clamp(22px, 2.4vw, 30px)/1.14 Ranger,
+    sans-serif;
+  color: #392716;
+  text-shadow: 0 1px #fff9d7;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+#beyond .lesson-question .lesson-voice {
+  background: linear-gradient(#ffd968, #ffb341);
+  height: 56px;
+  width: 56px;
+}
+#beyond .lesson-pet {
+  height: 68px;
+  width: 68px;
+  border-radius: 50%;
+  background: radial-gradient(at top left, #46a7a2, #1c5263);
+  box-shadow:
+    inset 0 0 0 2px #103541,
+    0 0 0 3px #ffcc66,
+    0 0 0 5px #6c401e,
+    0 4px 0 4px #5830193b;
+  flex: none;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+#beyond .lesson-pet img {
+  width: 116%;
+  height: 116%;
+  position: absolute;
+  bottom: -4%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 0 #311d1f31);
+}
+#beyond .lesson-figure {
+  background: #fffdf3;
+  border: 2px solid #d4a56a;
+  box-shadow:
+    0 2px 0 #fff9dd,
+    inset 0 4px 0 #c6976428;
+  border-radius: 18px;
+  padding: 10px 16px;
+  width: 100%;
+  text-align: center;
+  overflow: auto;
+  min-width: 0;
+}
+#beyond .lesson-figure svg {
+  margin: auto;
+  max-height: min(25vh, 217px);
+}
+#beyond .lesson-figure svg text,
+#beyond .lesson-card svg text {
+  font-family: Text, sans-serif;
+  font-weight: 900;
+}
+#beyond .lesson-answers {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+}
+#beyond .lesson-card {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: 5px;
+  position: relative;
+}
+#beyond .lesson-card .lesson-answer {
+  width: 100%;
+  max-width: none;
+  min-height: 62px;
+  min-width: 0;
+  border: 2px solid #265253;
+  box-shadow:
+    0 4px 0 #16575b,
+    inset 0 -4px 0 #65b3ae47,
+    0 5px 3px #432d1927;
+  background: linear-gradient(#fcffff, #dafff2);
+  color: #153f47;
+  font-size: clamp(18px, 2.1vw, 24px);
+  white-space: normal;
+  padding: 9px 7px;
+}
+#beyond .lesson-answer span {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+#beyond .lesson-card .lesson-answer:hover:enabled {
+  background: #fff7cf;
+}
+#beyond .lesson-card .lesson-answer:active:enabled {
+  box-shadow: 0 1px 0 #16575b;
+  translate: 0 3px;
+}
+#beyond .lesson-card .lesson-listen {
+  align-self: center;
+  border: 0;
+  box-shadow: none;
+  background: #9861121a;
+  color: #604321;
+}
+#beyond .lesson-card .lesson-listen:hover {
+  background: #ffdd91;
+}
+#beyond .lesson-answers.quick .lesson-answer {
+  font-size: clamp(23px, 3vw, 34px);
+}
+#beyond .lesson-answers.picture .lesson-card {
+  flex-direction: column;
+  gap: 7px;
+}
+#beyond .lesson-answers.picture .lesson-answer {
+  flex: 1;
+}
+#beyond .lesson-answers.picture .lesson-answer svg {
+  max-height: 134px;
+}
+#beyond .lesson-answers.picture .lesson-listen {
+  border-radius: 18px;
+  width: 58px;
+  height: 44px;
+  min-height: 44px;
+}
+#beyond .lesson-board .lesson-go,
+#beyond .lesson-board .lesson-sound {
+  color: #153e35;
+  font-size: 22px;
+  background: linear-gradient(#ffe175, #ffba34);
+  padding: 9px 22px;
+}
+#beyond .lesson-message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 2px solid #cb9a58;
+  background: #ffe1a1;
+  padding: 10px 16px;
+  border-radius: 16px;
+  width: 100%;
+  color: #4a321e;
+}
+#beyond .lesson-message svg {
+  flex-shrink: 0;
+}
+#beyond .lesson-message.success {
+  background: #cdf6d9;
+  color: #134c3f;
+  border-color: #52a692;
+}
+#beyond .lesson-help {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  border-top: 2px dashed #ba854872;
+  padding: 7px 10px 11px;
+  flex-wrap: wrap;
+  background: #e6bf8138;
+  border-radius: 0 0 29px 29px;
+}
+#beyond .lesson-help .lesson-tool {
+  padding: 3px 14px;
+  min-height: 46px;
+  color: #254649;
+  background: #fffcdf;
+  border-radius: 23px;
+  border: 2px solid #a87641;
+  box-shadow: 0 2px 0 #a87641;
+  font-size: 18px;
+}
+#beyond .lesson-line,
+#beyond .lesson-slots,
+#beyond .lesson-pieces {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#beyond .lesson-build,
+#beyond .lesson-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+#beyond .lesson-slots span {
+  display: grid;
+  place-items: center;
+  background: #fff6d8;
+  border: 2px dashed #ba8b51;
+  min-width: 52px;
+  height: 52px;
+  padding: 4px;
+  font:
+    normal clamp(22px, 2.4vw, 30px)/1 Ranger,
+    sans-serif;
+  border-radius: 12px;
+}
+#beyond .lesson-slots span.active {
+  border-color: #237e7b;
+  background: #ebfff5;
+}
+#beyond .lesson-slots span.filled {
+  background: #145353;
+  border: 2px solid #17383b;
+  color: #fff;
+}
+#beyond .lesson-build.words .lesson-slots span {
+  min-width: 80px;
+  font-size: 18px;
+  padding: 3px 6px;
+}
+#beyond .lesson-line .lesson-key {
+  font-size: 27px;
+  padding: 4px 7px;
+}
+#beyond .lesson-build.words .lesson-key {
+  font-size: 22px;
+}
+#beyond .lesson-line strong {
+  font-size: 32px;
+  min-width: 42px;
+  text-align: center;
+}
+#beyond .lesson-pieces {
+  gap: 3px;
+}
+#beyond .lesson-pieces i {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  border: 1.5px dashed #906632;
+}
+#beyond .lesson-pieces i.set {
+  background: #42bba9;
+  border: 2px solid #145553;
+  box-shadow: inset 0 3px 0 #9ff4cd;
+}
+#beyond .lesson-pieces i.given {
+  background: #ffcb43;
+}
+#beyond .lesson-pieces.ten {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+}
+#beyond .lesson-pieces.coins i.set {
+  background: #ffcb55;
+  border: 3px double #986535;
+}
+#beyond .lesson-pieces.blocks {
+  gap: 0;
+}
+#beyond .lesson-pieces.blocks i {
+  border-radius: 3px;
+  background: #fff1bd;
+}
+#beyond .lesson-pieces.blocks i.set {
+  background: linear-gradient(150deg, #a3f7ce, #41bfae);
+}
+#beyond .lesson-pieces i.set:has(svg) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#beyond .lesson-count.measured .lesson-pieces {
+  display: none;
+}
+#beyond .lesson-figure svg {
+  min-width: 0;
+}
+@media (max-width: 690px) {
+  #beyond .lesson-answers.picture[style*="--cols:4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 750px) {
+  #beyond .lesson-board {
+    --spacing: 12px;
+  }
+  #beyond .lesson-pet {
+    width: 58px;
+    height: 58px;
+  }
+  #beyond .lesson-question h2 {
+    font-size: clamp(20px, 2vw, 26px);
+  }
+  #beyond .lesson-answers.picture .lesson-answer svg {
+    max-height: 109px;
+  }
+}
+@media (max-width: 690px) {
+  #beyond .lesson-question {
+    gap: 9px;
+  }
+  #beyond .lesson-pet {
+    width: 48px;
+    height: 48px;
+  }
+  #beyond .lesson-answers:not(.quick, .picture) {
+    grid-template-columns: 1fr;
+  }
+  #beyond .lesson-band {
+    gap: 8px;
+  }
+  #beyond .lesson-card .lesson-answer {
+    padding: 7px 4px;
+  }
+  #beyond .lesson-line .lesson-go {
+    padding: 9px;
+  }
+  #beyond .lesson-help {
+    gap: 7px;
+  }
+  #beyond .lesson-help .lesson-tool {
+    padding: 3px 9px;
+  }
+}
+@media (max-width: 504px) {
+  #beyond .lesson-pet {
+    display: none;
+  }
+  #beyond .lesson-answers.picture,
+  #beyond .lesson-answers.picture[style*="--cols:4"] {
+    grid-template-columns: 1fr;
+  }
+  #beyond .lesson-answers.picture .lesson-card {
+    flex-direction: row;
+  }
+  #beyond .lesson-answers .lesson-card {
+    gap: 4px;
+  }
+  #beyond .lesson-answers.quick {
+    gap: 8px;
+  }
+  #beyond .lesson-answers.quick:has(.lesson-listen) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #beyond .lesson-help .lesson-tool {
+    font-size: 16px;
+    padding: 4px;
+  }
+  #beyond .lesson-help .lesson-tool svg {
+    width: 18px;
+  }
+  #beyond .lesson-line {
+    gap: 6px;
+  }
+  #beyond .lesson-band {
+    padding-inline: 8px;
+  }
+  #beyond .lesson-board .lesson-hp {
+    padding-inline: 6px;
+  }
+  #beyond .lesson-line .lesson-key {
+    min-width: 48px;
+  }
+  #beyond .lesson-answers.quick .lesson-answer {
+    font-size: 23px;
+  }
+  #beyond .lesson-answers.picture .lesson-answer svg {
+    max-height: 96px;
+  }
+  #beyond .lesson-pieces {
+    --size: 22px !important;
+  }
+  #beyond .lesson-board .lesson-figure {
+    padding-inline: 5px;
+  }
+}
+
+#beyond .lesson-card.example-key .lesson-answer {
+  background: linear-gradient(#fff8c2, #ffce52);
+  outline: 4px solid #007964;
+  outline-offset: 2px;
+}
+@media (max-width: 500px) {
+  #beyond .lesson-figure > div:has(svg + svg) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

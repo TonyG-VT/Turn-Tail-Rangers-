@@ -1,0 +1,37 @@
+5th Grade Math (grade 5): 34 active skills in 5 layers, 21 inactive left out
+  a whiteboard lesson mainly teaches it: 6 (only practised in one: 7); with a Doodle Pop lesson: 0; with a Content Hub lesson: 34
+  1  5.G.1        Understand the Coordinate Plane System
+  1  5.G.2        Graph and Interpret Coordinate Points
+  1  5.G.3        Understand Shape Category Attribute Hierarchy
+  1  5.MD.3.a     Understand Unit Cube Concept
+  1  5.MD.3.b     Understand Volume as Cubic Units
+  1  5.NBT.1      Understand Decimal Place Value Relationships
+  1  5.NF.1       Add and Subtract Unlike Fractions   [whiteboard: add-subtract-fractions]
+  1  5.NF.3       Interpret Fractions as Division
+  1  5.NF.4.a     Interpret Fraction Multiplication Products   [whiteboard: multiply-fractions]
+  1  5.NF.6       Solve Fraction Multiplication Problems
+  1  5.NF.7.a     Divide Unit Fractions by Whole Numbers
+  1  5.NF.7.b     Divide Whole Numbers by Unit Fractions
+  1  5.NF.7.c     Solve Unit Fraction Division Problems
+  1  5.OA.1       Evaluate Expressions With Grouping Symbols   [whiteboard: order-of-operations]
+  1  5.OA.3       Analyze and Graph Number Patterns
+  2  5.G.4        Classify Figures in Property Hierarchy   needs: Understand Shape Category Attribute Hierarchy
+  2  5.MD.4       Measure Volume by Counting Cubes   needs: Understand Unit Cube Concept, Understand Volume as Cubic Units
+  2  5.NBT.2      Understand Powers of 10 Patterns   needs: Understand Decimal Place Value Relationships
+  2  5.NBT.3.a    Read and Write Decimals   needs: Understand Decimal Place Value Relationships
+  2  5.NBT.3.b    Compare Decimals to Thousandths   needs: Understand Decimal Place Value Relationships
+  2  5.NBT.5      Multiply Multi-Digit Whole Numbers   needs: Understand Decimal Place Value Relationships   [whiteboard: standard-algorithm-multiplication]
+  2  5.NF.2       Solve Fraction Addition/Subtraction Problems   needs: Add and Subtract Unlike Fractions
+  2  5.NF.4.b     Find Area With Fractional Sides   needs: Interpret Fraction Multiplication Products
+  2  5.OA.2       Write and Interpret Numerical Expressions   needs: Evaluate Expressions With Grouping Symbols
+  3  5.MD.2       Create and Analyze Fractional Line Plots   needs: Solve Fraction Addition/Subtraction Problems, Solve Fraction Multiplication Problems, Solve Unit Fraction Division Problems
+  3  5.MD.5.a     Find Prism Volume by Packing   needs: Measure Volume by Counting Cubes, Understand Unit Cube Concept, Understand Volume as Cubic Units
+  3  5.NBT.4      Round Decimals to Any Place   needs: Compare Decimals to Thousandths, Read and Write Decimals, Understand Decimal Place Value Relationships
+  3  5.NBT.6      Divide by Two-Digit Divisors   needs: Multiply Multi-Digit Whole Numbers, Understand Decimal Place Value Relationships   [whiteboard: long-division]
+  3  5.NBT.7      Perform Operations With Decimals   needs: Add and Subtract Unlike Fractions, Divide Unit Fractions by Whole Numbers, Divide Whole Numbers by Unit Fractions, Find Area With Fractional Sides, Interpret Fraction Multiplication Products, Solve Unit Fraction Division Problems, Understand Decimal Place Value Relationships   [whiteboard: decimal-operations]
+  3  5.NF.5.a     Compare Products to Factor Sizes   needs: Find Area With Fractional Sides, Interpret Fraction Multiplication Products
+  3  5.NF.5.b     Explain Effects of Fraction Multiplication   needs: Find Area With Fractional Sides, Interpret Fraction Multiplication Products
+  4  5.MD.1       Convert Units and Solve Problems   needs: Perform Operations With Decimals
+  4  5.MD.5.b     Apply Volume Formulas to Prisms   needs: Find Prism Volume by Packing
+  5  5.MD.5.c     Find Volume of Composite Figures   needs: Apply Volume Formulas to Prisms, Understand Unit Cube Concept, Understand Volume as Cubic Units
+wrote /Users/tony.guillaro/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/work/curriculum-data/5th-grade-math.coverage.json and 5th-grade-math.sequence.json

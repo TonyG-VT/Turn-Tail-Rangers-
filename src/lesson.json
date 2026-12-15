@@ -1,0 +1,268 @@
+{
+  "version": 2,
+  "id": "bridge",
+  "primary": "make10",
+  "skills": [
+    {
+      "id": "pairs",
+      "grade": 0,
+      "domain": "OA",
+      "category": "S",
+      "name": "Find pairs that make 10",
+      "ixlCodes": [
+        "S.6",
+        "S.7"
+      ],
+      "ixlPermanentCodes": [],
+      "nerdySkillIds": [
+        "fef48f74-bd79-4fe7-9054-8899cedec03c"
+      ],
+      "standards": [
+        "K.OA.A.4"
+      ],
+      "version": "1.0.0",
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "parts",
+      "grade": 0,
+      "domain": "OA",
+      "name": "Decompose numbers to 10",
+      "nerdySkillIds": [
+        "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+      ],
+      "standards": [
+        "K.OA.A.3"
+      ],
+      "version": "1.0.0",
+      "category": "Foundation",
+      "ixlCodes": [],
+      "ixlPermanentCodes": [],
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "teens",
+      "grade": 1,
+      "domain": "NBT",
+      "name": "Understand teens",
+      "nerdySkillIds": [
+        "34b4257c-032f-4622-bdf3-e513eecf5371"
+      ],
+      "standards": [
+        "1.NBT.B.2b"
+      ],
+      "version": "1.0.0",
+      "category": "Foundation",
+      "ixlCodes": [],
+      "ixlPermanentCodes": [],
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "count",
+      "grade": 1,
+      "domain": "OA",
+      "name": "Relate counting to addition and subtraction",
+      "nerdySkillIds": [
+        "833db633-244f-4e3e-bf05-969f432bcb80"
+      ],
+      "standards": [
+        "1.OA.C.5"
+      ],
+      "version": "1.0.0",
+      "category": "Foundation",
+      "ixlCodes": [],
+      "ixlPermanentCodes": [],
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "unknown",
+      "grade": 1,
+      "domain": "OA",
+      "name": "Subtraction as an unknown addend",
+      "nerdySkillIds": [
+        "5a4a3c8c-2ed3-4928-b7c9-462393e130a3"
+      ],
+      "standards": [
+        "1.OA.B.4"
+      ],
+      "version": "1.0.0",
+      "category": "Foundation",
+      "ixlCodes": [],
+      "ixlPermanentCodes": [],
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "properties",
+      "grade": 1,
+      "domain": "OA",
+      "name": "Addition and subtraction properties",
+      "nerdySkillIds": [
+        "a702e1e8-de7f-4278-89eb-f2626abfef4a"
+      ],
+      "standards": [
+        "1.OA.B.3"
+      ],
+      "version": "1.0.0",
+      "category": "Foundation",
+      "ixlCodes": [],
+      "ixlPermanentCodes": [],
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "frames",
+      "grade": 1,
+      "domain": "OA",
+      "category": "P",
+      "name": "Use ten frames to add",
+      "ixlCodes": [
+        "P.11"
+      ],
+      "ixlPermanentCodes": [
+        "WL5"
+      ],
+      "nerdySkillIds": [
+        "a702e1e8-de7f-4278-89eb-f2626abfef4a"
+      ],
+      "standards": [
+        "1.OA.B.3",
+        "1.OA.C.6"
+      ],
+      "version": "1.0.0",
+      "prerequisiteIds": [],
+      "foundationIds": [],
+      "corequisiteIds": [],
+      "difficultyTiers": [],
+      "manipulatives": [],
+      "templateIds": [],
+      "masteryPolicyId": "unassessed"
+    },
+    {
+      "id": "make10",
+      "version": "1.0.0",
+      "grade": 1,
+      "domain": "OA",
+      "category": "P",
+      "name": "Make a ten to add within 20",
+      "ixlCodes": [
+        "P.12"
+      ],
+      "ixlPermanentCodes": [
+        "RNZ"
+      ],
+      "nerdySkillIds": [
+        "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb"
+      ],
+      "standards": [
+        "1.OA.C.6",
+        "1.OA.B.3"
+      ],
+      "prerequisiteIds": [
+        "count",
+        "unknown",
+        "properties"
+      ],
+      "foundationIds": [
+        "pairs",
+        "parts",
+        "teens"
+      ],
+      "corequisiteIds": [
+        "frames"
+      ],
+      "difficultyTiers": [
+        {
+          "min": 8,
+          "max": 9
+        },
+        {
+          "min": 6,
+          "max": 9
+        },
+        {
+          "min": 5,
+          "max": 9,
+          "secondMinimum": 4,
+          "swap": true
+        }
+      ],
+      "manipulatives": [
+        "ten-frame",
+        "sparks",
+        "bond",
+        "equation"
+      ],
+      "templateIds": [
+        "spark-transfer"
+      ],
+      "masteryPolicyId": "independent"
+    }
+  ],
+  "regions": [
+    "Acorn Hollow",
+    "Millbrook Valley",
+    "Copper Canyon",
+    "The Glass Coast",
+    "The Turning Mountains",
+    "The World Below"
+  ],
+  "stages": [
+    "Gate Beetle",
+    "Rescue lift",
+    "Brack"
+  ],
+  "examples": [
+    [
+      8,
+      5
+    ],
+    [
+      8,
+      6
+    ],
+    [
+      7,
+      5
+    ]
+  ],
+  "mastery": {
+    "proficient": 3,
+    "mastered": 5,
+    "hours": 24
+  }
+}

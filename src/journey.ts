@@ -1,0 +1,1086 @@
+import { reachable, rotate, layout, suggestion, fixed } from "./creek";
+import { intent, type Duel, spar, startDuel, warning } from "./rival";
+import type { Millbrook } from "./main";
+import { pos } from "./navigation";
+import { type Friend, start, reflecting, type Route } from "./battle";
+import * as learn from "./learning";
+import type { Task, Step, Level, Evidence, Move } from "./learning";
+import { sound, preferences as pref, type Line } from "./sound";
+import * as storage from "./saves";
+export type Slot = "home" | "demo" | "sample" | "preview";
+type Page =
+  | "title"
+  | "story"
+  | "ranger"
+  | "starter"
+  | "pre"
+  | "lift"
+  | "meet"
+  | "brack"
+  | "victory"
+  | "home"
+  | "lodge"
+  | "creek"
+  | "pip"
+  | "duel"
+  | "crew";
+export type Run = {
+  expedition?: import("./expedition").Expedition;
+  session: string;
+  page: Page;
+  skin: number;
+  starter: Friend;
+  name: string;
+  ready: boolean;
+  warm: number[];
+  seed: number;
+  level: Level;
+  rows: Evidence[];
+  history: Evidence[];
+  task?: Task;
+  heard: string[];
+  region: number;
+  lifted: boolean;
+  recruit: boolean;
+  millHp: number;
+  safe: boolean;
+  open: boolean;
+  done: boolean;
+  creek?: { tiles: number[]; roof: boolean; hint?: number };
+  ribbon?: boolean;
+  met?: boolean;
+  walkWith?: Friend;
+  duel?: Duel;
+  callMate?: boolean;
+  crossed?: boolean;
+  bunny?: boolean;
+};
+function fresh(): Run {
+  return {
+    session:
+      Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+    page: "title",
+    skin: 0,
+    starter: "fox",
+    name: "Crumb",
+    ready: false,
+    warm: [],
+    level: 1,
+    seed: Math.floor(Math.random() * 100000),
+    rows: [],
+    heard: [],
+    history: [],
+    region: 1,
+    lifted: false,
+    recruit: false,
+    millHp: 10,
+    safe: false,
+    open: false,
+    done: false,
+  };
+}
+export const slotNames = {
+  demo: "Presentation",
+  home: "Adaptive play",
+  sample: "Sample history",
+  preview: "Scene preview",
+};
+const keys = [
+  "area",
+  "avatar",
+  "pet",
+  "mode",
+  "line",
+  "stage",
+  "fight",
+  "inFight",
+  "glove",
+  "store",
+  "charm",
+  "secret",
+  "berry",
+  "dock",
+  "jacket",
+  "lastRoute",
+  "wins",
+  "losses",
+  "cleared",
+  "hint",
+  "assisted",
+  "mirrored",
+  "hero",
+  "buddy",
+] as const;
+const slots = Object.keys(slotNames) as Slot[];
+export class Journey {
+  run = fresh();
+  slot: Slot = "home";
+  available: Partial<Record<Slot, any>> = {};
+  initialized = false;
+  constructor(public g: Millbrook) {}
+  async boot() {
+    const g = this.g;
+    for (const key of slots) this.available[key] = await storage.load(key);
+    try {
+      const id = localStorage.getItem("turntail-beyond-current") as Slot;
+      if (slots.includes(id)) this.slot = id;
+    } catch {}
+    this.initialized = true;
+    if (g.mode === "scene" && this.run.page === "title") g.ui.render();
+  }
+  get history() {
+    return this.run.history.concat(this.run.rows);
+  }
+  get active() {
+    return this.g.inFight
+      ? this.g.fight.friend
+      : this.run.recruit && !this.run.done
+        ? "pup"
+        : (this.run.walkWith ?? this.run.starter);
+  }
+  get title() {
+    return this.g.mode === "scene" && this.run.page === "title";
+  }
+  save() {
+    const g = this.g;
+    if (!this.initialized || this.title || g.mode === "busy") return;
+    const data = Object.fromEntries(keys.map((k) => [k, g[k]]));
+    const snap = structuredClone({
+      schema: 3,
+      id: this.slot,
+      time: Date.now(),
+      run: this.run,
+      data,
+      seen: [...g.seen],
+    });
+    this.available[this.slot] = snap;
+    storage.save(this.slot, snap);
+    try {
+      localStorage.setItem("turntail-beyond-current", this.slot);
+    } catch {}
+  }
+  restore() {
+    const g = this.g,
+      s = this.available[this.slot];
+    if (!s) return;
+    try {
+      if (
+        !["mill", "village", "bridge", "lodge"].includes(s.data.area) ||
+        ![
+          "scene",
+          "roam",
+          "talk",
+          "plan",
+          "choose",
+          "math",
+          "lost",
+          "reward",
+          "opening",
+        ].includes(s.data.mode) ||
+        !Array.isArray(s.run.heard)
+      )
+        throw Error();
+      const { data, run, seen } = structuredClone(s);
+      // Keep old checkpoints playable after removing the bridge repair.
+      run.millHp ??= 10;
+      if (run.page === "fix") {
+        run.page = "brack";
+        data.line = "brack";
+      }
+      if (data.line === "wood") data.line = "follow";
+      if (
+        data.mode === "plan" &&
+        (reflecting(data.fight) || data.hero === "guard")
+      ) {
+        data.hero = data.buddy = undefined;
+        data.line = reflecting(data.fight)
+          ? data.fight.boss
+            ? "heavyB"
+            : "reflect"
+          : "again";
+      }
+      if (run.page === "victory" && data.mode === "scene" && data.inFight) {
+        data.inFight = false;
+        data.avatar = pos(670, 540);
+        data.pet = pos(589, 553);
+      }
+      if (
+        run.page === "creek" &&
+        (!Array.isArray(run.creek?.tiles) || run.creek.tiles.length !== 12)
+      )
+        throw Error();
+      if (run.page === "duel" && !run.duel) throw Error();
+      this.run = run;
+      this.hoist = +run.lifted;
+      this.lower = +run.open;
+      this.rescuing = false;
+      this.liftUp = 0;
+      g.active = undefined;
+      g.cancelWalk();
+      g.keys.clear();
+      g.ui.fade(0);
+      Object.assign(g, data);
+      g.lastRoute = data.lastRoute;
+      g.hero = data.hero;
+      g.buddy = data.buddy;
+      g.seen = new Set(seen);
+      g.setArea(data.area, data.avatar);
+      g.pet = data.pet;
+      g.moving = false;
+      g.ui.render();
+      sound.hush();
+      if (run.expedition?.view) g.trail.restore();
+    } catch {
+      this.reset(this.slot);
+      this.page("title");
+    }
+  }
+  reset(slot: Slot) {
+    const g = this.g;
+    this.slot = slot;
+    this.run = fresh();
+    this.hoist = this.lower = this.liftUp = 0;
+    this.rescuing = false;
+    this.run.seed = slot === "home" ? this.run.seed : 8;
+    g.active = undefined;
+    g.cancelWalk();
+    g.keys.clear();
+    g.ui.fade(0);
+    g.ui.clearToast();
+    Object.assign(g, {
+      glove: false,
+      store: false,
+      charm: false,
+      secret: false,
+      berry: false,
+      dock: false,
+      jacket: false,
+      lastRoute: undefined,
+      seen: new Set(),
+      wins: 0,
+      losses: 0,
+      hint: true,
+      cleared: false,
+      assisted: false,
+      mirrored: false,
+      stage: 0,
+      inFight: false,
+      fight: start(),
+      hero: undefined,
+      buddy: undefined,
+    });
+    g.setArea("village", pos(512, 641));
+    g.pet = pos(582, 662);
+    g.dir = 0;
+    g.heroArt.body.angle = g.bug.body.angle = 0;
+    g.bug.body.clearTint();
+  }
+  begin() {
+    if (!this.initialized) return;
+    const slot = this.slot === "preview" ? "demo" : this.slot;
+    const { ready, level } = this.run;
+    const prior = this.available[slot]?.run;
+    this.reset(slot);
+    const r = this.run;
+    r.ready = ready;
+    r.level = level;
+    if (slot === "home" && prior) {
+      r.history = [...prior.history, ...prior.rows].slice(-48);
+      r.heard = prior.heard.slice();
+      if (prior.expedition) {
+        const priorBook = prior.expedition;
+        const next = this.g.trail.s;
+        next.book = structuredClone(priorBook.book);
+        if (priorBook.campaign) {
+          next.campaign = structuredClone(priorBook.campaign);
+          next.campaign!.view = "";
+          next.campaign!.pending = undefined;
+        }
+        next.cursor = priorBook.cursor.slice();
+        next.badges = priorBook.badges.slice();
+        next.review = priorBook.review.slice();
+        next.reviewAt = priorBook.reviewAt.slice();
+      }
+    }
+    if (slot === "sample") {
+      for (let i = 0; i < 4; i++) {
+        const t = learn.request(
+          (i % 3) as Step,
+          "mirror",
+          "sample" + i,
+          111 + i,
+          r.history,
+          true,
+          2,
+        );
+        for (let j = 0; j < learn.shape(t).need; j++) learn.transfer(t, j);
+        learn.submit(t, learn.shape(t).total);
+        r.history.push(
+          learn.evidence(t, "sample-prior", Date.now() - 90000000 + i),
+        );
+      }
+    }
+    sound.fx("woof");
+    this.page("story");
+  }
+  page(p: Page, line?: Line) {
+    this.run.page = p;
+    this.g.show("scene", line ?? (p as Line));
+  }
+  first(id: Line) {
+    if (
+      !pref.voice ||
+      this.run.heard.includes(id) ||
+      this.g.paused ||
+      !sound.activated ||
+      [
+        "again",
+        "ready",
+        "after",
+        "go",
+        "settings",
+        "title",
+        "basicAny",
+        "moveAny",
+      ].includes(id)
+    )
+      return;
+    const b = document.querySelector<HTMLButtonElement>(
+      "#float .voice, #ui .voice",
+    );
+    if (!b) return;
+    this.run.heard.push(id);
+    sound.readAloud(id, b);
+  }
+  ask(step: Step, move: Move) {
+    const r = this.run;
+    const earned = r.rows.find((row) => row.step === step);
+    if (earned) {
+      if (move === "lift") {
+        this.g.show("roam", "lever");
+        return;
+      }
+      this.g.power(move, earned.outside);
+      return;
+    }
+    if (r.task?.step === step) {
+      // A defeat changes the fight, not the learning history or the help already given.
+      r.task.move = move;
+      r.task.returning = true;
+      this.g.show("math", r.task.prompt as Line);
+      return;
+    }
+    r.task = learn.request(
+      step,
+      move,
+      r.session,
+      r.seed,
+      this.history,
+      this.slot === "home",
+      r.level,
+    );
+    this.g.show("math", r.task.prompt as Line);
+  }
+  moveSpark(action: string) {
+    const g = this.g,
+      r = this.run,
+      t = r.task!;
+    if (t.stage === "done") {
+      if (action !== "releasePower") return;
+      const { move } = t;
+      r.task = undefined;
+      if (move === "lift") {
+        sound.hush();
+        r.lifted = true;
+        sound.fx("flip");
+        g.animate(
+          1650,
+          (u) => {
+            this.hoist = u;
+            if (u > 0.6 && u < 0.8) g.sparks(pos(800, 210), 0x54e4ff, 1);
+          },
+          () => {
+            this.hoist = 1;
+            g.show("roam", "lever");
+            g.ui.toast("lever", "lever");
+          },
+        );
+      } else g.power(move, learn.shape(t).left);
+      return;
+    }
+    const [cmd, val] = action.split(":");
+    const n = Number(val);
+    const before = t.prompt;
+    const submissions = t.responses.length;
+    if (cmd === "spark") {
+      if (t.stage === "count") learn.outside(t, n);
+      else learn.transfer(t, n);
+    } else if (cmd === "back") learn.transfer(t, n, true);
+    else if (cmd === "answer") learn.submit(t, n);
+    else if (cmd === "swap") learn.reverse(t);
+    else if (cmd === "tip") learn.help(t);
+    else return;
+    sound.hush();
+    if (
+      cmd === "answer" &&
+      t.responses.length > submissions &&
+      !t.responses.at(-1)!.correct
+    ) {
+      t.returning = false;
+      g.missedAnswer();
+      return;
+    }
+    if ((t as Task).stage === "done") {
+      if (!r.rows.some((e) => e.id === t.id)) {
+        const e = learn.evidence(t, r.session);
+        r.rows.push(e);
+        const follow = g.trail.s;
+        if (!e.strategy && !follow.review.includes(1)) follow.review.push(1);
+        follow.reviewAt[1] = e.at + 86400000;
+      }
+      sound.fx("win");
+    } else sound.fx(cmd === "answer" ? "guard" : "equip");
+    const reannounce = t.prompt !== before;
+    g.line = t.prompt as Line;
+    g.ui.render();
+    if (reannounce) {
+      g.ui.announce(g.line);
+      this.first(g.line);
+    }
+    this.save();
+  }
+  hoist = 0;
+  rescuing = false;
+  liftUp = 0;
+  lower = 0;
+  get goalBridge() {
+    const r = this.run;
+    return !r.safe ? "guardian" : !r.open ? "release" : "family";
+  }
+  goBridge() {
+    const g = this.g;
+    g.cancelWalk();
+    sound.fx("woof");
+    g.setArea("bridge", pos(215, 574));
+    g.pet = pos(315, 582);
+    g.show("roam", "follow");
+    g.ui.toast("follow", "pup");
+  }
+  boss() {
+    const g = this.g;
+    g.setArea("bridge", pos(927, 550));
+    g.pet = pos(1005, 586);
+    g.fight = start(
+      true,
+      (g.charm ? 1 : 0) + (g.store ? 1 : 0) + (g.assisted ? 3 : 0),
+      "pup",
+      true,
+    );
+    g.fight.hp = this.run.millHp;
+    g.fight.berry = g.berry;
+    g.inFight = true;
+    g.mirrored = false;
+    g.hero = undefined;
+    g.buddy = undefined;
+    g.first = true;
+    sound.fx("alarm");
+    g.show("plan", "bell");
+  }
+  outing?: {
+    run: Run;
+    time: number;
+    duration: number;
+    paint: (p: number) => void;
+    finish: () => void;
+  };
+  tickOuting(dt: number) {
+    const o = this.outing;
+    if (!o) return;
+    if (o.run !== this.run) {
+      this.outing = undefined;
+      return;
+    }
+    const p = Math.min(1, (o.time += dt) / o.duration);
+    o.paint(p);
+    if (p >= 1) {
+      this.outing = undefined;
+      o.finish();
+    }
+  }
+  hall() {
+    const g = this.g,
+      r = this.run;
+    g.cancelWalk();
+    g.keys.clear();
+    if (g.area !== "lodge") g.setArea("lodge", pos(740, 805));
+    r.page = "home";
+    g.show("roam", r.met ? "hallMap" : "hall");
+  }
+  creek(spring = false) {
+    const r = this.run;
+    r.creek = { tiles: layout(spring), roof: spring };
+    this.page(
+      "creek",
+      r.done ? (r.bunny ? "creekRepeat" : "creekBack") : "creek",
+    );
+  }
+  outingAct(cmd: string, value: string) {
+    const r = this.run,
+      g = this.g,
+      c = r.creek,
+      d = r.duel;
+    if (this.outing && this.outing.run === r) return true;
+    if (cmd === "bunHeal" && r.bunny) {
+      const f = g.fight;
+      if (
+        g.mode === "plan" &&
+        f.boss &&
+        !f.healed &&
+        f.hp < f.max &&
+        !reflecting(f)
+      ) {
+        f.hp = Math.min(f.max, f.hp + 3);
+        f.healed = true;
+        g.sparks(g.avatar, 0x8dffab, 22);
+      } else if (
+        g.mode === "scene" &&
+        r.page === "duel" &&
+        d &&
+        !d.healed &&
+        d.hearts > 0 &&
+        d.hearts < 10 &&
+        d.hp
+      ) {
+        d.hearts = Math.min(10, d.hearts + 3);
+        d.healed = true;
+      } else return true;
+      sound.fx("heal");
+      g.ui.render();
+      this.save();
+      return true;
+    }
+    if (g.mode !== "scene") return false;
+    if (r.page === "creek" && c) {
+      if (cmd === "rewind") {
+        this.creek(c.roof);
+        return true;
+      }
+      if (
+        cmd === "clue" ||
+        cmd === "plank" ||
+        cmd === "befriend" ||
+        cmd === "cross"
+      ) {
+        const idx = Number(value);
+        if (cmd === "plank" && !fixed(idx) && c.tiles[idx]) {
+          sound.fx("move");
+          c.tiles[idx] = rotate(c.tiles[idx]);
+          c.hint = undefined;
+        }
+        const paths = reachable(c.tiles),
+          destination =
+            cmd === "befriend" || (cmd === "clue" && r.done && !r.bunny)
+              ? 0
+              : 3;
+        const route = paths.get(destination);
+        if (cmd === "clue" || (!route && cmd !== "plank")) {
+          if (cmd === "clue" && paths.has(3) && !r.bunny && !paths.has(0))
+            c.hint = suggestion(c.tiles, 0);
+          else c.hint = suggestion(c.tiles, destination);
+        }
+        if ((cmd === "cross" || cmd === "befriend") && route) {
+          const bun = destination === 0;
+          const frames = bun
+            ? [...route, ...route.slice(0, -1).reverse()]
+            : route;
+          const walker = document.querySelector<HTMLElement>(".crossWalker")!;
+          sound.hush();
+          sound.fx("leap");
+          this.outing = {
+            run: r,
+            time: 0,
+            duration: pref.motion ? frames.length * 230 : 85,
+            paint: (p) => {
+              if (!pref.motion) return;
+              const q = p * (frames.length - 1),
+                a = frames[Math.floor(q)],
+                b = frames[Math.ceil(q)],
+                t = q % 1;
+              walker.style.left =
+                12.5 + 25 * ((a % 4) * (1 - t) + (b % 4) * t) + "%";
+              walker.style.top =
+                ((0.5 + Math.floor(a / 4) * (1 - t) + Math.floor(b / 4) * t) /
+                  3) *
+                  100 +
+                "%";
+              walker.style.marginTop = -Math.sin(t * Math.PI) * 12 + "px";
+              if (bun && p > 0.48) {
+                walker.classList.add("foundBun");
+                document
+                  .querySelector(".tile .islandArt")
+                  ?.classList.add("collected");
+              }
+            },
+            finish: () => {
+              sound.fx("found");
+              c.hint = undefined;
+              if (bun) {
+                r.bunny = true;
+                this.page("creek", "creekSaved");
+              } else if (r.done) this.hall();
+              else {
+                r.crossed = true;
+                g.travel("mill", c.roof);
+              }
+            },
+          };
+          return true;
+        }
+        const cue =
+          c.hint !== undefined && c.hint >= 0
+            ? "creekTrail"
+            : paths.has(0) && !r.bunny
+              ? "creekBun"
+              : paths.has(3) && !r.done
+                ? "creekGo"
+                : r.done && !r.bunny
+                  ? "creekBack"
+                  : r.done && paths.has(3)
+                    ? "creekFinish"
+                    : r.done
+                      ? "creekRepeat"
+                      : "creek";
+        const fresh = g.line !== cue;
+        if (fresh && cue !== "creek") sound.fx("found");
+        if (fresh) this.page("creek", cue);
+        else {
+          g.ui.render();
+          this.save();
+        }
+        if (pref.motion && cmd === "plank")
+          document
+            .querySelector('[data-act="plank:' + idx + '"] svg')
+            ?.animate(
+              [{ transform: "rotate(-90deg)" }, { transform: "rotate(0deg)" }],
+              { duration: 215, easing: "ease-out" },
+            );
+        return true;
+      }
+    }
+    if (!r.done) return false;
+    if (cmd === "rival") {
+      this.page("pip");
+      return true;
+    }
+    if (
+      (cmd === "mate" || cmd === "duel") &&
+      (value === r.starter || value === "pup")
+    ) {
+      r.walkWith = value;
+      if (cmd === "mate") {
+        sound.fx("found");
+        this.hall();
+      } else {
+        r.duel = startDuel(value);
+        r.callMate = false;
+        this.page("duel", warning(r.duel));
+      }
+      return true;
+    }
+    if (r.page !== "duel" || !d || d.hearts === 0 || d.hp === 0) return false;
+    if (cmd === "assistPip" && d.support) {
+      r.callMate = !r.callMate;
+      sound.fx("tap");
+      g.ui.render();
+      this.save();
+      return true;
+    }
+    if (
+      cmd === "spar" &&
+      (value === "pounce" || value === "parry" || value === "rest")
+    ) {
+      const result = spar(d, value, !!r.callMate);
+      if (result === d) return true;
+      sound.hush();
+      sound.fx(
+        value === "parry" ? "guard" : value === "rest" ? "equip" : "leap",
+      );
+      const hero = document.querySelector<HTMLElement>(".rangerTeam")!,
+        foe = document.querySelector<HTMLElement>(".pipTeam")!;
+      const hit = d.hearts - result.hearts,
+        deal = d.hp - result.hp;
+      let clash = false;
+      const show = (where: HTMLElement, msg: string) => {
+        const pop = document.createElement("div");
+        pop.className = "damagePop";
+        pop.textContent = msg;
+        where.appendChild(pop);
+      };
+      show(
+        hero,
+        value === "parry" ? "Mirror!" : value === "rest" ? "+2 ◆" : "Jump!",
+      );
+      this.outing = {
+        run: r,
+        time: 0,
+        duration: pref.motion ? 1180 : 230,
+        paint: (p) => {
+          if (!clash && p > 0.43) {
+            clash = true;
+            sound.fx(hit ? "hurt" : deal ? "strike" : "guard");
+            if (deal) show(foe, "−" + deal);
+            if (hit) show(hero, "−" + hit);
+          }
+          if (!pref.motion) return;
+          const h = Math.sin(p * Math.PI),
+            v = Math.sin(Math.min(1, p * 1.8) * Math.PI);
+          hero.style.transform =
+            value === "pounce"
+              ? `translate(${h * 16}vw,${-v * 16}vh)`
+              : hit && p > 0.5
+                ? `translateX(${-h * 4}vw)`
+                : "";
+          foe.style.transform = `translate(${(intent(d) === "rush" ? -v * (value === "pounce" ? 7 : 20) : 0) + (p > 0.5 && deal ? h * 5 : 0)}vw,${intent(d) === "stomp" ? -v * 11 : 0}vh)`;
+        },
+        finish: () => {
+          const defending = r.ribbon;
+          r.duel = result;
+          r.callMate = false;
+          if (!result.hp) {
+            r.ribbon = true;
+            if (r.expedition?.accepted.includes(5)) g.trail.complete(5);
+            sound.fx("win");
+          } else if (!result.hearts) sound.fx("lose");
+          this.page(
+            "duel",
+            !result.hp
+              ? defending
+                ? "winAgain"
+                : "winPip"
+              : !result.hearts
+                ? "losePip"
+                : warning(result),
+          );
+        },
+      };
+      return true;
+    }
+    return false;
+  }
+  world(id: string) {
+    const g = this.g,
+      r = this.run;
+    switch (id) {
+      case "atlas":
+        this.page("lodge", "region1");
+        return true;
+      case "rival":
+        r.met = true;
+        this.page("pip");
+        return true;
+      case "friends":
+        this.page("crew");
+        return true;
+      case "pond":
+        this.creek();
+        return true;
+      case "finish":
+        g.seen.add(g.lastRoute!);
+        sound.fx("woof");
+        if (!r.lifted) this.page("lift");
+        else {
+          sound.fx("leap");
+          this.rescuing = true;
+          g.animate(
+            2500,
+            (u) => {
+              this.liftUp = u;
+            },
+            () => {
+              this.rescuing = false;
+              this.liftUp = 0;
+              r.recruit = true;
+              g.sparks(pos(790, 262), 0xf7cd50, 48);
+              sound.fx("win");
+              this.page("meet");
+            },
+          );
+        }
+        break;
+      case "guardian":
+        if (!r.recruit || r.safe) return true;
+        if (this.slot === "home" && !g.trail.s.earned.includes("dockOrder")) {
+          g.trail.s.earned.push("dockOrder");
+          g.trail.bridgePractice(1);
+          return true;
+        }
+        this.page("brack");
+        break;
+      case "release":
+        if (!r.safe || r.open) return true;
+        sound.fx("flip");
+        g.animate(
+          1800,
+          (u) => {
+            this.lower = u;
+          },
+          () => {
+            r.open = true;
+            g.nav.open(true);
+            sound.fx("win");
+            g.show("roam", "cross");
+            g.ui.toast("cross", "badge");
+          },
+        );
+        break;
+      case "family":
+        if (!r.open) return true;
+        sound.fx("woof");
+        g.animate(
+          1350,
+          (u) => {
+            g.place(g.heroArt, g.avatar, "h15");
+            g.place(
+              g.fox,
+              pos(1265 + u * 124, 555),
+              "runfox",
+              false,
+              Math.sin(u * Math.PI) * 53,
+            );
+          },
+          () => {
+            r.done = true;
+            g.sparks(pos(1390, 520), 0xfce55f, 100);
+            sound.fx("win");
+            this.page("home");
+          },
+        );
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+  jump(step: string) {
+    const g = this.g,
+      starter = this.run.starter,
+      skin = this.run.skin;
+    this.reset("preview");
+    this.run.skin = skin;
+    this.run.starter = starter;
+    const r = this.run;
+    if (step === "village") {
+      g.show("roam", "start");
+      return;
+    }
+    g.glove = true;
+    if (step === "gate") {
+      g.setArea("village", pos(975, 550));
+      g.enterBattle(true);
+      return;
+    }
+    if (step === "split") {
+      g.enterBattle(true);
+      g.active = undefined;
+      g.avatar = pos(927, 550);
+      g.pet = pos(1005, 586);
+      Object.assign(g.fight, { enemy: 12, round: 2, hp: 6 });
+      this.ask(0, "mirror");
+      return;
+    }
+    g.lastRoute = "mirror";
+    g.wins = 1;
+    g.jacket = true;
+    if (step === "creek") {
+      this.creek();
+      return;
+    }
+    r.crossed = true;
+    if (step === "mill") {
+      g.setArea("mill", pos(963, 276));
+      g.show("roam", "flowers");
+      return;
+    }
+    r.lifted = r.recruit = true;
+    if (step === "bridge") {
+      this.goBridge();
+      return;
+    }
+    if (step === "boss") {
+      this.boss();
+      return;
+    }
+    r.safe = r.open = r.done = true;
+    g.setArea("bridge", pos(1340, 548));
+    this.hall();
+  }
+  act(id: string) {
+    const g = this.g,
+      r = this.run,
+      [cmd, value] = id.split(":");
+    if (this.outingAct(cmd, value)) return true;
+    switch (cmd) {
+      case "valley":
+      case "allskills":
+        this.jump("lodge");
+        g.trail.start("forest");
+        g.trail.s.step = 26;
+        g.trail.range.enter(cmd === "allskills" ? "catalog" : "map");
+        return true;
+      case "rush":
+        this.jump("lodge");
+        g.trail.start("east");
+        return true;
+      case "outpost":
+        g.trail.start(
+          this.run.expedition?.step ? this.run.expedition.map : "east",
+        );
+        return true;
+      case "market":
+        g.trail.start("market");
+        return true;
+      case "beyondReport":
+        g.trail.enter();
+        g.trail.loadMap();
+        g.trail.popup = "report";
+        g.trail.draw();
+        return true;
+      case "begin":
+        this.begin();
+        return true;
+      case "resume":
+        this.restore();
+        return true;
+      case "new":
+        this.reset(this.slot);
+        this.page("title");
+        return true;
+      case "profile":
+        this.reset(value as Slot);
+        this.page("title");
+        g.ui.dialog("demo");
+        return true;
+      case "level":
+        r.level = Number(value) as Level;
+        g.ui.dialog("demo");
+        return true;
+      case "checkReady":
+        r.ready = !r.ready;
+        g.ui.dialog("demo");
+        return true;
+      case "jump":
+        this.jump(value);
+        return true;
+      case "skin":
+        r.skin = Number(value);
+        this.page("starter");
+        return true;
+      case "starter":
+        r.starter = value as Friend;
+        if (r.expedition) r.expedition.pet = r.starter;
+        sound.hush();
+        sound.fx("found");
+        g.ui.render();
+        this.first(r.starter);
+        this.save();
+        return true;
+      case "startTeam":
+        if (r.ready) this.page("pre", "pair");
+        else g.show("roam", "start");
+        return true;
+      case "warm": {
+        const i = r.warm.length;
+        r.warm.push(+value);
+        if (i === 2) {
+          const n = r.warm.filter((x, j) => x === [3, 3, 14][j]).length;
+          r.level = n === 3 ? 2 : 1;
+          if (n < 2) this.page("pre", "warmEnd");
+          else g.show("roam", "readyCheck");
+        } else this.page("pre", i === 0 ? "split" : "teen");
+        return true;
+      }
+      case "nextScene":
+        this.page("ranger");
+        return true;
+      case "readyDone":
+        g.show("roam", "start");
+        return true;
+      case "powerLift":
+        this.ask(1, "lift");
+        return true;
+      case "nickname":
+        r.name = value;
+        g.ui.render();
+        this.save();
+        return true;
+      case "toBridge":
+        this.goBridge();
+        return true;
+      case "face":
+        this.boss();
+        return true;
+      case "lower":
+        if (!r.safe || r.open) return true;
+        g.show("roam");
+        g.visit("release");
+        return true;
+      case "lodge":
+        this.hall();
+        return true;
+      case "region":
+        r.region = +value;
+        sound.hush();
+        sound.fx("found");
+        g.line = ("region" + value) as Line;
+        g.ui.render();
+        this.first(g.line);
+        this.save();
+        return true;
+      case "target":
+        if (g.mode === "plan") {
+          g.fight.aimBell = value === "bell" && !!g.fight.bell;
+          g.ui.render();
+          this.save();
+        }
+        return true;
+      case "switch":
+        if (
+          g.mode === "plan" &&
+          !reflecting(g.fight) &&
+          g.fight.boss &&
+          !g.fight.switched
+        ) {
+          g.fight.friend = g.fight.friend === "pup" ? r.starter : "pup";
+          g.fight.switched = g.fight.leap = true;
+          g.buddy = undefined;
+          sound.fx("found");
+          g.ui.render();
+          this.save();
+        }
+        return true;
+    }
+    if (g.mode === "math") {
+      this.moveSpark(id);
+      return true;
+    }
+    if (g.mode === "lost" && !g.inFight && r.task?.step === 1) {
+      r.millHp = 10;
+      if (id === "leave") g.show("roam", "millJournal");
+      else this.ask(1, "lift");
+      return true;
+    }
+    if (g.inFight && g.fight.boss && g.mode === "lost") {
+      r.millHp = 10;
+      if (id === "leave") {
+        g.inFight = false;
+        g.setArea("bridge", pos(519, 562));
+        g.show("roam", "brack");
+      } else {
+        g.assisted = id === "assist";
+        this.boss();
+      }
+      return true;
+    }
+    return false;
+  }
+}

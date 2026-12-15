@@ -1,0 +1,1004 @@
+.ontrail :is(#world, #markers, #float, #ui, #modal) {
+  visibility: hidden;
+}
+.moreTown {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+}
+.moreTown button {
+  color: #fff6d7;
+  background: #154b49;
+  border: 2px solid #f6d996;
+  border-radius: 16px;
+  box-shadow: 0 3px #38241c;
+  padding: 7px 14px;
+  min-height: 44px;
+}
+#beyond {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  overflow: hidden;
+  isolation: isolate;
+  background: #173d45;
+  --sea: #114a50;
+  --light: #fff2c9;
+  --d: clamp(12px, 2vmin, 24px);
+  font:
+    800 clamp(16px, 1.44vw, 22px)/1.25 Text,
+    sans-serif;
+  outline: none;
+}
+#beyond canvas {
+  width: 100%;
+  height: 100%;
+}
+#beyond img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.xui,
+.xshade {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#beyond button {
+  pointer-events: auto;
+  border: 2.5px solid #4d3022;
+  color: #35221c;
+  background: linear-gradient(#fffcde, #ffe5a9);
+  border-radius: 17px;
+  padding: 7px 17px;
+  min-height: 49px;
+  min-width: 46px;
+  box-shadow:
+    inset 0 -3px 0 #dca65c77,
+    0 3px 0 #391e16,
+    0 5px 6px #24121249;
+  line-height: 1.12;
+  gap: 6px;
+}
+#beyond button:is(.primary, .selected, .hot) {
+  background: linear-gradient(#ffe785, #ffb92e);
+  border-color: #57331c;
+  color: #3e230c;
+  box-shadow:
+    inset 0 2px 0 #fffbce,
+    0 3px #814025,
+    0 5px 0 #37251c;
+}
+#beyond button.selected,
+#beyond button:focus-visible {
+  outline: 4px solid #259e9c;
+  outline-offset: 2px;
+}
+#beyond .circle {
+  border-radius: 50%;
+  padding: 0;
+  min-width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+}
+#beyond .circle img {
+  width: 40px;
+  height: 40px;
+}
+#beyond button:disabled {
+  opacity: 0.69;
+  filter: saturate(0.61);
+}
+#beyond button:active:enabled {
+  translate: 0 2px;
+  box-shadow: 0 1px #543324;
+}
+.xshade {
+  background: linear-gradient(0deg, #101831ab, #16132b72);
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+}
+#beyond .xpanel,
+.xnotice,
+.xbattle {
+  border-radius: 26px;
+  padding: clamp(14px, 2vw, 26px);
+  box-shadow: var(--border);
+  background: radial-gradient(ellipse at top, #fffbdf, #fff1c7 68%, #ffe2a7);
+  color: #34251c;
+  pointer-events: auto;
+}
+#beyond .xpanel {
+  max-height: 93dvh;
+  overflow: auto;
+  width: min(690px, 94vw);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: block;
+}
+#beyond .xpanel > button {
+  margin: 14px auto 0;
+}
+#beyond .xpanel header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  width: 100%;
+  height: auto;
+  color: var(--sea);
+  text-shadow: none;
+  pointer-events: auto;
+  margin: 0 0 9px;
+}
+#beyond .xpanel h2 {
+  margin: 0.2em 0;
+  font-size: 1.5em;
+  color: var(--sea);
+  text-align: left;
+  line-height: 1.1;
+}
+#beyond .xpanel p {
+  margin: 0.75em 0;
+}
+#beyond .xpanel header .circle {
+  font-size: 26px;
+}
+.xrow,
+.xgear,
+.xparty,
+.xbin,
+.xaim,
+.xtop,
+.xtop > div,
+.xentry,
+.xnotice,
+.xgo,
+.xbottom,
+.xbottom > div,
+.xhigh,
+.xhigh > div,
+.intentX,
+.addrow,
+.wheel > div,
+.therule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+.xentry {
+  padding: 12px 0;
+  border-bottom: 2px dashed #7348303d;
+  text-align: left;
+}
+#beyond .xentry img {
+  width: 62px;
+  height: 65px;
+}
+#beyond .xentry > span,
+.xtalk,
+.xtop .kicker {
+  flex: 1;
+}
+#beyond small {
+  font: 800 0.82em/1.25 Text;
+  display: block;
+  margin-top: 3px;
+}
+#beyond .xparty img {
+  width: 110px;
+  height: 112px;
+}
+#beyond .xgear img {
+  width: 54px;
+  height: 54px;
+}
+.xgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.xgear,
+.xrow,
+.xparty,
+.xbin {
+  flex-wrap: wrap;
+}
+.xreport {
+  line-height: 1.36;
+  font-size: 0.94em;
+}
+.xreport details {
+  padding: 12px;
+  border-bottom: 1px solid #562c1a4a;
+}
+.xreport summary {
+  font: 1.1em Ranger;
+  cursor: pointer;
+  color: var(--sea);
+}
+.xreport details p {
+  padding: 10px;
+  background: #fff9e4;
+  border-radius: 12px;
+  font-size: 0.94em;
+  overflow-wrap: anywhere;
+}
+.xbar {
+  height: 15px;
+  border: 2px solid #573321;
+  background: #371b16;
+  border-radius: 18px;
+  overflow: hidden;
+  margin: 6px 0 0;
+}
+.xbar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: inset 0 2px #fff6;
+}
+.xboard {
+  display: block;
+  background: linear-gradient(#f3ab55, #db823e);
+  border: 3px solid #652f1b;
+  height: 16px;
+  margin: 0;
+  border-radius: 4px;
+}
+#beyond button.plank {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 5px;
+}
+.xtop,
+.xbottom,
+.xhigh {
+  position: absolute;
+  left: var(--d);
+  right: var(--d);
+  top: var(--d);
+  justify-content: space-between;
+  font: 1.1em Ranger;
+  z-index: 3;
+}
+.xtop > b,
+.xtop > strong,
+.xhigh > div,
+.intentX,
+.xlog,
+.xtoast,
+#routecall,
+.xtop > .xgems {
+  position: relative;
+  border: 2px solid #ffe2a1;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 2px #462917,
+    0 4px 12px #0005;
+  display: flex;
+  align-items: center;
+  padding: 9px 18px;
+  gap: 10px;
+  background: linear-gradient(#20585b, #102f39);
+  color: #fff9d9;
+  text-shadow: 0 1px #162438;
+  line-height: 1.2;
+}
+.xtop > b:has(img) {
+  padding: 5px 17px 5px 6px;
+}
+.xtop > b em {
+  font-style: normal;
+  color: #ffc136;
+}
+.xtop > strong {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(#87492b, #523321);
+  text-align: center;
+}
+.xbottom {
+  top: auto;
+  bottom: var(--d);
+  align-items: flex-end;
+}
+#beyond .xgo > button:first-child {
+  justify-content: flex-start;
+  font-size: 1em;
+  padding: 9px 18px 9px 10px;
+  text-align: left;
+  max-width: min(51vw, 610px);
+}
+#beyond .xgo img {
+  width: 47px;
+  height: 47px;
+}
+#beyond .xgo small {
+  color: #175254;
+}
+#beyond .nodeX {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 7px 14px;
+  font-size: clamp(14px, 1.28vw, 20px);
+  white-space: nowrap;
+  min-height: 38px;
+  line-height: 1.1;
+  border-radius: 14px;
+  box-shadow:
+    0 3px #532a1c,
+    0 5px 5px #34192848;
+  transition: filter 0.16s;
+  z-index: 1;
+}
+#beyond .nodeX.doorX:not(.hot) {
+  border: 2px solid #ffebad;
+  background: #114043ef;
+  color: #fff6cd;
+  box-shadow:
+    0 0 0 2px #57382b,
+    0 4px 6px #34251970;
+}
+#beyond .nodeX.hot {
+  z-index: 2;
+  font-size: 1em;
+  min-height: 47px;
+}
+.xnotice {
+  position: absolute;
+  width: min(965px, 92vw);
+  bottom: 5%;
+  gap: 20px;
+}
+#beyond .xportrait {
+  position: relative;
+  width: 12%;
+  height: 90px;
+  flex-shrink: 0;
+}
+#beyond .xportrait img {
+  position: absolute;
+  bottom: -4px;
+  width: 124%;
+  height: 155%;
+  object-position: center bottom;
+  left: -10%;
+}
+.xtalk span {
+  font: 1.22em Ranger;
+  color: var(--sea);
+}
+.xtalk p {
+  margin: 6px 0 0;
+}
+.xtoast {
+  position: absolute;
+  top: 15%;
+  z-index: 6;
+  font-family: Ranger;
+  text-align: center;
+  background: #382119;
+  color: #fff1b8;
+}
+.xtoast[hidden] {
+  display: none;
+}
+#beyond .study {
+  width: min(990px, 94vw);
+  text-align: center;
+  padding: clamp(12px, 2.5vh, 28px) clamp(16px, 2.5vw, 40px);
+}
+#beyond .study h2 {
+  font: clamp(21px, 2.08vw, 32px)/1.14 Ranger;
+  text-align: center;
+  max-width: 93%;
+  margin: 8px auto 16px;
+}
+.study header .kicker {
+  margin-right: auto;
+  text-align: left;
+  font-size: 0.92em;
+}
+.study .smallbtn {
+  font-size: 0.85em;
+}
+.studybody {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 18px;
+}
+.mathscene {
+  background: #fff9e6;
+  min-height: 210px;
+  flex: 1;
+  border: 2px solid #ce9855;
+  border-radius: 22px;
+  padding: 14px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 13px;
+}
+.eqX,
+.mathscene > strong {
+  font: clamp(23px, 2.2vw, 36px) Ranger;
+  color: #123d48;
+}
+.xblue {
+  color: #12679d;
+}
+.xframe {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  background: #164955;
+  border: 3px solid #122c3e;
+  padding: 7px;
+  border-radius: 16px;
+}
+.xframe i,
+.gem {
+  width: clamp(24px, 3vw, 46px);
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 50%;
+  background: #0e303c;
+  box-shadow: inset 0 3px 5px #0006;
+  border: 2px solid #599294;
+}
+.xframe .sun,
+.gem,
+.xframe .sky {
+  background: radial-gradient(
+    circle at 36% 26%,
+    #fff9e4 6%,
+    #ffdf60 32%,
+    #ed8c0b 74%
+  );
+  box-shadow:
+    inset 0 1px 3px #fff7,
+    0 1px 3px #22152369;
+  border: 2px solid #ab541b;
+}
+.gem,
+.xframe .sky {
+  background: radial-gradient(
+    circle at 38% 27%,
+    #e0ffff 9%,
+    #64ded7 21%,
+    #259bb7 58%,
+    #153565 82%
+  );
+  border-color: #123754;
+  border-radius: 28% 47%;
+}
+.dim {
+  opacity: 0.24;
+}
+#beyond .board,
+#beyond .unit,
+#beyond .tinycart {
+  box-shadow: none;
+  background: none;
+  border: 0;
+  min-width: 44px;
+  padding: 2px;
+  opacity: 1;
+  filter: none;
+}
+#beyond button.unit {
+  width: 46px;
+  min-height: 46px;
+}
+#beyond button.tinycart {
+  flex-direction: column;
+  gap: 0;
+}
+#beyond .tinycart img {
+  width: 60px;
+  height: 54px;
+}
+#beyond .tinycart b {
+  color: #144a57;
+}
+#beyond .tinycart.counted {
+  background: #96e7d5;
+}
+.rod {
+  display: flex;
+  flex-direction: column;
+}
+.rod i {
+  background: #28bed1;
+  width: 15px;
+  height: 10px;
+  border: 1px solid #17516e;
+}
+.addrow > div:last-child,
+.loadX,
+.outside {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.addrow > div:last-child {
+  max-width: 245px;
+}
+#beyond .wheel {
+  position: relative;
+  display: block;
+  width: auto;
+  height: auto;
+  transform: none;
+  padding: 3px;
+  line-height: 1.1;
+  background: none;
+  color: #153c42;
+  animation: none;
+  font: 1em Ranger;
+}
+.wheel > div {
+  gap: 7px;
+  margin-top: 5px;
+}
+.wheel > div b {
+  min-width: 37px;
+  font-size: 1.53em;
+}
+#beyond .wheel .step,
+#beyond .wheel .num {
+  padding: 4px;
+  width: 49px;
+  font: 1.55em Ranger;
+  min-height: 47px;
+}
+#beyond .wheel .num {
+  margin: 5px auto;
+  width: 78px;
+}
+.numX {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+#beyond .numX button {
+  font-size: 1.42em;
+  min-height: clamp(50px, 8.1vh, 75px);
+  width: clamp(51px, 5.5vw, 76px);
+  padding: 7px;
+}
+.therule {
+  padding: 9px 15px;
+  background: #d9f4d6;
+  color: #164336;
+  text-align: left;
+  border-radius: 16px;
+  margin: 12px 0;
+  font-size: 1.04em;
+}
+#beyond .therule img {
+  width: 58px;
+  height: 58px;
+}
+#beyond .study > .xrow button {
+  min-width: 110px;
+}
+#beyond .study > .xrow {
+  margin: 13px auto 4px;
+}
+.xroad {
+  position: absolute;
+  top: calc(var(--d) + 68px);
+  height: 12px;
+  width: min(42vw, 550px);
+  background: #110824;
+  border: 2px solid #ffdf99;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#xprogress {
+  background: linear-gradient(90deg, #29d8dc, #c7fff4);
+  height: 100%;
+}
+#routecall {
+  position: absolute;
+  top: calc(var(--d) + 91px);
+  font: 1.25em Ranger;
+}
+#beyond .steer {
+  position: absolute;
+  bottom: 4%;
+  display: flex;
+  gap: 14px;
+}
+#beyond .steer.left {
+  left: 3%;
+}
+#beyond .steer.right {
+  right: 3%;
+}
+#beyond .steer button {
+  width: clamp(75px, 8.15vw, 128px);
+  aspect-ratio: 1;
+  padding: 6px;
+  flex-direction: column;
+  font: 2em/1 Ranger;
+  gap: 2px;
+  border-radius: 26px;
+}
+#beyond .steer button small {
+  font: 0.46em Ranger;
+}
+#beyond .steer button.lift {
+  background: linear-gradient(#81ffd8, #42c6bb);
+}
+#beyond .steer button.brake {
+  background: linear-gradient(#ffddab, #fd935d);
+}
+#beyond .steer button:active {
+  background: var(--gold);
+}
+.xhigh > div {
+  font-size: 1em;
+  min-width: 27%;
+  padding: 10px;
+  justify-content: flex-start;
+}
+.xhigh > div > div {
+  flex: 1;
+}
+#beyond .xhigh img {
+  width: 56px;
+  height: 56px;
+}
+.xcombat footer {
+  position: absolute;
+  bottom: 2%;
+  width: 96%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-direction: column;
+  left: 2%;
+}
+.xcombat .intentX {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 13%;
+  font: 1.1em Ranger;
+  padding: 5px 8px 5px 19px;
+}
+.xcombat .heavyX {
+  background: #913829;
+}
+.xcombat .xaim {
+  position: absolute;
+  top: calc(13% + 75px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.xaim button {
+  white-space: nowrap;
+}
+.xcombat .xlog {
+  margin: 0;
+  padding: 7px 18px;
+  font: 1em Ranger;
+}
+.xbattle {
+  display: grid;
+  gap: 12px;
+  padding: 10px 15px 14px;
+}
+#beyond .xbattle button {
+  min-height: 49px;
+  padding: 5px 13px;
+}
+@media (max-width: 920px) {
+  #beyond {
+    font-size: 16px;
+  }
+  #beyond .xbattle button {
+    padding: 5px 8px;
+  }
+  .xnotice {
+    gap: 10px;
+  }
+  .xnotice .xtalk {
+    font-size: 17px;
+  }
+  #beyond .nodeX {
+    min-height: 44px;
+  }
+  #beyond .xtop > strong {
+    font-size: 0.9em;
+  }
+}
+@media (max-width: 680px) {
+  .xtop > strong {
+    top: 64px;
+  }
+  .xtop > b {
+    font-size: 14px;
+  }
+  .xgo .circle,
+  .xbottom .circle {
+    display: none;
+  }
+  .studybody {
+    flex-direction: column;
+  }
+  .mathscene {
+    width: 100%;
+  }
+  .numX {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+  #beyond .numX button {
+    width: 45px;
+  }
+  .xnotice,
+  .xhigh {
+    flex-wrap: wrap;
+  }
+  .xnotice .xtalk {
+    min-width: 65%;
+  }
+  .xcombat .intentX {
+    width: max-content;
+    max-width: 96vw;
+    top: 14%;
+  }
+  #beyond .xbattle button {
+    font-size: 14px;
+    min-height: 40px;
+  }
+  #beyond .xbattle img {
+    width: 20px;
+    height: 20px;
+  }
+  .xhigh > div {
+    min-width: 40%;
+    font-size: 13px;
+  }
+  #beyond .xhigh img {
+    width: 33px;
+    height: 33px;
+  }
+  #beyond .steer button {
+    width: 62px;
+    min-height: 62px;
+  }
+  #beyond .steer {
+    gap: 5px;
+  }
+}
+
+/* Keep the village exits clear of the action prompt. */
+.fieldUI:has(.moreTown) .walkhint {
+  display: none;
+}
+.moreTown {
+  flex-direction: row;
+}
+@media (max-width: 1010px) {
+  .moreTown {
+    flex-direction: column;
+  }
+  .moreTown button {
+    font-size: 15px;
+  }
+}
+.xproof {
+  display: inline-block;
+  font: 1.35em Ranger;
+  color: #185658;
+  margin-bottom: 5px;
+}
+.xcoach {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: flex-end;
+  margin: 6px auto 8px;
+}
+.xcoach .bundle {
+  display: grid;
+  gap: 1px;
+  border: 1px solid #326073;
+  padding: 1px;
+  border-radius: 4px;
+  background: #1a6780;
+}
+.xcoach .bundle i,
+.xcoach .single {
+  width: 15px;
+  height: 5px;
+  background: #82eceb;
+  border-radius: 1px;
+}
+.xcoach .single {
+  width: 15px;
+  height: 15px;
+  border: 1px solid #134469;
+}
+.xcoach .gem {
+  width: 31px;
+}
+.mathscene .block {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #1e5166;
+  border-radius: 3px;
+  background: #28bed1;
+}
+#beyond .xcoach .xframe i {
+  width: 25px;
+}
+.xref {
+  margin: 7px auto;
+  border-left: 4px solid #44bc92;
+  padding: 5px 11px;
+}
+#beyond button[data-reading="true"] {
+  background: #64f1c8;
+}
+#beyond .xentry span {
+  min-width: 0;
+}
+@media (min-width: 920px) {
+  #beyond .xentry button {
+    padding: 9px 13px;
+  }
+}
+@media (max-height: 750px) {
+  #beyond .study {
+    padding-top: 9px;
+    padding-bottom: 13px;
+  }
+  #beyond .study h2 {
+    font-size: 22px;
+  }
+  .studybody {
+    margin: 7px auto 10px;
+  }
+  .mathscene {
+    padding: 7px;
+    gap: 6px;
+  }
+  #beyond .study .therule {
+    font-size: 16px;
+    margin: 5px 0;
+    padding: 2px 8px;
+  }
+  #beyond .therule img {
+    width: 47px;
+    height: 47px;
+  }
+  #beyond .numX button {
+    min-height: 46px;
+  }
+  .xcombat .intentX {
+    top: calc(4% + 59px);
+  }
+  .xcombat .xaim {
+    top: calc(4% + 130px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still)
+    :is(
+      .xcoach .bundle,
+      .xcoach .single,
+      .xproof,
+      .xframe .sky,
+      .tinycart,
+      .therule img
+    ) {
+    animation: assemble 0.32s ease-out both;
+  }
+  body:not(.still) .xcoach .bundle {
+    animation-delay: calc(var(--order, 0) * 0.21s);
+  }
+  @keyframes assemble {
+    from {
+      opacity: 0.25;
+      transform: translateY(-13px) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+#beyond .study.bump {
+  box-shadow:
+    var(--border),
+    0 0 65px 15px #e86456;
+}
+.xcombat #actionhint {
+  color: #224746;
+  text-align: center;
+  font: 1em Ranger;
+}
+#beyond .xhigh > div {
+  max-width: 42%;
+}
+#beyond .xpanel .xgrid {
+  padding: 2px;
+}
+@media (max-width: 880px) {
+  #beyond .xentry {
+    flex-wrap: wrap;
+  }
+  #beyond .xentry button {
+    padding: 5px 9px;
+  }
+}
+
+#beyond [hidden] {
+  display: none !important;
+}
+.xhit {
+  position: fixed;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  border-radius: 99px;
+  padding: 0 28px 0 0;
+  background: #79351e;
+  color: #fff7d8;
+  display: flex;
+  align-items: center;
+  font: 34px Ranger;
+  animation: counterStrike 0.76s ease-in-out both;
+  pointer-events: none;
+}
+#beyond .xhit img {
+  width: 110px;
+  height: 110px;
+}
+@keyframes counterStrike {
+  0% {
+    opacity: 0;
+    margin-left: 100px;
+  }
+  22%,
+  70% {
+    opacity: 1;
+    margin-left: 0;
+  }
+  100% {
+    opacity: 0;
+    margin-top: -35px;
+  }
+}
+.still .xhit {
+  animation-name: fadeHit;
+}
+@keyframes fadeHit {
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

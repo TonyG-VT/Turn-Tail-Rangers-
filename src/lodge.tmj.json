@@ -1,0 +1,163 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "renderorder": "right-down",
+ "tilewidth": 32,
+ "tileheight": 32,
+ "width": 48,
+ "height": 32,
+ "infinite": false,
+ "layers": [
+  {
+   "type": "imagelayer",
+   "id": 1,
+   "name": "lodge",
+   "x": 0,
+   "y": 0,
+   "image": "../public/lodge.webp",
+   "opacity": 1,
+   "visible": true
+  },
+  {
+   "id": 2,
+   "name": "Floor",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "draworder": "topdown",
+   "objects": [
+    {
+     "id": 200,
+     "x": 0,
+     "y": 0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "name": "",
+     "type": "",
+     "polygon": [
+      {
+       "x": 125,
+       "y": 505
+      },
+      {
+       "x": 320,
+       "y": 402
+      },
+      {
+       "x": 518,
+       "y": 367
+      },
+      {
+       "x": 1180,
+       "y": 368
+      },
+      {
+       "x": 1395,
+       "y": 483
+      },
+      {
+       "x": 1332,
+       "y": 661
+      },
+      {
+       "x": 1446,
+       "y": 808
+      },
+      {
+       "x": 1330,
+       "y": 921
+      },
+      {
+       "x": 110,
+       "y": 925
+      },
+      {
+       "x": 192,
+       "y": 716
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Solid",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "draworder": "topdown",
+   "objects": []
+  },
+  {
+   "id": 4,
+   "name": "Interact",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "draworder": "topdown",
+   "objects": [
+    {
+     "id": 400,
+     "x": 770,
+     "y": 334,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "name": "atlas",
+     "type": "",
+     "point": true
+    },
+    {
+     "id": 401,
+     "x": 1020,
+     "y": 555,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "name": "rival",
+     "type": "",
+     "point": true
+    },
+    {
+     "id": 402,
+     "x": 1400,
+     "y": 583,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "name": "friends",
+     "type": "",
+     "point": true
+    },
+    {
+     "id": 403,
+     "x": 325,
+     "y": 375,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "name": "pond",
+     "type": "",
+     "point": true
+    }
+   ]
+  }
+ ],
+ "nextobjectid": 500,
+ "nextlayerid": 5,
+ "tilesets": []
+}

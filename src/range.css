@@ -1,0 +1,348 @@
+#beyond .valley {
+  --ink: #37241c;
+  --shell: #633923;
+  --gold: #fdcc58;
+  --milk: #fff6db;
+  --teal: #11665b;
+  color: var(--ink);
+  font-size: clamp(16px, 1.5vw, 21px);
+}
+#beyond .valley :is(.vshade, .vstory, .vtop, .vfoot, .vnode) button {
+  font-family: Ranger, Text, sans-serif;
+  min-height: 52px;
+}
+#beyond :is(.vpaper, .vstory) :is(h2, h3, p) {
+  margin: 4px 0;
+  line-height: 1.22;
+}
+#beyond .vrow,
+#beyond .vflex,
+#beyond .vline {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+}
+#beyond .vrow {
+  flex-wrap: wrap;
+  margin: 12px auto 5px;
+}
+#beyond .vflex > :is(div, span),
+#beyond .vline > div {
+  flex: 1;
+}
+#beyond .vline {
+  padding: 11px 0;
+  border-top: 2px dashed #8a572c42;
+  margin-top: 8px;
+  font-size: 0.93em;
+}
+#beyond :is(.vshade, .vtop) small {
+  font: 800 0.8em/1.28 Text;
+  display: block;
+  opacity: 0.87;
+}
+#beyond .vtop,
+#beyond .vfoot {
+  position: absolute;
+  left: clamp(12px, 2vw, 35px);
+  right: clamp(12px, 2vw, 35px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 3;
+}
+#beyond .vtop {
+  top: max(14px, env(safe-area-inset-top));
+  justify-content: space-between;
+}
+#beyond .vfoot {
+  bottom: max(17px, env(safe-area-inset-bottom));
+  justify-content: center;
+}
+#beyond .vtop > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#beyond .vtop .vplace {
+  border: 3px solid #fddd94;
+  box-shadow:
+    0 0 0 2px #503322,
+    0 4px 0 2px #342012;
+  background: linear-gradient(120deg, #143d40, var(--tint));
+  color: #fff5ca;
+  text-align: left;
+  font-size: 1.1em;
+  min-width: 140px;
+}
+#beyond .vtop small {
+  color: #ffdf83;
+  font-size: 0.65em;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+#beyond .vfoot .primary {
+  min-height: 62px;
+  font-size: clamp(18px, 1.75vw, 25px);
+  padding-inline: 22px;
+}
+#beyond .vtargets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#beyond .vnode {
+  position: absolute;
+  transform: translateX(-50%);
+  min-height: 44px;
+  padding: 6px 15px;
+  background: #13373ef5;
+  color: #fff6d7;
+  border: 2px solid #ffe6ae;
+  border-radius: 25px;
+  font-size: clamp(15px, 1.35vw, 21px);
+}
+#beyond .vnode.hot {
+  background: linear-gradient(#fff591, #ffbd27);
+  color: #4b2b14;
+}
+#beyond .vnode.bare {
+  border-radius: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 23px;
+  padding: 1px;
+}
+#beyond .vshade {
+  position: absolute;
+  inset: 0;
+  background: #07182483;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  padding: 14px;
+}
+#beyond .vpanel {
+  display: flex;
+  flex-direction: column;
+  width: min(94vw, 930px);
+  max-height: 94dvh;
+  background: linear-gradient(120deg, #fff6d9, #ffedc3);
+  border: 4px solid #54321e;
+  box-shadow:
+    0 3px 0 3px #ffda73,
+    0 0 0 6px #63391b,
+    0 14px 35px #160f0c90;
+  border-radius: 28px;
+  overflow: hidden;
+}
+#beyond .vpanel header {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 77px;
+  background: linear-gradient(125deg, #16393c, var(--tint));
+  color: #fff3bb;
+  padding: 10px 16px;
+  border-bottom: 4px solid #66432b;
+}
+#beyond .vpanel header h2 {
+  color: #fff7cf;
+  font: 600 clamp(19px, 2.35vw, 33px)/1.06 Ranger;
+  text-align: center;
+  margin: 0;
+}
+#beyond .vpaper {
+  padding: clamp(12px, 2.4vmin, 24px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  scrollbar-color: #b28543 transparent;
+}
+#beyond .vpaper details {
+  font-size: 0.92em;
+  margin: 15px 2px;
+}
+#beyond .vpaper summary {
+  cursor: pointer;
+}
+#beyond .vchap,
+#beyond .vmap {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 13px;
+  margin: 8px 0;
+}
+#beyond .vmap {
+  grid-template-columns: repeat(3, 1fr);
+}
+#beyond .vmap button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  gap: 0;
+}
+#beyond .vmap button img {
+  width: 100%;
+  height: clamp(76px, 13vh, 125px);
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+#beyond .vmap button span {
+  padding: 8px 12px 13px;
+  line-height: 1.04;
+  flex: 1;
+}
+#beyond .vmap button small {
+  margin-bottom: 4px;
+}
+#beyond .vmap button.here {
+  background: linear-gradient(#fbe7a5, #ffcd46);
+}
+#beyond .vmap button:disabled {
+  opacity: 0.68;
+}
+#beyond .vchap > button {
+  justify-content: space-between;
+  text-align: left;
+  padding: 12px;
+  min-height: 67px;
+}
+#beyond .vchap > button img {
+  height: 59px;
+  width: 69px;
+}
+#beyond .vchap > button span {
+  flex: 1;
+}
+#beyond .vlist,
+#beyond .vsummary {
+  background: #fffbeb;
+  border: 2px solid #e3c693;
+  border-radius: 16px;
+  padding: 15px;
+  margin: 12px 0;
+}
+#beyond .vsummary progress {
+  width: 100%;
+  accent-color: #08785c;
+}
+#beyond .vlist .teal {
+  background: linear-gradient(#228475, #075b55);
+  color: white;
+}
+#beyond .vstory {
+  position: absolute;
+  pointer-events: auto;
+  inset: auto 8% 6%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  max-height: 89vh;
+  gap: 12px;
+}
+#beyond .vstory > img {
+  width: clamp(100px, 21vw, 305px);
+  height: clamp(148px, 42vh, 400px);
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 8px 6px #180f0c70);
+}
+#beyond .vstory section {
+  width: min(76%, 700px);
+  font-size: clamp(18px, 2vw, 27px);
+  padding: 18px 24px;
+  border-radius: 22px;
+  box-shadow: var(--border);
+  background: linear-gradient(#fffbdd, #ffedc0);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+#beyond .vstory h2 {
+  color: #76401c;
+  font-size: 1.12em;
+}
+#beyond .vstory .vrow {
+  justify-content: flex-end;
+  font-size: 0.88em;
+}
+#beyond .vfest {
+  text-align: center;
+}
+#beyond .vfest img {
+  width: 86px;
+  height: 90px;
+  margin: 4px;
+  filter: drop-shadow(0 4px 1px #56360b46);
+}
+#beyond .vflex > img {
+  width: 72px;
+  height: 72px;
+}
+@media (max-width: 740px) {
+  #beyond .vmap {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #beyond .vchap {
+    grid-template-columns: 1fr;
+  }
+  #beyond .vstory {
+    inset: auto 4% 4%;
+    gap: 2px;
+    flex-direction: column;
+    align-items: center;
+  }
+  #beyond .vstory > img {
+    height: clamp(100px, 23vh, 180px);
+    width: 170px;
+  }
+  #beyond .vstory section {
+    width: 100%;
+    padding: 13px;
+  }
+  #beyond .vtop .vplace {
+    font-size: 16px;
+  }
+  #beyond .vtop .vplace img,
+  #beyond .vtop > div > button:first-child img {
+    display: none;
+  }
+  #beyond .vtop > div,
+  #beyond .vtop {
+    gap: 6px;
+  }
+  #beyond .vline {
+    flex-wrap: wrap;
+  }
+  #beyond .vline > div {
+    min-width: 100%;
+  }
+  #beyond .vfoot .primary {
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 560px) {
+  #beyond .vstory > img {
+    max-height: 29vh;
+  }
+  #beyond .vstory {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  #beyond .vstory section {
+    padding: 9px 14px;
+  }
+  #beyond .vfoot .primary {
+    min-height: 48px;
+  }
+  #beyond .vpanel header {
+    min-height: 57px;
+    padding: 5px 12px;
+  }
+}

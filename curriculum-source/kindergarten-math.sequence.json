@@ -1,0 +1,269 @@
+{
+ "order": [
+  {
+   "layer": 1,
+   "skill_id": "5a3a17d9-7bed-400b-b20e-54696f96ba2c",
+   "skill": "Count To 100 By Ones And Tens",
+   "standard": "K.CC.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "aebc06f3-9fb9-4381-b716-0d11575fea4e",
+    "fa5aa98a-92d4-4b5c-b147-b46102b791d8"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "fea7a6e3-cb46-478b-b222-edcc1446bf0d",
+   "skill": "Write Numbers 0 To 20",
+   "standard": "K.CC.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "da5005c2-79fb-48b1-b79b-3d93a655c9f7",
+   "skill": "Compare Groups Of Objects",
+   "standard": "K.CC.6",
+   "needs": [],
+   "leads_to_in_grade": [
+    "07b60a7f-7b84-4841-8660-cf89b530f4c3",
+    "2b14366f-dde5-45a6-997b-f1cf386c6b5d"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "fba74f02-8f86-4665-b67e-fc487994f76c",
+   "skill": "Describe Shapes In The Environment",
+   "standard": "K.G.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "b35adb38-3dd5-4a32-b8c3-448901efe305",
+    "e0f79c39-18de-4f42-b2a4-564d0b299588"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "f238e55b-ff8c-441a-bef6-30f224187e81",
+   "skill": "Build And Draw Shapes",
+   "standard": "K.G.5",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "9d133c18-9d7f-4214-bad5-c873859cc3ba",
+   "skill": "Describe Measurable Attributes",
+   "standard": "K.MD.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "3685f0bf-b24d-4cd8-bd4f-7de953bda270"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "b208c30d-dcd4-453c-988a-322043a2a364",
+   "skill": "Represent Addition And Subtraction",
+   "standard": "K.OA.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "52e98ff1-4f09-4e95-b02e-4b5dc385f3d6"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "aebc06f3-9fb9-4381-b716-0d11575fea4e",
+   "skill": "Count Forward From Any Number",
+   "standard": "K.CC.2",
+   "needs": [
+    "5a3a17d9-7bed-400b-b20e-54696f96ba2c"
+   ],
+   "leads_to_in_grade": [
+    "623cbb1e-f16d-46f5-be98-291ddcbd6a2c"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "fa5aa98a-92d4-4b5c-b147-b46102b791d8",
+   "skill": "One-To-One Correspondence In Counting",
+   "standard": "K.CC.4.a",
+   "needs": [
+    "5a3a17d9-7bed-400b-b20e-54696f96ba2c"
+   ],
+   "leads_to_in_grade": [
+    "074a67dc-55ff-4f74-afbd-351ca19f20af"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "2b14366f-dde5-45a6-997b-f1cf386c6b5d",
+   "skill": "Compare Written Numerals",
+   "standard": "K.CC.7",
+   "needs": [
+    "da5005c2-79fb-48b1-b79b-3d93a655c9f7"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "6f145282-0de4-4c22-83ab-9e217b2205b9",
+   "skill": "Name Shapes",
+   "standard": "K.G.2",
+   "needs": [
+    "b35adb38-3dd5-4a32-b8c3-448901efe305",
+    "e0f79c39-18de-4f42-b2a4-564d0b299588"
+   ],
+   "leads_to_in_grade": [
+    "19fc508f-93a5-4bd0-ad28-294682db377b",
+    "b35adb38-3dd5-4a32-b8c3-448901efe305",
+    "e0f79c39-18de-4f42-b2a4-564d0b299588"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "b35adb38-3dd5-4a32-b8c3-448901efe305",
+   "skill": "Identify 2D And 3D Shapes",
+   "standard": "K.G.3",
+   "needs": [
+    "6f145282-0de4-4c22-83ab-9e217b2205b9",
+    "fba74f02-8f86-4665-b67e-fc487994f76c"
+   ],
+   "leads_to_in_grade": [
+    "6f145282-0de4-4c22-83ab-9e217b2205b9"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "e0f79c39-18de-4f42-b2a4-564d0b299588",
+   "skill": "Analyze And Compare Shapes",
+   "standard": "K.G.4",
+   "needs": [
+    "6f145282-0de4-4c22-83ab-9e217b2205b9",
+    "fba74f02-8f86-4665-b67e-fc487994f76c"
+   ],
+   "leads_to_in_grade": [
+    "6f145282-0de4-4c22-83ab-9e217b2205b9"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "3685f0bf-b24d-4cd8-bd4f-7de953bda270",
+   "skill": "Compare Objects By Attributes",
+   "standard": "K.MD.2",
+   "needs": [
+    "9d133c18-9d7f-4214-bad5-c873859cc3ba"
+   ],
+   "leads_to_in_grade": [
+    "07b60a7f-7b84-4841-8660-cf89b530f4c3"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "52e98ff1-4f09-4e95-b02e-4b5dc385f3d6",
+   "skill": "Add And Subtract Within 10",
+   "standard": "K.OA.2",
+   "needs": [
+    "b208c30d-dcd4-453c-988a-322043a2a364"
+   ],
+   "leads_to_in_grade": [
+    "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "074a67dc-55ff-4f74-afbd-351ca19f20af",
+   "skill": "Last Number Tells The Count",
+   "standard": "K.CC.4.b",
+   "needs": [
+    "fa5aa98a-92d4-4b5c-b147-b46102b791d8"
+   ],
+   "leads_to_in_grade": [
+    "ecf8454f-4d8b-446a-b82a-1c15e0ffe65c"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "623cbb1e-f16d-46f5-be98-291ddcbd6a2c",
+   "skill": "Each Number Is One More",
+   "standard": "K.CC.4.c",
+   "needs": [
+    "aebc06f3-9fb9-4381-b716-0d11575fea4e"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "19fc508f-93a5-4bd0-ad28-294682db377b",
+   "skill": "Compose Shapes",
+   "standard": "K.G.6",
+   "needs": [
+    "6f145282-0de4-4c22-83ab-9e217b2205b9"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "07b60a7f-7b84-4841-8660-cf89b530f4c3",
+   "skill": "Classify And Count By Category",
+   "standard": "K.MD.3",
+   "needs": [
+    "3685f0bf-b24d-4cd8-bd4f-7de953bda270",
+    "da5005c2-79fb-48b1-b79b-3d93a655c9f7"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3",
+   "skill": "Decompose Numbers To 10",
+   "standard": "K.OA.3",
+   "needs": [
+    "52e98ff1-4f09-4e95-b02e-4b5dc385f3d6"
+   ],
+   "leads_to_in_grade": [
+    "12611f82-2500-45b3-8a3b-9e8de63e0610",
+    "55bb7934-e6b0-4cce-9248-335ec278e051",
+    "fef48f74-bd79-4fe7-9054-8899cedec03c"
+   ]
+  },
+  {
+   "layer": 4,
+   "skill_id": "ecf8454f-4d8b-446a-b82a-1c15e0ffe65c",
+   "skill": "Count Objects Up To 20",
+   "standard": "K.CC.5",
+   "needs": [
+    "074a67dc-55ff-4f74-afbd-351ca19f20af"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "55bb7934-e6b0-4cce-9248-335ec278e051",
+   "skill": "Compose And Decompose 11 To 19",
+   "standard": "K.NBT.1",
+   "needs": [
+    "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "fef48f74-bd79-4fe7-9054-8899cedec03c",
+   "skill": "Find Pairs That Make 10",
+   "standard": "K.OA.4",
+   "needs": [
+    "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "12611f82-2500-45b3-8a3b-9e8de63e0610",
+   "skill": "Fluently Add And Subtract Within 5",
+   "standard": "K.OA.5",
+   "needs": [
+    "a49e7228-9f72-4c0b-a77f-471a6f9e1fe3"
+   ],
+   "leads_to_in_grade": []
+  }
+ ]
+}

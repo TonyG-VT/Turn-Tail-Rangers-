@@ -1,0 +1,26 @@
+1st Grade Math (grade 1): 23 active skills in 3 layers, 13 inactive left out
+  a whiteboard lesson mainly teaches it: 7 (only practised in one: 6); with a Doodle Pop lesson: 1; with a Content Hub lesson: 23
+  1  1.G.1        Attributes of Shapes
+  1  1.G.2        Compose 2D and 3D Shapes
+  1  1.MD.1       Order & Compare Objects By Length
+  1  1.MD.3       Tell And Write Time
+  1  1.NBT.1      Counting Up To 120   [whiteboard: count-to-120]
+  1  1.OA.1       Addition And Subtraction In Word Problems   [whiteboard: add-subtract-word-problems]
+  1  1.OA.3       Addition And Subtraction Properties
+  1  1.OA.4       Subtraction As An Unknown-Addend Problem   [whiteboard: fact-families]
+  1  1.OA.5       Relate Counting To Addition And Subtraction   [whiteboard: count-on-count-back]
+  1  1.OA.7       The Equals Sign   [whiteboard: equal-sign-unknowns]
+  2  1.G.3        Partition Circles And Rectangles   needs: Compose 2D and 3D Shapes
+  2  1.MD.2       Express The Length Of An Object   needs: Order & Compare Objects By Length
+  2  1.NBT.2.a    Understanding Tens   needs: Counting Up To 120   [tie-a-ten (playable)]
+  2  1.NBT.2.b    Understanding Teens   needs: Counting Up To 120
+  2  1.NBT.2.c    The Tens Digit   needs: Counting Up To 120
+  2  1.OA.2       Add Three Numbers In Word Problems   needs: Addition And Subtraction In Word Problems
+  2  1.OA.6       Addition And Subtraction Fluency   needs: Addition And Subtraction Properties, Relate Counting To Addition And Subtraction, Subtraction As An Unknown-Addend Problem   [whiteboard: make-ten-strategy]
+  2  1.OA.8       Determine Unknown Whole Numbers   needs: The Equals Sign
+  3  1.MD.4       Organize, Represent and Interpret Data   needs: Add Three Numbers In Word Problems, Addition And Subtraction In Word Problems
+  3  1.NBT.3      Compare Two-Digit Numbers   needs: The Tens Digit, Understanding Teens, Understanding Tens
+  3  1.NBT.4      Add Within 100   needs: Addition And Subtraction Fluency, The Tens Digit, Understanding Teens, Understanding Tens
+  3  1.NBT.5      Adding & Subtracting 10   needs: The Tens Digit, Understanding Teens, Understanding Tens
+  3  1.NBT.6      Subtract Multiples of 10   needs: The Tens Digit, Understanding Teens, Understanding Tens
+wrote /Users/tony.guillaro/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/work/curriculum-data/1st-grade-math.coverage.json and 1st-grade-math.sequence.json

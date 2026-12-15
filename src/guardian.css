@@ -1,0 +1,716 @@
+#beyond .guard-shell {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  display: grid;
+  grid-template-rows: auto minmax(120px, 1fr) auto;
+  padding: clamp(10px, 2.5vmin, 30px) 2.75vw
+    max(12px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(ellipse at center, #12243024 26%, #05152573 90%),
+    linear-gradient(#10314863, transparent 40%, #061e35a1 88%);
+  backdrop-filter: blur(3px);
+  overflow: auto;
+  color: #fff6db;
+  font-size: clamp(16px, 2.6vmin, 23px);
+}
+#beyond .guard-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 3vw;
+  width: min(1100px, 100%);
+  justify-self: center;
+  align-items: start;
+}
+#beyond .guard-meter,
+#beyond .guard-intent,
+#beyond .guard-below {
+  background: linear-gradient(#174d56, #0d323e);
+  border: 3px solid #ffd883;
+  box-shadow:
+    0 0 0 2px #452b24,
+    0 6px 0 #342622,
+    0 9px 12px #08172461;
+  border-radius: 24px;
+}
+#beyond .guard-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+  padding: clamp(8px, 1.4vmin, 16px) clamp(12px, 2.8vmin, 28px);
+  width: min(100%, 380px);
+  align-items: center;
+}
+#beyond .guard-meter:last-child {
+  justify-self: end;
+}
+#beyond .guard-meter b {
+  font-size: 1.15em;
+}
+#beyond .guard-meter span {
+  color: var(--guard-color);
+  white-space: nowrap;
+}
+#beyond .guard-meter small {
+  grid-column: 1/-1;
+  color: #ffe297;
+}
+#beyond .guard-meter div {
+  grid-column: 1/-1;
+  border: 2px solid #081e29;
+  border-radius: 20px;
+  background: #021c29;
+  height: clamp(13px, 2.4vmin, 23px);
+  overflow: hidden;
+}
+#beyond .guard-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(transparent 44%, #0001 44%), var(--guard-color);
+  border-top: 3px solid #fff6;
+}
+#beyond .guard-intent {
+  display: grid;
+  place-items: center;
+  padding: 6px 1.8vw;
+  min-width: 14vw;
+  color: #ffebac;
+  text-align: center;
+  border-radius: 18px 18px 32px 32px;
+  margin-top: 1.5vmin;
+}
+#beyond .guard-warning {
+  background: linear-gradient(#af3f32, #772b2f);
+  color: #fff6cc;
+}
+#beyond .guard-intent b {
+  font-size: 1.27em;
+}
+#beyond .guard-intent span {
+  color: white;
+  font-size: 0.83em;
+}
+#beyond .guard-intent small {
+  color: inherit;
+}
+#beyond .guard-stage {
+  position: relative;
+  min-height: 0;
+  margin: 0 auto;
+  width: min(1180px, 100%);
+  isolation: isolate;
+}
+#beyond .guard-stage::before {
+  content: "";
+  position: absolute;
+  inset: 62% 4% 3%;
+  z-index: -1;
+  border: 4px solid #ffe58b90;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at center, #fff8ad66, #ffffd008 67%),
+    linear-gradient(90deg, #0e323754, #12303820), var(--zone);
+  box-shadow:
+    inset 0 0 0 7px #1b333857,
+    inset 0 8px 24px #2d282885,
+    0 1.2vmin 0 #3b302c,
+    0 1.5vmin 1.6vmin #092f31b5;
+  opacity: 0.85;
+}
+#beyond .guard-shadow {
+  position: absolute;
+  bottom: 12%;
+  height: 12%;
+  width: 32%;
+  border-radius: 100%;
+  background: radial-gradient(ellipse closest-side, #281d17be, #281d1703);
+}
+#beyond .guard-left {
+  left: 12%;
+}
+#beyond .guard-right {
+  right: 10%;
+  bottom: 15%;
+}
+#beyond .guard-sprite,
+#beyond .guard-item,
+#beyond .guard-barrier {
+  position: absolute;
+  transform-origin: 50% 94%;
+  filter: drop-shadow(0 4px 4px #14171754);
+}
+#beyond .guard-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+#beyond .guard-hero {
+  width: 22%;
+  height: min(37vh, 70%);
+  left: 10%;
+  bottom: 18%;
+}
+#beyond .guard-pet {
+  width: 19%;
+  height: min(26vh, 47%);
+  left: 25%;
+  bottom: 11%;
+  z-index: 1;
+}
+#beyond .guard-boss {
+  width: 39%;
+  height: min(44vh, 81%);
+  right: 6%;
+  bottom: 18%;
+}
+#beyond .guard-item {
+  height: 35%;
+  width: 12%;
+  left: 40%;
+  bottom: 16%;
+}
+#beyond .guard-item-spring {
+  height: 21%;
+  left: 16%;
+  bottom: 8%;
+}
+#beyond .guard-item-mirror {
+  bottom: 16%;
+  height: 42%;
+}
+#beyond .guard-action-mirror .guard-item {
+  filter: drop-shadow(0 0 15px #89f9ff);
+}
+#beyond .guard-barrier {
+  height: 50%;
+  width: 14%;
+  bottom: 15%;
+  left: 37%;
+  filter: drop-shadow(0 0 11px #acffff);
+  transform: rotate(8deg);
+  z-index: 2;
+}
+#beyond .guard-float {
+  color: #fff5b3;
+  font:
+    normal clamp(28px, 5vmin, 48px) Ranger,
+    sans-serif;
+  position: absolute;
+  top: 16%;
+  padding: 1px 0.4em;
+  border-radius: 25px;
+  background: #8b3230;
+  border: 3px solid #ffdf80;
+  z-index: 3;
+  box-shadow: 0 4px 0 #381d2c84;
+}
+#beyond .guard-plus {
+  background: #185743;
+}
+#beyond .guard-enemy {
+  right: 31%;
+}
+#beyond .guard-ally {
+  left: 28%;
+}
+#beyond .guard-ranger {
+  left: 9%;
+}
+#beyond .guard-mend {
+  right: 8%;
+}
+#beyond .guard-below {
+  width: min(1230px, 100%);
+  justify-self: center;
+  display: grid;
+  gap: 7px;
+  padding: 5px clamp(10px, 1.7vw, 22px) clamp(14px, 2vmin, 21px);
+}
+#beyond .guard-talk {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+}
+#beyond .guard-talk span {
+  flex: 1;
+}
+#beyond .guard-talk b {
+  color: #ffdf87;
+  margin-right: 1em;
+  white-space: nowrap;
+}
+#beyond .guard-options {
+  display: flex;
+  gap: clamp(8px, 1.1vw, 16px);
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+#beyond .guard-btn {
+  min-height: 56px;
+  padding: 6px 12px;
+  gap: 7px;
+  flex: 1 1 100px;
+  max-width: 275px;
+}
+#beyond .guard-btn span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+#beyond .guard-btn small {
+  color: inherit;
+  line-height: 1.1;
+  font:
+    800 clamp(12px, 1.75vmin, 16px) Text,
+    sans-serif;
+}
+#beyond .guard-btn img {
+  height: clamp(28px, 4.7vmin, 46px);
+  width: clamp(28px, 4.7vmin, 46px);
+}
+#beyond .guard-power {
+  background: linear-gradient(#c2ffef, #75d3ce);
+  box-shadow:
+    0 3px 0 #07434c,
+    inset 0 -4px #059a992e;
+}
+#beyond .guard-danger {
+  color: white;
+  background: linear-gradient(#c84b2b, #8f2422);
+  border-color: #ffeb88;
+  box-shadow:
+    0 3px 0 #67211e,
+    0 0 12px #ffd5598a;
+}
+#beyond .guard-leave {
+  flex: none;
+  color: #fff7d4;
+  background: #10333b;
+  box-shadow: none;
+  border-color: #65a59f;
+  font-size: 0.86em;
+  min-height: 44px;
+}
+#beyond .guard-swap {
+  overflow-y: auto;
+  max-height: 34vh;
+  padding: 3px 4px 9px;
+}
+#beyond .guard-swap .guard-btn {
+  flex: 1 1 156px;
+}
+#beyond .guard-loss .guard-hero,
+#beyond .guard-loss .guard-pet,
+#beyond .guard-win .guard-boss {
+  rotate: -13deg;
+  filter: saturate(0.55);
+}
+#beyond .guard-win .guard-intent {
+  color: #46251e;
+  background: linear-gradient(#ffe88d, #f3ac44);
+}
+@media (max-width: 1040px) {
+  #beyond .guard-options .guard-btn {
+    padding: 6px;
+    gap: 4px;
+  }
+  #beyond .guard-options .guard-btn span {
+    font-size: 0.95em;
+  }
+  #beyond .guard-top {
+    gap: 2vw;
+  }
+}
+@media (max-width: 930px) {
+  #beyond .guard-options:not(.guard-swap) .guard-btn {
+    flex: 1 1 29%;
+    max-width: none;
+  }
+  #beyond .guard-meter {
+    grid-template-columns: 1fr;
+    height: auto;
+    gap: 2px;
+  }
+  #beyond .guard-meter b {
+    font-size: 1em;
+  }
+  #beyond .guard-options:not(.guard-swap) {
+    gap: 10px;
+  }
+  #beyond .guard-meter span {
+    font-size: 0.87em;
+  }
+  #beyond .guard-intent {
+    font-size: 0.86em;
+  }
+}
+@media (max-width: 620px) {
+  #beyond .guard-intent {
+    border-radius: 15px;
+  }
+  #beyond .guard-shell {
+    padding: 10px;
+  }
+  #beyond .guard-meter {
+    padding: 7px 9px;
+    border-radius: 17px;
+  }
+  #beyond .guard-talk b {
+    display: none;
+  }
+  #beyond .guard-below {
+    padding: 5px 8px 13px;
+  }
+  #beyond .guard-options:not(.guard-swap) .guard-btn {
+    flex-basis: 40%;
+    max-width: none;
+  }
+  #beyond .guard-talk {
+    gap: 5px;
+    font-size: 0.9em;
+  }
+  #beyond .guard-leave {
+    padding: 5px;
+    min-width: 44px;
+  }
+  #beyond .guard-hero {
+    left: 5%;
+    width: 29%;
+  }
+  #beyond .guard-boss {
+    right: 0;
+    width: 49%;
+  }
+  #beyond .guard-pet {
+    width: 25%;
+    left: 22%;
+  }
+  #beyond .guard-meter small {
+    font-size: 0.76em;
+  }
+}
+@media (max-height: 540px) {
+  #beyond .guard-shell {
+    padding: 8px;
+  }
+  #beyond .guard-below {
+    padding: 2px 8px 10px;
+  }
+  #beyond .guard-options:not(.guard-swap) .guard-btn {
+    flex: 1 1 70px;
+    padding: 4px;
+    min-height: 46px;
+  }
+  #beyond .guard-top {
+    gap: 1vw;
+  }
+  #beyond .guard-meter {
+    display: flex;
+    align-items: center;
+    padding: 6px 9px;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: 14px;
+  }
+  #beyond .guard-meter div {
+    width: 100%;
+  }
+  #beyond .guard-intent {
+    padding: 4px 12px;
+    margin: 0;
+  }
+  #beyond .guard-talk b,
+  #beyond .guard-btn small,
+  #beyond .guard-intent small {
+    display: none;
+  }
+  #beyond .guard-btn img {
+    width: 23px;
+    height: 23px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #beyond .guard-motion .guard-sprite img {
+    animation: guardBreathe 2.65s ease-in-out infinite;
+    transform-origin: 50% 100%;
+  }
+  #beyond .guard-motion .guard-pet img {
+    animation-duration: 1.9s;
+  }
+  #beyond .guard-motion.guard-action-hit .guard-hero {
+    animation: guardDash 0.55s both;
+  }
+  #beyond .guard-motion.guard-action-hit .guard-pet {
+    animation: guardDash 0.58s 0.09s both;
+  }
+  #beyond
+    .guard-motion:is(
+      .guard-action-hit,
+      .guard-action-heal,
+      .guard-action-guard,
+      .guard-action-counter,
+      .guard-action-miss
+    ):not(.guard-win)
+    .guard-boss {
+    animation: guardRush 0.55s 0.47s both;
+  }
+  #beyond .guard-motion.guard-action-guard .guard-boss,
+  #beyond .guard-motion.guard-action-counter .guard-boss {
+    animation-delay: 0s !important;
+  }
+  #beyond .guard-motion .guard-barrier {
+    animation: guardShield 0.52s both;
+  }
+  #beyond .guard-motion.guard-action-swap .guard-pet,
+  #beyond .guard-motion.guard-action-heal .guard-hero,
+  #beyond .guard-motion.guard-win .guard-hero {
+    animation: guardJump 0.56s;
+  }
+  #beyond
+    .guard-motion:is(.guard-action-mirror, .guard-action-spring)
+    .guard-item {
+    animation: guardJump 0.7s both;
+  }
+  #beyond .guard-motion .guard-float {
+    animation: guardScore 1.2s 0.35s both;
+  }
+  #beyond .guard-motion .guard-ally {
+    animation-delay: 0.78s;
+  }
+  #beyond .guard-motion .guard-burst {
+    position: absolute;
+    width: 22%;
+    aspect-ratio: 1;
+    bottom: 24%;
+    right: 22%;
+    background: radial-gradient(white 0%, #ffffaa 27%, #ffa52700 68%);
+    clip-path: polygon(
+      48% 0,
+      58% 31%,
+      91% 9%,
+      74% 46%,
+      100% 57%,
+      67% 65%,
+      86% 98%,
+      51% 73%,
+      25% 98%,
+      28% 65%,
+      0 57%,
+      28% 43%,
+      7% 13%,
+      40% 34%
+    );
+    animation: guardSpark 0.42s 0.22s both;
+    pointer-events: none;
+  }
+  #beyond .guard-motion.guard-action-counter .guard-burst {
+    animation-delay: 0.42s;
+  }
+  #beyond .guard-motion .guard-danger {
+    animation: guardPulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes guardBreathe {
+  50% {
+    transform: scale(1.015, 0.968) translateY(1%);
+  }
+}
+@keyframes guardDash {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: translateX(-12%) rotate(-5deg);
+  }
+  53% {
+    transform: translate(96%, -16%) rotate(7deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes guardRush {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(6%) rotate(4deg);
+  }
+  50% {
+    transform: translate(-49%, 3%) rotate(-10deg);
+  }
+  68% {
+    transform: translate(4%, -8%) rotate(8deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes guardShield {
+  0% {
+    transform: scale(0.2);
+  }
+  30% {
+    transform: scale(1.13) rotate(12deg);
+  }
+  55% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes guardJump {
+  0% {
+    transform: none;
+  }
+  42% {
+    transform: translateY(-20%) rotate(6deg);
+  }
+  68% {
+    transform: scale(1.08, 0.92);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes guardScore {
+  0% {
+    transform: translateY(48%);
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+}
+@keyframes guardPulse {
+  50% {
+    box-shadow:
+      0 2px 0 #5a2c17,
+      0 0 12px 2px #fef5aa;
+  }
+}
+@keyframes guardSpark {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  44% {
+    opacity: 0.98;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7) rotate(22deg);
+  }
+}
+
+#beyond .guard-btn.guard-strong {
+  background: linear-gradient(#fffeab, #a4e098);
+  color: #132e37;
+  border-color: #304321;
+  box-shadow:
+    0 3px 0 #35402d,
+    inset 0 -4px #8aba498c;
+}
+#beyond .guard-btn.guard-bell,
+#beyond .guard-aim {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  transform: translateX(-50%);
+  z-index: 3;
+  box-shadow:
+    0 3px 0 #341c19,
+    0 4px 10px #1d261b9c;
+  background: linear-gradient(#983d2a, #682b27);
+  color: #fff7de;
+  border: 2px solid #ffdf92;
+  padding: 6px 12px;
+  border-radius: 19px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font:
+    normal clamp(14px, 2.5vmin, 20px) Ranger,
+    sans-serif;
+  min-height: 50px;
+  max-width: none;
+}
+#beyond .guard-btn.guard-bell img,
+#beyond .guard-aim img {
+  height: 34px;
+  width: 34px;
+}
+#beyond .guard-btn.guard-bell small {
+  color: #ffdd7e;
+  font-size: inherit;
+}
+#beyond .guard-chime {
+  left: 42%;
+  top: 13%;
+  pointer-events: none;
+}
+#beyond .guard-bonus {
+  position: absolute;
+  left: 13%;
+  bottom: 4%;
+  z-index: 3;
+  border-radius: 20px;
+  font:
+    normal 1em Ranger,
+    sans-serif;
+  border: 2px solid #fff2b8;
+  background: #12553f;
+  color: #fff3a2;
+  padding: 6px 12px;
+  pointer-events: none;
+}
+#beyond .guard-float {
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  #beyond .guard-meter small {
+    font-size: 0.73em;
+  }
+  #beyond .guard-btn.guard-bell,
+  #beyond .guard-aim {
+    top: 0;
+    padding: 4px 8px;
+    min-width: 96px;
+  }
+  #beyond .guard-btn.guard-bell img,
+  #beyond .guard-aim img {
+    width: 25px;
+    height: 25px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #beyond .guard-motion .guard-btn.guard-bell img {
+    animation: guardChime 2.8s ease-in-out infinite;
+    transform-origin: 50% 4%;
+  }
+}
+@keyframes guardChime {
+  0%,
+  100%,
+  33% {
+    rotate: 0deg;
+  }
+  10% {
+    rotate: -18deg;
+  }
+  21% {
+    rotate: 19deg;
+  }
+}

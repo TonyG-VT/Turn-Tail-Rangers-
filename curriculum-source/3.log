@@ -1,0 +1,36 @@
+3rd Grade Math (grade 3): 33 active skills in 6 layers, 17 inactive left out
+  a whiteboard lesson mainly teaches it: 6 (only practised in one: 9); with a Doodle Pop lesson: 0; with a Content Hub lesson: 33
+  1  3.G.1        Classify Quadrilaterals by Shared Attributes
+  1  3.MD.1       Tell Time and Calculate Intervals
+  1  3.MD.2       Measure and Calculate Mass and Volume
+  1  3.MD.3       Create and Interpret Scaled Graphs
+  1  3.MD.4       Create Line Plots With Fractions
+  1  3.MD.5.a     Understand Unit Square Concept
+  1  3.MD.5.b     Understand Area as Square Units
+  1  3.NBT.1      Round to Nearest 10 or 100   [whiteboard: rounding]
+  1  3.NBT.2      Add and Subtract Within 1000
+  1  3.NF.1       Understand Fractions as Equal Parts
+  1  3.NF.2.a     Place Unit Fractions on Number Lines
+  1  3.NF.2.b     Place Fractions on Number Lines
+  1  3.OA.1       Interpret Multiplication as Equal Groups
+  1  3.OA.4       Find Unknown in Multiplication Equations
+  1  3.OA.6       Understand Division as Missing Factor
+  2  3.G.2        Partition Shapes Into Equal Fractions   needs: Understand Fractions as Equal Parts
+  2  3.MD.6       Measure Area by Counting Squares   needs: Understand Area as Square Units, Understand Unit Square Concept
+  2  3.MD.8       Solve Perimeter and Area Problems   needs: Understand Area as Square Units, Understand Unit Square Concept
+  2  3.NF.3.a     Understand Equivalent Fractions Concept   needs: Place Fractions on Number Lines, Place Unit Fractions on Number Lines, Understand Fractions as Equal Parts
+  2  3.NF.3.b     Generate and Explain Equivalent Fractions   needs: Place Fractions on Number Lines, Place Unit Fractions on Number Lines, Understand Fractions as Equal Parts   [whiteboard: equivalent-fractions]
+  2  3.NF.3.c     Express Whole Numbers as Fractions   needs: Place Fractions on Number Lines, Place Unit Fractions on Number Lines, Understand Fractions as Equal Parts
+  2  3.NF.3.d     Compare Fractions With Like Parts   needs: Place Fractions on Number Lines, Place Unit Fractions on Number Lines, Understand Fractions as Equal Parts   [whiteboard: compare-fractions]
+  2  3.OA.2       Interpret Division as Equal Shares   needs: Interpret Multiplication as Equal Groups
+  3  3.MD.7.a     Find Rectangle Area by Tiling   needs: Measure Area by Counting Squares
+  3  3.OA.3       Solve Multiplication and Division Problems   needs: Interpret Division as Equal Shares, Interpret Multiplication as Equal Groups
+  3  3.OA.5       Apply Properties of Multiplication   needs: Interpret Division as Equal Shares, Interpret Multiplication as Equal Groups   [whiteboard: multiplication-fact-strategies]
+  4  3.MD.7.b     Multiply Side Lengths for Area   needs: Find Rectangle Area by Tiling
+  4  3.NBT.3      Multiply by Multiples of 10   needs: Apply Properties of Multiplication   [whiteboard: multiply-by-tens]
+  4  3.OA.7       Fluently Multiply and Divide Within 100   needs: Apply Properties of Multiplication, Understand Division as Missing Factor
+  4  3.OA.8       Solve Two-Step Multi-Operation Problems   needs: Solve Multiplication and Division Problems   [whiteboard: two-step-word-problems]
+  4  3.OA.9       Identify and Explain Arithmetic Patterns   needs: Apply Properties of Multiplication
+  5  3.MD.7.c     Use Area Models for Distribution   needs: Find Rectangle Area by Tiling, Multiply Side Lengths for Area
+  6  3.MD.7.d     Find Area of Composite Figures   needs: Understand Area as Square Units, Understand Unit Square Concept, Use Area Models for Distribution
+wrote /Users/tony.guillaro/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/work/curriculum-data/3rd-grade-math.coverage.json and 3rd-grade-math.sequence.json

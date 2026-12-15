@@ -1,0 +1,2053 @@
+import { Journey } from "./journey";
+import Phaser from "phaser";
+import "./style.css";
+import "./adventure.css";
+import { Interface } from "./interface";
+import {
+  start,
+  opening,
+  missedTurn,
+  missCost,
+  reflecting,
+  flip,
+  resolve,
+  intent,
+  type Hero,
+  type Pet,
+  type Route,
+  type Fight,
+} from "./battle";
+import {
+  navigation,
+  pos,
+  distance,
+  advance,
+  type Point,
+  type Area,
+} from "./navigation";
+import { preferences as pref, image, sound, type Line } from "./sound";
+
+const clamp = Phaser.Math.Clamp;
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const arc = (t: number) => Math.sin(Math.PI * t);
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+const preloadNames = [
+  "lodge",
+  "bun",
+  "pip",
+  "pipready",
+  "pipwin",
+  "bison",
+  "bisonup",
+  "village",
+  "bridge",
+  "mill",
+  "turtle",
+  "runturtle",
+  "backturtle",
+  "bat",
+  "runbat",
+  "backbat",
+  "runpup",
+  "backpup",
+  "ram",
+  "ramup",
+  "ramcharge",
+  "parent",
+  "badge",
+  "lever",
+  "basketlift",
+  "beam",
+  "wheel",
+  "bell",
+  ...["a", "b"].flatMap((c) => Array.from({ length: 16 }, (_, i) => c + i)),
+  "arch",
+  "base",
+  "thorns",
+  "ramp",
+  "fox",
+  "backfox",
+  "runfox",
+  "bug",
+  "charge",
+  "wings",
+  "wave",
+  "nell",
+  "pup",
+  "crystal",
+  "chest",
+  "treasure",
+  "basket",
+  "spring",
+  "mirror",
+  "shield",
+  "berry",
+  "fire",
+  "glove",
+  "medal",
+  ...Array.from({ length: 16 }, (_, i) => "h" + i),
+];
+type Mode =
+  | "roam"
+  | "talk"
+  | "opening"
+  | "plan"
+  | "source"
+  | "choose"
+  | "busy"
+  | "reward"
+  | "lost"
+  | "end"
+  | "math"
+  | "scene";
+export type Spot = {
+  id: string;
+  name: string;
+  p: Point;
+  approach: Point;
+  high: number;
+};
+type Sprite = Phaser.GameObjects.Image;
+type Actor = { body: Sprite; shade: Phaser.GameObjects.Ellipse };
+type Cue = {
+  at: number;
+  duration: number;
+  tick: (t: number) => void;
+  end: () => void;
+};
+const entry = () => pos(512, 641);
+const arena = pos(1105, 506);
+import { Trail } from "./trail";
+export class Millbrook extends Phaser.Scene {
+  trail!: Trail;
+  ui!: Interface;
+  mode: Mode = "scene";
+  j = new Journey(this);
+  area: Area = "village";
+  nav = navigation("village");
+  avatar = entry();
+  pet = pos(582, 662);
+  path: Point[] = [];
+  petPath: Point[] = [];
+  keys = new Set<string>();
+  pending = "";
+  running = false;
+  lastTap = -1;
+  tap = pos(0, 0);
+  timeNow = 0;
+  dir = 0;
+  left = false;
+  petLeft = false;
+  strides = 0;
+  moving = false;
+  cam = pos(514, 460);
+  zoomNow = 1;
+  first = true;
+  viewW = 0;
+  viewH = 0;
+  active?: Cue;
+  paused = false;
+  inFight = false;
+  line: Line = "start";
+  stage = 0;
+  fight = start();
+  hero?: Hero;
+  buddy?: Pet;
+  glove = false;
+  store = false;
+  charm = false;
+  secret = false;
+  berry = false;
+  dock = false;
+  jacket = false;
+  lastRoute?: Route;
+  seen = new Set<Route>();
+  wins = 0;
+  losses = 0;
+  hint = true;
+  assisted = false;
+  mirrored = false;
+  bg!: Sprite;
+  heroArt!: Actor;
+  fox!: Actor;
+  nell!: Actor;
+  bug!: Actor;
+  objects: Record<string, Actor> = {};
+  graph!: Phaser.GameObjects.Graphics;
+  floor!: Phaser.GameObjects.Graphics;
+  door!: Phaser.GameObjects.Graphics;
+  panel!: Phaser.GameObjects.Container;
+  pad!: Phaser.GameObjects.Container;
+  mirror!: Phaser.GameObjects.Container;
+  portal!: Sprite;
+  vines!: Actor;
+  cleared = false;
+  effects: {
+    x: number;
+    z: number;
+    age: number;
+    life: number;
+    dx: number;
+    dy: number;
+    size: number;
+    color: number;
+  }[] = [];
+  lastFollow = 0;
+  lastPet = pos(0, 0);
+  movingPet = false;
+  lastPress = 0;
+  tracks: Point[] = [];
+  preload() {
+    sound.prepare();
+    for (const key of preloadNames) this.load.image(key, image(key));
+  }
+  create() {
+    this.bg = this.add
+      .image(0, 0, "village")
+      .setOrigin(0, 0)
+      .setDisplaySize(1536, 1024);
+    this.floor = this.add.graphics().setDepth(20);
+    this.door = this.add.graphics().setDepth(10);
+    this.portal = this.add
+      .image(1208, 341, "arch")
+      .setDepth(30)
+      .setOrigin(0.5, 1)
+      .setDisplaySize(172, 202)
+      .setVisible(false);
+    this.vines = this.actor("thorns", 48, 98);
+    this.graph = this.add.graphics().setDepth(4000);
+    this.heroArt = this.actor("h0", 106, 51);
+    this.fox = this.actor("fox", 66, 46);
+    this.bug = this.actor("bug", 124, 113);
+    this.nell = this.actor("wave", 110, 58);
+    for (const [k, name, h, w] of [
+      ["parent", "parent", 111, 69],
+      ["pip", "pip", 154, 75],
+      ["bison", "bison", 125, 89],
+      ["bun", "bun", 80, 53],
+      ["award", "medal", 70, 44],
+      ["bell", "bell", 74, 45],
+      ["wheel", "wheel", 180, 0],
+      ["lever", "lever", 48, 33],
+      ["lift", "basketlift", 72, 46],
+      ["beam", "beam", 44, 85],
+      ["extra", "crystal", 36, 12],
+      ["basket", "basket", 51, 44],
+      ["chest", "chest", 49, 52],
+      ["crystal", "crystal", 58, 52],
+      ["dock", "medal", 42, 22],
+      ["pup", "pup", 73, 45],
+      ["boost", "spring", 75, 81],
+      ["reflect", "mirror", 108, 88],
+    ] as const)
+      this.objects[k] = this.actor(name, h, w);
+    this.panel = this.platform(1235, 526, 176);
+    this.pad = this.platform(939, 535, 114);
+    this.mirror = this.platform(1041, 487, 89);
+    this.trail = new Trail(this);
+    this.ui = new Interface(this);
+    this.j.boot();
+    this.ui.render();
+    this.game.canvas.addEventListener("pointerdown", (e) => {
+      if (e.button === 2) {
+        this.cancelWalk();
+        return;
+      }
+      if (this.paused || this.mode === "busy") return;
+      if (this.mode === "talk") {
+        this.talk();
+        return;
+      }
+      const pt = this.fromScreen(e.clientX, e.clientY);
+      if (this.inFight) {
+        if (this.mode === "plan" && this.fight.boss) {
+          if (distance(pt, pos(1352, 473)) < 60 && this.fight.bell)
+            this.act("target:bell");
+          else if (distance(pt, pos(1235, 460)) < 97) this.act("target:boss");
+          return;
+        }
+        if (this.mode === "opening" && distance(pt, pos(1235, 478)) < 135)
+          this.act("opening");
+        else if (this.mode === "source" && distance(pt, pos(844, 467)) < 85)
+          this.act("source");
+        else if (this.mode === "choose") {
+          if (distance(pt, pos(927, 397)) < 86) this.act("spring");
+          else if (distance(pt, pos(1041, 454)) < 86) this.act("mirror");
+        } else if (this.mode === "plan" && distance(pt, pos(1235, 473)) < 106)
+          this.act("strike");
+        return;
+      }
+      if (this.mode !== "roam") return;
+      const nearby = this.spots().filter(
+        (o) =>
+          Math.abs(o.p.x - pt.x) < Math.max(34, o.high * 0.51) &&
+          o.p.z - pt.z < o.high + 10 &&
+          pt.z < o.p.z + 17,
+      );
+      if (nearby.length) {
+        this.visit(nearby[0].id);
+        return;
+      }
+      this.walk(pt);
+      this.running =
+        this.timeNow - this.lastTap < 325 && distance(pt, this.tap) < 42;
+      this.tap = pt;
+      this.lastTap = this.timeNow;
+    });
+    this.game.canvas.oncontextmenu = (e) => {
+      e.preventDefault();
+      this.cancelWalk();
+    };
+    window.addEventListener("keydown", (e) => this.key(e));
+    window.addEventListener("keyup", (e) => this.keys.delete(e.code));
+    window.addEventListener("blur", () => this.keys.clear());
+    document.getElementById("loading")!.remove();
+    this.cameraFrame(1, true);
+    this.drawWorld();
+    this.ui.follow();
+    if (import.meta.env.DEV) (window as any).ranger = this;
+  }
+  actor(k: string, h: number, width: number): Actor {
+    const body = this.add.image(0, 0, k).setOrigin(0.5, 1).setData("size", h);
+    return {
+      body,
+      shade: this.add.ellipse(0, 0, width, width * 0.34, 0x3a251e, 0.34),
+    };
+  }
+  place(a: Actor, p: Point, k?: string, face = false, jump = 0, scale = 1) {
+    const s = a.body;
+    if (a === this.heroArt && k?.startsWith("h"))
+      k = "hab"[this.j.run.skin] + k.slice(1);
+    if (a === this.fox && k) {
+      k = k.replace("fox", this.j.active);
+      if (this.j.active === "bat" && pref.motion)
+        jump += 9 + 4 * Math.sin(this.timeNow * 0.007);
+      if (this.j.active === "pup" && k === "pup") face = !face;
+    }
+    if (a === this.bug && this.area === "bridge") {
+      if (k) k = k === "bug" ? "ram" : k === "charge" ? "ramcharge" : "ramup";
+      scale *= 1.12;
+    }
+    if (k && k !== s.texture.key) s.setTexture(k);
+    const h =
+      s.getData("size") * (s.texture.key.startsWith("run") ? 0.78 : 1) * scale;
+    s.setVisible(true)
+      .setPosition(p.x, p.z - jump)
+      .setFlipX(face)
+      .setScale(h / s.height)
+      .setDepth(p.z + 100);
+    a.shade
+      .setVisible(true)
+      .setPosition(p.x, p.z - 2)
+      .setDepth(p.z + 95)
+      .setScale(clamp(1 - jump / 250, 0.4, 1) * scale);
+  }
+  hide(a: Actor) {
+    a.body.setVisible(false);
+    a.shade.setVisible(false);
+  }
+  platform(x: number, z: number, w: number) {
+    const tile = this.add
+      .image(0, 0, w > 130 ? "ramp" : "base")
+      .setOrigin(0.5, 1)
+      .setDisplaySize(w, w * 0.34);
+    return this.add.container(x, z, [tile]).setDepth(26);
+  }
+  get goal() {
+    if (this.area === "lodge") return this.j.run.met ? "atlas" : "rival";
+    if (this.area === "bridge") return this.j.goalBridge;
+    if (this.area === "mill") return "finish";
+    if (this.lastRoute) return this.lastRoute === "spring" ? "spring" : "door";
+    if (!this.glove) return "nell";
+    return "battle";
+  }
+  get battlePoint() {
+    return pos(
+      1162 + Math.sin(this.timeNow * 0.0009) * 136,
+      519 + Math.cos(this.timeNow * 0.0018) * 38,
+    );
+  }
+  spots(): Spot[] {
+    const a: Spot[] = [];
+    const add = (
+      id: string,
+      name: string,
+      h: number,
+      x: number,
+      z: number,
+      p = this.nav.points[id],
+    ) => a.push({ id, p, approach: pos(x, z), name, high: h });
+    if (this.area === "lodge") {
+      add("rival", "Challenge Pip", 159, 914, 589);
+      add("friends", "Pick a friend", 86, 1255, 611);
+      add("pond", "Visit Willow Creek", 65, 397, 471);
+      add("atlas", "Explore the world map", 12, 770, 438);
+      return a;
+    }
+    if (this.area === "bridge") {
+      const k = this.j.goalBridge;
+      const [label, h, x, y] = (
+        {
+          guardian: ["Defeat Brack", 201, 608, 540],
+          release: ["Lower the bridge", 58, 855, 539],
+          family: ["Bring Crumb home", 112, 1307, 547],
+        } as const
+      )[k];
+      add(k, label, h, x, y);
+      return a;
+    }
+    if (this.area === "mill") {
+      add(
+        "finish",
+        this.j.run.lifted ? "Pull the lever" : "Look for Crumb",
+        56,
+        this.lastRoute === "spring" ? 698 : 875,
+        276,
+        pos(786, 276),
+      );
+      add(
+        this.lastRoute === "spring" ? "rooftop" : "garden",
+        "Back to the plaza",
+        38,
+        this.lastRoute === "spring" ? 282 : 1222,
+        903,
+      );
+    } else {
+      add("nell", "Talk to Nell", 112, 425, 515);
+      if (!this.berry) add("basket", "Look in the basket", 55, 238, 497);
+      if (this.cleared && !this.charm)
+        add("chest", "Open the hidden chest", 53, 95, 389);
+      if (!this.cleared)
+        add(
+          "thorns",
+          this.j.active === "fox"
+            ? "Burn the vines"
+            : this.j.active === "bat"
+              ? "Reveal the path"
+              : "Push the vines",
+          52,
+          149,
+          460,
+          pos(100, 428),
+        );
+      add("fountain", "Look in the fountain", 87, 396, 685);
+      if (!this.dock) add("dock", "Pick up the pin", 52, 1295, 817);
+      if (!this.store && !this.lastRoute)
+        add("crystal", "Pick up the shield crystal", 60, 806, 507);
+      if (!this.lastRoute)
+        add("battle", "Approach the beetle", 145, 988, 540, this.battlePoint);
+      else if (this.lastRoute === "spring")
+        add("spring", "Jump onto the roof", 87, 938, 544);
+      else add("door", "Enter the garden", 108, 1203, 340);
+    }
+    return a;
+  }
+  cancelWalk() {
+    this.path = [];
+    this.pending = "";
+    this.running = false;
+  }
+  walk(target: Point, id = "") {
+    this.cancelWalk();
+    this.hint = false;
+    this.pending = id;
+    this.path = this.nav.grid.findPath(this.avatar, target) ?? [];
+    sound.fx("move");
+  }
+  visit(id: string) {
+    if (this.mode !== "roam" || this.paused) return;
+    const o = this.spots().find((v) => v.id === id);
+    if (!o) return;
+    this.walk(o.approach, id);
+    if (distance(this.avatar, o.approach) < 34) {
+      this.cancelWalk();
+      this.interact(id);
+    }
+  }
+  get near() {
+    return this.spots()
+      .filter((o) => distance(this.avatar, o.approach) < 75)
+      .sort(
+        (a, b) =>
+          distance(this.avatar, a.approach) - distance(this.avatar, b.approach),
+      )[0];
+  }
+  key(e: KeyboardEvent) {
+    if (e.metaKey || e.altKey || e.ctrlKey) return;
+    if (e.code === "KeyR" && !this.paused) {
+      if (!e.repeat) this.ui.read();
+      return;
+    }
+    if (this.paused) {
+      if (e.code === "Escape") this.ui.close();
+      return;
+    }
+    if (e.code === "Escape") {
+      this.cancelWalk();
+      this.ui.dialog("settings");
+      return;
+    }
+    if (
+      (e.target as HTMLElement).closest("button") &&
+      ["Space", "Enter"].includes(e.code)
+    )
+      return;
+    const c = e.code;
+    if (
+      [
+        "KeyW",
+        "KeyA",
+        "KeyS",
+        "KeyD",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "ShiftLeft",
+        "ShiftRight",
+      ].includes(c)
+    ) {
+      e.preventDefault();
+      this.keys.add(c);
+      return;
+    }
+    if (e.repeat) return;
+    if ((c === "KeyB" || c === "KeyM") && this.mode === "roam") {
+      this.ui.dialog(c === "KeyB" ? "bag" : "map");
+      return;
+    }
+    if (this.mode === "math" || this.mode === "scene") {
+      if (c === "Enter" || c === "Space") {
+        e.preventDefault();
+        document
+          .querySelector<HTMLButtonElement>("#ui [data-primary]")
+          ?.click();
+      }
+      return;
+    }
+    if (this.mode === "plan" && c.startsWith("Digit"))
+      this.act(
+        ["", "strike", "guard", "snack", "bite", "flame"][Number(e.key)] || "",
+      );
+    if (this.mode === "choose" && ["Digit1", "Digit2"].includes(c))
+      this.act(c === "Digit1" ? "spring" : "mirror");
+    if (["Space", "Enter", "KeyE"].includes(c)) {
+      e.preventDefault();
+      if (this.mode === "roam")
+        this.visit(c === "Enter" ? this.goal : (this.near?.id ?? this.goal));
+      else
+        this.act(
+          (
+            {
+              talk: "next",
+              opening: "opening",
+              plan: reflecting(this.fight) ? "guard" : "go",
+              source: "source",
+              reward: "explore",
+              lost: "retry",
+              end: "village",
+            } as Record<string, string>
+          )[this.mode],
+        );
+    }
+  }
+  inform(id: Line, toast = false) {
+    sound.hush();
+    this.line = id;
+    this.ui.announce(id, toast);
+    if (toast) this.j.first(id);
+  }
+  show(m: Mode, line?: Line) {
+    sound.hush();
+    this.mode = m;
+    if (line) this.inform(line);
+    this.ui.render();
+    if (line) this.j.first(line);
+    this.j.save();
+  }
+  interact(id: string) {
+    if (this.mode !== "roam") return;
+    this.cancelWalk();
+    this.hint = false;
+    const burst = (k: string) => {
+      sound.fx("found");
+      this.sparks(this.nav.points[k], 0xffdf61, 26);
+    };
+    if (this.j.world(id)) return;
+    switch (id) {
+      case "nell":
+        this.dir = 8;
+        this.left = false;
+        this.stage = 0;
+        if (this.glove) {
+          this.inform(this.lastRoute ? "after" : "ready", true);
+          break;
+        }
+        this.show("talk", "nell");
+        break;
+      case "fountain":
+        sound.fx("guard");
+        this.inform(this.charm ? "water" : "fountain", true);
+        break;
+      case "basket":
+        burst(id);
+        this.berry = true;
+        this.inform("berry", true);
+        break;
+      case "thorns":
+        this.burn();
+        break;
+      case "chest":
+        burst(id);
+        this.secret = true;
+        this.charm = true;
+        this.inform("chest", true);
+        break;
+      case "crystal":
+        burst(id);
+        this.store = true;
+        this.inform("spark", true);
+        break;
+      case "dock":
+        burst(id);
+        this.dock = true;
+        this.inform("pin", true);
+        break;
+      case "battle":
+        if (!this.glove) this.inform("wait", true);
+        else this.enterBattle();
+        break;
+      case "door":
+      case "spring":
+        if (this.j.run.crossed) this.travel("mill", id === "spring");
+        else {
+          this.j.creek(id === "spring");
+          return;
+        }
+        break;
+      case "rooftop":
+      case "garden":
+        this.travel("village");
+        break;
+    }
+    this.ui.render();
+    this.j.save();
+  }
+  talk() {
+    if (this.mode !== "talk") return;
+    this.stage++;
+    if (this.stage === 1) {
+      this.show("talk", "gate");
+    } else if (this.stage === 2) {
+      this.glove = true;
+      sound.fx("equip");
+      this.sparks(this.avatar, 0x4df5ff, 30);
+      this.show("talk", "well");
+    } else {
+      this.show("roam", "ready");
+      this.ui.toast("ready", "glove");
+      if (
+        this.j.slot === "home" &&
+        !this.trail.s.intro &&
+        !this.j.run.warm.length
+      )
+        this.trail.startReady();
+    }
+  }
+  travel(area: Area, spring = false) {
+    const from = { ...this.avatar },
+      to =
+        area === "mill"
+          ? this.lastRoute === "spring"
+            ? pos(275, 795)
+            : pos(1227, 790)
+          : pos(1008, 564);
+    this.inFight = false;
+    this.cancelWalk();
+    sound.fx(spring ? "leap" : "flip");
+    this.animate(
+      700,
+      (t) => {
+        if (spring)
+          this.place(
+            this.heroArt,
+            pos(from.x + 70 * t, from.z - 95 * t),
+            "h15",
+            false,
+            arc(t) * 150,
+          );
+        this.ui.fade(t);
+      },
+      () => {
+        this.setArea(area, to);
+        this.ui.fade(0);
+        this.show(
+          "roam",
+          area === "mill"
+            ? this.lastRoute === "spring"
+              ? "top"
+              : "flowers"
+            : "after",
+        );
+      },
+    );
+  }
+  setArea(area: Area, where: Point) {
+    this.area = area;
+    this.nav = navigation(area);
+    if (this.cleared) this.nav.clearVines();
+    this.nav.open(
+      area === "bridge" ? this.j.run.open : this.lastRoute === "mirror",
+    );
+    this.bg.setTexture(area).setDisplaySize(1536, 1024).setPosition(0, 0);
+    this.avatar = { ...where };
+    this.pet =
+      area === "village"
+        ? pos(where.x - 63, where.z + 10)
+        : pos(where.x - 18, where.z + 64);
+    this.dir = area === "mill" ? 8 : 0;
+    this.petPath = [];
+    this.tracks = [];
+    this.effects = [];
+    this.first = true;
+  }
+  move(delta: number) {
+    const p = this.avatar,
+      before = { ...p },
+      key = (s: string, k: string) => +(this.keys.has(s) || this.keys.has(k));
+    const dx = key("ArrowRight", "KeyD") - key("ArrowLeft", "KeyA"),
+      dz = key("ArrowDown", "KeyS") - key("ArrowUp", "KeyW");
+    const step =
+      ((this.running || key("ShiftLeft", "ShiftRight") ? 290 : 169) * delta) /
+      1000;
+    if (dx || dz) {
+      this.cancelWalk();
+      this.hint = false;
+      const vx = (dx * step) / Math.hypot(dx, dz),
+        vz = (dz * step) / Math.hypot(dx, dz);
+      const g = this.nav.grid;
+      if (g.lineFree(p, pos(p.x + vx, p.z + vz))) {
+        p.x += vx;
+        p.z += vz;
+      } else if (g.lineFree(p, pos(p.x + vx, p.z))) p.x += vx;
+      else if (g.lineFree(p, pos(p.x, p.z + vz))) p.z += vz;
+    } else advance(p, this.path, step);
+    const d = distance(before, p);
+    this.moving = d > 0.02;
+    if (this.moving) {
+      this.strides += d;
+      const mx = p.x - before.x,
+        mz = p.z - before.z;
+      this.dir = Math.abs(mz) > 0.96 * Math.abs(mx) ? (mz > 0 ? 0 : 8) : 4;
+      this.left = mx < 0;
+      if (!this.tracks.length || distance(p, this.tracks.at(-1)!) > 6)
+        this.tracks.push({ ...p });
+      if (this.tracks.length > 16) this.tracks.shift();
+      if (this.strides >= this.lastPress + 40) {
+        this.lastPress = this.strides;
+        this.sparks(p, 0xffeeaf, 3, 1);
+      }
+    }
+    if (
+      this.avatar.x < 206 &&
+      this.avatar.z < 473 &&
+      !this.secret &&
+      this.area === "village"
+    ) {
+      this.secret = true;
+      this.inform("field", true);
+      sound.fx("found");
+      this.ui.render();
+    }
+    if (
+      this.area === "village" &&
+      this.glove &&
+      !this.lastRoute &&
+      distance(p, this.battlePoint) < 146
+    ) {
+      this.enterBattle();
+      return;
+    }
+    if (this.area === "bridge" && !this.j.run.safe && p.x >= 630) {
+      this.interact("guardian");
+      return;
+    }
+    if (this.pending && !this.path.length) {
+      const id = this.pending,
+        o = this.spots().find((a) => a.id === id);
+      this.pending = "";
+      if (o && distance(p, o.approach) < 42) this.interact(id);
+    }
+    if (this.mode !== "roam") return;
+    if (this.timeNow - this.lastFollow > 120) {
+      const target = this.tracks.at(-10) ?? this.avatar;
+      if (
+        distance(this.pet, p) > 79 &&
+        (distance(target, this.lastPet) > 12 || !this.petPath.length)
+      ) {
+        this.lastPet = { ...target };
+        this.petPath = this.nav.grid.findPath(this.pet, target) ?? [];
+      } else if (distance(this.pet, p) < 63) this.petPath = [];
+      this.lastFollow = this.timeNow;
+    }
+    const old = { ...this.pet };
+    advance(this.pet, this.petPath, Math.max(step * 1.17, delta * 0.211));
+    this.movingPet = distance(this.pet, old) > 0.01;
+    if (this.movingPet) this.petLeft = this.pet.x < old.x;
+  }
+  burn() {
+    this.secret = true;
+    this.dir = 4;
+    this.left = true;
+    sound.fx("leap");
+    const start = { ...this.pet };
+    this.animate(
+      1230,
+      (t) => {
+        const v = arc(t);
+        this.place(
+          this.fox,
+          pos(mix(start.x, 114, v), mix(start.z, 444, v)),
+          "runfox",
+          true,
+          v * 38,
+        );
+        if (t > 0.3 && t < 0.77)
+          this.sparks(
+            pos(95, 419),
+            this.j.active === "fox"
+              ? 0xff851f
+              : this.j.active === "bat"
+                ? 0xb178ff
+                : 0x4afcbc,
+            5,
+          );
+        this.place(
+          this.vines,
+          pos(99, 428),
+          "thorns",
+          false,
+          0,
+          Math.max(0.01, 1 - ease(t)),
+        );
+      },
+      () => {
+        this.cleared = true;
+        this.nav.clearVines();
+        this.show("roam");
+        this.inform("path", true);
+        this.j.save();
+        sound.fx("found");
+      },
+    );
+  }
+  enterBattle(skip = false) {
+    sound.hush();
+    this.ui.clearToast();
+    this.cancelWalk();
+    this.hero = undefined;
+    this.buddy = undefined;
+    this.mirrored = false;
+    this.gatePan = 0;
+    if (this.area === "mill") this.setArea("village", pos(965, 563));
+    const a = { ...this.avatar },
+      b = { ...this.pet },
+      foe = this.battlePoint;
+    this.lastRoute = undefined;
+    this.nav.open(false);
+    this.inFight = true;
+    this.moving = false;
+    this.movingPet = false;
+    this.petPath = [];
+    this.tracks = [];
+    this.fight = start(
+      this.jacket,
+      (this.charm ? 1 : 0) + (this.store ? 1 : 0) + (this.assisted ? 3 : 0),
+      this.j.run.starter,
+    );
+    this.fight.berry = this.berry;
+    sound.fx("alarm");
+    this.animate(
+      skip ? 260 : 980,
+      (t) => {
+        const u = ease(t),
+          pull = (p: Point, q: Point) =>
+            pos(mix(p.x, q.x, u), mix(p.z, q.z, u));
+        this.avatar = pull(a, pos(927, 550));
+        this.pet = pull(b, pos(1005, 586));
+        this.place(this.heroArt, this.avatar, "h12", false, arc(t) * 18);
+        this.place(this.fox, this.pet, "fox", false, arc(t) * 24);
+        this.place(
+          this.bug,
+          pull(foe, pos(1235, 523)),
+          "wings",
+          false,
+          arc(t) * 50,
+          1 + t * 0.2,
+        );
+      },
+      () => this.show("opening", "intro"),
+    );
+  }
+  animate(duration: number, tick: (t: number) => void, end: () => void) {
+    this.show("busy");
+    this.active = {
+      at: this.timeNow,
+      duration: pref.motion ? duration : Math.min(duration, 190),
+      tick,
+      end,
+    };
+  }
+  act(id: string) {
+    if (this.paused || (this.active && !/^(jump:|profile:)/.test(id))) return;
+    if (this.j.act(id)) return;
+    if (id === "next") return this.talk();
+    if (
+      (id === "retry" || id === "rematch" || id === "assist") &&
+      ["reward", "lost", "end", "roam"].includes(this.mode)
+    ) {
+      this.assisted = id === "assist";
+      this.enterBattle(true);
+      return;
+    }
+    if (id === "explore" && this.mode === "reward") {
+      this.inFight = false;
+      this.nav.open(this.lastRoute === "mirror");
+      this.dir = 0;
+      this.avatar = pos(1027, 574);
+      this.pet = pos(1087, 589);
+      this.show("roam", this.lastRoute === "spring" ? "roof" : "door");
+      return;
+    }
+    if (id === "village" || id === "leave") {
+      this.inFight = false;
+      this.setArea("village", pos(751, 549));
+      this.show("roam", this.wins ? "after" : "ready");
+      return;
+    }
+    if (this.mode === "opening" && id === "opening") {
+      sound.fx("flip");
+      this.sparks(pos(967, 511), 0x70fffe, 33);
+      let triggered = false;
+      this.animate(
+        1270,
+        (t) => {
+          this.place(
+            this.heroArt,
+            this.avatar,
+            t < 0.18 ? "h12" : "h13",
+            false,
+            arc(t) * 10,
+          );
+          this.place(this.fox, this.pet, "runfox", false, arc(t) * 74);
+          const u = clamp((t - 0.23) / 0.77, 0, 1);
+          this.panel.setScale(
+            1,
+            Math.abs(Math.cos(Math.PI * u * 1.1)) * (1 - u) + 2.1 * arc(u) ** 3,
+          );
+          this.place(
+            this.bug,
+            pos(1235 + arc(u) * 34, 523),
+            u ? "wings" : "bug",
+            false,
+            arc(u) * 147,
+            1.2,
+          );
+          this.bug.body.setAngle(pref.motion ? u * 360 : 0);
+          if (t > 0.32 && !triggered) {
+            triggered = true;
+            this.impact(pos(1225, 475), 3);
+            this.fight = opening(this.fight);
+            this.ui.render();
+          }
+        },
+        () => {
+          this.bug.body.setAngle(0);
+          this.show("plan", "newplan");
+        },
+      );
+      return;
+    }
+    if (this.mode === "plan") {
+      if (id === "guard") return this.turn("guard", "bite");
+
+      if (id === "go" && this.hero && this.buddy)
+        return this.turn(this.hero, this.buddy);
+      if (
+        id === "strike" ||
+        (id === "snack" && this.fight.snack && this.fight.hp < this.fight.max)
+      )
+        this.hero = id;
+      else if (
+        id === "bite" ||
+        (id === "flame" &&
+          this.fight.leap &&
+          !(this.fight.friend === "pup" && !this.fight.bell))
+      )
+        this.buddy = id;
+      else return;
+      sound.fx("tap");
+      sound.hush();
+      this.ui.render();
+      this.j.save();
+      return;
+    }
+    if (this.mode === "source" && id === "source") {
+      this.store = true;
+      sound.fx("equip");
+      this.sparks(pos(848, 470), 0x73faff, 35);
+      this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+      return;
+    }
+    if (this.mode === "choose" && (id === "spring" || id === "mirror")) {
+      this.j.ask(this.fight.boss ? 2 : 0, id);
+    }
+  }
+  power(id: Route, bonus: number) {
+    const spring = id === "spring",
+      item = this.objects[spring ? "boost" : "reflect"],
+      base = spring ? this.pad : this.mirror;
+    sound.fx("flip");
+    this.fight = flip(this.fight, id, bonus);
+    this.animate(
+      980,
+      (t) => {
+        this.place(
+          item,
+          pos(base.x, base.y),
+          undefined,
+          false,
+          arc(t) * 20,
+          Math.max(0.03, ease(t)),
+        );
+        base.setScale(1, Math.max(0.05, 1 - arc(t)));
+        if (t > 0.5)
+          this.sparks(
+            spring ? pos(1235, 489) : this.avatar,
+            spring ? 0xffb92c : 0x4afffe,
+            2,
+          );
+      },
+      () => {
+        if (spring) this.impact(pos(1235, 490), bonus);
+        else this.ui.number(this.avatar, "+" + bonus + " shield", "#95ffff");
+        for (let i = 0; i < bonus; i++)
+          this.sparks(pos((spring ? 1210 : 900) + i * 17, 477), 0xffcc4a, 7);
+        this.show(
+          "plan",
+          !spring
+            ? this.fight.boss
+              ? "heavyB"
+              : "reflect"
+            : intent(this.fight) === 5
+              ? this.fight.boss
+                ? "heavyA"
+                : "heavy"
+              : "spring",
+        );
+      },
+    );
+  }
+  impact(p: Point, n: number) {
+    sound.fx("hurt");
+    this.sparks(p, 0xffce38, 22);
+    this.ui.number(p, "−" + n, "#fff4a4");
+    if (pref.motion) this.cameras.main.shake(100, 0.004);
+  }
+  missedAnswer() {
+    const r = this.j.run,
+      task = r.task!,
+      mill = task.step === 1;
+    const a = { ...this.avatar },
+      b = { ...this.pet },
+      origin = mill ? pos(742, 183) : pos(1235, 523);
+    const before = mill ? r.millHp : this.fight.hp;
+    const damage = Math.min(before, missCost(task.step));
+    const next = mill ? this.fight : missedTurn(this.fight);
+    const lost = before === damage;
+    // Checkpoint the response and its consequence together, even during the lunge.
+    const old = this.fight;
+    this.fight = next;
+    if (mill) r.millHp -= damage;
+    this.mode = lost ? "lost" : "math";
+    this.line = lost
+      ? mill
+        ? "lostLift"
+        : "lostCharge"
+      : (task.prompt as Line);
+    this.j.save();
+    this.fight = old;
+    if (mill) r.millHp = before;
+    let hit = false;
+    sound.fx("alarm");
+    this.animate(
+      1710,
+      (t) => {
+        const u = clamp((t - 0.09) / 0.72, 0, 1);
+        const dash = arc(u) ** 3;
+        this.place(
+          this.heroArt,
+          pos(a.x - 14 * dash, a.z),
+          "h12",
+          false,
+          dash * 13,
+        );
+        this.place(this.fox, b, "fox", false, dash * 7);
+        this.place(
+          this.bug,
+          pos(mix(origin.x, a.x + 36, dash), mix(origin.z, a.z, dash)),
+          mill ? "wings" : "charge",
+          false,
+          arc(u) * 6,
+          mill ? 0.75 : 1.2,
+        );
+        if (!hit && u >= 0.47) {
+          hit = true;
+          this.fight = next;
+          if (mill) r.millHp -= damage;
+          this.ui.render();
+          this.impact(pos(a.x, a.z - 38), damage);
+          this.ui.number(pos(a.x, a.z + 37), "You lost your turn!", "#ffecd0");
+        }
+      },
+      () => {
+        if (!lost) this.show("math", task.prompt as Line);
+        else if (!mill) this.finishBattle(true);
+        else {
+          sound.fx("lose");
+          this.show("lost", "lostLift");
+        }
+      },
+    );
+  }
+  turn(hero: Hero, pet: Pet) {
+    const f = this.fight,
+      hit = resolve(f, hero, pet),
+      leap = pet === "flame",
+      power = hero === "strike" && f.route === "spring";
+    const target = pos(1214, 455),
+      bellAim = pos(1352, 444),
+      a = { ...this.avatar },
+      b = { ...this.pet };
+    let done = 0;
+    this.hero = this.buddy = undefined;
+    sound.hush();
+    sound.fx(hero === "snack" ? "heal" : hero);
+    if (hero === "guard") return this.receive(f, hit, true);
+    this.animate(
+      1500,
+      (t) => {
+        const u = clamp(t * 1.78, 0, 1),
+          v = clamp((t - 0.37) * 1.59, 0, 1);
+        const part = arc(u),
+          dash = arc(v);
+        const move = hero === "strike";
+        this.place(
+          this.heroArt,
+          pos(a.x + part * (move ? 178 : 0), a.z - 15 * part),
+          move ? (u < 0.26 ? "h12" : "h13") : "h15",
+          false,
+          part * (power ? 103 : move ? 24 : 6),
+        );
+        this.place(
+          this.fox,
+          pos(
+            b.x + dash * (hit.bitesBell ? 323 : 172),
+            b.z - (hit.bitesBell ? 76 : 45) * dash,
+          ),
+          dash > 0.1 ? "runfox" : "fox",
+          false,
+          dash * (leap ? 98 : 37),
+        );
+        this.place(
+          this.bug,
+          pos(
+            1235 +
+              ((hit.hitsBell ? 0 : part ** 9) +
+                (hit.bitesBell ? 0 : dash ** 9)) *
+                22,
+            523,
+          ),
+          "bug",
+          false,
+          (part ** 10 + dash ** 10) * 14,
+          1.2,
+        );
+        this.bug.body.setTint(
+          (!hit.hitsBell && part > 0.93 && move) ||
+            (!hit.bitesBell && dash > 0.93)
+            ? 0xff9977
+            : 0xffffff,
+        );
+        if (move && u > 0.2 && u < 0.7)
+          this.sparks(
+            pos(
+              940 + u * (hit.hitsBell ? 601 : 370),
+              486 - part * (power ? 79 : 12),
+            ),
+            0x80faff,
+            4,
+          );
+        if (leap && v > 0 && v < 0.65)
+          this.sparks(
+            pos(987 + dash * (hit.bitesBell ? 325 : 165), 555 - dash * 133),
+            { fox: 0xff852a, turtle: 0x87ffff, bat: 0xbf90ff, pup: 0xffcf45 }[
+              f.friend
+            ],
+            5,
+          );
+        if (t > 0.24 && done === 0) {
+          done++;
+          if (hit.hit) this.impact(hit.hitsBell ? bellAim : target, hit.hit);
+          if (hero === "snack") {
+            this.sparks(a, 0x85ff77, 25);
+            this.ui.number(a, "+" + hit.heal, "#b4ffb1");
+          }
+          this.fight = {
+            ...f,
+            hp: f.hp + hit.heal,
+            enemy: f.enemy - (hit.hitsBell ? 0 : hit.hit),
+          };
+          this.ui.render();
+        }
+        if (t > 0.46 && done === 1) {
+          done++;
+          sound.fx(leap ? "leap" : "bite");
+        }
+        if (t > 0.65 && done === 2) {
+          done++;
+          if (hit.bite) this.impact(hit.bitesBell ? bellAim : target, hit.bite);
+          if (f.bell && !hit.next.bell) {
+            sound.fx("equip");
+            this.sparks(bellAim, 0xffe055, 42);
+          }
+          if (leap && f.friend === "turtle")
+            this.ui.number(a, "+3 shield", "#a5fffc");
+          this.fight.bell = hit.next.bell;
+          this.fight.enemy =
+            hit.reflect && f.boss
+              ? Math.max(0, f.enemy - hit.hit - hit.bite)
+              : hit.next.enemy;
+          this.ui.render();
+        }
+      },
+      () => {
+        this.bug.body.clearTint();
+        if (hit.skip && hit.next.enemy) {
+          this.ui.number(target, "Missed!", "#fff7a9");
+          this.fight = hit.next;
+          this.afterTurn();
+          return;
+        }
+        if (!hit.next.enemy && !hit.reflect) {
+          this.fight = hit.next;
+          this.finishBattle();
+          return;
+        }
+        this.receive(f, hit, false);
+      },
+    );
+  }
+  gatePan = 0;
+  receive(f: Fight, hit: ReturnType<typeof resolve>, guarding: boolean) {
+    const a = { ...this.avatar },
+      b = { ...this.pet },
+      target = pos(1214, 455);
+    let struck = false;
+    const heavy = intent(f) === 5,
+      mirror = hit.reflect;
+    this.animate(
+      mirror ? 1700 : 1090,
+      (t) => {
+        const m = mirror ? clamp(t * 1.84, 0, 1) : t;
+        const l = arc(m);
+        const push = mirror ? clamp((t - 0.32) / 0.51, 0, 1) : 0;
+        let p =
+          mirror && t > 0.32
+            ? pos(
+                mix(1005, f.boss ? 1235 : 1204, push),
+                mix(522, f.boss ? 523 : 370, push),
+              )
+            : pos(1235 - l ** 3 * 245, 523);
+        this.place(
+          this.heroArt,
+          pos(a.x - Math.pow(l, 9) * 12, a.z),
+          guarding ? "h14" : "h12",
+          false,
+          hit.hurt ? l ** 9 * 12 : 0,
+        );
+        this.place(this.fox, b, "fox");
+        if (guarding) this.barrier(a);
+        if (heavy && t < 0.35) this.sparks(pos(p.x + 15, 518), 0xff9843, 4, 1);
+        this.place(
+          this.bug,
+          p,
+          heavy ? "charge" : "bug",
+          mirror && t > 0.32,
+          mirror ? arc(push) * 77 : l * 10,
+          1.2,
+        );
+        if (mirror && t > 0.32 && pref.motion)
+          this.bug.body.setAngle(push * 360);
+        if (!struck && m > 0.46) {
+          struck = true;
+          this.fight = {
+            ...this.fight,
+            hp: hit.next.hp,
+            shield: hit.next.shield,
+          };
+          this.ui.render();
+          if (hit.hurt) this.impact(pos(a.x, 487), hit.hurt);
+          else {
+            sound.fx("guard");
+            this.ui.number(a, mirror ? "Bounce!" : "Blocked!", "#a8ffff");
+            this.sparks(pos(970, 510), 0x80ffff, 28);
+          }
+        }
+        if (mirror && !f.boss && pref.motion) this.gatePan = push;
+        if (mirror && push > 0.98 && !this.mirrored) {
+          this.mirrored = true;
+          if (f.boss) this.impact(target, 6);
+          this.sparks(pos(1200, f.boss ? 485 : 318), 0xffb037, 58);
+          sound.fx("flip");
+          if (pref.motion) this.cameras.main.shake(200, 0.008);
+        }
+      },
+      () => {
+        this.bug.body.setAngle(0);
+        if (guarding && hit.bite && !mirror) {
+          const to = hit.bitesBell ? pos(1352, 444) : target;
+          let landed = false;
+          this.animate(
+            620,
+            (t) => {
+              const u = arc(t);
+              this.place(this.heroArt, a, "h12");
+              this.place(
+                this.fox,
+                pos(mix(b.x, to.x - 26, u), mix(b.z, to.z + 45, u)),
+                "runfox",
+                false,
+                u * 37,
+              );
+              this.place(this.bug, pos(1235, 523), "bug", false, 0, 1.2);
+              if (!landed && t >= 0.44) {
+                landed = true;
+                this.impact(to, hit.bite);
+                this.fight = hit.next;
+                this.ui.render();
+              }
+            },
+            () => this.afterTurn(),
+          );
+          return;
+        }
+        this.fight = hit.next;
+        this.afterTurn();
+      },
+    );
+  }
+  afterTurn() {
+    if (this.fight.outcome) this.finishBattle();
+    else if (this.fight.round === 2)
+      this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+    else
+      this.show(
+        "plan",
+        intent(this.fight) === 5
+          ? this.fight.boss
+            ? this.fight.route === "mirror" && !this.fight.reflected
+              ? "heavyB"
+              : "heavyA"
+            : this.fight.route === "mirror"
+              ? "reflect"
+              : "heavy"
+          : "again",
+      );
+  }
+  barrier(p: Point) {
+    this.floor
+      .fillStyle(0x65faff, 0.35)
+      .fillEllipse(p.x + 23, p.z - 51, 105, 125)
+      .lineStyle(3, 0xb8ffff, 0.96)
+      .strokeEllipse(p.x + 23, p.z - 51, 105, 125);
+  }
+  finishBattle(missed = false) {
+    const lost = this.fight.outcome === "lost";
+    const placeHere = pos(this.bug.body.x, this.bug.body.y);
+    sound.fx(lost ? "lose" : "win");
+    if (lost) this.losses++;
+    else {
+      if (!this.fight.boss) this.lastRoute = this.fight.route;
+      if (!this.fight.boss) this.wins++;
+      this.losses = 0;
+      this.jacket = true;
+      this.sparks(this.avatar, 0xffd12f, 75);
+    }
+    this.animate(
+      880,
+      (t) => {
+        this.place(
+          this.heroArt,
+          this.avatar,
+          lost ? "h0" : "h15",
+          false,
+          arc(t) * (lost ? 12 : 45),
+        );
+        this.place(this.fox, this.pet, "fox", lost, arc(t) * 28);
+        this.heroArt.body.setAngle(lost ? -t * 24 : 0);
+        this.place(
+          this.bug,
+          placeHere,
+          lost ? "bug" : "wings",
+          false,
+          lost ? 0 : arc(t) * 39,
+          1.2 - (lost ? 0 : t),
+        );
+        this.bug.body.setAngle(lost || !pref.motion ? 0 : t * 94);
+      },
+      () => {
+        this.bug.body.setAngle(0);
+        this.heroArt.body.setAngle(0);
+        this.gatePan = 0;
+        if (!lost && this.fight.boss) {
+          this.j.run.safe = true;
+          this.inFight = false;
+          this.setArea("bridge", pos(665, 540));
+          this.pet = pos(586, 567);
+          this.j.page("victory", "wonBoss");
+          return;
+        }
+        this.show(
+          lost ? "lost" : "reward",
+          lost
+            ? missed
+              ? "lostCharge"
+              : this.fight.boss
+                ? "lostBoss"
+                : "lost"
+            : this.mirrored
+              ? this.wins === 1
+                ? "reflected"
+                : "rematchGarden"
+              : this.wins === 1
+                ? "won"
+                : "rematchRoof",
+        );
+      },
+    );
+  }
+  sparks(p: Point, color: number, n: number, size = 2.6) {
+    if (!pref.motion) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283,
+        v = (6 + Math.random() * 30) * size;
+      this.effects.push({
+        x: p.x,
+        z: p.z,
+        age: 0,
+        life: 300 + Math.random() * 540,
+        dx: Math.sin(a) * v,
+        dy: v * Math.cos(a) - size * 23,
+        color: i % 3 ? color : 0xfffad1,
+        size: size * (0.75 + Math.random() * 0.85),
+      });
+    }
+  }
+  cameraFrame(delta: number, force = false) {
+    const c = this.cameras.main,
+      w = c.width,
+      h = c.height;
+    let zoom = Math.max(w / 1110, h / 754);
+    if (this.inFight)
+      zoom = this.fight.boss
+        ? Math.min(w / 745, h / 480)
+        : Math.min(w / 651, h / 426);
+    if (this.area === "mill" && !this.inFight)
+      zoom = Math.max(w / 930, h / 720);
+    if (!this.inFight && w < h) zoom = Math.max(w / 675, h / 977);
+    if (this.area === "lodge") zoom = Math.max(w / 1510, h / 1010);
+    zoom = Math.max(zoom, w / 1536, h / 1024);
+    if (!pref.motion) force = true;
+    const t =
+      force || this.first
+        ? 1
+        : 1 - Math.exp(-delta / (this.inFight ? 210 : 108));
+    this.zoomNow = mix(this.zoomNow, zoom, t);
+    const z = this.zoomNow;
+    const hw = w / (2 * z),
+      hh = h / (2 * z);
+    let target = this.inFight
+      ? arena
+      : pos(this.avatar.x + 29, this.avatar.z - Math.min(138, hh * 0.34));
+    if (this.area === "lodge") target.z = 515;
+    if (this.inFight) target = pos(arena.x, arena.z + (h < 630 ? 41 : 25));
+    if (this.inFight && this.gatePan && !this.fight.boss && pref.motion)
+      target.z -= this.gatePan * 105;
+    const edge = (x: number, extent: number, r: number) =>
+      clamp(x, r, extent - r);
+    const track = (v: number, f: number, r: number, max: number) => {
+      let dest = edge(f, max, r);
+      if (Math.abs(dest - v) < 12 && !force && !this.inFight && !this.first)
+        dest = v;
+      return edge(mix(v, dest, t), max, r);
+    };
+    this.cam = pos(
+      track(this.cam.x, target.x, hw, 1536),
+      track(this.cam.z, target.z, hh, 1024),
+    );
+    c.setZoom(z).centerOn(this.cam.x, this.cam.z);
+    this.first = false;
+    this.viewH = h;
+    this.viewW = w;
+  }
+  screen(p: Point) {
+    return {
+      x: (p.x - this.cam.x) * this.zoomNow + this.viewW / 2,
+      y: (p.z - this.cam.z) * this.zoomNow + this.viewH / 2,
+    };
+  }
+  fromScreen(x: number, y: number) {
+    return pos(
+      (x - this.viewW / 2) / this.zoomNow + this.cam.x,
+      (y - this.viewH / 2) / this.zoomNow + this.cam.z,
+    );
+  }
+  drawWorld() {
+    const time = pref.motion ? this.timeNow : 0,
+      phase = time * 0.003,
+      field = this.area === "village",
+      p = this.nav.points;
+    const busy = this.mode === "busy";
+    const ground = this.floor;
+    const boss = this.area === "bridge" && this.inFight;
+    this.bg.x = boss ? 640 : 0;
+    if (this.area !== "village") {
+      for (const actor of [this.nell, ...Object.values(this.objects)])
+        this.hide(actor);
+      if (!busy || !this.inFight) this.hide(this.bug);
+    }
+    if (this.area === "village") {
+      for (const k of [
+        "pip",
+        "bison",
+        "bun",
+        "award",
+        "bell",
+        "parent",
+        "lift",
+        "lever",
+        "wheel",
+        "beam",
+        "extra",
+      ])
+        this.hide(this.objects[k]);
+    }
+    if (field || boss) {
+      if (!boss) {
+        this.place(
+          this.nell,
+          p.nell,
+          !this.glove && time % 4200 < 1680 ? "wave" : "nell",
+          false,
+          0,
+          1 + 0.012 * Math.sin(phase),
+        );
+        if (!this.cleared) this.place(this.vines, pos(101, 428), "thorns");
+        else this.hide(this.vines);
+        if (!this.berry) {
+          this.place(this.objects.basket, p.basket, "basket");
+          this.objects.basket.body.angle =
+            time % 4300 < 720 ? Math.sin(phase * 11) * 6 : 0;
+        } else {
+          this.hide(this.objects.basket);
+          this.place(
+            this.objects.extra,
+            pos(p.basket.x + 42, p.basket.z - 12),
+            this.j.run.starter === "turtle" ? "bat" : "turtle",
+            false,
+            Math.max(0, Math.sin(phase * 1.6)) * 8,
+            1.38,
+          );
+        }
+        if (this.cleared)
+          this.place(
+            this.objects.chest,
+            p.chest,
+            this.charm ? "treasure" : "chest",
+          );
+        else this.hide(this.objects.chest);
+        if (!this.dock)
+          this.place(
+            this.objects.dock,
+            p.dock,
+            "medal",
+            false,
+            4 + Math.sin(phase) * 3,
+          );
+        else this.hide(this.objects.dock);
+        if (!this.store && !this.lastRoute) {
+          const pt = this.inFight ? pos(856, 465) : p.crystal;
+          ground
+            .fillStyle(0x41fff8, 0.24)
+            .fillEllipse(pt.x, pt.z, 75 + 8 * Math.sin(phase), 26);
+          this.place(
+            this.objects.crystal,
+            pt,
+            "crystal",
+            false,
+            3 + Math.sin(phase) * 2,
+          );
+        } else this.hide(this.objects.crystal);
+      }
+      if (boss && this.mode === "plan") {
+        const x = this.fight.aimBell ? 1352 : 1235,
+          z = this.fight.aimBell ? 504 : 526;
+        ground
+          .lineStyle(4, 0x75361d)
+          .strokeEllipse(x, z, 106, 30)
+          .lineStyle(3, 0xffdc5f)
+          .strokeEllipse(x, z, 110, 34);
+      }
+      if (boss && this.fight.bell)
+        this.place(
+          this.objects.bell,
+          pos(1352, 500),
+          "bell",
+          false,
+          2 * Math.sin(phase * 3),
+        );
+      this.panel.visible = !this.lastRoute && !boss;
+      this.pad.visible = this.mirror.visible =
+        this.inFight && (!this.lastRoute || boss);
+      this.pad.setPosition(927, 420);
+      if (!busy) {
+        this.panel.setScale(1, this.inFight && this.fight.round > 0 ? 0.62 : 1);
+        if ((this.lastRoute && !boss) || (boss && this.j.run.safe))
+          this.hide(this.bug);
+        else if (this.inFight)
+          this.place(
+            this.bug,
+            pos(1235, 523),
+            this.mode === "opening"
+              ? "wings"
+              : intent(this.fight) === 5
+                ? "charge"
+                : "bug",
+            false,
+            0,
+            1.18 + 0.02 * Math.sin(phase),
+          );
+        else
+          this.place(
+            this.bug,
+            this.battlePoint,
+            Math.sin(time * 0.0009) > 0.94 ? "wings" : "bug",
+            Math.cos(time * 0.0009) > 0,
+            Math.abs(Math.sin(phase * 2)) * 3,
+          );
+        if (
+          (!boss && this.lastRoute === "spring") ||
+          (this.inFight && this.fight.route === "spring")
+        )
+          this.place(
+            this.objects.boost,
+            this.inFight ? pos(927, 420) : p.spring,
+            "spring",
+            false,
+            2 * Math.sin(phase),
+            0.95,
+          );
+        else this.hide(this.objects.boost);
+        if (this.inFight && this.fight.route === "mirror" && !this.mirrored)
+          this.place(
+            this.objects.reflect,
+            pos(1041, 487),
+            "mirror",
+            false,
+            Math.sin(phase) * 2,
+            0.75,
+          );
+        else this.hide(this.objects.reflect);
+      }
+      this.door.clear();
+      this.portal.visible = false;
+      if (!boss && (this.lastRoute === "mirror" || this.mirrored)) {
+        this.portal.visible = true;
+        if (time > 0 && Math.random() < 0.24)
+          this.sparks(pos(1207 + Math.sin(phase * 2) * 42, 339), 0xffff67, 1);
+      }
+      this.hide(this.objects.pup);
+    } else {
+      this.panel.visible = this.pad.visible = this.mirror.visible = false;
+      this.door.clear();
+      this.portal.visible = false;
+      this.hide(this.vines);
+      this.landmarks(phase);
+    }
+    if (!busy) {
+      if (this.inFight) {
+        this.place(
+          this.heroArt,
+          this.avatar,
+          this.mode === "lost"
+            ? "h0"
+            : this.mode === "reward"
+              ? "h15"
+              : this.hero === "guard"
+                ? "h14"
+                : "h12",
+          false,
+          0,
+          1.12 + 0.015 * Math.sin(phase),
+        );
+        this.place(
+          this.fox,
+          this.pet,
+          "fox",
+          false,
+          Math.abs(Math.sin(phase)) * 3,
+          1.17,
+        );
+      } else {
+        const step = this.mode === "roam" && this.moving;
+        const frame = step
+          ? [1, 2, 3, 0][Math.floor(this.strides / 15) % 4]
+          : 0;
+        this.place(
+          this.heroArt,
+          this.avatar,
+          "h" + (this.dir + frame),
+          this.left,
+          step ? Math.abs(Math.sin(this.strides / 9.6)) * 3 : 0,
+          1 + 0.009 * Math.sin(phase),
+        );
+        const follow = this.movingPet && this.mode === "roam";
+        this.place(
+          this.fox,
+          this.pet,
+          follow ? (this.dir === 8 ? "backfox" : "runfox") : "fox",
+          follow ? this.petLeft : this.pet.x > this.avatar.x,
+          follow
+            ? Math.abs(Math.sin(phase * 4)) * 9
+            : Math.sin(phase * 1.3) * 2,
+        );
+      }
+    }
+    if (!this.inFight && this.mode === "roam") {
+      const pt = this.avatar;
+      ground
+        .lineStyle(2.4, 0xfffaad, 0.92)
+        .strokeEllipse(pt.x, pt.z, 67 + Math.sin(phase) * 4, 23);
+      if (this.path.length) {
+        let prev = pt;
+        for (const q of this.path) {
+          const d = distance(prev, q);
+          for (let j = 11; j < d - 10; j += 16) {
+            const x = mix(prev.x, q.x, j / d),
+              z = mix(prev.z, q.z, j / d);
+            ground
+              .fillStyle(0x633918, 0.6)
+              .fillCircle(x, z, 3.6)
+              .fillStyle(0xfff6b1)
+              .fillCircle(x, z, 2.7);
+          }
+          prev = q;
+        }
+        ground
+          .lineStyle(3, 0x1e907c)
+          .strokeEllipse(prev.x, prev.z, 34, 16)
+          .lineStyle(2, 0xfffdce)
+          .strokeEllipse(prev.x, prev.z, 40, 20);
+      }
+    }
+    if (time > 0) {
+      const g = this.graph;
+      for (let i = 0; i < (this.area === "lodge" ? 0 : 86); i++) {
+        const x =
+          this.area === "bridge"
+            ? (boss ? 1800 : 1135) + Math.sin(i * 42) * 118
+            : field
+              ? (i * 47.4) % 1536
+              : 780 + Math.sin(i * 61) * (i < 21 ? 113 : 144);
+        if (field && ((x > 453 && x < 730) || (x > 1222 && x < 1402))) continue;
+        const y = field
+          ? 863 + ((i * 17) % 72)
+          : 376 + ((i * 95 + time * 0.046) % 631);
+        const v = Math.sin(i * 10 + time * 0.004);
+        if (v > 0.36)
+          g.fillStyle(0xe8ffff, v * 0.79)
+            .fillEllipse(x + v * 16, y, 16 * v, 2)
+            .fillEllipse(x + v * 16, y, 1.7, v * 7);
+      }
+      if (field) {
+        for (let i = 0; i < 20; i++) {
+          const t = ((time + 67 * i) % 800) / 800;
+          g.fillStyle(0xb8faff, 0.73).fillCircle(
+            310 + Math.sin(17 * i) * 27 * t,
+            569 + 56 * t * t,
+            1.8,
+          );
+        }
+        for (let i = 0; i < 6; i++) {
+          const t = (time / 4900 + i / 6) % 1;
+          g.fillStyle(0xfffeed, 0.45 * (1 - t)).fillCircle(
+            261 + t * 59 + Math.sin(phase + i) * 4,
+            102 - t * 104,
+            9 + t * 22,
+          );
+        }
+      }
+      for (let i = 0; i < 21; i++) {
+        const x = (i * 643 + time * 0.037 + Math.sin(phase + i) * 13) % 1536,
+          z = (i * 541 + time * 0.028 + Math.sin(phase * 0.5 + i) * 28) % 1000;
+        g.fillStyle(i % 2 ? 0xecf277 : 0xffc993, 0.89).fillEllipse(
+          x,
+          z,
+          5 + 3 * Math.sin(i + phase * 2),
+          3,
+        );
+      }
+      if (!this.inFight) {
+        for (let i = 0; i < 5; i++) {
+          const x = 175 + i * 241 + Math.cos(i + phase * 0.41) * 51,
+            z = 494 + ((i * 70) % 180) + Math.sin(phase * 0.71 + i) * 13;
+          const w = 4 + Math.sin(time * 0.025 + i) * 2;
+          g.fillStyle(0x5e3635).fillEllipse(x, z, 2, 8);
+          for (let f of [-1, 1])
+            g.fillStyle(i % 2 ? 0xffba34 : 0xfffdeb).fillEllipse(
+              x + (f * w) / 2,
+              z,
+              w,
+              7,
+            );
+        }
+      }
+    }
+  }
+  landmarks(phase: number) {
+    const j = this.j,
+      r = j.run,
+      o = this.objects;
+    if (this.area === "lodge") {
+      this.place(
+        o.pip,
+        pos(1020, 555),
+        r.ribbon ? "pipwin" : Math.sin(phase * 0.6) > 0.65 ? "pipready" : "pip",
+        false,
+        r.ribbon ? Math.abs(Math.sin(phase)) * 7 : 0,
+        1 + 0.013 * Math.cos(phase),
+      );
+      this.place(
+        o.bison,
+        pos(1157, 631),
+        Math.sin(phase * 0.45) > 0.8 ? "bisonup" : "bison",
+        false,
+        0,
+        1 + 0.02 * Math.sin(phase),
+      );
+      this.place(
+        o.pup,
+        pos(1401, 581),
+        r.walkWith === "pup" ? r.starter : "pup",
+        false,
+        3 * Math.sin(phase),
+        1.2,
+      );
+      if (r.bunny)
+        this.place(
+          o.bun,
+          pos(1294, 668),
+          "bun",
+          false,
+          Math.max(0, Math.sin(phase * 2)) * 9,
+        );
+      if (r.ribbon)
+        this.place(
+          o.award,
+          pos(536, 315),
+          "medal",
+          false,
+          1.6 * Math.sin(phase),
+        );
+      for (let i = 0; i < 14; i++)
+        this.graph
+          .fillStyle(0xffcf53, 0.5 + 0.45 * Math.sin(phase + i))
+          .fillCircle(
+            1400 + 27 * Math.cos(i * 83 + phase),
+            334 - ((phase * 27 + i * 22) % 80),
+            2.8,
+          );
+      return;
+    }
+    if (this.area === "mill") {
+      const u = j.rescuing ? j.liftUp : r.recruit ? 1 : 0;
+      this.place(o.wheel, pos(741, 224), "wheel", false, 0, 1.02);
+      o.wheel.body
+        .setOrigin(0.5, 0.5)
+        .setPosition(742, 145)
+        .setAngle(r.lifted ? this.timeNow * 0.068 : 0)
+        .setDepth(55);
+      const z = 405 - 147 * u,
+        x = 800 + 110 * (1 - u);
+      if (r.lifted || j.hoist) {
+        const y = j.hoist < 1 && !r.recruit ? 248 + 157 * j.hoist : z;
+        this.floor.lineStyle(4, 0x684321).lineBetween(810, 180, x, y - 46);
+        this.place(o.lift, pos(x, y), "basketlift");
+        const count = r.rows.find((e) => e.step === 1)?.outside ?? 4;
+        for (let i = 0; i < count; i++)
+          this.floor.fillStyle(0xffec70, 1).fillCircle(676 + i * 28, 224, 7);
+      }
+      if (!r.recruit)
+        this.place(
+          o.pup,
+          pos(x, z - 13),
+          "pup",
+          false,
+          3 * Math.sin(phase),
+          0.79,
+        );
+      if (!j.rescuing && r.lifted && !r.recruit)
+        this.place(o.lever, pos(790, 273), "lever");
+      if ((!r.lifted || j.hoist < 1) && !r.recruit) {
+        const away = j.hoist;
+        this.place(
+          this.bug,
+          pos(742 + away * 325, 183 - away * 215),
+          away > 0 || Math.sin(phase) > 0.55 ? "wings" : "bug",
+          false,
+          3 * Math.sin(phase),
+          0.75,
+        );
+      }
+      return;
+    }
+    const board = this.door,
+      lower = r.open ? 1 : j.lower;
+    const len = 324 * lower;
+    for (let i = 0; i < 14; i++) {
+      const x = 973 + (len * i) / 14,
+        y = 486 - (1 - lower) * i * 14;
+      const w = len / 14 + 4;
+      board
+        .fillStyle(0x57311b)
+        .fillRect(x - 3, y - 3, w + 5, 132)
+        .fillStyle(i % 2 ? 0xb3703a : 0xd59350)
+        .fillRect(x, y, w, 122)
+        .fillStyle(0xf6c676)
+        .fillRect(x, y, w, 5)
+        .fillRect(x, y + 114, w, 4)
+        .fillStyle(0x67412a)
+        .fillCircle(x + w / 2, y + 14, 3)
+        .fillCircle(x + w / 2, y + 108, 3);
+    }
+    for (const y of [486, 605])
+      for (let i = 0; i <= 4; i++) {
+        const x = 972 + (i * len) / 4,
+          v = y - (1 - lower) * i * 42;
+        board
+          .fillStyle(0x533220)
+          .fillRoundedRect(x - 9, v - 33, 18, 38, 4)
+          .fillStyle(0xe5a848)
+          .fillCircle(x, v - 33, 10);
+      }
+    this.place(o.parent, pos(1449, 554), "parent", false, 2 * Math.sin(phase));
+    if (r.done)
+      this.place(
+        o.pup,
+        pos(1399, 584),
+        "pup",
+        false,
+        3 * Math.abs(Math.sin(phase * 2)),
+      );
+    if (!r.open) this.place(o.lever, pos(909, 510), "lever", false, 0, 1.3);
+    if (!r.safe)
+      this.place(
+        this.bug,
+        pos(792, 553),
+        Math.sin(phase) > 0.55 ? "ramup" : "ram",
+        false,
+        2 * Math.sin(phase),
+        1.58,
+      );
+  }
+  update(_ts: number, dt: number) {
+    if (this.trail?.active) return this.trail.tick(dt);
+    if (!this.ui) return;
+    const delta = Math.min(45, dt);
+    if (!this.paused) {
+      if (
+        this.mode === "math" &&
+        this.j.run.task &&
+        this.j.run.task.stage !== "done" &&
+        !document.hidden
+      )
+        this.j.run.task.duration += delta;
+      this.timeNow += delta;
+      this.j.tickOuting(delta);
+      sound.step(
+        this.mode === "scene" && this.j.run.page === "duel"
+          ? "battle"
+          : this.mode === "math"
+            ? "puzzle"
+            : this.mode === "scene" && this.j.run.page === "lodge"
+              ? "lodge"
+              : this.inFight
+                ? this.fight.boss
+                  ? "boss"
+                  : "battle"
+                : this.area === "village"
+                  ? "field"
+                  : this.area,
+      );
+      if (this.mode === "roam") this.move(delta);
+      this.nav.grid.warm(this.avatar.x, this.avatar.z, 350);
+    }
+    this.cameraFrame(delta);
+    this.floor.clear();
+    this.graph.clear();
+    this.drawWorld();
+    const seq = this.active;
+    if (seq) {
+      const u = clamp((this.timeNow - seq.at) / seq.duration, 0, 1);
+      seq.tick(u);
+      if (u >= 1) {
+        this.active = undefined;
+        seq.end();
+      }
+    }
+    this.effects = this.effects.filter((d) => {
+      if (!this.paused) d.age += delta;
+      const u = d.age / d.life;
+      if (u >= 1) return false;
+      const x = d.x + u * d.dx,
+        y = d.z + u * d.dy + u * u * 45,
+        s = d.size * (1 - u);
+      this.graph
+        .fillStyle(d.color, 1 - u * u)
+        .fillEllipse(x, y, s * 3, s)
+        .fillEllipse(x, y, s, s * 3);
+      return true;
+    });
+    this.ui.follow();
+  }
+}
+new Phaser.Game({
+  type: location.search.includes("canvas") ? Phaser.CANVAS : Phaser.AUTO,
+  parent: "world",
+  transparent: false,
+  backgroundColor: "#24483e",
+  scene: [Millbrook],
+  disableContextMenu: true,
+  banner: false,
+  audio: { noAudio: true },
+  loader: { imageLoadType: "HTMLImageElement" },
+  scale: { mode: Phaser.Scale.RESIZE, width: innerWidth, height: innerHeight },
+  render: {
+    antialias: true,
+    roundPixels: false,
+    powerPreference: "high-performance",
+  },
+  input: { keyboard: false, touch: false, mouse: false },
+});

@@ -1,0 +1,264 @@
+{
+ "order": [
+  {
+   "layer": 1,
+   "skill_id": "f02e410c-d776-4a7e-b1f0-7fe164aa7e76",
+   "skill": "Attributes of Shapes",
+   "standard": "1.G.1",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "3c587a1c-d36e-44d4-97c1-f079679ac313",
+   "skill": "Compose 2D and 3D Shapes",
+   "standard": "1.G.2",
+   "needs": [],
+   "leads_to_in_grade": [
+    "9afdb57f-2d6e-4fc2-839c-6f9a404cad4a"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "ae83fe43-90ca-4371-a786-457d97b8d672",
+   "skill": "Order & Compare Objects By Length",
+   "standard": "1.MD.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "19feea3b-a377-4504-9326-84fb4533e58b"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "7d0b5dc5-8df4-428b-9869-823f999f92ce",
+   "skill": "Tell And Write Time",
+   "standard": "1.MD.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "179614c8-5521-4b8f-83e6-f9ce34f3d55c",
+   "skill": "Counting Up To 120",
+   "standard": "1.NBT.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "34b4257c-032f-4622-bdf3-e513eecf5371",
+    "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+    "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "6b15a7f8-5f79-404c-b96b-8d8df40e95b2",
+   "skill": "Addition And Subtraction In Word Problems",
+   "standard": "1.OA.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "5443459b-f8bc-46e3-a287-9e4aa0100928",
+    "5b77ae45-ab4c-40b1-8a13-9dc47fc0e13b"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "a702e1e8-de7f-4278-89eb-f2626abfef4a",
+   "skill": "Addition And Subtraction Properties",
+   "standard": "1.OA.3",
+   "needs": [],
+   "leads_to_in_grade": [
+    "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "5a4a3c8c-2ed3-4928-b7c9-462393e130a3",
+   "skill": "Subtraction As An Unknown-Addend Problem",
+   "standard": "1.OA.4",
+   "needs": [],
+   "leads_to_in_grade": [
+    "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "833db633-244f-4e3e-bf05-969f432bcb80",
+   "skill": "Relate Counting To Addition And Subtraction",
+   "standard": "1.OA.5",
+   "needs": [],
+   "leads_to_in_grade": [
+    "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "fe73f327-fe2c-4543-bf76-201ba5e78084",
+   "skill": "The Equals Sign",
+   "standard": "1.OA.7",
+   "needs": [],
+   "leads_to_in_grade": [
+    "ebd45bb9-1ec8-43e2-b218-42a43cf52308"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "9afdb57f-2d6e-4fc2-839c-6f9a404cad4a",
+   "skill": "Partition Circles And Rectangles",
+   "standard": "1.G.3",
+   "needs": [
+    "3c587a1c-d36e-44d4-97c1-f079679ac313"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "19feea3b-a377-4504-9326-84fb4533e58b",
+   "skill": "Express The Length Of An Object",
+   "standard": "1.MD.2",
+   "needs": [
+    "ae83fe43-90ca-4371-a786-457d97b8d672"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+   "skill": "Understanding Tens",
+   "standard": "1.NBT.2.a",
+   "needs": [
+    "179614c8-5521-4b8f-83e6-f9ce34f3d55c"
+   ],
+   "leads_to_in_grade": [
+    "51c036bc-144e-4141-ab12-3f4a07b80f06",
+    "60819731-11f4-4bfe-9053-20d097663c7b",
+    "dc6c5252-43c0-4c08-baaf-c0edf08ef493",
+    "e2da5a91-fe41-4710-8f1a-14032e25cd5e"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "34b4257c-032f-4622-bdf3-e513eecf5371",
+   "skill": "Understanding Teens",
+   "standard": "1.NBT.2.b",
+   "needs": [
+    "179614c8-5521-4b8f-83e6-f9ce34f3d55c"
+   ],
+   "leads_to_in_grade": [
+    "51c036bc-144e-4141-ab12-3f4a07b80f06",
+    "60819731-11f4-4bfe-9053-20d097663c7b",
+    "dc6c5252-43c0-4c08-baaf-c0edf08ef493",
+    "e2da5a91-fe41-4710-8f1a-14032e25cd5e"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "e0e62be1-8bd5-4785-b659-90edfe4d911c",
+   "skill": "The Tens Digit",
+   "standard": "1.NBT.2.c",
+   "needs": [
+    "179614c8-5521-4b8f-83e6-f9ce34f3d55c"
+   ],
+   "leads_to_in_grade": [
+    "51c036bc-144e-4141-ab12-3f4a07b80f06",
+    "60819731-11f4-4bfe-9053-20d097663c7b",
+    "dc6c5252-43c0-4c08-baaf-c0edf08ef493",
+    "e2da5a91-fe41-4710-8f1a-14032e25cd5e"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "5b77ae45-ab4c-40b1-8a13-9dc47fc0e13b",
+   "skill": "Add Three Numbers In Word Problems",
+   "standard": "1.OA.2",
+   "needs": [
+    "6b15a7f8-5f79-404c-b96b-8d8df40e95b2"
+   ],
+   "leads_to_in_grade": [
+    "5443459b-f8bc-46e3-a287-9e4aa0100928"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb",
+   "skill": "Addition And Subtraction Fluency",
+   "standard": "1.OA.6",
+   "needs": [
+    "5a4a3c8c-2ed3-4928-b7c9-462393e130a3",
+    "833db633-244f-4e3e-bf05-969f432bcb80",
+    "a702e1e8-de7f-4278-89eb-f2626abfef4a"
+   ],
+   "leads_to_in_grade": [
+    "dc6c5252-43c0-4c08-baaf-c0edf08ef493"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "ebd45bb9-1ec8-43e2-b218-42a43cf52308",
+   "skill": "Determine Unknown Whole Numbers",
+   "standard": "1.OA.8",
+   "needs": [
+    "fe73f327-fe2c-4543-bf76-201ba5e78084"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "5443459b-f8bc-46e3-a287-9e4aa0100928",
+   "skill": "Organize, Represent and Interpret Data",
+   "standard": "1.MD.4",
+   "needs": [
+    "5b77ae45-ab4c-40b1-8a13-9dc47fc0e13b",
+    "6b15a7f8-5f79-404c-b96b-8d8df40e95b2"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "60819731-11f4-4bfe-9053-20d097663c7b",
+   "skill": "Compare Two-Digit Numbers",
+   "standard": "1.NBT.3",
+   "needs": [
+    "34b4257c-032f-4622-bdf3-e513eecf5371",
+    "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+    "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "dc6c5252-43c0-4c08-baaf-c0edf08ef493",
+   "skill": "Add Within 100",
+   "standard": "1.NBT.4",
+   "needs": [
+    "34b4257c-032f-4622-bdf3-e513eecf5371",
+    "7ea0101b-68ce-496c-8fbb-0f21c7f3ffdb",
+    "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+    "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "51c036bc-144e-4141-ab12-3f4a07b80f06",
+   "skill": "Adding & Subtracting 10",
+   "standard": "1.NBT.5",
+   "needs": [
+    "34b4257c-032f-4622-bdf3-e513eecf5371",
+    "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+    "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 3,
+   "skill_id": "e2da5a91-fe41-4710-8f1a-14032e25cd5e",
+   "skill": "Subtract Multiples of 10",
+   "standard": "1.NBT.6",
+   "needs": [
+    "34b4257c-032f-4622-bdf3-e513eecf5371",
+    "b13d70ff-71dd-4261-9198-1d5ac1467c0e",
+    "e0e62be1-8bd5-4785-b659-90edfe4d911c"
+   ],
+   "leads_to_in_grade": []
+  }
+ ]
+}

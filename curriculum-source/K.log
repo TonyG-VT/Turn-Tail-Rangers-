@@ -1,0 +1,28 @@
+Kindergarten Math (grade K): 24 active skills in 4 layers, 16 inactive left out
+  a whiteboard lesson mainly teaches it: 2 (only practised in one: 6); with a Doodle Pop lesson: 0; with a Content Hub lesson: 0
+  1  K.CC.1       Count To 100 By Ones And Tens
+  1  K.CC.3       Write Numbers 0 To 20
+  1  K.CC.6       Compare Groups Of Objects
+  1  K.G.1        Describe Shapes In The Environment
+  1  K.G.5        Build And Draw Shapes
+  1  K.MD.1       Describe Measurable Attributes
+  1  K.OA.1       Represent Addition And Subtraction
+  2  K.CC.2       Count Forward From Any Number   needs: Count To 100 By Ones And Tens
+  2  K.CC.4.a     One-To-One Correspondence In Counting   needs: Count To 100 By Ones And Tens
+  2  K.CC.7       Compare Written Numerals   needs: Compare Groups Of Objects
+  2  K.G.2        Name Shapes   needs: Analyze And Compare Shapes, Identify 2D And 3D Shapes
+  2  K.G.3        Identify 2D And 3D Shapes   needs: Describe Shapes In The Environment, Name Shapes   [whiteboard: shapes-2d-3d]
+  2  K.G.4        Analyze And Compare Shapes   needs: Describe Shapes In The Environment, Name Shapes
+  2  K.MD.2       Compare Objects By Attributes   needs: Describe Measurable Attributes
+  2  K.OA.2       Add And Subtract Within 10   needs: Represent Addition And Subtraction   [whiteboard: add-subtract-within-10]
+  3  K.CC.4.b     Last Number Tells The Count   needs: One-To-One Correspondence In Counting
+  3  K.CC.4.c     Each Number Is One More   needs: Count Forward From Any Number
+  3  K.G.6        Compose Shapes   needs: Name Shapes
+  3  K.MD.3       Classify And Count By Category   needs: Compare Groups Of Objects, Compare Objects By Attributes
+  3  K.OA.3       Decompose Numbers To 10   needs: Add And Subtract Within 10
+  4  K.CC.5       Count Objects Up To 20   needs: Last Number Tells The Count
+  4  K.NBT.1      Compose And Decompose 11 To 19   needs: Decompose Numbers To 10
+  4  K.OA.4       Find Pairs That Make 10   needs: Decompose Numbers To 10
+  4  K.OA.5       Fluently Add And Subtract Within 5   needs: Decompose Numbers To 10
+  WARNING: these skills need each other in a circle and share a layer: Name Shapes, Identify 2D And 3D Shapes, Analyze And Compare Shapes
+wrote /Users/tony.guillaro/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/work/curriculum-data/kindergarten-math.coverage.json and kindergarten-math.sequence.json

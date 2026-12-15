@@ -1,0 +1,298 @@
+import {
+  coached,
+  answer,
+  hints,
+  isAdd,
+  objectives,
+  explanation,
+  two,
+  summary,
+  refs,
+  lessons,
+  signature,
+  type Work,
+  type RecordRow,
+} from "./academy";
+import { type Clash, mates, incoming, type Mate } from "./mining";
+import { type Expedition, places, jobs, stops } from "./expedition";
+import { routes, type Rail, secretSide, goodSide } from "./rail";
+import { image, preferences } from "./sound";
+import grade from "./grade1.json";
+export const pic = (k: string, cls = "") =>
+  `<img src="${image(k)}" draggable="false" class="${cls}" alt="">`;
+export const btn = (id: string, title: string, cls = "", off = false) =>
+  `<button data-x="${id}" class="${cls}" ${off ? "disabled" : ""}>${title}</button>`;
+export const reader = () =>
+  btn(
+    "read",
+    '<svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" fill="none" stroke-width="2"><title>Read aloud</title><path d="M3 9h4l5-4v14l-5-4H3Z M16 9q3 3 0 6 M19 5q7 7 0 14"/></svg>',
+    "circle",
+  );
+const bar = (left: number, max: number, color = "#e86456") =>
+  `<div class="xbar"><i style="width:${Math.min(100, (left / max) * 100)}%;background:${color}"></i></div>`;
+const repeat = (n: number, fn: (i: number) => string) =>
+  Array.from({ length: n }, (_, i) => fn(i)).join("");
+const panel = (title: string, body: string, end = "Back") =>
+  `<div class="xshade"><section class="xpanel"><header><h2>${title}</h2>${btn("back", "×", "circle")}</header>${body}${end ? btn("back", end, "primary") : ""}</section></div>`;
+export function notice(s: Expedition) {
+  const d = s.dialog!;
+  return `<div class="xnotice"><div class="xportrait">${pic(d.art)}</div><div class="xtalk"><span>${d.person}</span><p>${d.words}</p></div>${reader()}${btn("continue", d.button + " ›", "primary")}</div>`;
+}
+export function rails(s: Expedition) {
+  const r = s.ride!,
+    route = routes[r.id];
+  return `<div class="xtop"><b>${route.name}</b><div class="xgems">${pic("crystal")}<strong id="gems">${r.gems}</strong></div>${btn("pause", "Ⅱ", "circle")}</div>
+ <div class="xroad"><div id="xprogress"></div></div><div id="routecall"></div>
+ <div class="steer left">${btn("left", "←<small>Left</small>")}${btn("right", "→<small>Right</small>")}</div>
+ <div class="steer right">${btn("brake", "▼<small>Brake</small>", "brake")}${r.id >= 2 ? btn("flip", pic("glove") + "<small>Lift gate</small>", "lift") : ""}${btn("fast", "▲<small>Boost</small>")}</div>`;
+}
+export function updateRail(el: HTMLElement, r: Rail) {
+  const side = secretSide(r),
+    good = goodSide(r);
+  const info = el.querySelector<HTMLElement>("#routecall");
+  if (!info) return;
+  const text =
+    r.delay > 0
+      ? r.last
+      : r.bonus
+        ? r.last
+        : r.locked
+          ? r.gate
+            ? "Gate lifted!"
+            : r.dir !== good && r.id >= 2 && r.dir !== side
+              ? "Tap the glove!"
+              : r.dir === side
+                ? "Secret track!"
+                : r.dir === good
+                  ? "Crystal trail"
+                  : "Hold on!"
+          : r.dir
+            ? r.dir < 0
+              ? "← Left"
+              : "Right →"
+            : side
+              ? side < 0
+                ? "★ Treasure to the left"
+                : "Treasure to the right ★"
+              : good < 0
+                ? "← Crystals on the left"
+                : "Crystals on the right →";
+  if (info.textContent !== text) info.textContent = text;
+  el.querySelector("#gems")!.textContent = String(r.gems);
+  el.querySelector<HTMLElement>("#xprogress")!.style.width =
+    ((r.section + r.pos / 1400) / routes[r.id].sections.length) * 100 + "%";
+}
+export function battleUI(b: Clash, members: Mate[], name: string) {
+  const boss = b.enemy === "foreman",
+    heavy = b.round % 3 === 2,
+    monster = boss ? "The Foreman" : "Clatter",
+    who = b.mate === "pup" ? name : mates[b.mate][0];
+  const target = (key: "main" | "left" | "right", label: string) =>
+    b[key]
+      ? btn(
+          "aim:" + key,
+          label + " · " + b[key],
+          b.target === key ? "primary" : "",
+        )
+      : "";
+  return `<div class="xcombat">
+ <div class="xhigh"><div>${pic(b.mate)}<div>${who} & you　♥ ${b.hp}/${b.max} ${b.shield ? " ◈ " + b.shield : ""}${bar(b.hp, b.max)}</div></div><div>${pic(b.enemy)}<div>${monster}　♥ ${b.main} ${b.armor ? " ◈ " + b.armor : ""}${bar(b.main, boss ? 36 : 24)}</div></div></div>
+ <div class="intentX ${heavy ? "heavyX" : ""}">${b.mirror && heavy ? "Tap Guard to reflect the charge!" : (heavy ? "Charge" : "Next hit") + " • " + incoming(b) + " damage"} ${reader()}</div>
+ ${boss ? `<div class="xaim">${target("left", "Left arm")}${target("main", "Foreman")}${target("right", "Right arm")}</div>` : ""}
+ <footer><div class="xlog">${b.log}</div>
+ <div class="xbattle"><div id="actionhint">${!b.hero ? "Choose your move. Guard blocks right away." : b.pet == null ? "Choose a move for " + who + "." : "Tap Go to use both moves."}</div><div class="xrow">${btn("hero:hit", pic("glove") + "Strike", b.hero === "hit" ? "primary" : "")}${btn("hero:guard", pic("shield") + "Guard")}${btn("hero:mirror", pic("mirror") + (b.mirror ? "Ready" : "Mirror"), b.hero === "mirror" ? "primary" : "", b.mirror)}${btn("hero:snack", pic("berry") + "Heal", b.hero === "snack" ? "primary" : "", !b.snack || b.hp === b.max)}
+ ${!b.spent ? btn("charge", pic("cart") + "Load cart", "primary") : b.charge ? btn("hero:ram", pic("cart") + "Send cart", b.hero === "ram" ? "primary" : "") : ""}</div>
+ <div class="xrow">${btn("switch", pic(b.mate) + "Switch", "", members.length < 2)}${btn("pet:basic", "Team hit", b.pet === false ? "primary" : "")}${btn("pet:power", mates[b.mate][1], b.pet ? "primary" : "", b.specials.includes(b.mate))}
+ ${btn("go", "Go!", "primary", !b.hero || b.pet == null)}</div></div></footer></div>`;
+}
+function ten(n: number, extra = 0) {
+  return `<div class="xframe">${repeat(10, (i) => `<i class="${i < n ? "sun" : i < n + extra ? "sky" : ""}"></i>`)}</div>`;
+}
+const unit = (i: number, w: Work) =>
+  btn(
+    "touch:" + i,
+    `<i class="gem ${w.touched.includes(i) ? "dim" : ""}"></i>`,
+    "unit",
+  );
+export function message(w: Work) {
+  if (w.done || w.guided) return explanation(w.q, w.swap);
+  if (w.hints >= 2) return coached(w);
+  if (w.errors.length) return hints[w.errors.at(-1)!];
+  if (w.hints)
+    return isAdd(w.q)
+      ? hints.Split
+      : w.q.lesson === 0
+        ? hints[w.q.form === "part" ? "Remaining" : "Missing part"]
+        : w.q.form === "exchange"
+          ? hints.Exchange
+          : w.q.form === "rods"
+            ? hints.Rods
+            : hints.Groups;
+  if (w.swap && w.q.form === "bond")
+    return `Split ${w.q.a} so you can make ten with ${w.q.b}. How many are there altogether?`;
+  return w.q.label;
+}
+export function school(s: Expedition) {
+  const w = s.work!,
+    q = w.q,
+    [x, y, z] = w.counts,
+    f = q.form,
+    t = Math.floor(q.a / 10),
+    u = q.a % 10,
+    support = w.hints > 0 || w.guided,
+    plus = isAdd(q);
+  const field = (i: number, cap: string) =>
+    `<div class="wheel"><small>${cap}</small><div>${btn("minus:" + i, "−", "step", w.counts[i] === 0 || w.done)}<b>${w.counts[i]}</b>${btn("plus:" + i, "+", "step", w.done)}</div></div>`;
+  const input = (i: number, title: string) =>
+    `<div class="wheel"><small>${title}</small>${btn("select:" + i, String(w.counts[i] || "?"), w.selected === i ? "selected num" : "num")}</div>`;
+  const dots = (n: number) =>
+    `<div class="outside">${repeat(n, (i) => unit(i, w))}</div>`;
+  let view = "",
+    controls = "",
+    keypad = false,
+    instruction = "";
+  if (plus) {
+    const a = w.swap ? q.b : q.a,
+      b = w.swap ? q.a : q.b;
+    view = `<div class="eqX">${q.a} + ${q.b} = ${w.done ? z : "?"}</div>`;
+    if (f === "sum" || support || w.done) {
+      view += `<div class="addrow">${btn("undo", ten(a, x), "board", w.done || !x)}${btn("swap", "⇄", "circle", w.done)}<div>${repeat(b, (i) => btn("move:" + i, `<i class="gem ${i < x ? "dim" : ""}"></i>`, "unit", i < x || w.done))}</div></div>`;
+      if (a + x === 10 && b - x === y)
+        view += `<strong>${q.a} + ${q.b} = 10 + ${y}</strong>`;
+      else
+        instruction =
+          "Tap a blue spark to move it. Tap the tray to put it back.";
+      controls = input(2, "Total");
+      keypad = true;
+    } else {
+      view += `<p>${x + y === b && a + x === 10 ? `${a} + ${x} + ${y} = 10 + ${y}` : `How many of the ${b} go with ${a} to make ten?`}</p>${btn("swap", "Switch groups ⇄")}`;
+      controls =
+        field(0, "Move from " + b) + field(1, "Left over") + input(2, "Total");
+      keypad = true;
+    }
+  } else if (q.lesson === 0) {
+    if (f === "part") {
+      view = `<div class="outside">${repeat(q.a, (i) => btn("touch:" + i, pic("berry"), "unit " + (w.touched.includes(i) ? "dim" : ""), w.done))}</div>`;
+      instruction = "Tap the berries you want to give away.";
+    } else if (f === "frame" || support || w.done) {
+      view = btn("plus:0", ten(q.a, x), "board", w.done || x + q.a >= 10);
+      instruction = "Tap the tray to fill a spot.";
+    } else view = `<div class="eqX">${q.a} + ? = 10</div>`;
+    controls = field(0, f === "part" ? "Berries left" : "How many more?");
+  } else if (two(q)) {
+    const open = f === "exchange",
+      total = x * 10 + y;
+    view = `<div class="eqX">${q.a} crystals　·　${x * 10} + ${y} = ${total}</div>`;
+    if (f !== "digits" || support || w.done) {
+      view += `<div class="loadX">${repeat(x, (i) => btn("unseal", pic("cart") + "<b>10</b>", "tinycart", w.done))}${dots(y)}</div>`;
+      instruction = open
+        ? "Tap one cart to open it."
+        : f === "build"
+          ? "Pack ten at a time, then add the loose crystals."
+          : "Each full cart holds ten.";
+    }
+    if (!w.done && f === "build")
+      view += `<div class="xbin">${btn("pack", "Pack 10", "", total + 10 > q.a)}${btn("one", "Add 1", "", total >= q.a)}${btn("reset", "Start over")}</div>`;
+    controls =
+      f === "exchange"
+        ? `<strong>${x} full · ${y} loose</strong>` +
+          (!w.done ? btn("repack", "Start over") : "")
+        : field(0, f === "digits" ? "Tens" : "Full carts") +
+          field(1, f === "digits" ? "Ones" : "Loose ones");
+  } else {
+    if (f === "tens" && !support)
+      view = `<div class="eqX">${q.a} crystals</div>`;
+    else
+      view = `<div class="loadX">${repeat(t, (i) => btn("inspect:" + i, f === "rods" ? `<span class="rod">${repeat(10, () => "<i></i>")}</span>` : pic("cart") + "<b>10</b>", "tinycart " + (w.touched.includes(50 + i) ? "counted" : ""), w.done))}${dots(u)}</div>`;
+    if (w.touched.some((n) => n >= 50)) view += ten(10);
+    controls = input(0, f === "tens" ? "Full carts" : "Total");
+    keypad = true;
+  }
+  const text = message(w),
+    danger = w.source === "combat";
+  const [m, r, total] = answer(q, w.swap);
+  const solved = isAdd(q)
+    ? `${q.a} + ${q.b} = ${w.swap ? q.b : q.a} + ${m} + ${r} = 10 + ${r} = ${total}`
+    : q.form === "part"
+      ? `${q.a} − ${q.b} = ${m}`
+      : q.lesson === 0
+        ? `${q.a} + ${m} = 10`
+        : q.form === "exchange"
+          ? `${q.a} = ${m * 10} + ${r}`
+          : `${q.a} = ${t * 10} + ${u}`;
+  const model = w.done
+    ? `<div class="xproof">${solved}</div>`
+    : w.hints >= 2
+      ? `<div class="xcoach">${isAdd(q) ? ten(w.swap ? q.b : q.a, m) : q.lesson === 0 ? (f === "part" ? repeat(q.a, (i) => `<i class="gem ${i < q.b ? "dim" : ""}"></i>`) : ten(q.a, m)) : repeat(t, (i) => `<i style="--order:${i}" class="bundle">${repeat(10, () => "<i></i>")}</i>`) + repeat(u, () => '<i class="single"></i>')}</div>`
+      : "";
+  if (f === "digits" && !support && !w.done)
+    view = `<div class="eqX">${q.a}</div>`;
+  if (w.done && isAdd(q)) view = view.replace(/<strong>.*?<\/strong>/, "");
+  if (f === "rods") view = view.replaceAll('class="gem', 'class="gem block');
+
+  return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : objectives[q.lesson]}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
+ <h2>${w.swap && q.form === "bond" ? `Split ${q.a} so you can make ten with ${q.b}. How many are there altogether?` : q.label}</h2>${model}
+ <div class="studybody"><div class="mathscene">${view}${instruction && !w.done ? `<small>${instruction}</small>` : ""}<div class="xrow">${controls}</div></div>
+ ${keypad && !w.done ? `<div class="numX">${repeat(9, (i) => btn("digit:" + (i + 1), String(i + 1)))}${btn("clear", "⌫")}${btn("digit:0", "0")}${btn("check", "✓", "primary")}</div>` : ""}</div>
+ ${w.errors.length || w.guided || w.hints || w.done ? `<div class="therule">${pic(w.done ? "badge" : s.pet)}<span>${text}</span></div>` : ""}
+ <div class="xrow">${w.done ? btn("collect", danger ? "Use the cargo ›" : "Continue ›", "primary") : (w.hints >= 2 ? "" : btn("hint", w.hints ? "Show me" : "Help")) + (w.hints >= 2 ? btn("guide", "Do it together") : "") + btn("check", danger ? "Use power" : "Check", "primary")}</div></section></div>`;
+}
+export function handleWork(w: Work, id: string, i: number) {
+  if (w.done) return;
+  const q = w.q,
+    c = w.counts,
+    f = q.form;
+  const move = (n: number) => {
+    c[0] = Math.max(0, Math.min(10 - (w.swap ? q.b : q.a), n));
+    c[1] = (w.swap ? q.a : q.b) - c[0];
+  };
+  if (id === "plus" || id === "minus") {
+    if (q.form === "exchange") return;
+
+    const max = isAdd(q)
+      ? i === 0
+        ? 10 - (w.swap ? q.b : q.a)
+        : 9
+      : q.form === "frame"
+        ? 10 - q.a
+        : two(q) && i === 0
+          ? 9
+          : 19;
+    c[i] = Math.min(max, Math.max(0, c[i] + (id === "plus" ? 1 : -1)));
+  } else if (id === "pack") c[0]++;
+  else if (id === "one") c[1]++;
+  else if (id === "unseal" && c[0] && c[1] < 10) {
+    c[0]--;
+    c[1] += 10;
+  } else if (id === "repack") {
+    c[0] = Math.floor(q.a / 10);
+    c[1] = q.a % 10;
+  } else if (id === "reset") w.counts = [0, 0, 0];
+  else if (id === "digit" && (isAdd(q) || (!two(q) && q.lesson !== 0))) {
+    let v = c[w.selected] * 10 + i;
+    c[w.selected] = v > 99 ? i : v;
+  } else if (id === "clear") c[w.selected] = Math.floor(c[w.selected] / 10);
+  else if (id === "touch" || id === "inspect") {
+    const n = i + (id === "inspect" ? 50 : 0);
+    w.touched = w.touched.includes(n)
+      ? w.touched.filter((x) => x !== n)
+      : [...w.touched, n];
+    if (f === "part") c[0] = q.a - w.touched.length;
+  } else if (id === "swap") {
+    w.swap = !w.swap;
+    move(0);
+  } else if (id === "move") move(c[0] + 1);
+  else if (id === "undo") move(c[0] - 1);
+  else if (id === "select") w.selected = i;
+  else if (id === "hint") {
+    w.hints = Math.min(3, w.hints + 1);
+    if (isAdd(q) && c[0] + c[1] !== (w.swap ? q.a : q.b)) move(0);
+  } else if (id === "guide") {
+    const a = answer(q, w.swap);
+    w.guided = true;
+    w.counts = [a[0], a[1] || 0, a[2] || 0];
+  } else return;
+  w.steps.push(id + (Number.isFinite(i) ? ":" + i : ""));
+  return true;
+}
+export { panel, bar };

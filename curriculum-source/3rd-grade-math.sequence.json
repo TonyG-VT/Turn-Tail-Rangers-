@@ -1,0 +1,368 @@
+{
+ "order": [
+  {
+   "layer": 1,
+   "skill_id": "d7ac772f-3d28-4f89-a28f-375b7d436ab5",
+   "skill": "Classify Quadrilaterals by Shared Attributes",
+   "standard": "3.G.1",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "6fe6a5fa-dc59-410e-83d1-4e087059ac75",
+   "skill": "Tell Time and Calculate Intervals",
+   "standard": "3.MD.1",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "af245fed-3803-4e44-aa68-3c4e716afe96",
+   "skill": "Measure and Calculate Mass and Volume",
+   "standard": "3.MD.2",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "e857ee9d-2435-42e8-a89e-e983b1cc881d",
+   "skill": "Create and Interpret Scaled Graphs",
+   "standard": "3.MD.3",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "bbbfbf5c-0102-451b-8c17-0265e7a0ed9c",
+   "skill": "Create Line Plots With Fractions",
+   "standard": "3.MD.4",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "f6563c15-ba28-4b12-b0e9-1e41ce11c181",
+   "skill": "Understand Unit Square Concept",
+   "standard": "3.MD.5.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "acee8782-95cf-4900-b9cb-d4dbafdd13c0",
+    "f27d8b6d-fbc0-41e5-a219-daef030f1650",
+    "fa2ac58a-c71a-4fff-b31e-2fa73b2d8439"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "5ddd0ba1-de60-401a-bf4b-1d081ad979bd",
+   "skill": "Understand Area as Square Units",
+   "standard": "3.MD.5.b",
+   "needs": [],
+   "leads_to_in_grade": [
+    "acee8782-95cf-4900-b9cb-d4dbafdd13c0",
+    "f27d8b6d-fbc0-41e5-a219-daef030f1650",
+    "fa2ac58a-c71a-4fff-b31e-2fa73b2d8439"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "cba1b66c-cdd9-4989-ade1-6a43f1bbfedd",
+   "skill": "Round to Nearest 10 or 100",
+   "standard": "3.NBT.1",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "d74159fc-99b9-4661-b63f-2a699256fff3",
+   "skill": "Add and Subtract Within 1000",
+   "standard": "3.NBT.2",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "f1b10866-7663-4b73-b474-2886c658381d",
+   "skill": "Understand Fractions as Equal Parts",
+   "standard": "3.NF.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "10c7f2a6-8f20-4cf7-a604-aac96c20665b",
+    "30c70948-92a0-4dbc-9c6b-7210fb06d999",
+    "55472772-88ee-415a-b71f-feab248af3fe",
+    "bfb3f0bb-da0e-4970-a9bc-6fd9ff5a1144",
+    "fc12197b-277b-4ece-96d9-6b50ce585ce7"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "45c8b2dd-c1c1-43de-8333-7066fc5c036f",
+   "skill": "Place Unit Fractions on Number Lines",
+   "standard": "3.NF.2.a",
+   "needs": [],
+   "leads_to_in_grade": [
+    "10c7f2a6-8f20-4cf7-a604-aac96c20665b",
+    "30c70948-92a0-4dbc-9c6b-7210fb06d999",
+    "55472772-88ee-415a-b71f-feab248af3fe",
+    "bfb3f0bb-da0e-4970-a9bc-6fd9ff5a1144"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "ea0045fc-99ed-4ecb-8bea-b97537cba023",
+   "skill": "Place Fractions on Number Lines",
+   "standard": "3.NF.2.b",
+   "needs": [],
+   "leads_to_in_grade": [
+    "10c7f2a6-8f20-4cf7-a604-aac96c20665b",
+    "30c70948-92a0-4dbc-9c6b-7210fb06d999",
+    "55472772-88ee-415a-b71f-feab248af3fe",
+    "bfb3f0bb-da0e-4970-a9bc-6fd9ff5a1144"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "6086aeb5-52c5-426e-bc2f-a438e8a36abe",
+   "skill": "Interpret Multiplication as Equal Groups",
+   "standard": "3.OA.1",
+   "needs": [],
+   "leads_to_in_grade": [
+    "cd5a930f-f59e-4f9a-9e82-249b5bb8dc7a",
+    "cefa6087-2018-44a4-ae86-8f8a7ebda5be",
+    "f01ecd9b-1797-4ad7-ac0b-60a8c816864b"
+   ]
+  },
+  {
+   "layer": 1,
+   "skill_id": "2c53f6a7-f563-462f-af0f-14d1d4fde483",
+   "skill": "Find Unknown in Multiplication Equations",
+   "standard": "3.OA.4",
+   "needs": [],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 1,
+   "skill_id": "d971f889-828c-48fe-a49f-73555ea9398c",
+   "skill": "Understand Division as Missing Factor",
+   "standard": "3.OA.6",
+   "needs": [],
+   "leads_to_in_grade": [
+    "de352d6a-986a-473b-8cd4-1deb0a06128b"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "fc12197b-277b-4ece-96d9-6b50ce585ce7",
+   "skill": "Partition Shapes Into Equal Fractions",
+   "standard": "3.G.2",
+   "needs": [
+    "f1b10866-7663-4b73-b474-2886c658381d"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "f27d8b6d-fbc0-41e5-a219-daef030f1650",
+   "skill": "Measure Area by Counting Squares",
+   "standard": "3.MD.6",
+   "needs": [
+    "5ddd0ba1-de60-401a-bf4b-1d081ad979bd",
+    "f6563c15-ba28-4b12-b0e9-1e41ce11c181"
+   ],
+   "leads_to_in_grade": [
+    "364f153e-121e-4ecb-931e-a98ed9b763fe"
+   ]
+  },
+  {
+   "layer": 2,
+   "skill_id": "acee8782-95cf-4900-b9cb-d4dbafdd13c0",
+   "skill": "Solve Perimeter and Area Problems",
+   "standard": "3.MD.8",
+   "needs": [
+    "5ddd0ba1-de60-401a-bf4b-1d081ad979bd",
+    "f6563c15-ba28-4b12-b0e9-1e41ce11c181"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "55472772-88ee-415a-b71f-feab248af3fe",
+   "skill": "Understand Equivalent Fractions Concept",
+   "standard": "3.NF.3.a",
+   "needs": [
+    "45c8b2dd-c1c1-43de-8333-7066fc5c036f",
+    "ea0045fc-99ed-4ecb-8bea-b97537cba023",
+    "f1b10866-7663-4b73-b474-2886c658381d"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "30c70948-92a0-4dbc-9c6b-7210fb06d999",
+   "skill": "Generate and Explain Equivalent Fractions",
+   "standard": "3.NF.3.b",
+   "needs": [
+    "45c8b2dd-c1c1-43de-8333-7066fc5c036f",
+    "ea0045fc-99ed-4ecb-8bea-b97537cba023",
+    "f1b10866-7663-4b73-b474-2886c658381d"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "10c7f2a6-8f20-4cf7-a604-aac96c20665b",
+   "skill": "Express Whole Numbers as Fractions",
+   "standard": "3.NF.3.c",
+   "needs": [
+    "45c8b2dd-c1c1-43de-8333-7066fc5c036f",
+    "ea0045fc-99ed-4ecb-8bea-b97537cba023",
+    "f1b10866-7663-4b73-b474-2886c658381d"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "bfb3f0bb-da0e-4970-a9bc-6fd9ff5a1144",
+   "skill": "Compare Fractions With Like Parts",
+   "standard": "3.NF.3.d",
+   "needs": [
+    "45c8b2dd-c1c1-43de-8333-7066fc5c036f",
+    "ea0045fc-99ed-4ecb-8bea-b97537cba023",
+    "f1b10866-7663-4b73-b474-2886c658381d"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 2,
+   "skill_id": "cd5a930f-f59e-4f9a-9e82-249b5bb8dc7a",
+   "skill": "Interpret Division as Equal Shares",
+   "standard": "3.OA.2",
+   "needs": [
+    "6086aeb5-52c5-426e-bc2f-a438e8a36abe"
+   ],
+   "leads_to_in_grade": [
+    "cefa6087-2018-44a4-ae86-8f8a7ebda5be",
+    "f01ecd9b-1797-4ad7-ac0b-60a8c816864b"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "364f153e-121e-4ecb-931e-a98ed9b763fe",
+   "skill": "Find Rectangle Area by Tiling",
+   "standard": "3.MD.7.a",
+   "needs": [
+    "f27d8b6d-fbc0-41e5-a219-daef030f1650"
+   ],
+   "leads_to_in_grade": [
+    "4b4c9943-2404-40b1-b801-0d048b0026e2",
+    "afcc72b7-c931-4c94-b094-5a01d3fd9f26"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "f01ecd9b-1797-4ad7-ac0b-60a8c816864b",
+   "skill": "Solve Multiplication and Division Problems",
+   "standard": "3.OA.3",
+   "needs": [
+    "6086aeb5-52c5-426e-bc2f-a438e8a36abe",
+    "cd5a930f-f59e-4f9a-9e82-249b5bb8dc7a"
+   ],
+   "leads_to_in_grade": [
+    "df488193-752e-4d4b-a614-da689c11dda9"
+   ]
+  },
+  {
+   "layer": 3,
+   "skill_id": "cefa6087-2018-44a4-ae86-8f8a7ebda5be",
+   "skill": "Apply Properties of Multiplication",
+   "standard": "3.OA.5",
+   "needs": [
+    "6086aeb5-52c5-426e-bc2f-a438e8a36abe",
+    "cd5a930f-f59e-4f9a-9e82-249b5bb8dc7a"
+   ],
+   "leads_to_in_grade": [
+    "55fb54b0-4dc5-4787-8441-33f847d54dc4",
+    "b4a78955-c33f-46c8-a585-461a6e837559",
+    "de352d6a-986a-473b-8cd4-1deb0a06128b"
+   ]
+  },
+  {
+   "layer": 4,
+   "skill_id": "4b4c9943-2404-40b1-b801-0d048b0026e2",
+   "skill": "Multiply Side Lengths for Area",
+   "standard": "3.MD.7.b",
+   "needs": [
+    "364f153e-121e-4ecb-931e-a98ed9b763fe"
+   ],
+   "leads_to_in_grade": [
+    "afcc72b7-c931-4c94-b094-5a01d3fd9f26"
+   ]
+  },
+  {
+   "layer": 4,
+   "skill_id": "b4a78955-c33f-46c8-a585-461a6e837559",
+   "skill": "Multiply by Multiples of 10",
+   "standard": "3.NBT.3",
+   "needs": [
+    "cefa6087-2018-44a4-ae86-8f8a7ebda5be"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "de352d6a-986a-473b-8cd4-1deb0a06128b",
+   "skill": "Fluently Multiply and Divide Within 100",
+   "standard": "3.OA.7",
+   "needs": [
+    "cefa6087-2018-44a4-ae86-8f8a7ebda5be",
+    "d971f889-828c-48fe-a49f-73555ea9398c"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "df488193-752e-4d4b-a614-da689c11dda9",
+   "skill": "Solve Two-Step Multi-Operation Problems",
+   "standard": "3.OA.8",
+   "needs": [
+    "f01ecd9b-1797-4ad7-ac0b-60a8c816864b"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 4,
+   "skill_id": "55fb54b0-4dc5-4787-8441-33f847d54dc4",
+   "skill": "Identify and Explain Arithmetic Patterns",
+   "standard": "3.OA.9",
+   "needs": [
+    "cefa6087-2018-44a4-ae86-8f8a7ebda5be"
+   ],
+   "leads_to_in_grade": []
+  },
+  {
+   "layer": 5,
+   "skill_id": "afcc72b7-c931-4c94-b094-5a01d3fd9f26",
+   "skill": "Use Area Models for Distribution",
+   "standard": "3.MD.7.c",
+   "needs": [
+    "364f153e-121e-4ecb-931e-a98ed9b763fe",
+    "4b4c9943-2404-40b1-b801-0d048b0026e2"
+   ],
+   "leads_to_in_grade": [
+    "fa2ac58a-c71a-4fff-b31e-2fa73b2d8439"
+   ]
+  },
+  {
+   "layer": 6,
+   "skill_id": "fa2ac58a-c71a-4fff-b31e-2fa73b2d8439",
+   "skill": "Find Area of Composite Figures",
+   "standard": "3.MD.7.d",
+   "needs": [
+    "5ddd0ba1-de60-401a-bf4b-1d081ad979bd",
+    "afcc72b7-c931-4c94-b094-5a01d3fd9f26",
+    "f6563c15-ba28-4b12-b0e9-1e41ce11c181"
+   ],
+   "leads_to_in_grade": []
+  }
+ ]
+}

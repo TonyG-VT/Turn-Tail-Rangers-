@@ -1,0 +1,37 @@
+4th Grade Math (grade 4): 34 active skills in 5 layers, 15 inactive left out
+  a whiteboard lesson mainly teaches it: 10 (only practised in one: 12); with a Doodle Pop lesson: 0; with a Content Hub lesson: 34
+  1  4.G.1        Draw and Identify Geometric Elements   [whiteboard: angles-lines]
+  1  4.G.3        Identify and Draw Lines of Symmetry
+  1  4.MD.1       Convert Measurement Units Within Systems   [whiteboard: measurement-conversions]
+  1  4.MD.3       Apply Rectangle Area and Perimeter Formulas   [whiteboard: perimeter-area-advanced]
+  1  4.MD.4       Create and Interpret Fractional Line Plots
+  1  4.MD.5.a     Understand Angle Measurement With Circles
+  1  4.MD.5.b     Understand Degree as Angle Unit
+  1  4.NBT.1      Understand Place Value Relationships
+  1  4.NF.3.a     Understand Fraction Addition and Subtraction
+  1  4.NF.3.b     Decompose Fractions Multiple Ways
+  1  4.NF.4.c     Solve Fraction Multiplication Word Problems
+  1  4.NF.6       Connect Decimals and Fractions   [whiteboard: decimal-place-value]
+  1  4.OA.1       Interpret Multiplication as Comparison
+  1  4.OA.2       Solve Multiplicative Comparison Word Problems
+  1  4.OA.4       Find Factors and Identify Primes   [whiteboard: factors-multiples]
+  1  4.OA.5       Generate and Analyze Number Patterns   [whiteboard: patterns]
+  2  4.G.2        Classify Figures by Lines and Angles   needs: Draw and Identify Geometric Elements
+  2  4.MD.6       Measure and Sketch Angles   needs: Understand Angle Measurement With Circles, Understand Degree as Angle Unit
+  2  4.MD.7       Add and Subtract Angle Measures   needs: Understand Angle Measurement With Circles, Understand Degree as Angle Unit
+  2  4.NBT.2      Read, Write, Compare Multi-Digit Numbers   needs: Understand Place Value Relationships   [whiteboard: place-value-big-numbers]
+  2  4.NBT.4      Add and Subtract Multi-Digit Numbers   needs: Understand Place Value Relationships
+  2  4.NBT.5      Multiply Multi-Digit Numbers   needs: Understand Place Value Relationships   [whiteboard: area-model-multiplication]
+  2  4.NF.1       Generate Equivalent Fractions Using Multiplication   needs: Solve Multiplicative Comparison Word Problems
+  2  4.NF.4.a     Understand Fractions as Unit Fraction Multiples   needs: Solve Multiplicative Comparison Word Problems
+  3  4.NBT.3      Round Multi-Digit Numbers   needs: Read, Write, Compare Multi-Digit Numbers, Understand Place Value Relationships   [whiteboard: rounding-big-numbers]
+  3  4.NBT.6      Divide Multi-Digit Numbers   needs: Multiply Multi-Digit Numbers, Understand Place Value Relationships
+  3  4.NF.2       Compare Fractions With Unlike Parts   needs: Generate Equivalent Fractions Using Multiplication
+  3  4.NF.3.c     Add and Subtract Mixed Numbers   needs: Generate Equivalent Fractions Using Multiplication   [whiteboard: mixed-numbers]
+  3  4.NF.4.b     Multiply Fractions by Whole Numbers   needs: Understand Fractions as Unit Fraction Multiples
+  4  4.NF.3.d     Solve Fraction Addition/Subtraction Word Problems   needs: Add and Subtract Mixed Numbers, Decompose Fractions Multiple Ways, Understand Fraction Addition and Subtraction
+  4  4.NF.5       Add Tenths and Hundredths   needs: Add and Subtract Mixed Numbers, Decompose Fractions Multiple Ways, Generate Equivalent Fractions Using Multiplication, Understand Fraction Addition and Subtraction
+  4  4.NF.7       Compare Decimals to Hundredths   needs: Compare Fractions With Unlike Parts, Connect Decimals and Fractions
+  4  4.OA.3       Solve Multi-Step Word Problems   needs: Divide Multi-Digit Numbers, Round Multi-Digit Numbers
+  5  4.8.d        Solve Measurement Word Problems   needs: Add Tenths and Hundredths, Add and Subtract Mixed Numbers, Connect Decimals and Fractions, Convert Measurement Units Within Systems, Decompose Fractions Multiple Ways, Solve Fraction Multiplication Word Problems, Understand Fraction Addition and Subtraction
+wrote /Users/tony.guillaro/Documents/Codex/2026-12-14/https-sso-prodigygame-com-next-launcher/work/curriculum-data/4th-grade-math.coverage.json and 4th-grade-math.sequence.json

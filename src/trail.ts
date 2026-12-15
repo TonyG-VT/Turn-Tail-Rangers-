@@ -1,0 +1,2410 @@
+import type { Millbrook } from "./main";
+import {
+  type Expedition,
+  places,
+  createExpedition,
+  jobs,
+  reward,
+  stops,
+} from "./expedition";
+import {
+  verified,
+  reviewTask,
+  pathway,
+  nextIndex,
+  objectives,
+  work,
+  lessons,
+  readiness,
+  refs,
+  summary,
+  tierLevel,
+  answer,
+  submitWork,
+  result,
+  question,
+  nextTask,
+  signature,
+  isAdd,
+  type RecordRow,
+  type Problem,
+} from "./academy";
+import {
+  routes,
+  newRide,
+  drawRide,
+  railStep,
+  resetFork,
+  setDirection,
+} from "./rail";
+import {
+  mates,
+  clash,
+  penalty,
+  turn,
+  incoming,
+  type Mate,
+  type Action,
+  type Target,
+} from "./mining";
+import {
+  panel,
+  bar,
+  btn,
+  pic,
+  reader,
+  notice,
+  rails,
+  updateRail,
+  school,
+  handleWork,
+  message,
+  battleUI,
+} from "./trailUI";
+import { image, sound, preferences as pref, type Line } from "./sound";
+import { advance, pos, distance, type Point } from "./navigation";
+import { WalkGrid } from "./walk-grid.mjs";
+import grade from "./grade1.json";
+import lines from "./lines.json";
+import "./trail.css";
+import { Range } from "./range";
+type Spot = {
+  id: string;
+  name: string;
+  art: string;
+  x: number;
+  y: number;
+  size: number;
+  goal?: boolean;
+  door?: boolean;
+};
+const clamp = (n: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, n));
+const names: Record<string, string> = {
+  square: "Village square",
+  lodge: "Ranger Lodge",
+  ...Object.fromEntries(Object.entries(places).map(([k, v]) => [k, v.name])),
+};
+const toys = ["fox", "turtle", "bat", "pup", "bun", "claw", "bird", "bison"];
+const actor = [
+  "nell",
+  "otto",
+  "gus",
+  "mara",
+  "tess",
+  "pip",
+  "tilly",
+  "reed",
+  "juniper",
+];
+const voices = new Map(Object.entries(lines).map(([k, v]) => [v, k as Line]));
+const stock = [
+  ["berry", "Bread", "Heal once in a mine battle.", 5],
+  ["bag", "Delivery bag", "Find one more coin with each delivery.", 15],
+  ["medal", "Brass cart trim", "Give your cart a golden glow.", 25],
+  ["jacket", "Padded jacket", "Two extra hearts in the mines.", 40],
+] as const;
+const rounds = [
+  ["bakery", "market", "shop", "market", "pier", "market"],
+  ["market", "bakery", "market", "orchard", "market", "shop"],
+  ["station", "east", "hall", "east", "station", "east"],
+  ["mine", "repair", "mine", "east", "station", "east"],
+  ["yard", "river", "yard", "repair", "mine", "yard"],
+  ["station", "east", "hall", "east", "mine", "east"],
+];
+const mail = [
+  "Fill the trays",
+  "Deliver rolls",
+  "Load the train",
+  "Ship full carts",
+  "Pack the orders",
+  "Check the cargo",
+];
+const session = Date.now().toString(36);
+export class Trail {
+  range = new Range(this);
+  root = document.createElement("div");
+  cv = document.createElement("canvas");
+  hud = document.createElement("div");
+  ctx = this.cv.getContext("2d")!;
+  timer = 0;
+  lock = 0;
+  stepTime = 0;
+  last = 0;
+  heading = 0;
+  flip = false;
+  walking = false;
+  speed = 0;
+  clock = 0;
+  auto = false;
+  quick = false;
+  lastMove = 0;
+  imgs = new Map<string, HTMLImageElement>();
+  keys = new Set<string>();
+  path: Point[] = [];
+  friend = pos(720, 710);
+  tail: Point[] = [];
+  target = "";
+  grid?: WalkGrid;
+  spots: Spot[] = [];
+  readText = "";
+  popup = "";
+  sub = "";
+  burst = "";
+  burstLeft = 0;
+  session = session;
+  turnStart = 0;
+  guard = false;
+  swipe = 0;
+  acc = 0;
+  testSound = false;
+  camera = { x: 0, y: 0, k: 1 };
+  get r() {
+    return this.g.j.run;
+  }
+  get s(): Expedition {
+    return (this.r.expedition ??= createExpedition(this.r.starter));
+  }
+  get hero() {
+    return "hab"[this.r.skin];
+  }
+  get members() {
+    return [
+      this.r.starter,
+      ...(this.r.recruit ? ["pup"] : []),
+      ...(this.r.bunny ? ["bun"] : []),
+      ...(this.s.step > 9 ? ["claw"] : []),
+    ] as Mate[];
+  }
+  get xp() {
+    return (
+      this.s.xp +
+      (this.g.wins ? 25 : 0) +
+      (this.r.done ? 120 : 0) +
+      (this.r.ribbon ? 25 : 0) +
+      (this.r.bunny ? 30 : 0) +
+      (this.g.secret ? 10 : 0) +
+      (this.g.seen.size ? 15 : 0)
+    );
+  }
+  get level() {
+    return [
+      0, 100, 250, 450, 700, 1000, 1400, 1800, 2300, 2900, 3500, 4100, 4800,
+      5600, 6400, 7200, 8100, 9100, 10200, 11500,
+    ].filter((x) => this.xp >= x).length;
+  }
+  get active() {
+    return this.root.isConnected;
+  }
+  get stage() {
+    return stops[Math.min(stops.length - 1, this.s.step)];
+  }
+  constructor(public g: Millbrook) {
+    this.root.id = "beyond";
+    this.hud.className = "xui";
+    this.root.append(this.cv, this.hud);
+    this.hud.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>(
+        "[data-x]",
+      );
+      if (!b || b.disabled) return;
+      this.quick = e.detail === 0;
+      this.act(b.dataset.x!);
+    });
+    this.root.addEventListener("pointerdown", (e) => {
+      sound.unlock();
+      if (this.s.view === "range") {
+        if (e.target === this.cv) this.range.point(e.clientX, e.clientY);
+        return;
+      }
+      const id = (e.target as HTMLElement).closest<HTMLElement>("[data-x]")
+        ?.dataset.x;
+      if (id === "brake" || id === "fast") {
+        this.keys.add(id);
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      }
+      if (!this.popup && this.s.view === "ride" && e.target === this.cv) {
+        this.act(e.clientX < this.cv.clientWidth / 2 ? "left" : "right");
+        return;
+      }
+      if (this.popup || this.s.view !== "world" || e.target !== this.cv) return;
+      const { x, y, k } = this.camera,
+        p = pos(x + e.clientX / k, y + e.clientY / k);
+      const spot = this.spots.find(
+        (o) =>
+          Math.abs(o.x - p.x) < 56 && p.z > o.y - o.size - 30 && p.z < o.y + 23,
+      );
+      if (spot) this.walk(spot);
+      else {
+        this.auto = performance.now() - this.lastMove < 310;
+        this.lastMove = performance.now();
+        this.walkTo(p);
+      }
+    });
+    for (const evt of ["pointerup", "pointercancel"])
+      this.root.addEventListener(evt, () => {
+        this.keys.delete("fast");
+        this.keys.delete("brake");
+      });
+    window.addEventListener(
+      "keydown",
+      (e) => {
+        if (!this.active) return;
+        if (this.s.view === "range") {
+          if (this.range.arcade) return;
+          e.stopImmediatePropagation();
+          this.range.key(e);
+          return;
+        }
+        e.stopImmediatePropagation();
+        const k = e.key.toLowerCase();
+        if (k === "tab" || k === "shift") return;
+        if (
+          (k === "enter" || k === " ") &&
+          document.activeElement?.closest("#beyond button")
+        )
+          return;
+        e.preventDefault();
+        if (this.s.view === "world" && !this.popup) this.keys.add(k);
+        if (e.repeat) return;
+        if (k === "r") this.act("read");
+        else if (k === "escape") {
+          if (this.popup) this.act("back");
+          else if (this.s.view === "ride") this.act("pause");
+          else if (this.s.view === "world") this.act("menu");
+          else if (this.s.view === "school") this.act("away");
+        } else if (!this.popup) {
+          if (this.s.view === "ride") {
+            if (k === "a" || k === "arrowleft") this.act("left");
+            else if (k === "d" || k === "arrowright") this.act("right");
+            else if (k === " ") this.act("flip");
+            else if (k === "s" || k === "arrowdown") this.keys.add("brake");
+            else if (k === "w" || k === "arrowup") this.keys.add("fast");
+          } else if (this.s.view === "school" && /^\d$/.test(k))
+            this.act("digit:" + k);
+          else if (k === "enter" || k === "e" || k === " ") {
+            if (this.s.view === "world") {
+              const p = this.spots
+                .slice()
+                .sort(
+                  (a, b) =>
+                    Math.hypot(a.x - this.s.x, a.y - this.s.y) -
+                    Math.hypot(b.x - this.s.x, b.y - this.s.y),
+                )[0];
+              if (p && Math.hypot(p.x - this.s.x, p.y - this.s.y) < 168)
+                this.walk(p);
+              else this.act("guide");
+            } else
+              this.hud
+                .querySelector<HTMLButtonElement>(
+                  "button.primary:not([disabled])",
+                )
+                ?.click();
+          }
+        }
+      },
+      true,
+    );
+    window.addEventListener(
+      "keyup",
+      (e) => {
+        if (!this.active) return;
+        this.keys.delete(e.key.toLowerCase());
+        if (["s", "arrowdown"].includes(e.key.toLowerCase()))
+          this.keys.delete("brake");
+        if (["w", "arrowup"].includes(e.key.toLowerCase()))
+          this.keys.delete("fast");
+      },
+      true,
+    );
+    window.addEventListener("blur", () => this.pause());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.pause();
+    });
+    window.addEventListener("pagehide", () => {
+      if (this.active) this.save();
+    });
+  }
+  pause() {
+    this.keys.clear();
+    if (this.active && this.s.view === "ride" && !this.popup) {
+      this.popup = "pause";
+      this.draw();
+      this.save();
+    }
+  }
+  save() {
+    this.g.j.save();
+  }
+  art = (name: string) => {
+    if (!this.imgs.has(name)) {
+      const im = new Image();
+      im.src = image(name);
+      this.imgs.set(name, im);
+    }
+    return this.imgs.get(name)!;
+  };
+  enter() {
+    if (this.active) return;
+    this.g.keys.clear();
+    this.g.cancelWalk();
+    this.g.ui.clearToast();
+    this.g.paused = true;
+    sound.hush();
+    document.body.append(this.root);
+    document.body.classList.add("ontrail");
+    for (const id of ["ui", "modal", "world", "markers", "float"])
+      document.getElementById(id)!.inert = true;
+    this.keys.clear();
+    this.popup = "";
+    this.lock = 0;
+    this.burstLeft = 0;
+    this.root.tabIndex = -1;
+    this.root.focus();
+  }
+  leave(mode = "") {
+    this.s.view = "";
+    this.popup = "";
+    if (this.swipe && "speechSynthesis" in window) {
+      speechSynthesis.cancel();
+      this.swipe = 0;
+    }
+    this.keys.clear();
+    this.path = [];
+    this.target = "";
+    sound.hush();
+    this.root.remove();
+    document.body.classList.remove("ontrail");
+    for (const id of ["ui", "modal", "world", "markers", "float"])
+      document.getElementById(id)!.inert = false;
+    const g = this.g;
+    g.paused = false;
+    g.keys.clear();
+    if (mode === "lodge") {
+      g.j.hall();
+      return;
+    }
+    if (mode === "square" && !this.r.done) {
+      g.setArea("village", pos(580, 580));
+      g.pet = pos(505, 636);
+      g.show("roam", g.glove ? "ready" : "start");
+      return;
+    }
+    if (mode === "title") {
+      g.j.reset(g.j.slot);
+      g.j.page("title");
+      return;
+    }
+    g.ui.render();
+    this.save();
+  }
+  restore() {
+    if (!this.s.view) return;
+    if (this.s.view === "range") {
+      this.range.enter("restore");
+      return;
+    }
+    this.enter();
+    this.loadMap();
+    if (this.s.view === "ride") {
+      this.popup = "pause";
+      this.s.ride!.boost = false;
+    }
+    this.draw();
+  }
+  start(where = "east") {
+    this.enter();
+    if (where === "east" && !this.r.done) where = "market";
+    if (this.s.work && !this.s.work.done && this.s.work.source !== "combat") {
+      this.s.view = "school";
+      this.loadMap();
+      this.draw();
+      return;
+    }
+    this.place(where);
+  }
+  loadMap() {
+    const s = this.s,
+      p = places[s.map],
+      [x, y, u, v] = p.limits;
+    this.path = [];
+    this.target = "";
+    this.keys.clear();
+    this.grid = new WalkGrid({
+      bounds: { minX: 0, minZ: 0, maxX: 1536, maxZ: 1024 },
+      radius: 8,
+      cell: 8,
+      walkable: (a: number, b: number) =>
+        a > x - 17 && a < u + 17 && b > y - 17 && b < v + 17,
+      maxOpen: 32000,
+    });
+    this.friend = pos(clamp(s.x - 72, x, u), clamp(s.y + 39, y, v));
+    this.tail = [];
+    this.art(p.ground);
+    this.refreshSpots();
+  }
+  place(key: string) {
+    const s = this.s;
+    if (key === "square" || key === "lodge") {
+      if (this.r.done && key === "square") {
+        this.marketReturn();
+        return;
+      }
+      if (!this.r.done && key === "lodge") {
+        this.say(
+          "Pip",
+          "pip",
+          "Let’s get Crumb home first. Then I’ll meet you at the Lodge.",
+        );
+        return;
+      }
+      if (key === "lodge" && s.accepted.includes(5) && this.r.ribbon)
+        this.complete(5);
+      this.leave(key);
+      return;
+    }
+    const p = places[key];
+    if (!p) return;
+    const [x, y, u, v] = p.limits;
+    const prev = s.map;
+    s.map = key;
+    s.view = "world";
+    s.dialog = undefined;
+    const entry = p.doors.find((a) => a[0] === prev);
+    s.x = entry
+      ? clamp(entry[1] + (entry[1] < 740 ? 112 : -112), x, u)
+      : (x + u) / 2;
+    s.y = entry ? clamp(entry[2] + (entry[2] < 625 ? 85 : -65), y, v) : v - 73;
+    this.loadMap();
+    if (reward(s, "map:" + key, 10, 0)) this.toast("+10 XP  ·  " + p.name);
+    this.draw();
+  }
+  marketReturn() {
+    this.s.map = "square";
+    this.s.view = "world";
+    this.s.x = 550;
+    this.s.y = 641;
+    this.loadMap();
+    this.draw();
+  }
+  toast(t: string) {
+    this.burst = t;
+    this.burstLeft = 2100;
+  }
+  getQuest() {
+    const s = this.s;
+    if (
+      s.activeJob != null &&
+      s.accepted.includes(s.activeJob) &&
+      !s.side.includes(s.activeJob)
+    ) {
+      const j = jobs[s.activeJob];
+      return { map: j[5], id: "job:" + s.activeJob, name: j[0] };
+    }
+    if (s.courier != null) {
+      const l = s.courier,
+        row = rounds[l],
+        dest = row[s.cursor[l] % row.length];
+      const target =
+        l >= 2 && !this.r.done
+          ? "market"
+          : this.canVisit(dest)
+            ? dest
+            : this.r.done
+              ? "east"
+              : "market";
+      return { map: target, id: "post", name: mail[l] + " · " + names[target] };
+    }
+    if (!this.r.done)
+      return { map: "square", id: "square", name: "Return to Crumb’s rescue" };
+    if (s.step >= stops.length)
+      return { map: "station", id: "cart", name: "Ride the railway again" };
+    return { map: this.stage[0], id: this.stage[1], name: this.stage[2] };
+  }
+  canVisit(key: string) {
+    return key === "east"
+      ? this.r.done
+      : key === "mine"
+        ? this.s.step >= 5
+        : key === "repair"
+          ? this.s.step >= 7
+          : key === "yard"
+            ? this.s.step >= 13
+            : key === "river"
+              ? this.s.step >= 18
+              : key === "forge"
+                ? this.s.step >= 22
+                : key === "forest"
+                  ? this.s.step >= 24
+                  : key === "vault"
+                    ? this.s.earned.includes("vaultKey")
+                    : key === "roof"
+                      ? this.s.accepted.includes(2) || this.s.side.includes(2)
+                      : true;
+  }
+  pathNext(start: string, end: string) {
+    const pending = [[start]],
+      seen = new Set<string>();
+    while (pending.length) {
+      const route = pending.shift()!,
+        last = route.at(-1)!;
+      if (last === end) return route[1];
+      if (seen.has(last)) continue;
+      seen.add(last);
+      for (const d of places[last]?.doors || [])
+        if (this.canVisit(d[0])) pending.push([...route, d[0]]);
+    }
+  }
+  refreshSpots() {
+    const s = this.s,
+      p = places[s.map],
+      q = this.getQuest(),
+      near = this.pathNext(s.map, q.map);
+    this.spots = [];
+    for (const [key, x, y] of p.doors) {
+      if (
+        (key === "east" && !this.r.done) ||
+        (key === "vault" && !this.canVisit(key)) ||
+        (key === "roof" && !this.canVisit(key))
+      )
+        continue;
+      this.spots.push({
+        id: "door:" + key,
+        name: names[key],
+        x,
+        y,
+        size: 57,
+        art: "",
+        door: true,
+        goal: near === key || (key === q.id && q.map === "square"),
+      });
+    }
+    for (const [art, name, x, y] of p.locals) {
+      if (
+        (art === "gus" && s.step >= 20) ||
+        (art === "clatter" && s.step >= 16) ||
+        (art === "foreman" && s.step >= 23) ||
+        (art === "pup" && !this.r.recruit) ||
+        (art === "bun" && !this.r.bunny)
+      )
+        continue;
+      this.spots.push({
+        id: art,
+        name,
+        art,
+        x,
+        y,
+        size: actor.includes(art)
+          ? 152
+          : art === "foreman"
+            ? 230
+            : art === "clatter"
+              ? 188
+              : 96,
+        goal: q.map === s.map && q.id === art,
+      });
+    }
+    const add = (
+      id: string,
+      art: string,
+      name: string,
+      x: number,
+      y: number,
+      size = 85,
+    ) =>
+      this.spots.push({
+        art,
+        id,
+        name,
+        x,
+        y,
+        size,
+        goal: q.map === s.map && q.id === id,
+      });
+    if (s.map === "east" && s.step < 2)
+      add("lever", "lever", "Brake lever", 914, 699);
+    if (s.map === "repair" && s.step >= 10 && s.step <= 12)
+      add(
+        s.step === 12 ? "cart" : "switch",
+        s.step === 12 ? "cart" : "glove",
+        s.step === 12 ? "Ride" : "Track switch",
+        686,
+        801,
+      );
+    if (s.map === "forge" && s.step === 23)
+      add("switch", "lever", "Stop the machine", 788, 633);
+    if (
+      s.map === "pier" &&
+      s.side.includes(7) &&
+      !s.earned.includes("lanternChest")
+    )
+      add("lightChest", "chest", "Open", 1059, 783);
+    if (s.map === "workshop" && s.step > 10 && !s.earned.includes("magChest"))
+      add("magChest", "treasure", "Pull the latch", 409, 713);
+    if (s.map === "river" && s.step >= 20)
+      add("medal", "medal", "Lift repaired", 802, 556);
+    if (s.map === "hall" && s.step >= 20)
+      add("homeGus", "gus", "Gus", 879, 726, 148);
+    if (s.map === "mine" && s.step > 10 && !s.earned.includes("hiddenWheel"))
+      add("hiddenWheel", "wheel", "Loose gear", 311, 553);
+    if (
+      s.earned.includes("tracker") &&
+      s.map === "orchard" &&
+      !s.earned.includes("birdCache")
+    )
+      add("birdCache", "treasure", "Whistle’s stash", 1040, 669);
+    if (q.id === "post" && q.map === s.map) {
+      const [x, y, u, v] = p.limits;
+      add(
+        "post",
+        s.courier === 1 ? "basket" : s.courier === 0 ? "berry" : "bag",
+        "Delivery",
+        x + (u - x) * 0.36,
+        v - (v - y) * 0.17,
+        85,
+      );
+    }
+    if (q.id.startsWith("job:") && q.map === s.map) {
+      const j = jobs[s.activeJob!];
+      const [x, y, u, v] = p.limits;
+      add(
+        q.id,
+        j[6],
+        [
+          "Boot tracks",
+          "Fetch the stick",
+          "Club chest",
+          "Soft leaves",
+          "Look closer",
+          "Pip",
+          "Order",
+          "Lantern",
+          "Parcels",
+          "Check cargo",
+          "Measure",
+          "Delivery",
+        ][s.activeJob!],
+        u - (u - x) * 0.27,
+        v - (v - y) * 0.37,
+      );
+    }
+    if (s.map === "square" && !this.r.done)
+      add("square", "glove", "Return to the rescue", 1137, 612);
+    if (s.map === "pier" && !s.earned.includes("flotsam"))
+      add("flotsam", "chest", "Search", 660, 765);
+  }
+  walkTo(p: Point, id = "") {
+    const s = this.s,
+      [x, y, u, v] = places[s.map].limits;
+    this.target = id;
+    const dest = pos(clamp(p.x, x, u), clamp(p.z, y, v));
+    this.path = this.grid?.findPath(pos(s.x, s.y), dest) || [dest];
+    if (!this.path.length) this.path = [dest];
+  }
+  walk(o: Spot) {
+    this.auto = false;
+    this.walkTo(pos(o.x + (o.x > this.s.x ? -39 : 39), o.y + 15), o.id);
+  }
+  say(
+    person: string,
+    art: string,
+    words: string,
+    action = "world",
+    button = "Okay",
+  ) {
+    this.s.dialog = { person, art, words, action, button };
+    this.s.view = "dialog";
+    this.draw();
+  }
+  speak(text: string, auto = true) {
+    const key = voices.get(text);
+    if (auto && (!pref.voice || !key || this.r.heard.includes(key))) return;
+    const control =
+      this.hud.querySelector<HTMLButtonElement>('[data-x="read"]');
+    if (!control) return;
+    if (key) {
+      if (auto) this.r.heard.push(key);
+      sound.readAloud(key, control);
+    } else if (
+      !auto &&
+      text &&
+      "speechSynthesis" in window &&
+      !this.testSound
+    ) {
+      if (this.swipe) speechSynthesis.cancel();
+      this.swipe = 1;
+      const u = new SpeechSynthesisUtterance(text);
+      u.onend = () => (this.swipe = 0);
+      u.lang = "en-US";
+      speechSynthesis.speak(u);
+    }
+  }
+  next() {
+    const s = this.s;
+    reward(s, "step:" + s.step, 18, 6);
+    s.step++;
+    s.activeJob = undefined;
+    this.world();
+  }
+  world() {
+    this.s.view = "world";
+    this.s.dialog = undefined;
+    this.refreshSpots();
+    this.draw();
+  }
+  startReady() {
+    this.enter();
+    this.s.map = "bakery";
+    this.s.x = 742;
+    this.s.y = 720;
+    this.loadMap();
+    this.say(
+      "Nell",
+      "nell",
+      "Let's pack a few things for the trip to the mill.",
+      "ready",
+      "Pack the basket",
+    );
+  }
+  study(q: Problem, source: string) {
+    const s = this.s;
+    const prior = s.drafts?.find(
+      (p) => p.source === source && p.q.lesson === q.lesson,
+    );
+    if (prior) {
+      s.work = prior;
+      s.drafts = s.drafts!.filter((d) => d !== prior);
+      s.view = "school";
+      this.draw();
+      return;
+    }
+    s.work = work(q, source);
+    s.view = "school";
+    if (q.form === "exchange")
+      s.work.counts = [Math.floor(q.a / 10), q.a % 10, 0];
+    if (q.form === "part") s.work.counts[0] = q.a;
+    if (isAdd(q)) s.work.selected = 2;
+    this.draw();
+  }
+  practice(l: number, source = "delivery") {
+    const s = this.s;
+    let q = nextTask(l, s.book, s.cursor[l]);
+    if (source === "review" && s.book.length) {
+      const last = s.book.filter((z) => z.lesson === l).at(-1);
+      if (last && !last.strategy && last.form === "exchange")
+        q = question(l, "exchange", 28 + ((s.book.length * 7) % 58));
+    }
+    if (source === "review") q = reviewTask(l, s.book, s.cursor[l]);
+    this.study(q, source);
+  }
+  complete(i: number) {
+    const s = this.s;
+    if (!s.side.includes(i)) {
+      s.side.push(i);
+      reward(s, "job:" + i, 20, 20);
+      if (i === 6 || i === 9) s.rest++;
+      if (i === 3 && !this.r.bunny) this.r.bunny = true;
+      if (i === 4) reward(s, "tracker", 10, 3);
+      if (i === 11) reward(s, "courierBag", 15, 5);
+      if (i === 8 && !s.earned.includes("buy1")) s.earned.push("buy1");
+    }
+    s.activeJob = undefined;
+  }
+  sideDone(i: number) {
+    this.complete(i);
+    const j = jobs[i];
+    this.say(j[3], j[2], j[7], "world", "Collect reward");
+  }
+
+  interact(id: string) {
+    const s = this.s,
+      p = s.map,
+      j = jobs.findIndex((z) => z[1] === p && z[2] === id);
+    if (id === "post" && s.courier != null) {
+      this.practice(s.courier, "post");
+      return;
+    }
+    if (id.startsWith("door:")) {
+      const key = id.slice(5);
+      if (!this.canVisit(key)) {
+        this.say(
+          "Ranger tip",
+          s.pet,
+          "We can’t get through here yet. Follow the gold star to find another way.",
+        );
+        return;
+      }
+      if (key === "lodge" && s.activeJob === 5 && this.r.ribbon) {
+        this.sideDone(5);
+        return;
+      }
+      this.place(key);
+      return;
+    }
+    if (id.startsWith("job:")) {
+      const i = Number(id.split(":")[1]),
+        l = jobs[i][8];
+      if (l === -2) {
+        this.popup = "measure";
+        this.draw();
+        return;
+      }
+      if (l < 0) {
+        this.sideDone(i);
+        return;
+      }
+      this.practice(l, "job:" + i);
+      return;
+    }
+    if (
+      this.r.done &&
+      this.stage[0] === p &&
+      this.stage[1] === id &&
+      s.step < stops.length
+    ) {
+      const [, who, , words, a] = this.stage;
+      const speaker = actor.includes(who)
+        ? who
+        : s.step < 5
+          ? "otto"
+          : s.step < 10
+            ? "tess"
+            : s.step < 13
+              ? "mara"
+              : s.step < 18
+                ? "tess"
+                : s.step < 22
+                  ? "gus"
+                  : s.step < 24
+                    ? "mara"
+                    : "tess";
+      this.say(
+        speaker[0].toUpperCase() + speaker.slice(1),
+        speaker,
+        words,
+        a,
+        a.startsWith("ride")
+          ? "Let’s ride"
+          : a.startsWith("load")
+            ? "Load up"
+            : a.startsWith("fight")
+              ? "Battle"
+              : a === "recruit"
+                ? "Team up"
+                : "Let’s go",
+      );
+      return;
+    }
+    if (j >= 0 && !s.side.includes(j) && (j !== 1 || this.r.recruit)) {
+      if (!s.accepted.includes(j)) {
+        const a = jobs[j];
+        this.say(a[3], a[2], a[4], "job:" + j, "I’ll help");
+        return;
+      }
+      s.activeJob = j;
+      this.world();
+      return;
+    }
+    if (
+      [
+        "birdCache",
+        "magChest",
+        "lightChest",
+        "flotsam",
+        "hiddenWheel",
+        "treasure",
+        "chest",
+      ].includes(id)
+    ) {
+      const first = reward(s, id, 15, 15);
+      this.say(
+        "Hidden treasure",
+        "treasure",
+        first
+          ? "You found a pouch with 15 Ranger Coins inside!"
+          : "You’ve already collected the coins in this chest.",
+      );
+      return;
+    }
+    if (id === "square") {
+      this.leave("square");
+      return;
+    }
+    if (id === "cart" || (p === "station" && id === "otto")) {
+      this.popup = "railway";
+      this.draw();
+      return;
+    }
+    if (id === "pup" && s.side.includes(1)) {
+      this.popup = "fetch";
+      this.draw();
+      return;
+    }
+    if (
+      (id === "tilly" && p === "shop") ||
+      id === "glove" ||
+      (id === "mara" && p === "workshop")
+    ) {
+      this.popup = "shop";
+      this.draw();
+      return;
+    }
+    if (id === "bison" && this.r.done) {
+      this.leave("lodge");
+      return;
+    }
+    if (id === "claw" && s.step >= 10) {
+      s.pet = "claw";
+      this.say(
+        "Copperclaw",
+        "claw",
+        "Copperclaw’s coming with you. He can pull the armor off a machine in one move.",
+      );
+      return;
+    }
+    if (id === "juniper" || id === "bun") {
+      this.popup = "team";
+      this.draw();
+      return;
+    }
+    const l = (
+      {
+        nell: 1,
+        reed: 0,
+        tess: 4,
+        gus: 5,
+        otto: 3,
+        bag: 2,
+        basket: 0,
+        homeGus: 4,
+      } as Record<string, number>
+    )[id];
+    if (l !== undefined) {
+      this.practice(l);
+      return;
+    }
+    this.say(
+      names[p],
+      this.spots.find((x) => x.id === id)?.art || s.pet,
+      (
+        {
+          bird: "Whistle hid something up on the roof. Look for the ladder by the apple tree.",
+          pip: "Come to the Lodge when you’re ready for another battle.",
+          lever: "The gate’s open. Those little crabs can get home now.",
+          mara: "Take a look inside my workshop. I can help you get ready for the mines.",
+          tilly:
+            "I left a few parcels in the store. Can you take one to the workshop?",
+          medal: "The lift’s working again. Everybody made it home.",
+        } as Record<string, string>
+      )[id] || "Let’s see what’s around the next corner.",
+    );
+  }
+  bridgePractice(l: number) {
+    this.enter();
+    const s = this.s;
+    s.map = l === 0 ? "bakery" : "pier";
+    s.x = 767;
+    s.y = 683;
+    this.loadMap();
+    this.practice(l, "bridge");
+  }
+  onEvent(a: string) {
+    const s = this.s;
+    if (a === "ready") {
+      this.study(readiness[s.intro], "ready");
+      return;
+    }
+    if (a === "stop") {
+      this.next();
+      return;
+    }
+    if (a.startsWith("job:")) {
+      const i = +a.slice(4);
+      if (!s.accepted.includes(i)) s.accepted.push(i);
+      s.activeJob = i;
+      this.world();
+      return;
+    }
+    if (a.startsWith("ride")) {
+      this.beginRide(+a.slice(4));
+      return;
+    }
+    if (a.startsWith("load")) {
+      let l = Number(a.slice(4));
+      let q = nextTask(l, s.book, s.cursor[l]);
+      if (s.step === 16) q = question(4, "build", 34);
+      if (s.step === 18) q = question(4, "rods", 52, 0, "crystals", true);
+      if (s.step === 20) q = question(5, "digits", 67);
+      this.study(q, "train");
+      return;
+    }
+    if (a === "recruit") {
+      s.pet = "claw";
+      reward(s, "copper", 30);
+      sound.fx("win");
+    }
+    if (a === "magnet") {
+      sound.fx("equip");
+      reward(s, "magnet", 35);
+      this.toast("Magnet glove equipped");
+    }
+    if (a === "rescue") {
+      sound.fx("win");
+      reward(s, "rescued", 50);
+    }
+    if (a === "ending") {
+      sound.fx("win");
+      reward(s, "restored", 75);
+      this.toast("The railway is running again!");
+    }
+    if (a === "pass") {
+      reward(s, "pass", 50, 40);
+      this.toast("Railway pass  ·  +50 XP");
+    }
+    if (a === "finish") {
+      s.step++;
+      this.world();
+      this.popup = "end";
+      this.draw();
+      return;
+    }
+    if (a.startsWith("fight")) {
+      s.clash = clash(
+        a === "fight0" ? "clatter" : "foreman",
+        s.pet,
+        s.earned.includes("buy3") || s.earned.includes("chassis"),
+      );
+      s.view = "battle";
+      s.failures = 0;
+      this.draw();
+      return;
+    }
+    if (a === "return") {
+      this.leave();
+      return;
+    }
+    if (a === "world") {
+      this.world();
+      return;
+    }
+    if (a === "report") {
+      this.world();
+      this.popup = "report";
+      this.draw();
+      return;
+    }
+    if (a === "backEast") {
+      this.place("east");
+      return;
+    }
+    this.next();
+  }
+  beginRide(id: number, replay = false, race = false) {
+    const s = this.s;
+    s.ride = newRide(id, replay, s.assist, race);
+    s.ride.gold = s.earned.includes("buy2");
+    s.ride.slow = s.slow;
+    s.view = "ride";
+    this.popup = "";
+    this.acc = 0;
+    this.keys.clear();
+    this.draw();
+  }
+  endRide() {
+    const s = this.s,
+      r = s.ride!,
+      p = routes[r.id];
+    s.times[r.id] = Math.min(s.times[r.id] || Infinity, r.time);
+    if (!r.replay) {
+      reward(s, "ride:" + r.id, 25, 10);
+      s.step++;
+    }
+    if (r.vault) reward(s, r.id === 4 ? "vaultKey" : "secretTrack", 15, 12);
+    if (r.race && r.time < 1.15 * ((1400 * p.sections.length) / p.speed))
+      reward(s, "pipRace", 25, 25);
+    s.gems += r.bank;
+    s.coins += Math.floor(r.bank / 4);
+
+    s.ride = undefined;
+    s.view = "world";
+    if (!r.replay) this.place(p.to);
+    sound.fx("win");
+    this.say(
+      r.race ? "Pip" : p.name,
+      r.vault ? "treasure" : "cart",
+      `You collected ${r.bank} crystals! ${r.vault ? (r.id === 4 ? "You found a key to the secret vault by the river!" : "You found a shortcut. Look for the other one on the express line.") : r.race ? (s.earned.includes("pipRace") ? "You beat me! Here’s your racing prize." : "Want to race again? Try using the boost on the straight parts.") : r.replay ? "You’re back at the station." : "We made it to " + places[p.to].name + "."}`,
+      "world",
+      "Hop out",
+    );
+  }
+  battle(hero: Action, pet = false) {
+    const s = this.s,
+      b = s.clash!;
+    if (!b || b.lost || b.won) return;
+    s.clash = turn(b, hero, pet);
+    if (hero === "snack" && s.rest > 0) {
+      s.rest--;
+      s.clash.snack = true;
+    }
+    this.guard = hero === "guard";
+    this.turnStart = this.timer;
+    this.lock = this.timer + (pref.motion ? 800 : 170);
+    sound.fx(this.guard ? "guard" : "strike");
+    this.draw();
+  }
+  afterBattle() {
+    const s = this.s,
+      b = s.clash!;
+    if (b.lost) {
+      sound.fx("lose");
+      s.failures++;
+      s.view = "lost";
+      this.draw();
+      return;
+    }
+    if (b.won) {
+      const boss = b.enemy === "foreman";
+      reward(s, boss ? "guardian" : "chassis", boss ? 100 : 60, boss ? 50 : 30);
+      s.clash = undefined;
+      s.work = undefined;
+      s.step++;
+      sound.fx("win");
+      this.say(
+        boss ? "The Foreman" : "Clatter",
+        boss ? "medal" : "cart",
+        boss
+          ? "The Foreman’s out of power! Pull the lever to stop the empty carts."
+          : "Clatter’s gone! His spare parts will give your cart two extra hearts in the next battle.",
+        "world",
+        "Collect reward",
+      );
+    } else this.draw();
+  }
+  submit() {
+    const s = this.s,
+      w = s.work!;
+    if (w.done) return;
+    const outcome = submitWork(w);
+    if (outcome === "ok") {
+      const row = result(
+        w,
+        this.r.session + "-" + s.book.length,
+        this.session,
+        Date.now(),
+      );
+      if (w.source !== "ready") {
+        s.book.push(row);
+        const l = row.lesson,
+          log = s.book.filter((z) => z.lesson === l),
+          status = summary(log);
+        if (status === "Mastered" && !s.badges.includes(l)) s.badges.push(l);
+        if (
+          !row.example &&
+          (!row.strategy || status === "Review recommended")
+        ) {
+          if (!s.review.includes(l)) s.review.push(l);
+        } else s.review = s.review.filter((n) => n !== l);
+        const level = [1, 7, 21, 42][
+          Math.min(
+            3,
+            log.filter((z) => z.strategy && z.source === "review").length,
+          )
+        ];
+        s.reviewAt[l] = row.at + level * 86400000;
+      }
+      if (w.source === "ready") {
+        this.r.warm[s.intro] = row.independent ? [3, 3, 14][s.intro] : -1;
+      }
+      if (
+        w.source !== "ready" &&
+        w.source !== "combat" &&
+        !w.source.startsWith("focus:") &&
+        w.source !== "review"
+      ) {
+        const l = w.q.lesson;
+        const fixed = w.source === "train" && s.step >= 16;
+        if (
+          !fixed ||
+          signature(lessons[l][s.cursor[l] % lessons[l].length]) ===
+            signature(w.q)
+        )
+          s.cursor[l] = nextIndex(l, s.book, s.cursor[l] + 1);
+      }
+      sound.fx("win");
+    } else if (w.source === "combat") {
+      penalty(s.clash!);
+      this.lock = this.timer + 650;
+      this.turnStart = this.timer;
+      this.guard = false;
+      sound.fx("hurt");
+      if (s.clash!.lost) {
+        s.view = "lost";
+        s.failures++;
+      }
+    } else sound.fx("move");
+    this.draw();
+  }
+  collect() {
+    const s = this.s,
+      w = s.work!;
+    if (!w?.done) return;
+    s.work = undefined;
+    if (w.source === "ready") {
+      s.intro++;
+      if (s.intro < 3) {
+        this.say(
+          "Nell",
+          "nell",
+          s.intro === 1
+            ? "Thanks! Let’s save some berries for the trip."
+            : "Can you check how many crystals we packed?",
+          "ready",
+          s.intro === 1 ? "Share berries" : "Check the cart",
+        );
+      } else {
+        const n = this.r.warm.filter((x, i) => x === [3, 3, 14][i]).length;
+        this.r.level = n === 3 ? 2 : 1;
+        reward(s, "ready", 15, 5);
+        if (n < 3) {
+          s.review.push(0);
+          this.practice(0, "bridge");
+        } else this.leave();
+      }
+      return;
+    }
+    if (w.source === "combat") {
+      const b = s.clash!;
+      b.charge = b.spent = true;
+      b.hero = "ram";
+      b.shield += 2;
+      b.log =
+        "Loaded! You earned two shields. Aim your cart and choose a move for your friend.";
+      s.view = "battle";
+      this.draw();
+      return;
+    }
+    if (w.source === "post") {
+      const l = w.q.lesson;
+      reward(
+        s,
+        "mail:" + s.book.length,
+        12,
+        7 +
+          Number(s.earned.includes("buy1")) +
+          Number(s.earned.includes("courierBag")),
+      );
+      const done =
+        pathway(s.book, l).complete || s.cursor[l] >= lessons[l].length;
+      if (done) {
+        s.courier = undefined;
+        reward(s, "post:" + l, 35, 20);
+        this.say(
+          "Delivery complete",
+          "bag",
+          "Everyone got their order! I’ve put your coins in your pack. Come back whenever you’d like another delivery.",
+          "world",
+          "Back to the trail",
+        );
+      } else {
+        this.toast("Delivered!  +12 XP");
+        this.world();
+      }
+      return;
+    }
+    if (w.source === "train") {
+      this.toast("Shipment ready  ·  +18 XP");
+      this.next();
+      return;
+    }
+    if (w.source === "bridge") {
+      this.leave();
+      return;
+    }
+    if (w.source.startsWith("job:")) {
+      this.sideDone(+w.source.slice(4));
+      return;
+    }
+    reward(s, "order:" + s.book.length, 8, s.earned.includes("buy1") ? 6 : 5);
+    this.toast("Delivery complete! +8 XP");
+    this.world();
+  }
+  act(action: string) {
+    if (this.s.view === "range") {
+      this.range.act(action);
+      return;
+    }
+    if (action === "valley") {
+      this.range.enter(this.s.step >= stops.length ? "map" : "catalog");
+      return;
+    }
+    if (action === "feather") {
+      this.range.enter();
+      this.range.goto(0);
+      return;
+    }
+    if (action === "gradeBook") {
+      this.range.enter("catalog");
+      return;
+    }
+    if (this.timer < this.lock) return;
+    const s = this.s,
+      [id, val] = action.split(":"),
+      i = Number(val),
+      b = s.clash;
+    if (id === "read") {
+      this.speak(this.readText, false);
+      return;
+    }
+    if (["left", "right", "brake", "fast", "flip"].includes(id) && s.ride) {
+      if (id === "left" || id === "right")
+        setDirection(s.ride, id === "left" ? -1 : 1);
+      if (id === "flip" && s.ride.id >= 2 && !s.ride.gate) {
+        s.ride.gate = true;
+        sound.fx("flip");
+        this.toast("Gate lifted!");
+      }
+      return;
+    }
+    if (
+      id === "pause" ||
+      id === "menu" ||
+      id === "team" ||
+      id === "log" ||
+      id === "report" ||
+      id === "railway" ||
+      id === "shop" ||
+      id === "settings" ||
+      id === "orders" ||
+      id === "index" ||
+      id === "map"
+    ) {
+      this.popup = id;
+      this.keys.clear();
+      this.draw();
+      return;
+    }
+    if (id === "back" && !s.view) {
+      this.leave();
+      return;
+    }
+    if (id === "back") {
+      this.popup = "";
+      this.keys.clear();
+      this.draw();
+      return;
+    }
+    if (id === "home") {
+      this.save();
+      this.leave("title");
+      return;
+    }
+    if (id === "mill") {
+      this.leave(this.r.done ? "lodge" : "square");
+      return;
+    }
+    if (id === "toggle") {
+      if (val === "slow" || val === "assist") {
+        s[val] = !s[val];
+        if (s.ride) s.ride[val] = s[val];
+      } else {
+        sound.change(val as keyof typeof pref);
+        document.body.classList.toggle("still", !pref.motion);
+      }
+      this.draw();
+      return;
+    }
+    if ((id === "guide" || id === "spot") && s.view === "world") {
+      const spot =
+        id === "guide" ? this.spots.find((o) => o.goal) : this.spots[i];
+      if (spot) this.walk(spot);
+      else if (!this.r.done && s.activeJob == null && s.courier == null)
+        this.leave("square");
+      else this.toast("Look for the gold star on your map.");
+      return;
+    }
+    if (id === "return") {
+      this.popup = "";
+      this.place(val);
+      return;
+    }
+    if (id === "walk") {
+      this.popup = "";
+      this.draw();
+      this.walk(this.spots[i]);
+      return;
+    }
+    if (id === "watch") {
+      s.courier = undefined;
+      s.activeJob = i < 0 ? undefined : i;
+      this.popup = "";
+      this.world();
+      return;
+    }
+    if (id === "fetch") {
+      this.popup = "";
+      this.s.pet = "pup";
+      this.toast("Good catch, " + this.r.name + "!");
+      sound.fx("woof");
+      reward(s, "fetch", 10);
+      this.world();
+      return;
+    }
+    if (id === "match") {
+      if (i === 4) {
+        this.popup = "";
+        this.sideDone(10);
+      } else {
+        this.sub = "Line up both ends. Which board is just as long as the leg?";
+        this.draw();
+      }
+      return;
+    }
+    if (id === "continue") {
+      const a = s.dialog!.action;
+      s.dialog = undefined;
+      this.onEvent(a);
+      return;
+    }
+    if (id === "away" && ["bridge", "ready"].includes(s.work?.source || "")) {
+      if (s.work?.source === "ready") s.intro = 3;
+      s.work = undefined;
+      this.leave();
+      return;
+    }
+    if (id === "away") {
+      if (s.work?.source === "combat") return;
+      if (s.work) {
+        (s.drafts ??= []).push(s.work);
+        s.work = undefined;
+      }
+      s.view = "world";
+      this.world();
+      return;
+    }
+    if (id === "pending") {
+      if (s.drafts?.length) {
+        const last = s.drafts.at(-1)!;
+        if (
+          last.source === "train" ||
+          last.source === "post" ||
+          last.source.startsWith("job:")
+        ) {
+          if (last.source.startsWith("job:"))
+            s.activeJob = Number(last.source.split(":")[1]);
+          if (last.source === "post") {
+            s.courier = last.q.lesson;
+            s.activeJob = undefined;
+          }
+          if (last.source === "train") {
+            s.courier = undefined;
+            s.activeJob = undefined;
+          }
+          this.popup = "";
+          this.world();
+          this.act("guide");
+          return;
+        }
+        s.work = s.drafts.pop();
+      }
+      if (s.work) {
+        s.view = "school";
+        this.popup = "";
+        this.draw();
+      }
+      return;
+    }
+    if (id === "route") {
+      this.popup = "";
+      s.courier = i < 0 ? undefined : i;
+      s.activeJob = undefined;
+      this.world();
+      return;
+    }
+    if (id === "single" && !s.work) {
+      const l = refs.findIndex((list) => list.includes(val));
+      if (l < 0) return;
+      const attempted = s.book.filter((x) => x.ref === val);
+      const options = lessons[l]
+        .map((q, j) => ({ q, j }))
+        .filter(({ q }) => !q.example && q.ref === val);
+      const item = options[attempted.length % options.length];
+      const task = nextTask(
+        l,
+        s.book,
+        item.j +
+          lessons[l].length * Math.floor(attempted.length / options.length),
+      );
+      this.popup = "";
+      this.study(task, "focus:" + val);
+      return;
+    }
+    if ((id === "lesson" || id === "review" || id === "single") && s.work) {
+      s.view = "school";
+      this.popup = "";
+      this.draw();
+      return;
+    }
+    if (id === "lesson" || id === "review") {
+      this.popup = "";
+      this.practice(i, id === "review" ? "review" : "delivery");
+      return;
+    }
+    if (id === "buy") {
+      const thing = stock[i],
+        price = thing[3] - (s.side.includes(10) ? 2 : 0);
+      if (!thing || s.coins < price || (i && s.earned.includes("buy" + i)))
+        return;
+      if (i === 0) s.rest++;
+      else s.earned.push("buy" + i);
+      s.coins -= price;
+      this.toast(thing[1] + " packed!");
+      sound.fx("equip");
+      this.draw();
+      return;
+    }
+    if (id === "craft" && s.gems >= 8) {
+      s.gems -= 8;
+      s.rest++;
+      this.draw();
+      return;
+    }
+    if (id === "walkWith") {
+      s.pet = val as Mate;
+      this.popup = "";
+      this.draw();
+      return;
+    }
+    if (id === "ride" || id === "race") {
+      this.beginRide(i, true, id === "race");
+      return;
+    }
+    if (id === "exitRide") {
+      s.ride = undefined;
+      this.popup = "";
+      this.world();
+      return;
+    }
+    if (id === "retry") {
+      const prior = s.clash!;
+      s.clash = clash(
+        prior.enemy,
+        prior.mate,
+        s.earned.includes("buy3") || s.earned.includes("chassis"),
+        val === "shield" ? 4 : 0,
+      );
+      if (prior.spent) {
+        s.clash.charge = s.clash.spent = true;
+        s.clash.shield += 2;
+      }
+      s.view = s.work ? "school" : "battle";
+      this.draw();
+      return;
+    }
+    if (s.view === "school") {
+      if (id === "check") this.submit();
+      else if (id === "collect") this.collect();
+      else if (handleWork(s.work!, id, i)) {
+        sound.fx("move");
+        this.draw(true);
+      }
+      return;
+    }
+    if (s.view === "battle" && b) {
+      if (id === "switch") {
+        b.mate =
+          this.members[
+            (this.members.indexOf(b.mate) + 1) % this.members.length
+          ];
+        b.pet = undefined;
+      }
+      if (id === "aim") b.target = val as Target;
+      if (id === "charge" && !b.spent) {
+        this.study(
+          b.enemy === "foreman"
+            ? question(5, "digits", 76)
+            : question(4, "build", 46),
+          "combat",
+        );
+        return;
+      }
+      if (id === "hero") {
+        if (val === "guard") {
+          this.battle("guard");
+          return;
+        }
+        b.hero = val as Action;
+      }
+      if (id === "pet") b.pet = val === "power";
+      if (id === "go" && b.hero && b.pet !== undefined) {
+        this.battle(b.hero, b.pet);
+        return;
+      }
+      this.draw();
+    }
+  }
+
+  availableRoutes() {
+    return routes
+      .map((route, i) =>
+        this.s.earned.includes("ride:" + i)
+          ? `<div class="xentry"><span><b>${route.name}</b><small>Best time · ${this.s.times[i].toFixed(1)} s</small></span>${btn("ride:" + i, "Ride", "primary")}${btn("race:" + i, "Race Pip")}</div>`
+          : "",
+      )
+      .join("");
+  }
+  baseRows(): RecordRow[] {
+    return [...this.r.history, ...this.r.rows].map((e) => ({
+      ...question(1, "sum", e.pair[0], e.pair[1]),
+      id: e.id,
+      session: e.session,
+      at: e.at,
+      initial: e.initial,
+      independent: e.independent,
+      strategy: e.strategy,
+      errors: e.responses
+        .filter((y) => !y.correct)
+        .map((y) => y.pattern || "Check the total"),
+      inputs: e.responses.map((y) => [y.answer]),
+      hints: e.hints.length,
+      steps: e.moves,
+      duration: e.duration,
+      source: "Glove",
+      transfer: false,
+    }));
+  }
+  report() {
+    const rows = [...this.baseRows(), ...this.s.book].sort(
+      (a, b) => a.at - b.at,
+    );
+    const checked = rows.filter((r) => !r.example);
+    const unique = new Set(checked.map((r) => r.ref)),
+      pass = checked.filter((r) => r.independent),
+      masterCount = this.s.badges.length;
+    const next =
+      this.s.review[0] ??
+      this.s.reviewAt.findIndex((d) => !!d && d <= Date.now());
+    const verifiedRefs = refs.flat().filter((key) => verified(rows, key));
+    const trial = this.g.j.slot === "preview" || this.g.j.slot === "sample";
+    return panel(
+      "Learning report",
+      `<div class="xreport">
+ <strong>${trial ? "Sample / preview • Separate from student progress" : "Grade 1 • " + (this.g.j.slot === "demo" ? "Presentation" : "Student adventure")}</strong>
+ <p>${checked.length} assessed · ${pass.length} independent answers · ${checked.filter((r) => r.strategy).length} independent strategies · ${checked.filter((r) => !r.independent).length} assisted · ${rows.filter((r) => r.example).length} worked examples</p>
+ <b>${checked.length ? Math.round((100 * checked.filter((r) => r.initial).length) / checked.length) + "% first try" : "No scores yet"}　·　${verifiedRefs.length}/12 forms verified</b>
+ ${bar(verifiedRefs.length, 12, "#49c899")}
+ <p>${unique.size} forms observed · ${masterCount} mastery badges. This report covers the first six lessons.</p>${btn("gradeBook", "All 118 lessons", "primary")}
+ <div class="therule">Next · ${next >= 0 ? objectives[next] + " — try a fresh delivery." : checked.length ? "Return after a day for a new task in a different setting." : "Visit Nell at the bakery."}</div>
+ ${objectives
+   .map((o, i) => {
+     const h = rows.filter((r) => r.lesson === i);
+     const codes = refs[i].map((k) => {
+       const r = h.filter((x) => x.ref === k && !x.example),
+         node = grade.references.find((g) => g.code === k)!;
+       return (
+         "<div class='xref'><strong>" +
+         k +
+         " · " +
+         node.id.slice(4) +
+         (verifiedRefs.includes(k) ? " ✓" : "") +
+         "</strong> · " +
+         node.name +
+         "<small>" +
+         r.filter((x) => x.strategy).length +
+         " independent, " +
+         r.filter((x) => !x.independent).length +
+         " assisted · " +
+         (node.standards.join(", ") || "Supporting practice") +
+         "</small></div>"
+       );
+     });
+     return `<details><summary>${o} · ${summary(h)}</summary><p>${codes.join("")} · Tier ${tierLevel(h)}<br>${i === 0 ? "1.OA.B.4 / 1.OA.D.8" : i === 1 ? "1.OA.B.3 / 1.OA.C.6" : "1.NBT.B.2"} · ${h.filter((r) => r.strategy && r.transfer).length} independent transfer tasks</p>${
+       h
+         .slice()
+         .reverse()
+         .map(
+           (e) =>
+             `<p><strong>${e.ref} · ${e.a}${e.b ? " + " + e.b : ""} · ${e.form}</strong> · ${e.example ? "Worked example" : e.strategy ? "Independent" : e.independent ? "Total only" : "Assisted"}<br>${e.errors.length ? "Observed pattern · " + e.errors.join(", ") + "<br>" : ""}First to last response · ${e.inputs.map((a) => a.join(", ")).join(" → ")}<br>${e.hints} hints · ${Math.round(e.duration / 1000)}s · ${e.source}<br>${e.steps.slice(-20).join(" · ")}</p>`,
+         )
+         .join("") || "No observations."
+     }</details>`;
+   })
+   .join("")}
+ <p>Verified means two different independent examples of that form. Proficiency needs four of five independent tasks across two forms. Mastery needs six of seven, transfer and a later check after 24 hours.</p>
+ ${btn("index", "All 357 references")}</div>`,
+    );
+  }
+  menuHTML() {
+    const s = this.s;
+    switch (this.popup) {
+      case "report":
+        return this.report();
+      case "index":
+        return panel(
+          "Grade 1 curriculum",
+          `<div class="xreport"><p>118 lessons · 20 adventures · 357 playable skills</p>${grade.titles
+            .map(
+              (title, i) =>
+                `<details><summary>${i + 1}. ${title}</summary>${grade.references
+                  .filter((n) => n.adventure === i + 1)
+                  .map(
+                    (n) =>
+                      `<p><b>${n.code}　${n.name}</b><br>${n.id} · ${n.lesson} · ${n.stage}<br>${n.standards.join(", ") || "Additional reference"}${n.needsReview ? " · Mapping review" : ""}</p>`,
+                  )
+                  .join("")}</details>`,
+            )
+            .join("")}</div>`,
+        );
+      case "pause":
+        return panel(
+          "Ride paused",
+          `<p>Tap a track or use the arrow keys to turn. Hold the brake to slow down. Use your glove to lift a gate.</p>${this.settings()}${btn("exitRide", "Leave the ride")}`,
+          "Resume",
+        );
+      case "settings":
+        return panel("Settings", this.settings());
+      case "end":
+        return panel(
+          "The railway is open!",
+          `<div class="xparty">${pic("pup")}${pic("medal")}${pic("claw")}</div><p>Everyone made it home. Your pass lets you ride any track. Look for the secret vault on the Underground Express.</p><p>Next adventure · The Great Feather Chase</p><div class="xrow">${btn("feather", "Follow Whistle", "primary")}${btn("railway", "Ride again")}${btn("report", "Learning report")}</div>`,
+          "Keep exploring",
+        );
+      case "shop":
+        return panel(
+          "General Store",
+          `<p>${s.coins} coins · ${s.gems} crystals · ${s.rest} extra snacks</p>${stock
+            .map(([art, label, info, price], i) => {
+              const cost = price - (s.side.includes(10) ? 2 : 0),
+                owned = s.earned.includes("buy" + i);
+              return `<div class="xentry">${pic(art)}<span><b>${label}</b><small>${info}</small></span>${btn("buy:" + i, owned ? "Packed" : cost + " coins", "primary", owned || s.coins < cost)}</div>`;
+            })
+            .join(
+              "",
+            )}${btn("craft", "Trade 8 crystals for a snack", "", s.gems < 8)}`,
+        );
+      case "team":
+        return panel(
+          "Choose a friend",
+          this.members
+            .map(
+              (m) =>
+                `<div class="xentry">${pic(m)}<span><b>${m === "pup" ? this.r.name : mates[m][0]}</b><small>${mates[m][1]} · Bond ${s.bond[m] || 0}</small></span>${btn("walkWith:" + m, s.pet === m ? "With you" : "Choose", s.pet === m ? "primary" : "")}</div>`,
+            )
+            .join(""),
+        );
+      case "log":
+        return panel(
+          "Side quests",
+          `<div class="xentry">${btn("watch:-1", "Follow the main story", "primary")}<span>${s.side.length} / 12 done</span></div>${jobs.map((j, i) => `<div class="xentry">${pic(j[2])}<span>${j[0]}<small>${s.side.includes(i) ? j[7] : s.accepted.includes(i) ? j[4] + " · " + names[j[5]] : j[3] + " · " + names[j[1]]}</small></span>${s.side.includes(i) ? "✓" : s.accepted.includes(i) ? btn("watch:" + i, "Track") : ""}</div>`).join("")}`,
+        );
+      case "railway":
+        return panel(
+          "Pick a track",
+          this.availableRoutes() ||
+            "<p>Meet Otto at Eastbank to start the training loop.</p>",
+        );
+      case "orders":
+        return panel(
+          "Help with a delivery",
+          `<p>Choose a delivery route and follow the star. To do one job here, tap Pack now.</p>${btn("route:-1", "Follow the story")}${objectives
+            .map((o, i) => {
+              const count = s.cursor[i],
+                review =
+                  s.review.includes(i) ||
+                  (s.reviewAt[i] && s.reviewAt[i] <= Date.now());
+              return `<div class="xentry">${pic(["basket", "glove", "crystal", "cart", "claw", "tess"][i])}<span><b>${["Fill a tray", "Nell’s bakery", "Pack the first cart", "Fill the train", "Sort the cargo", "Check the orders"][i]}</b><small>${o} · ${Math.min(count, lessons[i].length)} / ${lessons[i].length}</small>${bar(count, lessons[i].length, "#44bc92")}</span>${review ? btn("review:" + i, "Review") : ""}${btn("lesson:" + i, "Pack now")}${btn("route:" + i, "Route", "primary")}</div>`;
+            })
+            .join("")}`,
+        );
+      case "measure":
+        return panel(
+          "Fix the crooked stall",
+          `<p>Find a board that’s as long as this leg.</p><div class="xboard" style="width:60%"></div>${[3, 5, 4].map((n) => btn("match:" + n, "<i class='xboard' style='width:" + n * 15 + "%'></i>", "plank")).join("")}<p>${this.sub}</p>`,
+        );
+      case "fetch":
+        return panel(
+          "Play fetch",
+          `<div class="xparty">${pic("runpup")}</div>${btn("fetch", "Throw the stick", "primary")}`,
+        );
+      case "map":
+        return panel(
+          places[s.map].name,
+          `<p>Choose where you’d like to walk.</p><div class="xgrid">${this.spots.map((o, i) => btn("walk:" + i, (o.goal ? "★ " : "") + o.name, o.goal ? "primary" : "")).join("")}</div>`,
+        );
+      default:
+        return panel(
+          "Ranger pack",
+          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(s.pet)}</div><div class="xgear">${[
+            this.g.glove ? "glove" : "",
+            this.g.jacket ? "jacket" : "",
+            this.r.recruit ? "pup" : "",
+            s.step >= 10 ? "claw" : "",
+            s.step >= 11 ? "wheel" : "",
+            s.earned.includes("pass") ? "medal" : "",
+          ]
+            .filter(Boolean)
+            .map((k) => pic(k))
+            .join(
+              "",
+            )}</div><p>${s.step >= 11 ? "Magnet glove equipped · Pull switches and gather crystals." : "Explore Millbrook to find new gear."}</p><div class="xgrid">${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
+        );
+    }
+  }
+  settings() {
+    return `<div class="xgrid">${Object.entries({
+      music: "Music",
+      voice: "Read new lines",
+      effects: "Effects",
+      motion: "Motion",
+      slow: "Slow rides",
+      assist: "Help steering",
+    })
+      .map(([k, v]) =>
+        btn(
+          "toggle:" + k,
+          v +
+            " · " +
+            ((
+              k === "slow" || k === "assist"
+                ? this.s[k]
+                : pref[k as keyof typeof pref]
+            )
+              ? "On"
+              : "Off"),
+        ),
+      )
+      .join("")}</div>`;
+  }
+  draw(quiet = false) {
+    const s = this.s,
+      prev = this.readText;
+    const focus = (document.activeElement as HTMLElement)?.dataset?.x;
+    this.readText = "";
+    let html = "";
+    if (this.popup) html = this.menuHTML();
+    else
+      switch (s.view) {
+        case "dialog":
+          html = notice(s);
+          this.readText = s.dialog!.words;
+          break;
+        case "ride":
+          html = rails(s);
+          break;
+        case "school":
+          html = school(s);
+          this.readText = message(s.work!);
+          break;
+        case "lost":
+          html = panel(
+            "Let’s try again",
+            `<div class="xparty">${pic(s.pet)}</div><p>We’re out of hearts. Let’s try a different move this time.</p>${btn("retry", "Try again", "primary")}${s.failures >= 2 ? btn("retry:shield", "Start with a shield") : ""}`,
+            "",
+          ).replace(/<button data-x="back"[^>]*>×<\/button>/, "");
+          break;
+        case "battle":
+          html = battleUI(s.clash!, this.members, this.r.name);
+          this.readText =
+            s.clash!.mirror && s.clash!.round % 3 === 2
+              ? "Watch out! Tap Guard to turn the charge back on him."
+              : "You can use the mirror to send a charge back at him. Tap Guard when he charges.";
+          break;
+        default: {
+          const q = this.getQuest(),
+            goal = this.spots.find((o) => o.goal);
+          const tip = goal && goal.door ? "Walk to " + goal.name : q.name;
+          const review =
+            s.review[0] ??
+            s.reviewAt.findIndex((v) => v > 0 && v <= Date.now());
+          this.readText = q.name;
+          html = `<div class="xtop"><b>${pic(this.hero + "0")}<span>Lv ${this.level}　 <em>●</em> ${s.coins}</span></b><strong>${names[s.map]}</strong><div>${btn("log", pic("book"), "circle")}${btn("menu", pic("bag"), "circle")}</div></div>
+ <div class="xnodes">${this.spots.map((o, i) => btn("spot:" + i, (o.goal ? "★ " : o.door ? "➜ " : "") + o.name, "nodeX " + (o.goal ? "hot" : "") + (o.door ? " doorX" : ""))).join("")}</div>
+ <div class="xbottom"><div class="xgo">${btn("guide", pic("compass") + `<span>${q.name}${tip === q.name ? "" : "<small>" + tip + "</small>"}</span>`)}${reader()}</div><div>${s.drafts?.length ? btn("pending", "Finish packing", "primary") : review >= 0 ? btn("review:" + review, "Help out", "primary") : btn("orders", "Deliveries")}${btn("map", pic("map"), "circle")}</div></div>`;
+        }
+      }
+    const region = this.hud.querySelector(".xpanel")?.scrollTop || 0;
+    this.hud.innerHTML = html + `<div class="xtoast" aria-live="polite"></div>`;
+    const labels: Record<string, string> = {
+      read: "Read aloud",
+      log: "Side quests",
+      menu: "Ranger pack",
+      map: "Nearby places",
+      undo: "Put the last spark back",
+      swap: "Switch groups",
+      back: "Back",
+      clear: "Erase a digit",
+      pause: "Pause the ride",
+      check: "Check answer",
+      move: "Move spark",
+      touch: "Count object",
+      inspect: "Look inside group",
+      unseal: "Open full cart",
+      plus: "Add one",
+      minus: "Take one away",
+    };
+    this.hud.querySelectorAll<HTMLButtonElement>("[data-x]").forEach((el) => {
+      const [cmd, value] = el.dataset.x!.split(":");
+      const text = el.textContent?.trim();
+      if (
+        !text ||
+        [
+          "unseal",
+          "inspect",
+          "swap",
+          "read",
+          "plus",
+          "minus",
+          "pause",
+          "clear",
+        ].includes(cmd) ||
+        text === "✓"
+      ) {
+        const field = el.closest(".wheel")?.querySelector("small")?.textContent;
+        el.setAttribute(
+          "aria-label",
+          (labels[cmd] || cmd) +
+            (field ? " · " + field : value ? " " + (Number(value) + 1) : ""),
+        );
+      }
+    });
+    if (
+      s.view === "school" &&
+      s.work?.source === "combat" &&
+      s.work.errors.length &&
+      this.lock > this.timer
+    ) {
+      const node = document.createElement("div");
+      node.className = "xhit";
+      node.innerHTML = pic(s.clash!.enemy) + "<b>−3 ♥</b>";
+      this.hud.append(node);
+    }
+    if (this.readText)
+      document.getElementById("live")!.textContent = this.readText;
+
+    if (this.popup) this.hud.querySelector(".xpanel")?.scrollTo(0, region);
+    if (focus && this.quick)
+      this.hud
+        .querySelector<HTMLButtonElement>('[data-x="' + focus + '"]')
+        ?.focus({ preventScroll: true });
+    if (this.readText !== prev || !quiet) {
+      sound.hush();
+      if ("speechSynthesis" in window && this.swipe) {
+        speechSynthesis.cancel();
+        this.swipe = 0;
+      }
+    }
+    if (this.readText && (!quiet || this.readText !== prev))
+      this.speak(this.readText);
+    this.save();
+  }
+
+  move(dt: number) {
+    const k = this.keys,
+      s = this.s,
+      p = pos(s.x, s.y);
+    const x =
+      +(k.has("arrowright") || k.has("d")) -
+      +(k.has("arrowleft") || k.has("a"));
+    const y =
+      +(k.has("arrowdown") || k.has("s")) - +(k.has("arrowup") || k.has("w"));
+    if (x || y) {
+      this.auto = k.has("shift");
+      this.walkTo(pos(s.x + x * 52, s.y + y * 52));
+    }
+    const stride =
+      dt * (this.auto ? 0.66 : 0.434) * (s.side.includes(0) ? 1.18 : 1);
+    advance(p, this.path, stride);
+    const dx = p.x - s.x,
+      dy = p.z - s.y;
+    const was = this.walking;
+    this.walking = distance(pos(s.x, s.y), p) > 0.04;
+    if (this.walking) {
+      this.stepTime += dt;
+      if (Math.abs(dx) > Math.abs(dy) * 0.65) {
+        this.heading = 4;
+        this.flip = dx < 0;
+      } else {
+        this.heading = dy < 0 ? 8 : 0;
+        this.flip = false;
+      }
+      s.x = p.x;
+      s.y = p.z;
+    } else if (was) this.save();
+    const diff = distance(this.friend, p);
+    if (diff > 88)
+      advance(this.friend, [p], Math.min(diff - 88, stride * 1.14));
+    if (!this.path.length && this.target) {
+      const id = this.target;
+      this.target = "";
+      this.walking = false;
+      this.interact(id);
+    }
+  }
+  sprite(
+    key: string,
+    x: number,
+    y: number,
+    height: number,
+    rev = false,
+    shadow = true,
+  ) {
+    const c = this.ctx,
+      im = this.art(key);
+    if (!im.naturalWidth) return;
+    const width = (height * im.naturalWidth) / im.naturalHeight;
+    c.save();
+    c.translate(x, y);
+    if (shadow) {
+      c.fillStyle = "#21152852";
+      c.beginPath();
+      c.ellipse(0, -2, width * 0.36, height * 0.072, 0, 0, 2 * Math.PI);
+      c.fill();
+    }
+    if (rev) c.scale(-1, 1);
+    c.drawImage(im, -width / 2, -height, width, height);
+    c.restore();
+  }
+  scene(w: number, h: number) {
+    const c = this.ctx,
+      s = this.s,
+      t = pref.motion ? this.timer * 0.001 : 0;
+    const combat =
+      s.view === "battle" ||
+      s.view === "lost" ||
+      (s.view === "school" && s.work?.source === "combat");
+    const scale = Math.max(w / 1536, h / 1024) * (combat ? 1 : 1.06);
+    const x = clamp(
+      (combat ? 768 : s.x) - (w * 0.5) / scale,
+      0,
+      1536 - w / scale,
+    );
+    const y = clamp(
+      (combat ? 665 : s.y) - (h * 0.61) / scale,
+      0,
+      1024 - h / scale,
+    );
+    this.camera = { x, y, k: scale };
+    c.save();
+    c.scale(scale, scale);
+    c.translate(-x, -y);
+    const bg = this.art(places[s.map].ground);
+    if (bg.naturalWidth) c.drawImage(bg, 0, 0, 1536, 1024);
+    if (s.map === "east" && s.step < 2) {
+      const z = (t * 0.21) % 1;
+      this.sprite("cart", 1390 - 1300 * z, 489 + 460 * z, 85 + 68 * z);
+    }
+    if (s.map === "east" && s.step >= 2) this.sprite("cart", 325, 727, 142);
+    if (s.map === "repair" && s.step >= 9) {
+      for (let i = 0; i < 3; i++)
+        this.sprite("claw", 383 + i * 52, 684 + Math.sin(t * 3 + i) * 9, 48);
+    }
+    if (s.map === "pier" && s.side.includes(7)) {
+      for (const [px, py] of [
+        [552, 605],
+        [1080, 660],
+        [633, 817],
+      ]) {
+        const g = c.createRadialGradient(px, py, 0, px, py, 88);
+        g.addColorStop(0, "#fff98c");
+        g.addColorStop(0.2, "#ffbd36b0");
+        g.addColorStop(1, "#fff58900");
+        c.fillStyle = g;
+        c.fillRect(px - 90, py - 90, 180, 180);
+      }
+    }
+    const team = ["claw"].includes(s.pet)
+      ? s.pet
+      : this.walking
+        ? "run" + s.pet
+        : s.pet;
+    const key =
+      this.hero +
+      (this.heading +
+        (this.walking ? [0, 1, 2, 3][Math.floor(this.stepTime / 103) % 4] : 0));
+    if (!combat) {
+      const people = [
+        ...this.spots.map((o, i) => ({ ...o, i })),
+        { id: "me", name: "", x: s.x, y: s.y, art: key, size: 151, i: -1 },
+        {
+          id: "pet",
+          name: "",
+          x: this.friend.x,
+          y: this.friend.z,
+          art: team,
+          size: s.pet === "bat" ? 104 : 92,
+          i: -1,
+        },
+      ].sort((a, b) => a.y - b.y);
+      if (this.path.length) {
+        const dest = this.path[this.path.length - 1];
+        c.strokeStyle = "#fffac9";
+        c.lineWidth = 4;
+        c.beginPath();
+        c.ellipse(
+          dest.x,
+          dest.z,
+          25 + 5 * Math.sin(t * 7),
+          11,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        c.stroke();
+      }
+      const buttons = this.hud.querySelectorAll<HTMLButtonElement>(".nodeX");
+      const positions: { x: number; y: number; w: number }[] = [];
+
+      for (const o of people) {
+        const node = buttons[o.i];
+        const spot = this.spots[o.i];
+        if (node) {
+          let nx = (o.x - x) * scale;
+          const size = Number(node.dataset.size) || node.offsetWidth;
+          if (!node.dataset.size) node.dataset.size = String(size);
+          const edge = nx < 0 || nx > w;
+          node.hidden = edge && !spot?.goal;
+          nx = clamp(nx, 8 + size / 2, w - 8 - size / 2);
+          let ny = clamp((o.y - o.size - y) * scale - 4, 125, h - 100);
+          if (!node.hidden) {
+            for (
+              let count = 0;
+              count < 4 &&
+              positions.some(
+                (p) =>
+                  Math.abs(nx - p.x) < (size + p.w) / 2 + 7 &&
+                  Math.abs(ny - p.y) < 53,
+              );
+              count++
+            )
+              ny = ny + 53 > h - 93 ? ny - 107 : ny + 53;
+            positions.push({ x: nx, y: ny, w: size });
+            node.style.left = nx + "px";
+            node.style.top = ny + "px";
+          }
+        }
+        if (spot?.goal) {
+          c.save();
+          c.translate(o.x, o.y - 7);
+          c.scale(1, 0.45);
+          c.fillStyle = "#ffcf4752";
+          c.strokeStyle = "#fff4a4";
+          c.lineWidth = 6;
+          c.beginPath();
+          c.arc(0, 0, 58 + 5 * Math.sin(t * 4), 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          c.restore();
+        }
+        if (o.art)
+          this.sprite(
+            o.art,
+            o.x,
+            o.y,
+            o.size + Math.sin(t * 3 + o.x) * (o.id === "pet" ? 3 : 1.8),
+            o.id === "me"
+              ? this.flip
+              : o.id === "pet"
+                ? this.friend.x > s.x
+                : false,
+          );
+        else {
+          c.fillStyle = spot?.goal ? "#ffdf56" : "#fff3c5";
+          c.strokeStyle = "#4f311f";
+          c.lineWidth = 4;
+          c.lineJoin = "round";
+          c.beginPath();
+          const y1 = o.y - 40 + Math.sin(t * 3 + o.x) * 4;
+          c.moveTo(o.x - 16, y1);
+          c.lineTo(o.x, y1 + 18);
+          c.lineTo(o.x + 16, y1);
+          c.closePath();
+          c.stroke();
+          c.fill();
+        }
+      }
+      if (pref.motion) {
+        for (let n = 0; n < 34; n++) {
+          c.fillStyle =
+            "rgba(255,246,185," + (0.35 + 0.3 * Math.sin(n + t * 1.8)) + ")";
+          c.beginPath();
+          c.arc(
+            45 * n + Math.cos(n + t) * 22,
+            905 - ((n * 193 + t * 13) % 655),
+            1.5 + (n % 3),
+            0,
+            Math.PI * 2,
+          );
+          c.fill();
+        }
+      }
+    }
+    c.restore();
+    if (combat && s.clash) {
+      const b = s.clash,
+        span = Math.min(w, h * 1.65),
+        mid = h * 0.57;
+      const a = pref.motion
+        ? clamp((this.timer - this.turnStart) / 800, 0, 1)
+        : 1;
+      const swipe = Math.sin(Math.PI * Math.min(a * 2, 1)),
+        retort = Math.sin(Math.PI * clamp((a - 0.5) * 2, 0, 1));
+      const block = this.guard && a < 1,
+        hit = block ? swipe : retort;
+      const foeX = w * 0.5 + span * (0.225 - hit * 0.32);
+      const teamX = w * 0.5 - span * (0.265 - (block ? 0 : swipe * 0.265));
+      c.fillStyle = "#12223747";
+      c.fillRect(0, 0, w, h);
+      this.sprite(
+        this.hero + (b.lost ? 12 : block ? 14 : swipe > 0.1 ? 13 : 4),
+        teamX,
+        mid,
+        span * 0.187,
+      );
+      this.sprite(
+        b.mate,
+        teamX + span * 0.105,
+        mid + span * 0.038,
+        span * 0.127,
+      );
+      if (b.mirror)
+        this.sprite("mirror", teamX + span * 0.144, mid, span * 0.205);
+      this.sprite(
+        b.enemy,
+        foeX,
+        mid,
+        span * (b.enemy === "clatter" ? 0.242 : 0.277) + Math.sin(t * 4) * 3,
+      );
+      if (b.enemy === "foreman")
+        for (const dir of [-1, 1])
+          if (dir < 0 ? b.left : b.right)
+            this.sprite(
+              "wheel",
+              foeX + dir * span * 0.117,
+              mid + 3,
+              span * 0.075,
+            );
+      if (hit > 0.65 || swipe > 0.65) {
+        const sx = hit > 0.65 ? teamX + span * 0.1 : foeX - span * 0.08;
+        c.save();
+        c.translate(sx, mid - span * 0.085);
+        c.rotate(t * 6);
+        c.strokeStyle = "#fff9a9";
+        c.lineWidth = 6;
+        for (let i = 0; i < 11; i++) {
+          c.rotate((Math.PI * 2) / 11);
+          c.beginPath();
+          c.moveTo(0, 21);
+          c.lineTo(0, span * 0.088);
+          c.stroke();
+        }
+        c.restore();
+      }
+    }
+  }
+  tick(delta: number) {
+    const dt = clamp(delta, 0, 65),
+      c = this.ctx,
+      s = this.s;
+    const w = this.root.clientWidth,
+      h = this.root.clientHeight,
+      d = Math.min(devicePixelRatio || 1, 1.5);
+    if (document.hidden || !w || !h) return;
+    if (
+      this.cv.width !== Math.round(w * d) ||
+      this.cv.height !== Math.round(h * d)
+    ) {
+      this.cv.width = Math.round(w * d);
+      this.cv.height = Math.round(h * d);
+    }
+    c.setTransform(d, 0, 0, d, 0, 0);
+    if (s.view === "range") {
+      this.range.tick(w, h, dt);
+      return;
+    }
+    c.fillStyle = "#183746";
+    c.fillRect(0, 0, w, h);
+    if (!this.popup) {
+      this.timer += dt;
+      if (this.lock && this.timer >= this.lock) {
+        this.lock = 0;
+        if (s.view === "battle" && s.clash) this.afterBattle();
+      } else if (
+        !this.lock &&
+        s.view === "battle" &&
+        (s.clash?.won || s.clash?.lost)
+      )
+        this.afterBattle();
+      if (s.view === "school" && s.work && !s.work.done) s.work.time += dt;
+      if (s.view === "world") {
+        this.move(dt);
+        if (this.walking && this.timer - this.clock >= 800) {
+          this.clock = this.timer;
+          this.save();
+        }
+      }
+      if (!this.active) return;
+      sound.step(
+        s.view === "ride"
+          ? "rail"
+          : s.view === "school"
+            ? "puzzle"
+            : s.view === "battle"
+              ? s.clash?.enemy === "foreman"
+                ? "boss"
+                : "battle"
+              : ["vault", "river", "mine", "yard", "repair", "forge"].includes(
+                    s.map,
+                  )
+                ? "depths"
+                : "field",
+      );
+    }
+    const r = s.ride;
+    if (r && s.view === "ride") {
+      if (!this.popup) {
+        this.acc += dt / 1000;
+        const was = r.section,
+          crystals = r.gems,
+          faults = r.mistakes;
+        while (this.acc >= 1 / 60) {
+          railStep(
+            r,
+            1 / 60,
+            this.keys.has("brake"),
+            this.keys.has("fast"),
+            s.step > 10,
+          );
+          this.acc -= 1 / 60;
+        }
+        if (r.cleared) {
+          this.endRide();
+          return;
+        }
+        if (was !== r.section || faults !== r.mistakes) {
+          this.save();
+          sound.fx(was === r.section ? "hurt" : "flip");
+        }
+        if (r.gems > crystals) sound.fx("found");
+        updateRail(this.hud, r);
+      }
+      drawRide(
+        c,
+        w,
+        h,
+        r,
+        this.art,
+        this.hero + "8",
+        s.pet === "claw" ? "claw" : "back" + s.pet,
+        pref.motion,
+      );
+    } else this.scene(w, h);
+    const el = this.hud.querySelector<HTMLElement>(".xtoast");
+    if (el) {
+      this.burstLeft -= dt;
+      el.hidden =
+        this.burstLeft <= 0 ||
+        !!this.popup ||
+        (s.view !== "world" && s.view !== "ride");
+      if (el.textContent !== this.burst) el.textContent = this.burst;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 # Installed packages
-node_modules/
+node_modules
 tools/node_modules
 
 # Build output (rebuild with npm run build; shipped copies live in builds/ with checksums in docs/BUILDS.md)

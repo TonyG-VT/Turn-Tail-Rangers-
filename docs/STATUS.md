@@ -15,7 +15,8 @@ Updated 15 Dec 2026, 1:15 PM, by the lead (Claude). Keep this to one page: where
 
 1. Lead: review Codex's fixes for the demo-risk defects (branch `m0-demo-fixes`, finished 1:06 PM): read the change, run the tests and build, play each fix, have another AI grade them blind, then freeze build B1 and merge. No core mechanic changes.
 2. Codex is casting new voices and making new sound effects with ElevenLabs (started 1:29 PM). The owner hears one listening file per character, and one for the effects, before the full recording goes into the game. A second Codex job is making new music for all nine moods (started 1:33 PM, the owner's "Yes, music too"); the owner hears it as one listening file, old then new.
-3. Lead: when the team round finishes, check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
+3. The team round's art director, skipped at 1:05 PM because Fable had no room, runs on Codex GPT-6.3 Astra from 2:01 PM at the owner's word; the round's join waits for it.
+4. Lead: when the team round finishes, check its points against the build, reconcile it with `docs/MILESTONES.md`, and bring the owner one direction with the decisions that are theirs.
 
 ## Blocked
 

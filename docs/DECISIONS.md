@@ -4,6 +4,13 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 1:58 PM: the art director on Codex (owner, in the Claude app)
+
+"You can run the Art director on Codex Astra 6.3
+Its now great at visuals"
+
+Claude's note: the team round's art director (an independent look, animation and feel review) had been skipped at 1:05 PM because Fable had no room. It runs on Codex GPT-6.3 Astra from 2:01 PM, and the round's join waits for it.
+
 ### 15 Dec 2026, about 1:31 PM: music too (owner, in the Claude app)
 
 "Yes, music too"

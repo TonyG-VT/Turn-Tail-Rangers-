@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:05 PM and 4:07 PM: boss fight music (owner, in the Claude app's question boxes)
+
+4:05 PM. Sent: `~/ai-runs/turntail/music-redo-2026-12-15/owner/First/Guardian fights.mp4` (the fight with Brack, first choice under it). Asked: "The boss fight music (first choice) was just sent, under the fight with Brack. Does it fit a boss fight and what's happening on screen?" Options: "Yes, keep it", "Play the second choice", "No, still wrong".
+
+Answer: "Play the second choice"
+
+4:07 PM. Sent: `owner/Second/Guardian fights.mp4` (the same fight, second choice). Asked: "The second choice of boss fight music was just sent, under the same fight with Brack. Which one should the boss fights use?" Options: "The second one", "The first one", "Neither fits".
+
+Answer (typed): "You can use both of them interchangeably. For variation"
+
+Claude's note: boss fights get both loops, `picks/boss.wav` (66.7 s) and `picks/boss-2.wav` (73.3 s), so fights don't always sound the same.
+
 ### 15 Dec 2026, 4:02 PM and 4:04 PM: Pip's new voice (owner, in the Claude app's question boxes)
 
 4:02 PM. Sent: Pip's picture and `~/ai-runs/turntail/pip-recast-2026-12-15/owner/Pip.m4a` (three of her lines, each in the game's current voice and then in the first choice, ElevenLabs library voice Leela). Asked: "Pip's picture and her new voice were just sent (each line plays in the game's current voice first, then the new one). Does the new voice fit her?" Options: "Yes, keep it", "Try the other voice", "No, still wrong".

@@ -82,7 +82,7 @@ async function stills(page, play) {
   save("stills", { frames });
   // Compose on an empty page in memory. No intermediate HTML or frame files.
   const sheet = await page.context().newPage();
-  await sheet.setViewportSize({ width: 2200, height: 1000 });
+  await sheet.setViewportSize({ width: 2200, height: 800 });
   await sheet.setContent(`<style>
     body{background:#182a32;color:#fff8e4;font:24px system-ui;margin:36px}
     h1{font-size:34px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:26px 18px}
@@ -373,7 +373,10 @@ function measure(file, viewport, sound, timeline) {
   values.forEach((value, frame) => {
     if (value <= 20) return;
     const ms = Math.round((frame * 1000) / fps);
-    const shot = timeline.find((c) => Math.abs(c.at - ms) <= 100)?.shot ?? null;
+    // Shot 4 continues the tilt from 3, so a cut there is unexpected.
+    const shot =
+      timeline.find((c) => c.shot !== "4" && Math.abs(c.at - ms) <= 100)
+        ?.shot ?? null;
     changes.push({ frame, ms, value, shot });
   });
   return { streams: info.streams, shake, changes };
@@ -389,9 +392,16 @@ async function run(which) {
   assert(
     !existsSync(join(output, still ? "stills" : "film-" + which + ".mp4")),
   );
+  // On a Mac with only a matching headless shell, a cached full Chromium
+  // path can be supplied for hardware-accelerated headless recording.
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   const browser = await chromium.launch({
     headless: true,
-    channel: "chromium",
+    executablePath,
+    channel:
+      executablePath || existsSync(chromium.executablePath())
+        ? "chromium"
+        : undefined,
     args: ["--mute-audio", "--disable-background-networking"],
   });
   try {

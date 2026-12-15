@@ -14,6 +14,11 @@ const sheets = [
   ["woof", 621, 600, "smile", "inhale", "woof", "settle"],
   ["stride", 702, 510, "contact", "tuck", "spring", "brake"],
   ["mother", 617, 617, "watch", "rise", "call", "lean"],
+  ["canter", 754, 486, "plant", "pass", "coil", "extend"],
+  ["slip", 743, 434, "slide", "scrabble", "drop", "catch"],
+  ["riseLow", 769, 438, "awake", "chinUp", "kneel", "sit"],
+  ["implore", 625, 603, "appeal", "listen", "offer", "cheek"],
+  ["alarm", 624, 612, "alarm", "step", "follow", "stoop"],
 ];
 
 function silhouette(pixels, width) {
@@ -50,6 +55,8 @@ function silhouette(pixels, width) {
 }
 
 for (const [sheet, x, y, ...names] of sheets) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(sheet))
+    continue;
   const file = "art/opening/" + sheet + ".png";
   const { width: w, height: h } = await sharp(file).metadata();
   for (const [i, name] of names.entries()) {
@@ -69,6 +76,7 @@ for (const [sheet, x, y, ...names] of sheets) {
     console.log(name, result.width, result.height);
   }
 }
-await sharp("art/opening/ledge.png")
-  .webp({ quality: 96, effort: 5 })
-  .toFile(output + "ledge.webp");
+if (process.argv.length === 2)
+  await sharp("art/opening/ledge.png")
+    .webp({ quality: 96, effort: 5 })
+    .toFile(output + "ledge.webp");

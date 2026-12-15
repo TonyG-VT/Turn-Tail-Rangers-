@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, 4:27 PM: push B1b and B1c (owner, the Claude app's next-step button)
+
+Asked: "Push the crystal and layout fixes (B1b, B1c) to your GitHub repo?" Buttons: "Yes, push it", "Not yet".
+
+Answer: "Yes, push it"
+
+Claude's note: this approves pushing `main` as it stands now (the B1b and B1c merges and the records since 1dd5508) to TonyG-VT/Turn-Tail-Rangers-. Later pushes still need the owner's OK.
+
 ### 15 Dec 2026, 4:24 PM: the thinking music fits other places (owner, typed in the Claude app)
 
 Right after the 4:22 PM answer about the two thinking-music choices:

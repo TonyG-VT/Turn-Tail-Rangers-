@@ -34,6 +34,8 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | D-19 | P3 | "Three more deliveries!" shows after 3 of 10 and again after 7 of 10. | Seen [28] |
 | D-20 | P3 | Feedback reads mechanically: "5 = 5. We found 5 feathers." | Seen [28] |
 | D-21 | P3 | Intro says Crumb must get back "to his mom"; Nell calls him "My puppy". | Seen [6] |
+| D-22 | P2 | Later-lesson windows: the help row re-centres when "Show me" appears after the first Hint, so Hint and Example move about 71 px left; a quick second tap on Example lands in the gap. The answer choices stay put. | Seen in B1, 15 Dec (lead review) |
+| D-23 | P3 | At impact, a springboard-powered Strike reads "Spring −4" while its button says "Strike 4 damage". | Seen in B1, 15 Dec |
 
 ## Incomplete
 
@@ -59,6 +61,7 @@ When an item is fixed, move it to "Done" at the bottom with the build that fixed
 | E-05 | P2 | First load: one 54 MB file takes about 10–20 seconds to the title on this Mac. | Seen [31] |
 | E-06 | P2 | One HUD style across Millbrook and the later places. | Seen [19] |
 | E-07 | P2 | The Eastbank packing task ("Pack 10 crystals") shows no crystals on the platform: the child presses Pack 10 and Add 1 and reads counters. Let the child move real crystals into carts. | Seen [22] |
+| E-08 | P3 | B1 keeps an empty band where help will appear (about 90 to 130 px at 1280x800) so answers never move. Stable, but the windows look emptier than before; fill the band with something calm (the friend's portrait and a short "Stuck? Tap Help") when the windows are redesigned in M1. | Seen in B1, 15 Dec |
 
 ## Validation (not done by anyone yet)
 

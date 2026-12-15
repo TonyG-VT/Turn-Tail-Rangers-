@@ -1,17 +1,17 @@
 import lines from "./lines.json";
 
 // All distances are in the 1536 × 1024 bridge painting, all times in seconds.
-export const hinge = { x: 973, y: 579 };
+export const hinge = { x: 973, y: 606 };
 export const span = 310;
-export const landing = { x: 1068, y: 689 };
+export const landing = { x: 1070, y: 695 };
 export const clack = 6.2;
 export const latch = 6.47;
-export const release = 9.12;
+export const release = 9.46;
 export const impact = 10;
 export const narration = 13;
 export const end = 19;
 export const cuts = [0, 1.78, 4.5, 7, 9, 10.32, narration, 16] as const;
-const stills = [0.48, 3.9, 6.27, 8, 9.83, 10.62, 14.3, 17.9];
+const stills = [0.31, 3.9, 6.27, 8, 9.78, 10.62, 14.3, 17.9];
 const subtitles = lines.story.split(/(?<=!) /);
 
 export class OpeningClock {
@@ -38,111 +38,162 @@ export function ease(t: number, a: number, b: number) {
 }
 export const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
+// Optical centre, minimum safe width, and minimum height for wide windows.
+// Shots 3 & 4 share a camera. The cut to the shelf waits for the squash.
 function camera(shot: number, t: number) {
   const move = ease(t, cuts[shot], cuts[shot + 1] ?? end);
   switch (shot) {
-    case 0: {
-      const push = 0.45 * progress(t, 0, cuts[1]) + 0.55 * move;
-      return { x: 577 + 17 * push, y: 420 + 7 * push, width: 306 - 12 * push };
-    }
+    case 0:
+      return {
+        cx: 726 + 10 * move,
+        cy: 520,
+        width: 268 - 18 * move,
+        height: 154,
+      };
     case 1:
       return {
-        x: 648 + 59 * move,
-        y: 273 + 30 * move,
-        width: 846 - 55 * move,
+        cx: 1047 + 43 * move,
+        cy: 496,
+        width: 934 - 56 * move,
+        height: 525,
       };
     case 2:
-      // Two thirds of the deck and its far edge are already in sight
-      // at impact. A slow pan keeps the lever legible through the hit.
-      return { x: 567 + 14 * move, y: 207 - 10 * move, width: 681 + 17 * move };
+      return {
+        cx: 975 + 28 * move,
+        cy: 431,
+        width: 1090 - 77 * move,
+        height: 482,
+      };
     case 3:
     case 4: {
       const drift = ease(t, 7, 10.32);
       return {
-        x: 566 + 22 * drift,
-        y: 189 + 19 * drift,
-        width: 922 - 44 * drift,
+        cx: 1020 + 13 * drift,
+        cy: 473 + 15 * drift,
+        width: 1000 - 35 * drift,
+        height: 571,
       };
     }
     case 5:
-      return { x: 923 - 9 * move, y: 544 - 22 * move, width: 305 + 26 * move };
+      return {
+        cx: 1083 - 3 * move,
+        cy: 639 - 9 * move,
+        width: 263 + 15 * move,
+        height: 167,
+      };
     case 6:
-      return { x: 580 - 18 * move, y: 214 - 9 * move, width: 912 + 22 * move };
+      return {
+        cx: 1027 - 7 * move,
+        cy: 504 + 3 * move,
+        width: 975 + 19 * move,
+        height: 624,
+      };
     default:
-      return { x: 935 + 9 * move, y: 534 + 8 * move, width: 292 - 17 * move };
+      return {
+        cx: 1083 - 2 * move,
+        cy: 646 - 1 * move,
+        width: 282 - 21 * move,
+        height: 178,
+      };
   }
 }
 
-// Use the original full-height village in tall windows, with close-ups
-// composed separately. The same scale applies on both axes.
-export function stageView({ shot, view, t }: OpeningFrame, aspect: number) {
-  const tall = ease(1.6 - aspect, 0, 0.76);
-  let x = view.x,
-    width = view.width;
-  if (shot === 0 || shot === 5 || shot === 7) {
-    width *= 1 - 0.27 * tall;
-    x += (view.width - width) / 2;
-  } else if (shot === 3 || shot === 4 || shot === 6) {
-    const pan = ease(t, 7, 10.32);
-    x += (606 + 5 * pan - x) * tall;
-    width += (836 - 4 * pan - width) * tall;
-  }
-  width = Math.min(width, 1024 * aspect);
+export function stageView({ shot, view }: OpeningFrame, aspect: number) {
+  const close = [0, 5, 7].includes(shot);
+  const tight = close ? 0.25 * ease(1.6 - aspect, 0, 0.85) : 0;
+  const width = Math.max(view.width * (1 - tight), view.height * aspect);
   const height = width / aspect;
-  const center = view.y + (view.width * 5) / 16;
-  const y = Math.max(0, Math.min(1024 - height, center - height * 0.5));
-  return { x, y, width, height };
+  return {
+    x: view.cx - width / 2,
+    y: Math.max(-580, view.cy - height / 2),
+    width,
+    height,
+  };
 }
 
-// A point on the deck in side elevation. Depth runs toward the far rail.
-// The dog follows the same moving board all the way to the near lip.
+// Along is a distance on the tilted span. Its transverse axis stays fixed
+// through the turn, projected 19 right and 94 up from the near bearing.
 export function boardPoint(degrees: number, along: number, depth = 0) {
   const a = radians(degrees);
   return {
-    x: hinge.x + Math.cos(a) * along,
+    x: hinge.x + Math.cos(a) * along + (depth * 19) / 94,
     y: hinge.y - Math.sin(a) * along - depth,
   };
 }
 
-// Four short, increasingly unsuccessful catches. The hind feet are
-// carried back down the boards. The near edge is open below the rail.
-export function crossing(t: number, lift: number) {
-  const slip =
-    11 * ease(t, 7.14, 7.56) +
-    14 * ease(t, 7.75, 8.16) +
-    17 * ease(t, 8.34, 8.69) +
-    21 * ease(t, 8.75, release);
-  const edge = boardPoint(lift, 213 - slip, 25 * (1 - ease(t, 8, release)));
-  if (t < release) return edge;
-  const fall = progress(t, release, impact);
-  return {
-    x: edge.x + (landing.x - edge.x) * fall,
-    y: edge.y + (landing.y - edge.y) * fall * fall,
-  };
+export const catches = [7.23, 7.85, 8.44, 8.89, 9.26];
+// Each catch briefly slows the slide. The last boards pass under the
+// belly as the hindquarters slip into the open bay beside the bearing.
+export function deckPosition(t: number) {
+  const slide =
+    9 * ease(t, 6.54, 7.23) +
+    15 * ease(t, 7.25, 7.85) +
+    19 * ease(t, 7.87, 8.44) +
+    24 * ease(t, 8.46, 8.89) +
+    26 * ease(t, 8.91, 9.26) +
+    18 * ease(t, 9.26, release);
+  return { along: 203 - slide, depth: 47 * (1 - ease(t, 8.96, release)) };
 }
+const runStart = 1.9;
+const pace = 140;
+const startX = 766;
+export const runStop = boardPoint(0, 203, 47).x;
 
-// Each pair bears weight on a fixed patch. Offsets are measured at
-// the near toes in the canter drawings. Between plants the body flies
-// in a short arc from the last hind toe to the next forepaw.
-export function stride(t: number) {
-  const beat = Math.floor((t - 2.2 + 1e-7) / 0.6);
-  const dt = t - (2.2 + 0.6 * beat);
-  const fore = 817 + 94 * beat;
-  const hind = beat === -1 ? 676 : fore - 34;
-  const floor = 567 - 13 * ease(beat, -1, 2);
-  const phase = progress(dt, 0.38, 0.6);
-  const air = 4 * phase * (1 - phase);
-  const toe = dt < 0.22 ? fore : hind;
-  const leg = dt < 0.22 ? "front" : dt < 0.38 ? "hind" : "air";
-  return { beat, dt, fore, hind, floor, phase, air, toe, leg };
+// The foreground and far feet have their own tracks. Each pair lands a
+// quarter second apart. Interpolate only the airborne part of each stride.
+export function stride(t: number, front: boolean, near: boolean) {
+  const first = runStart + (front ? 0 : 0.25);
+  const cycle = Math.min(6, Math.floor((t - first + 1e-7) * 2));
+  const plant = first + cycle * 0.5;
+  const from = (i: number) => {
+    const base = startX + (first - runStart + i * 0.5) * pace;
+    const x =
+      i === 6 ? runStop + (front ? 18 : -32) : base + (front ? 31 : -26);
+    return x + (near ? 0 : 16);
+  };
+  const rest = startX - 40 + (front ? 32 : -33) + (near ? 0 : 16);
+  const dt = t - plant;
+  const swing =
+    cycle < 0
+      ? ease(t, front ? 1.6 : 1.74, first)
+      : cycle === 6
+        ? 0
+        : ease(dt, 0.172, 0.5);
+  const height = (front ? 15 : 18) * Math.sin(Math.PI * swing);
+  const toe =
+    cycle < 0
+      ? rest + (from(0) - rest) * swing
+      : from(cycle) + (from(cycle + 1) - from(cycle)) * swing;
+  return { toe, height, planted: height < 1e-5 };
+}
+export function crossing(t: number, lift: number) {
+  if (t < 5.2) {
+    const x =
+      t < 1.9
+        ? startX - 40 + 40 * progress(t, 1.4, 1.9) ** 1.75
+        : t < 4.82
+          ? startX + pace * (t - runStart)
+          : runStop -
+            (runStop - (startX + pace * 2.92)) *
+              (1 - progress(t, 4.82, 5.2)) ** 2;
+    return { x, y: 559 };
+  }
+  const { along, depth } = deckPosition(t);
+  const edge = boardPoint(lift, along, depth);
+  if (t < release) return edge;
+  if (t >= impact) return landing;
+  const f = progress(t, release, impact);
+  return {
+    x: edge.x + (landing.x - edge.x) * f,
+    y: edge.y + (landing.y - edge.y) * f * f,
+  };
 }
 
 export function openingFrame(seconds: number, motion = true) {
   const shot = cuts.filter((start) => seconds >= start).length - 1;
   const t = motion ? seconds : stills[shot];
   const lever = 1 - (1 - progress(t, clack, latch)) ** 2;
-  const lift =
-    5 * ease(t, clack + 0.07, clack + 0.27) + 43 * ease(t, clack + 0.27, 9);
+  const lift = 8 * ease(t, clack, 6.4) + 40 * ease(t, 6.4, 9);
   return {
     shot,
     t,

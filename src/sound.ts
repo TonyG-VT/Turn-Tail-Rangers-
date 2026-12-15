@@ -90,6 +90,7 @@ const seq: Record<string, number[]> = {
   leap: [72, 76, 81, 86, 91],
 };
 class Sound {
+  pickerBed?: HTMLAudioElement;
   ctx?: AudioContext;
   audio?: HTMLAudioElement;
   next = 0;
@@ -250,6 +251,7 @@ class Sound {
   }
   change(k: keyof typeof preferences) {
     preferences[k] = !preferences[k];
+    if (k === "music" && !preferences.music) this.pickerBed?.pause();
     try {
       localStorage.setItem(
         "turntail-adventure-settings",
@@ -262,6 +264,7 @@ export const sound = new Sound();
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     sound.hush();
+    sound.pickerBed?.pause();
     sound.ctx?.suspend();
   } else if (sound.activated) sound.ctx?.resume().catch(() => {});
 });
@@ -334,7 +337,14 @@ export class OpeningMix {
       this.picker = undefined;
     }
     for (const track of this.tracks) {
-      track.audio.pause();
+      // Carry the last sustained chord under the live prompt. A second
+      // pause happens on unmount, so ownership is transferred only once.
+      if (finished && track.channel === "music" && !track.audio.paused) {
+        sound.pickerBed = track.audio;
+        track.audio.onended = () => {
+          if (sound.pickerBed === track.audio) sound.pickerBed = undefined;
+        };
+      } else track.audio.pause();
       track.playing = false;
     }
   }

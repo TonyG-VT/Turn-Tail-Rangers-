@@ -1,151 +1,55 @@
 import {
   boardPoint,
   stageView,
-  release,
   impact,
-  stride,
-  ease,
   hinge,
   landing,
   progress,
   radians,
+  release,
   span,
   type OpeningFrame,
 } from "./opening";
-
 import { brackCels, drawBrack } from "./openingBrack";
+import { drawPup, drawMom } from "./openingDogs";
 
 export const cels = [
   ...brackCels,
   "ledge",
-  "bow",
-  "smile",
-  "inhale",
-  "woof",
-  "settle",
-  "bark",
-  "spring",
-  "plant",
-  "pass",
-  "coil",
-  "extend",
-  "brake",
-  "slide",
-  "scrabble",
-  "drop",
-  "catch",
-  "land",
-  "awake",
-  "chinUp",
-  "peek",
-  "prop",
-  "liftChin",
-  "raise",
-  "straighten",
-  "brace",
-  "press",
-  "fold",
-  "kneel",
-  "sit",
-  "look",
-  "appeal",
-  "listen",
-  "offer",
-  "cheek",
-  "watch",
-  "alarm",
-  "step",
-  "follow",
-  "highCall",
-  "call",
-  "stoop",
-  "lean",
+  "pupRig",
+  "familyRig",
+  "valley",
 ] as const;
-type Cel = (typeof cels)[number];
-type Picture = Cel | "parent" | "runpup" | "beam" | "wheel" | "mill" | "bridge";
 type ImageSource = (name: string) => HTMLImageElement;
-const pulse = (t: number, a: number, b: number) =>
-  Math.sin(Math.PI * progress(t, a, b));
+const tau = Math.PI * 2;
 
-// The cut follows the dark back seam. The tail swings BEHIND the rump,
-// with overlap only at the root. Include the full white tip at every angle.
-const tails = {
-  bow: [0.17, 0.31, "M-.1 -.1 H.44 V.23 L.24 .255 Q.15 .29 .10 .377 H-.1Z"],
-  smile: [0.18, 0.32, "M-.1 -.1 H.46 V.22 L.27 .266 Q.17 .308 .105 .387 H-.1Z"],
-  bark: [0.17, 0.345, "M-.1 -.1 H.44 V.21 L.24 .29 Q.15 .32 .10 .39 H-.1Z"],
-} as const;
-
+// The water mask follows the two rocky banks, including the lower falls
+// beyond the original painting. The white crests get an independent pass.
+const channel = new Path2D(
+  "M1074 161 L1180 165 L1218 207 L1200 265 L1241 309 L1198 368 L1221 431 L1198 451 L1268 509 L1268 591 L1193 623 L1266 700 L1278 855 L1203 920 L1272 1062 L1147 1145 L1100 1300 L1300 1630 L802 1630 L756 1356 L916 1160 L961 1035 L1023 950 L969 895 L1029 741 L1088 653 L997 588 L997 500 L1089 440 L1028 323 L1085 269 L1059 207 L1106 191 Z",
+);
+const falls = [
+  [1140, 195, 59],
+  [1147, 295, 82],
+  [1134, 461, 78],
+  [1137, 662, 68],
+  [1122, 983, 82],
+  [1120, 1190, 98],
+];
 export class OpeningStage {
   private c: CanvasRenderingContext2D;
-  private soft?: HTMLCanvasElement;
   constructor(
     canvas: HTMLCanvasElement,
     private source: ImageSource,
   ) {
     this.c = canvas.getContext("2d", { alpha: false })!;
   }
-  private closeup() {
-    if (this.soft) return this.soft;
-    // Filter only for the last shot. The ledge and actors stay sharp.
-    this.soft = document.createElement("canvas");
-    this.soft.width = 1536;
-    this.soft.height = 1024;
-    const bg = this.soft.getContext("2d")!;
-    bg.filter = "blur(1px)";
-    bg.drawImage(this.art("bridge"), 0, 0);
-    return this.soft;
-  }
-  private art(name: Picture) {
-    return this.source(
-      (cels as readonly string[]).includes(name) ? "opening/" + name : name,
-    );
-  }
-  // Register each painting to a measured foot, instead of centering
-  // paintings of different shapes on a moving rectangle.
-  private sprite(
-    name: Picture,
-    x: number,
-    y: number,
-    width: number,
-    angle = 0,
-    anchor = 0.5,
-    wag = 0,
-  ) {
-    const c = this.c,
-      im = this.art(name);
-    const height = (im.height * width) / im.width;
-    c.save();
-    c.translate(x, y);
-    c.rotate(radians(angle));
-    c.translate(-anchor * width, -height);
-    const draw = () => c.drawImage(im, 0, 0, width, height);
-    if (wag) {
-      const [u, v, outline] =
-        name === "bow" ? tails.bow : name === "bark" ? tails.bark : tails.smile;
-      const part = new Path2D();
-      part.addPath(new Path2D(outline), new DOMMatrix().scale(width, height));
-      const rest = new Path2D(part);
-      rest.rect(-width, -height, 3 * width, 3 * height);
-      c.save();
-      c.translate(u * width, v * height);
-      c.rotate(radians(wag));
-      c.translate(-u * width, -v * height);
-      part.moveTo((u + 0.09) * width, v * height);
-      part.arc(u * width, v * height, width * 0.09, 0, 2 * Math.PI);
-      c.clip(part);
-      draw();
-      c.restore();
-      c.clip(rest, "evenodd");
-    }
-    draw();
-    c.restore();
-  }
   private shadow(
     x: number,
     y: number,
     w: number,
     h: number,
-    alpha = 0.65,
+    alpha = 0.66,
     angle = 0,
   ) {
     const c = this.c;
@@ -162,414 +66,298 @@ export class OpeningStage {
     c.fillRect(-1, -1, 2, 2);
     c.restore();
   }
-  private river(t: number) {
-    const c = this.c;
-    for (let i = 0; i < 42; i++) {
-      const phase = (t * 0.58 + i * 0.347) % 1;
-      const x = 1039 + ((i * 71) % 202);
-      const y = 336 + ((i * 61) % 417) + phase * 15;
-      const w = (1 - Math.cos(phase * 2 * Math.PI)) * 3;
-      c.fillStyle = "rgba(238,255,238,.73)";
-      c.beginPath();
-      c.ellipse(x, y, w, w * 0.145, -0.14, 0, Math.PI * 2);
-      c.fill();
+  private river(t: number, y0: number, y1: number) {
+    const c = this.c,
+      bg = this.source("opening/valley");
+    c.save();
+    c.clip(channel);
+    // Sample narrow ribbons of the actual painted current, with a
+    // downstream phase gradient. No motion is applied to the rocks.
+    c.globalAlpha = 0.68;
+    const lo = Math.max(150, Math.floor(y0 / 6) * 6);
+    for (let y = lo; y < Math.min(y1, 1630); y += 6) {
+      const a = 0.072 * y - 6.5 * t;
+      const dy = 2.4 * Math.sin(a) + 1.3 * Math.sin(0.05 * y - 4.1 * t);
+      c.drawImage(
+        bg,
+        730 + 2.5 * Math.cos(a * 0.71),
+        580 + y + dy,
+        580,
+        7,
+        730,
+        y,
+        580,
+        7,
+      );
     }
-    this.shadow(1094, 724, 183, 45, 0.6, -6);
-    this.sprite("ledge", 1091, 736, 314);
-    // Lay the bank's flowers back over the join at the base of the pier.
+    for (const [x, y, r] of falls) {
+      if (y + 53 < y0 || y - 52 > y1) continue;
+      for (let i = 0; i < 33; i++) {
+        const f = (t * 1.87 + i * 0.617) % 1;
+        const dx = r * Math.sin(13.32 * i) * 0.82;
+        const sx = x + dx * (1 - 0.26 * f),
+          sy = y - 30 + f * f * 41;
+        c.globalAlpha = 0.55 * Math.sin(Math.PI * f);
+        c.lineWidth = 0.7 + (i % 4) * 0.46;
+        c.lineCap = "round";
+        c.strokeStyle = i % 3 ? "#d8ffff" : "#73efed";
+        c.beginPath();
+        c.moveTo(sx, sy);
+        c.quadraticCurveTo(
+          sx - dx * 0.06,
+          sy + 3,
+          sx - dx * 0.07,
+          sy + 3 + (i % 6),
+        );
+        c.stroke();
+        const v = (t * 1.12 + i * 0.713) % 1;
+        c.globalAlpha = 0.8 * Math.sin(v * Math.PI);
+        c.beginPath();
+        c.ellipse(
+          x + dx * (0.54 + v * 0.7),
+          y + v * 31,
+          1 + v * 4,
+          1.3,
+          -0.14,
+          0,
+          tau,
+        );
+        c.fillStyle = "#eefffc";
+        c.fill();
+      }
+    }
+    for (let i = 0; i < 165; i++) {
+      const f = (t * 0.84 + i * 0.316) % 1;
+      const x = 976 + ((i * 89) % 314),
+        y = 194 + ((i * 47) % 1116) + f * 42;
+      const w = Math.sin(f * Math.PI) * (3 + (i % 5));
+      c.globalAlpha = 0.7 * Math.sin(f * Math.PI);
+      c.fillStyle = "#ecffff";
+      c.beginPath();
+      c.ellipse(x + 2 * Math.sin(6 * f), y, w, 0.87, -0.16, 0, tau);
+      c.fill();
+      if (i % 7 === 0) {
+        c.beginPath();
+        c.ellipse(x, y, 0.7, w * 0.92, 0.1, 0, tau);
+        c.fill();
+      }
+    }
+    c.restore();
+    this.shadow(1094, 738, 181, 36, 0.56, -6);
+    c.drawImage(this.source("opening/ledge"), 934, 590, 314, 156);
     c.save();
     c.clip(
       new Path2D(
-        "M873 608 L927 608 L938 631 Q955 642 963 664 L976 679 Q990 688 985 696 L991 706 Q1001 713 994 721 L1004 754 H873 Z",
+        "M876 608 H928 Q929 632 943 641 Q957 652 966 668 Q979 669 984 684 Q972 687 985 696 Q994 707 981 720 Q988 728 1002 749 L1003 754 H876 Z",
       ),
     );
-    c.drawImage(this.art("bridge"), 870, 600, 140, 160, 870, 600, 140, 160);
+    c.drawImage(bg, 870, 1180, 140, 160, 870, 600, 140, 160);
     c.restore();
   }
-
-  private bridge(degrees: number) {
-    const c = this.c,
-      a = -radians(degrees);
-    const mill = this.art("mill");
-    const bolt = (x: number, y: number, r: number) => {
-      c.beginPath();
-      c.arc(x, y, r, 0, 2 * Math.PI);
-      c.fillStyle = "#ffc56a";
-      c.fill();
-      c.strokeStyle = "#532616";
-      c.lineWidth = 1.5;
-      c.stroke();
-      c.beginPath();
-      c.arc(x - 0.6, y - 0.9, r * 0.48, 0, 2 * Math.PI);
-      c.fillStyle = "#fff2ad";
-      c.fill();
-    };
-    // This is an oblique projection. The span rotates on the near pin
-    // while the depth of the walkway projects vertically, like the far bank.
-    const d = span / 14;
-    c.save();
-    c.translate(hinge.x, hinge.y);
-    c.save();
-    c.transform(Math.cos(a), Math.sin(a), 0, 1, 0, 0);
-    c.fillStyle = "#48231b";
-    c.fillRect(-1, -61, span + 2, 62);
-    for (let i = 0; i < 14; i++) {
-      c.save();
-      c.translate(i * d, -1);
-      c.rotate(-Math.PI / 2);
-      c.drawImage(mill, 297, 473 + (i % 6) * 12, 53, 22, 0, 0, 58, d);
-      const light = c.createLinearGradient(0, 0, 58, 0);
-      light.addColorStop(0, "#69260975");
-      light.addColorStop(0.19, "#ed862028");
-      light.addColorStop(0.86, "#ffc56e44");
-      light.addColorStop(1, "#ffcf70a8");
-      c.fillStyle = light;
-      c.fillRect(0, 0, 58, d);
-      c.strokeStyle = "#6b321a";
-      c.lineWidth = 1.6;
-      c.strokeRect(0, 0, 58, d);
-      c.fillStyle = "#ffdf96";
-      c.fillRect(1, 1, 56, 1.4);
-      c.fillStyle = "#47211b";
-      for (const x of [8, 50]) {
-        c.beginPath();
-        c.arc(x, d / 2, 1.85, 0, 2 * Math.PI);
-        c.fill();
-      }
-      c.restore();
-    }
-    c.restore();
-    c.rotate(a);
-    c.fillStyle = "#47211b";
-    c.fillRect(-3, -7, span + 6, 31);
-    for (let i = 0; i < 4; i++)
-      c.drawImage(
-        mill,
-        287,
-        410 + i * 24,
-        77,
-        24,
-        (i * span) / 4,
-        -5,
-        span / 4,
-        27,
-      );
-    c.fillStyle = "#ffce80";
-    c.fillRect(0, -5, span, 3);
-    for (const i of [0, 1, 3, 4]) {
-      const x = (span * i) / 4;
-      const metal = c.createLinearGradient(0, -7, 0, 26);
-      metal.addColorStop(0, "#ffd777");
-      metal.addColorStop(0.45, "#a7511a");
-      metal.addColorStop(1, "#fbc762");
-      c.fillStyle = metal;
-      c.strokeStyle = "#512312";
-      c.beginPath();
-      c.roundRect(x - 7, -7, 14, 33, 2);
-      c.fill();
-      c.stroke();
-      bolt(x, -1, 2.6);
-      bolt(x, 19, 2.6);
-    }
-    this.sprite("beam", span * 0.76, 29, 95);
-    c.restore();
-    for (let i = 0; i <= 4; i++) {
-      const { x, y } = boardPoint(degrees, (i * span) / 4, 57);
-      c.fillStyle = "#64351d";
-      c.fillRect(x - 4, y - 16, 8, 18);
-      c.fillStyle = "#b56a30";
-      c.fillRect(x - 2, y - 16, 3, 17);
-      bolt(x, y - 16, 4.6);
-    }
-    c.save();
-    c.beginPath();
-    c.arc(hinge.x, hinge.y, 16, 0, Math.PI * 2);
-    c.clip();
-    c.drawImage(
-      this.art("wheel"),
-      94,
-      97,
-      84,
-      84,
-      hinge.x - 16,
-      hinge.y - 16,
-      32,
-      32,
-    );
-    c.restore();
-  }
-
-  // The lower planks end in an open loading edge above the shelf. Only
-  // the upper section has a raised rail. Paint that in FRONT of the paws.
-  private rail(lift: number) {
+  private pin(x: number, y: number, r: number) {
     const c = this.c;
-    c.save();
-    c.translate(hinge.x, hinge.y);
-    c.rotate(-radians(lift));
-    const start = 207;
-    c.fillStyle = "#4c2518";
-    c.fillRect(start, -19, span - start, 14);
-    c.fillStyle = "#bd7132";
-    c.fillRect(start, -17, span - start, 10);
-    c.fillStyle = "#ffd48c";
-    c.fillRect(start, -17, span - start, 3);
-    for (const x of [start, span]) {
-      c.fillStyle = "#4e261b";
-      c.fillRect(x - 4, -22, 9, 26);
-      c.fillStyle = "#d38c3e";
-      c.fillRect(x - 2, -20, 5, 23);
-      c.fillStyle = "#ffda78";
-      c.beginPath();
-      c.arc(x, -19, 4, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.restore();
+    const brass = c.createLinearGradient(x - r, y - r, x + r, y + r);
+    brass.addColorStop(0, "#fff7ba");
+    brass.addColorStop(0.32, "#ffcc5d");
+    brass.addColorStop(0.7, "#9f4416");
+    brass.addColorStop(1, "#ffae49");
+    c.fillStyle = brass;
+    c.strokeStyle = "#4d2415";
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.arc(x, y, r, 0, tau);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#fff2aa";
+    c.beginPath();
+    c.arc(x - r * 0.3, y - r * 0.4, r * 0.28, 0, tau);
+    c.fill();
   }
-
-  private mother(t: number) {
-    const lean = ease(t, 6.32, 7.16);
-    const x = 1349 - 26 * lean,
-      y = 554;
-    this.shadow(1374 - 14 * lean, y - 5, 80, 16);
-    this.shadow(x, y - 3, 41, 7);
-    if (t < 6.27) {
-      const bark = pulse(t, 3.1, 3.76);
-      this.sprite(
-        bark > 0.1 ? "parent" : "watch",
-        x,
-        y,
-        bark > 0.1 ? 119 : 112,
-        3 * bark,
-        0.258,
-      );
-    } else if (t < 6.54) {
-      this.sprite("alarm", x, y, 116, -3 * pulse(t, 6.27, 6.54), 0.265);
-    } else if (t < 7.14) {
-      this.sprite("step", x, y, 137, -4 * lean, 0.367);
-    } else {
-      const lookDown = ease(t, 9.32, 9.98);
-      const call = pulse(t, 8.47, 8.91) + pulse(t, 12.79, 13.29);
-      const angle =
-        2 * pulse(t, 7.15, 8.14) -
-        3 * lookDown +
-        3 * ease(t, 9.9, 10.24) -
-        2 * pulse(t, 13.55, 15.8);
-      const name =
-        call > 0.1
-          ? t < 9
-            ? "highCall"
-            : "call"
-          : t < 9.53
-            ? "follow"
-            : t < 9.78
-              ? "lean"
-              : "stoop";
-      this.sprite(
-        name,
-        x,
-        y,
-        148,
-        angle + 3 * call,
-        name === "call" ? 0.416 : 0.38,
-      );
-    }
-  }
-
-  private bow(t: number) {
-    const bark = pulse(t, 0.19, 0.67);
-    const scratch = pulse(t, 1.115, 1.31) + pulse(t, 1.405, 1.6);
-    const x = 722;
-    this.shadow(x, 563, 66, 12);
-    this.shadow(x - 46, 563, 14, 4, 0.63);
-    this.shadow(x + 18, 565, 25, 5, 0.7);
-    const name =
-      t > 1.7
-        ? "smile"
-        : t < 0.16 || t >= 0.99
-          ? "bow"
-          : t < 0.22
-            ? "smile"
-            : t < 0.28
-              ? "inhale"
-              : t < 0.37
-                ? "woof"
-                : t < 0.56
-                  ? "bark"
-                  : t < 0.68
-                    ? "woof"
-                    : t < 0.82
-                      ? "settle"
-                      : "smile";
-    const wag = 13 * Math.sin((4 * Math.PI * t) / 1.8);
-    this.sprite(
-      name,
-      x - 46,
-      567,
-      113,
-      -1.2 * bark - 1.05 * scratch,
-      0.091,
-      wag,
-    );
-  }
-
-  private run(t: number) {
-    const { beat, dt, phase, air, fore, hind, floor } = stride(t);
-    const x = fore - 34 + (dt * 94) / 0.6;
-    this.shadow(x, floor - 3, 65, 10, 0.8 - 0.37 * air);
-    if (dt < 0.22) {
-      // Front toes stay over the same two boards while the shoulder
-      // comes forward. Let the hind pair swing under on the passing cel.
-      if (dt < 0.099)
-        this.sprite(
-          "plant",
-          fore,
-          floor,
-          125,
-          5 * progress(dt, 0, 0.099),
-          0.76,
-        );
-      else
-        this.sprite(
-          "pass",
-          fore,
-          floor,
-          118,
-          -4 + 7 * progress(dt, 0.099, 0.22),
-          0.573,
-        );
-    } else if (dt < 0.38) {
-      const load = ease(dt, 0.22, 0.308);
-      if (dt < 0.3) this.sprite("coil", hind, floor, 107, 3 * load, 0.154);
-      else if (dt < 0.347) this.sprite("spring", hind, floor, 104, 1, 0.189);
-      else this.sprite("extend", hind, floor, 128, -2, 0.06);
-    } else {
-      const y = floor - 19 * air - (beat < 2 ? 4 * phase : 0);
-      const pose = phase < 0.32 ? "extend" : phase < 0.79 ? "runpup" : "plant";
-      this.sprite(
-        pose,
-        hind + 56 + (39 + (beat === -1 ? 13 : 0)) * phase,
-        y,
-        125,
-        -4 + 8 * phase,
-      );
-    }
-  }
-
-  private slip({ t, lift, crumb: { x, y } }: OpeningFrame) {
-    if (t < release) {
-      const catchPaw =
-        pulse(t, 7.15, 7.49) +
-        pulse(t, 7.77, 8.08) +
-        pulse(t, 8.36, 8.63) +
-        pulse(t, 8.77, 9.05);
-      this.shadow(x, y - 2, 61, 9, 0.68, -lift);
-      if (t < 7.15) this.sprite("brake", x, y, 122, -lift);
-      else {
-        const claw = catchPaw > 0.42;
-        this.sprite(
-          claw ? "scrabble" : "slide",
-          x,
-          y,
-          claw ? 143 : 136,
-          -lift + 2 * catchPaw,
-        );
-      }
-      return;
-    }
-    const f = progress(t, release, impact);
-    this.shadow(landing.x, landing.y, 61 + 11 * f, 11, 0.75 * f * f);
-    // Roll off the open edge, then let gravity carry the paws into
-    // the same point on the stone as the compression drawing.
-    this.sprite(
-      f < 0.12 ? "slide" : "drop",
+  private timber(x: number, y: number, w: number, h: number, grain: number) {
+    const c = this.c;
+    c.drawImage(
+      this.source("mill"),
+      287,
+      410 + (grain % 6) * 24,
+      77,
+      24,
       x,
       y,
-      f < 0.12 ? 136 : 116,
-      -lift * (1 - ease(f, 0, 0.53)) + 6 * pulse(f, 0.46, 1),
+      w,
+      h,
     );
+    const sun = c.createLinearGradient(x, y, x, y + h);
+    sun.addColorStop(0, "#ffda88b8");
+    sun.addColorStop(0.38, "#ee993050");
+    sun.addColorStop(1, "#70321087");
+    c.fillStyle = sun;
+    c.fillRect(x, y, w, h);
+    c.strokeStyle = "#532719";
+    c.lineWidth = 1.4;
+    c.strokeRect(x, y, w, h);
+    c.fillStyle = "#ffde94";
+    c.fillRect(x + 1, y + 1, w - 2, 1.7);
   }
-
-  private ledge(t: number) {
-    const { x, y } = landing;
-    const up = ease(t, 10.76, 12.12);
-    this.shadow(x, y - 4, 76 - 16 * up, 12, 0.83);
-    this.shadow(x + 13, y - 2, 46 - 11 * up, 5, 0.75);
-    const age = t - impact;
-    if (age < 0.5) {
-      const p = age / 0.5;
-      const c = this.c;
+  private rail(degrees: number, near: boolean) {
+    const c = this.c;
+    const start = near ? 188 : 0,
+      height = near ? 18 : 32;
+    const origin = boardPoint(degrees, 0, near ? 0 : 94);
+    c.save();
+    c.translate(origin.x, origin.y);
+    c.rotate(-radians(degrees));
+    for (let i = 0; i <= (near ? 2 : 4); i++) {
+      const x = start + (i * (span - start)) / (near ? 2 : 4);
       c.save();
-      for (let i = 0; i < 12; i++) {
-        const sign = i % 2 ? 1 : -1;
-        const px = x + sign * (26 + i * 2 + (21 + i) * Math.sqrt(p));
-        const py = y - 3 - p * (8 + (i % 4) * 5);
-        c.globalAlpha = (1 - p) ** 2 * 0.8;
-        c.fillStyle = i % 3 ? "#ffe6af" : "#dfa85d";
-        c.beginPath();
-        c.arc(px, py, (2 + (i % 4)) * (1 + p * 1.3), 0, Math.PI * 2);
-        c.fill();
-      }
+      c.translate(x, 0);
+      c.rotate(-Math.PI / 2);
+      this.timber(-4, -5, height + 8, 10, i);
       c.restore();
     }
-    // All the recovery and seated poses register on the near front
-    // foot. Only the far front foot leaves the ground to reach.
-    const toe = x + 16;
-    if (age < 0.066) this.sprite("catch", toe, y, 127, 0, 0.6);
-    else if (age < 0.134) this.sprite("slide", toe, y, 138, 0, 0.695);
-    else if (age < 0.27) this.sprite("land", toe, y, 139, 0, 0.565);
-    else if (t < 10.66) this.sprite("awake", toe, y, 137, 0, 0.576);
-    else if (t < 10.79) this.sprite("chinUp", toe, y, 129, 0, 0.602);
-    else if (t < 10.94) this.sprite("peek", toe, y, 128, 0, 0.61);
-    else if (t < 11.03) this.sprite("prop", toe, y, 124, 0, 0.627);
-    else if (t < 11.11) this.sprite("liftChin", toe, y, 125, 0, 0.656);
-    else if (t < 11.19) this.sprite("raise", toe, y, 125, 0, 0.656);
-    else if (t < 11.27) this.sprite("straighten", toe, y, 124, 0, 0.655);
-    else if (t < 11.35) this.sprite("brace", toe, y, 121, 0, 0.631);
-    else if (t < 11.43) this.sprite("press", toe, y, 120, 0, 0.646);
-    else if (t < 11.58) this.sprite("kneel", toe, y, 117, 0, 0.66);
-    else if (t < 11.72) this.sprite("fold", toe, y, 110, 0, 0.643);
-    else if (t < 12.08) this.sprite("sit", toe, y, 109, 0, 0.642);
-    else if (t < 14.06 || (t >= 15.42 && t < 16.32))
-      this.sprite("look", toe, y, 94, -1.6 * pulse(t, 12.08, 13.89), 0.696);
-    else if (t < 15.42)
-      this.sprite("appeal", toe, y, 103, -2.4 * pulse(t, 14.06, 15.42), 0.575);
-    else if (t < 16.94)
-      this.sprite("listen", toe, y, 89, 2 * pulse(t, 16.32, 16.94), 0.66);
-    else if (t < 17.65)
-      this.sprite("offer", toe, y, 93, 1.8 * pulse(t, 16.94, 17.65), 0.655);
-    else this.sprite("cheek", toe, y, 90, -2 * pulse(t, 17.65, 18.56), 0.67);
+    this.timber(start - 5, -height, span - start + 10, 8, 2);
+    for (let i = 0; i <= (near ? 2 : 4); i++) {
+      const x = start + (i * (span - start)) / (near ? 2 : 4);
+      this.pin(x, -height + 2, 4.2);
+    }
+    c.restore();
   }
-
-  private puppy(frame: OpeningFrame) {
-    if (frame.t < 1.82) this.bow(frame.t);
-    else if (frame.t < 4.82) this.run(frame.t);
-    else if (frame.t < impact) this.slip(frame);
-    else this.ledge(frame.t);
+  private bridge(lift: number) {
+    const c = this.c,
+      a = -radians(lift),
+      d = span / 14;
+    c.save();
+    c.translate(hinge.x, hinge.y);
+    c.transform(Math.cos(a), Math.sin(a), -19 / 94, 1, 0, 0);
+    c.fillStyle = "#552218";
+    c.fillRect(-2, -94, span + 4, 96);
+    for (let i = 0; i < 14; i++) {
+      c.save();
+      c.translate(d * i, 0);
+      c.rotate(-Math.PI / 2);
+      this.timber(0, 0, 94, d, i);
+      // Split highlights and darker knots follow each board across the walk.
+      c.lineWidth = 0.8;
+      c.strokeStyle = "#9f5019a8";
+      for (let j = 0; j < 4; j++) {
+        const end = ((j + i) % 3) * 7;
+        c.beginPath();
+        c.moveTo(11 + end, j * 4 + 5);
+        c.bezierCurveTo(37, j * 4 + 3, 59, j * 4 + 7, 86 - end, j * 4 + 4);
+        c.stroke();
+      }
+      for (const u of [9, 85]) this.pin(u, d / 2, 2.2);
+      c.restore();
+    }
+    const sun = c.createLinearGradient(0, -94, 0, 0);
+    sun.addColorStop(0, "#552318ab");
+    sun.addColorStop(0.19, "#ffca6964");
+    sun.addColorStop(0.69, "#ffdf9296");
+    sun.addColorStop(1, "#d7793138");
+    c.fillStyle = sun;
+    c.fillRect(0, -94, span, 94);
+    c.restore();
+    this.rail(lift, false);
+    c.save();
+    c.translate(hinge.x, hinge.y);
+    c.rotate(a);
+    for (let i = 0; i < 4; i++) this.timber((i * span) / 4, 0, span / 4, 21, i);
+    for (const u of [2, span * 0.25, span * 0.5, span * 0.75, span - 2]) {
+      c.fillStyle = "#b56a28";
+      c.strokeStyle = "#55281a";
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.roundRect(u - 6, -2, 12, 26, 2);
+      c.fill();
+      c.stroke();
+      this.pin(u, 4, 2.8);
+      this.pin(u, 17, 2.8);
+    }
+    const beam = this.source("beam");
+    c.drawImage(beam, 88, 1, 61, (61 * beam.height) / beam.width);
+    c.beginPath();
+    c.arc(0, 4, 16, 0, tau);
+    c.clip();
+    c.drawImage(this.source("wheel"), 94, 97, 84, 84, -16, -12, 32, 32);
+    c.restore();
   }
-
+  private dust(t: number) {
+    const c = this.c,
+      f = progress(t, impact, impact + 0.51);
+    if (f === 1 || t < impact) return;
+    c.save();
+    c.globalAlpha = 0.81 * (1 - f) ** 2;
+    for (let i = 0; i < 18; i++) {
+      const x =
+        landing.x + (i % 2 ? 1 : -1) * (26 + i * 2 + (16 + i) * Math.sqrt(f));
+      const y = landing.y - 4 - f * (14 + (i % 4) * 5);
+      c.fillStyle = i % 3 ? "#ffe6af" : "#dfa85d";
+      c.beginPath();
+      c.arc(x, y, (2 + (i % 4)) * (1 + f * 1.3), 0, tau);
+      c.fill();
+    }
+    c.restore();
+  }
   paint(frame: OpeningFrame) {
     const c = this.c,
       canvas = c.canvas;
-    const { t, lift, lever } = frame;
+    const { shot, t, lift, lever, crumb } = frame;
     const ratio = canvas.clientWidth / canvas.clientHeight || 1.6;
-    const height = Math.min(1536, Math.round(1920 / ratio));
-    const width = Math.round(height * ratio);
+    const height = Math.max(
+        1,
+        Math.min(
+          Math.round(canvas.clientHeight * devicePixelRatio),
+          1536,
+          Math.round(2560 / ratio),
+        ),
+      ),
+      width = Math.round(height * ratio);
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
     }
-    const view = stageView(frame, width / height);
-    const scale = width / view.width;
+    const view = stageView(frame, width / height),
+      scale = width / view.width;
     c.setTransform(scale, 0, 0, scale, -view.x * scale, -view.y * scale);
-    c.imageSmoothingEnabled = true;
-    c.drawImage(frame.shot === 7 ? this.closeup() : this.art("bridge"), 0, 0);
-    if (frame.shot !== 0) {
-      this.river(t);
+    const valley = this.source("opening/valley");
+    // Tile only beyond the painted overscan on unusually large panoramas.
+    const w = valley.width,
+      h = valley.height;
+    for (
+      let j = Math.floor((view.y + 580) / h);
+      j < Math.ceil((view.y + 580 + view.height) / h);
+      j++
+    )
+      for (
+        let i = Math.floor(view.x / w);
+        i < Math.ceil((view.x + view.width) / w);
+        i++
+      ) {
+        c.save();
+        c.translate(i * w + (i % 2 ? w : 0), j * h - 580 + (j % 2 ? h : 0));
+        c.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1);
+        c.drawImage(valley, 0, 0);
+        c.restore();
+      }
+    if (shot !== 0) {
+      this.river(t, view.y, view.y + view.height);
       this.bridge(lift);
-      this.mother(t);
-      drawBrack(c, this.source, t, lever);
+      if (view.x + view.width > 1280) {
+        this.shadow(1392, 557, 83, 17);
+        drawMom(c, this.source, t);
+      }
+      if (view.x < 1010 && view.y < 525) drawBrack(c, this.source, t, lever);
     }
-    this.puppy(frame);
-    if (frame.shot !== 0) this.rail(lift);
+    if (t < release) this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75, -lift);
+    else
+      this.shadow(
+        landing.x,
+        landing.y - 3,
+        71,
+        12,
+        0.82 * progress(t, release, impact) ** 2,
+      );
+    drawPup(c, this.source, frame);
+    if (shot !== 0) this.rail(lift, true);
+    this.dust(t);
   }
 }

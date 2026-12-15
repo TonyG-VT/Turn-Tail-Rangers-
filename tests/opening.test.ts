@@ -7,6 +7,8 @@ import {
   impact,
   stageView,
   stride,
+  deckPosition,
+  runStop,
   cuts,
   end,
   hinge,
@@ -35,77 +37,89 @@ it("stages the ram between the crossing and the slip, keeps the hinge fixed and 
   expect(openingFrame(clack)).toMatchObject({ lever: 0, lift: 0 });
   expect(openingFrame(latch).lever).toBe(1);
   expect(openingFrame(latch).lift).toBeGreaterThan(4);
-  const heights = [];
+  expect(openingFrame(clack + 1 / 30).lift).toBeGreaterThan(0);
+  let prev = 0;
   for (let i = 0; i <= 19 * 60; i++) {
-    const t = i / 60,
-      { lift, view, crumb } = openingFrame(t);
+    const { t, lift, crumb, lever } = openingFrame(i / 60);
     expect(boardPoint(lift, 0)).toEqual(hinge);
-    expect(
-      view.x >= 0 &&
-        view.y >= 0 &&
-        view.x + view.width <= 1536 &&
-        view.y + (view.width * 5) / 8 <= 1024,
-    ).toBe(true);
+    expect(boardPoint(lift, 0, 94)).toEqual({ x: 992, y: 512 });
+    expect(lift).toBeGreaterThanOrEqual(prev);
+    expect(lever).toBeGreaterThanOrEqual(openingFrame((i - 1) / 60).lever);
     if (t < clack) expect(lift).toBe(0);
-    else heights.push(boardPoint(lift, span).y);
-    if (t >= 9 && t < 10) {
-      expect(landing.y).toBeLessThan(view.y + (view.width * 5) / 8);
-      expect(crumb.y).toBeLessThan(landing.y);
-    }
+    if (t >= 9 && t < impact) expect(crumb.y).toBeLessThan(landing.y);
+    prev = lift;
   }
-  expect(heights).toEqual([...heights].sort((a, b) => b - a));
   expect(openingFrame(9).lift).toBe(48);
-  expect(openingFrame(release).crumb).toEqual(boardPoint(48, 150));
+  expect(openingFrame(release).crumb).toEqual(boardPoint(48, 92));
   const y = (t: number) => openingFrame(t).crumb.y;
   expect(y((release + impact) / 2) - y(release)).toBeCloseTo(
     (y(impact) - y(release)) / 4,
   );
-  expect(openingFrame(10).crumb).toEqual(landing);
+  expect(openingFrame(impact).crumb).toEqual(landing);
 });
 
-it("holds the shot through impact and keeps the hinge, lever, ram, raised span and shelf together", () => {
+it("keeps the same board across cuts and releases through the open section", () => {
   expect(openingFrame(impact - 0.05).shot).toBe(
     openingFrame(impact + 0.25).shot,
   );
-  let lastLever = 0,
-    lastX = Infinity;
-  for (let i = 0; i < 19 * 60; i++) {
-    const frame = openingFrame(i / 60);
-    const { lever, t, crumb, shot } = frame;
-    expect(lever).toBeGreaterThanOrEqual(lastLever);
-    lastLever = lever;
-    if (t >= 7 && t <= impact) {
-      expect(crumb.x).toBeLessThanOrEqual(lastX);
-      lastX = crumb.x;
-    }
-    for (const aspect of [1.6, 4 / 3, 1, 768 / 937]) {
-      const { x, y, width, height } = stageView(frame, aspect);
+  for (const at of [1.78, 4.5, 5.2, 7, 9, release, impact, 10.32, 13, 16]) {
+    const a = openingFrame(at - 0.00001),
+      b = openingFrame(at);
+    expect(
+      Math.hypot(a.crumb.x - b.crumb.x, a.crumb.y - b.crumb.y),
+    ).toBeLessThan(0.01);
+  }
+  let last = 203;
+  for (let i = 312; i <= 567; i++) {
+    const { t, lift, crumb } = openingFrame(i / 60);
+    const { along, depth } = deckPosition(t);
+    expect(crumb).toEqual(boardPoint(lift, along, depth));
+    expect(along).toBeLessThanOrEqual(last);
+    expect(depth).toBeGreaterThanOrEqual(0);
+    if (depth < 27) expect(along + 66).toBeLessThan(188);
+    last = along;
+  }
+  expect(last).toBeLessThan(95);
+});
+
+it("keeps six window shapes inside the painting at one scale, with room for the dogs, brass and shelf", () => {
+  for (let i = 0; i < 19 * 30; i++) {
+    const f = openingFrame(i / 30);
+    for (const aspect of [1.6, 16 / 9, 2560 / 1080, 4 / 3, 0.75, 390 / 844]) {
+      const { x, y, width, height } = stageView(f, aspect);
+      expect(width / height).toBeCloseTo(aspect);
       expect(
-        x >= 0 && x + width <= 1536 && y >= 0 && y + height <= 1024.001,
+        x >= 0 && y >= -580 && x + width <= 2048 && y + height <= 1852,
       ).toBe(true);
-      if ([3, 4, 6].includes(shot)) {
-        expect(x < 635 && x + width > 1420 && y < 245 && y + height > 724).toBe(
-          true,
-        );
-        expect(boardPoint(frame.lift, span, 78).y).toBeGreaterThan(y);
+      expect(f.crumb.x - x).toBeGreaterThan(60);
+      expect(x + width - f.crumb.x).toBeGreaterThan(60);
+      expect(y + height - f.crumb.y).toBeGreaterThan(8);
+      if ([2, 3, 4, 6].includes(f.shot)) {
+        expect(x < 635 && x + width > 1480 && y < 236).toBe(true);
+        expect(boardPoint(f.lift, span, 94).y - y).toBeGreaterThan(35);
+        if (f.shot !== 2) expect(y + height).toBeGreaterThan(740);
       }
     }
   }
 });
-it("holds each supporting paw on its stone or board during the five bounds", () => {
-  for (let i = 0; i < 5; i++) {
-    const at = 2.2 + 0.6 * i;
-    const front = stride(at),
-      rear = stride(at + 0.221);
-    expect(front.leg).toBe("front");
-    expect(rear.leg).toBe("hind");
-    expect(front.fore >= hinge.x).toBe(i >= 2);
-    for (let j = 1; j < 38; j++) {
-      const sample = stride(at + j / 100);
-      if (j !== 22) expect(sample.toe).toBe(j < 22 ? front.toe : rear.toe);
-    }
-    expect(stride(at + 0.49).air).toBeCloseTo(1);
-  }
+
+it("plants both front and both hind paws on seven strides, then brakes", () => {
+  for (let i = 0; i <= 6; i++)
+    for (const front of [true, false])
+      for (const near of [true, false]) {
+        const at = 1.9 + i * 0.5 + (front ? 0 : 0.25);
+        const contact = stride(at, front, near);
+        expect(contact.planted).toBe(true);
+        expect(contact.toe >= boardPoint(0, 0, near ? 47 : 51).x).toBe(i >= 3);
+        for (let j = 1; j <= 17; j++)
+          expect(stride(at + j / 100, front, near)).toEqual(contact);
+        if (i < 6)
+          expect(stride(at + 0.31, front, near).height).toBeGreaterThan(10);
+        else
+          expect(contact.toe - runStop).toBe(
+            (front ? 18 : -32) + (near ? 0 : 16),
+          );
+      }
 });
 it("holds a single reduced-motion pose per beat and uses exactly the existing story", () => {
   for (const [i, at] of cuts.entries()) {

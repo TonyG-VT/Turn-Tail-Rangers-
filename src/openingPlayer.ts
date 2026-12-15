@@ -1,4 +1,4 @@
-import { end, OpeningClock, openingFrame, progress } from "./opening";
+import { ease, end, OpeningClock, openingFrame, progress } from "./opening";
 import { OpeningStage } from "./openingStage";
 import { OpeningMix, preferences } from "./sound";
 
@@ -8,6 +8,7 @@ export class OpeningPlayer {
   private last?: number;
   private stage!: OpeningStage;
   private root!: HTMLElement;
+  private title?: HTMLElement;
   private preview!: HTMLElement;
   private canvas!: HTMLCanvasElement;
   private caption!: HTMLOutputElement;
@@ -30,11 +31,16 @@ export class OpeningPlayer {
     // Keep the preview out of both the tab order and delegated input handlers.
     const { content } = root.querySelector("template")!;
     this.preview = content.firstElementChild as HTMLElement;
-    this.preview.inert = true;
-    this.preview.setAttribute("aria-hidden", "true");
-    this.preview.querySelectorAll("[data-act]").forEach((button) => {
-      button.removeAttribute("data-act");
-    });
+    this.title = root.querySelector<HTMLElement>(".cover") ?? undefined;
+    for (const layer of [this.preview, this.title]) {
+      if (!layer) continue;
+      layer.inert = true;
+      layer.setAttribute("aria-hidden", "true");
+      layer.querySelectorAll("[data-act],[data-primary]").forEach((button) => {
+        button.removeAttribute("data-act");
+        button.removeAttribute("data-primary");
+      });
+    }
     this.canvas = root.querySelector("canvas")!;
     this.caption = root.querySelector("output")!;
     this.speaker = root.querySelector(".voice")!;
@@ -102,9 +108,23 @@ export class OpeningPlayer {
       this.caption.textContent = frame.caption;
     if (frame.t !== this.paintedTime) this.stage.paint(frame);
     this.paintedTime = frame.t;
-    if (this.dissolve > 0) {
+    const now = this.clock.seconds;
+    if (this.title) {
+      this.title.style.opacity = String(1 - ease(now, 0, 0.24));
+      if (now >= 0.24) {
+        this.title.remove();
+        this.title = undefined;
+      }
+    }
+    const captions = this.caption.parentElement!;
+    captions.style.opacity = String(1 - ease(now, 18.15, 18.37));
+    captions.inert = now >= 18.37;
+    if (now > 18.38) {
       if (!this.preview.isConnected) this.root.append(this.preview);
-      this.preview.style.opacity = String(this.dissolve);
-    } else if (this.preview.isConnected) this.preview.remove(); // Replay.
+      this.preview.style.opacity = String(ease(now, 18.38, 18.72));
+      const panel = String(ease(now, 18.72, end));
+      for (const child of this.preview.children)
+        (child as HTMLElement).style.opacity = panel;
+    } else if (this.preview.isConnected) this.preview.remove(); // Replay
   }
 }

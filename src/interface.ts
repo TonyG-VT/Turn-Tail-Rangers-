@@ -820,7 +820,13 @@ export class Interface {
         .forEach((el) =>
           prev.set(el.dataset.act!.split(":")[1], el.getBoundingClientRect()),
         );
+    // Retain the exact title (including New game on a save) for the
+    // opening dissolve. It becomes an inert painting before the next frame.
+    const cover = g.mode === "scene" && g.j.run.page === "story"
+      ? get("ui").querySelector<HTMLElement>(".cover")
+      : null;
     get("ui").innerHTML = inner;
+    if (cover) get("ui").querySelector(".prologue")?.append(cover);
     if (g.mode === "scene" && g.j.run.page === "ranger") {
       // Play can leave the pointer right over Fern. Wait for deliberate motion.
       const cards = get("ui").querySelector(".trio")!;

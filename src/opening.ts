@@ -36,7 +36,7 @@ export function ease(t: number, a: number, b: number) {
 export const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 function camera(shot: number, t: number) {
-  const move = ease(t, cuts[shot], cuts[shot + 1] ?? end);
+  const move = ease(t, shot === 0 ? 0.2 : cuts[shot], cuts[shot + 1] ?? end);
   switch (shot) {
     case 0: {
       return {

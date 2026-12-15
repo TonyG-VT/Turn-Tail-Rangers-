@@ -449,19 +449,16 @@ export class OpeningStage {
       this.shadow(x - 46, 563, 14, 4, 0.63);
       this.shadow(x + 41, 562, 14, 4, 0.64);
       this.shadow(x + 18, 565, 25, 5, 0.7);
-      const name =
-        t < 0.12 || t >= 1.06
-          ? "bow"
-          : t < 0.22 || t >= 0.87
-            ? "smile"
-            : t < 0.3
-              ? "inhale"
-              : t >= 0.73
-                ? "settle"
-                : t < 0.41 || t >= 0.61
-                  ? "woof"
-                  : "bark";
-      const wag = 13 * Math.sin(4 * Math.PI * progress(t, 0, 1.6));
+      // Leave a short, clear silhouette between the title and the bark.
+      let name: Cel = "bow";
+      if (t >= 0.2 && t < 1.06) {
+        name = "smile";
+        if (t >= 0.26 && t < 0.32) name = "inhale";
+        if (t >= 0.32 && t < 0.73) name = "woof";
+        if (t >= 0.41 && t < 0.61) name = "bark";
+        if (t >= 0.73 && t < 0.87) name = "settle";
+      }
+      const wag = 13 * Math.sin(4 * Math.PI * progress(t, 0.2, 1.69));
       this.sprite(
         name,
         x,

@@ -350,9 +350,9 @@ export class Interface {
         ? "Copper Rooftops"
         : "Mill Gardens";
   }
-  fade(t: number) {
+  fade(t: number, animate = true) {
     this.fadeEl.style.opacity = String(t ** 4);
-    if (t === 0)
+    if (t === 0 && animate)
       this.fadeEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
   }
   announce(id: Line, toast = false) {

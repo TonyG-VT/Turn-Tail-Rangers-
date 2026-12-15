@@ -252,7 +252,7 @@ export class Journey {
       this.page("title");
     }
   }
-  reset(slot: Slot) {
+  reset(slot: Slot, fade = true) {
     const g = this.g;
     this.slot = slot;
     this.run = fresh();
@@ -262,7 +262,7 @@ export class Journey {
     g.active = undefined;
     g.cancelWalk();
     g.keys.clear();
-    g.ui.fade(0);
+    g.ui.fade(0, fade);
     g.ui.clearToast();
     Object.assign(g, {
       glove: false,
@@ -297,7 +297,8 @@ export class Journey {
     const slot = this.slot === "preview" ? "demo" : this.slot;
     const { ready, level } = this.run;
     const prior = this.available[slot]?.run;
-    this.reset(slot);
+    // Cut directly to the play bow. A reset flash would hide the first bark.
+    this.reset(slot, false);
     this.problems.restart();
     const r = this.run;
     r.ready = ready;

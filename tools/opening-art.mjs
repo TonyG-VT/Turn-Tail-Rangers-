@@ -11,6 +11,7 @@ const sheets = [
   ["acting", 694, 572, "bow", "bounce", "reach", "hesitate"],
   ["recover", 709, 470, "land", "alert", "gather", "look"],
   ["lift", 768, 442, "chin", "elbows", "tuckIn", "pushUp"],
+  ["woof", 621, 600, "smile", "inhale", "woof", "settle"],
   ["stride", 702, 510, "contact", "tuck", "spring", "brake"],
   ["mother", 617, 617, "watch", "rise", "call", "lean"],
 ];

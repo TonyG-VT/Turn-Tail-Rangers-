@@ -16,6 +16,10 @@ export const cels = [
   "strike",
   "drive",
   "bow",
+  "smile",
+  "inhale",
+  "woof",
+  "settle",
   "bark",
   "bounce",
   "contact",
@@ -62,8 +66,17 @@ const pulse = (t: number, a: number, b: number) =>
 
 // Cut-out joints, in fractions of a trimmed cel. Only the tail or the tip
 // of the ear turns about its root. Feet and the silhouette of the face stay put.
+const wagging = [
+  0.18,
+  0.32,
+  "M0 0 H.44 V.16 L.315 .17 L.252 .30 L.13 .385 H0 Z",
+] as const;
 const joints = {
-  bark: [0.18, 0.32, "M0 0 H.44 V.16 L.315 .17 L.252 .30 L.13 .385 H0 Z"],
+  smile: wagging,
+  inhale: wagging,
+  woof: wagging,
+  settle: wagging,
+  bark: wagging,
   bow: [0.17, 0.32, "M0 0 H.42 V.22 L.27 .27 L.10 .41 H0 Z"],
   watch: [0.74, 0.8, "M.67 .46 H1 V1 H.74 L.71 .78 L.61 .62 Z"],
   paw: [0.34, 0.322, "M0 .13 L.28 .15 L.34 .28 L.295 .45 L.18 .49 H0 Z"],
@@ -71,18 +84,23 @@ const joints = {
 
 export class OpeningStage {
   private c: CanvasRenderingContext2D;
-  private soft = document.createElement("canvas");
+  private soft?: HTMLCanvasElement;
   constructor(
     canvas: HTMLCanvasElement,
     private source: ImageSource,
   ) {
     this.c = canvas.getContext("2d", { alpha: false })!;
-    // Filter the background once. The ledge and the actors stay at full detail.
+  }
+  private closeup() {
+    if (this.soft) return this.soft;
+    // Filter only for the last shot. The ledge and actors stay sharp.
+    this.soft = document.createElement("canvas");
     this.soft.width = 1536;
     this.soft.height = 1024;
     const bg = this.soft.getContext("2d")!;
     bg.filter = "blur(1px)";
-    bg.drawImage(source("bridge"), 0, 0);
+    bg.drawImage(this.art("bridge"), 0, 0);
+    return this.soft;
   }
   private art(name: Picture) {
     return this.source(
@@ -431,7 +449,18 @@ export class OpeningStage {
       this.shadow(x - 46, 563, 14, 4, 0.63);
       this.shadow(x + 41, 562, 14, 4, 0.64);
       this.shadow(x + 18, 565, 25, 5, 0.7);
-      const name = t < 0.25 || t > 1.08 ? "bow" : t < 0.35 ? "bounce" : "bark";
+      const name =
+        t < 0.12 || t >= 1.06
+          ? "bow"
+          : t < 0.22 || t >= 0.87
+            ? "smile"
+            : t < 0.3
+              ? "inhale"
+              : t >= 0.73
+                ? "settle"
+                : t < 0.41 || t >= 0.61
+                  ? "woof"
+                  : "bark";
       const wag = 13 * Math.sin(4 * Math.PI * progress(t, 0, 1.6));
       this.sprite(
         name,
@@ -451,15 +480,17 @@ export class OpeningStage {
       const height = 4 * flight * (1 - flight) * 27;
       this.shadow(x, y - 3, 63, 9, 0.77 - height * 0.014);
       const [pose, width]: [Picture, number] =
-        phase < 0.13
-          ? ["contact", 117]
-          : phase < 0.29
-            ? ["tuck", 104]
-            : phase < 0.48
-              ? ["spring", 105]
-              : phase < 0.89
-                ? ["runpup", 118]
-                : ["contact", 117];
+        t < 2.08
+          ? ["bounce", 95]
+          : phase < 0.13
+            ? ["contact", 117]
+            : phase < 0.29
+              ? ["tuck", 104]
+              : phase < 0.48
+                ? ["spring", 105]
+                : phase < 0.89
+                  ? ["runpup", 118]
+                  : ["contact", 117];
       this.sprite(pose, x, y - height, width, height ? 12 * flight - 6 : 0);
     } else if (t < 10) {
       const skid = ease(t, 7.46, 8.36);
@@ -540,7 +571,7 @@ export class OpeningStage {
     const scale = c.canvas.width / view.width;
     c.setTransform(scale, 0, 0, scale, -view.x * scale, -view.y * scale);
     c.imageSmoothingEnabled = true;
-    c.drawImage(frame.shot === 7 ? this.soft : this.art("bridge"), 0, 0);
+    c.drawImage(frame.shot === 7 ? this.closeup() : this.art("bridge"), 0, 0);
     if (frame.shot !== 0) {
       this.river(t);
       this.bridge(lift);

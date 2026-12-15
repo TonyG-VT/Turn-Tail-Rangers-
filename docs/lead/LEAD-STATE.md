@@ -1,6 +1,6 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 15 Dec 2026, 5:58 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 15 Dec 2026, 5:55 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
@@ -36,7 +36,7 @@ Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, in
 - SECOND RECAST DONE ~5:23 PM (`~/ai-runs/turntail/voice-recast2-2026-12-15/`): Otto = Hans Karlsson, Puddle = Minty, Sizzle = Elowen, Tess = Juvy (runners-up Hansi, Alfwyn, Lily, Emmaline); 59 lines passed its checks with level changes only; 78,742 credits. Its caveats: three Puddle lines higher pitch, Juvy listed as a teenager. NEXT: my pitch and band checks plus a Gemini blind listen before the owner hears any, one character at a time.
 - OPENING FIX DONE 5:40 PM (Codex, `~/ai-runs/turntail/opening-fix-2026-12-15/`: 14 fixes with before/after frames in FIXES.md, 87 tests, 1,365 layout checks, three films; B2b packed; branch opening-scene at 90715c5 in `.helpers/turntail-opening`). NEXT: fresh Astra review (no codex-off switches) + Gemini (budgeted prompt) on the B2b films, then freeze `builds/b2b-opening/`, BUILDS row, merge keeping main's docs, play/index.html, film to the owner.
 - FIRST TEAM ROUND DONE 5:24 PM (PIPELINE-DONE; final/DIRECTION-FINAL.md, FOR-THE-OWNER.md, PICTURES.md). Its plan is not approved; it feeds the creature RPG round (that round's join reads it). Cron 2fef6c6a can go once the RPG round has its own check.
-- Last owner update: 5:58 PM, 15 Dec (chat: the live link, the loading screen, no sign-in on it; the list for the boss sent 5:25 PM).
+- Last owner update: 5:56 PM, 15 Dec (chat: the live link, the loading screen, no sign-in on it; the list for the boss sent 5:25 PM).
 
 ## Blocked
 - Nothing. (Owner added the repo to the guard ~1:05 PM; `origin` = TonyG-VT/Turn-Tail-Rangers-; main pushed 1:11 PM at 29ab249. Add a remote and push in SEPARATE commands: the guard checks the push's remote before the command runs.)

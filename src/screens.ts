@@ -34,7 +34,7 @@ export function story(g: Millbrook, voice: string) {
   const say = lines[g.line];
   const card = (art: string, title: string, controls: string) =>
     `<section class="eventCard"><div class="medal">${pic(art)}</div><div><h2>${title}</h2><p>${say}</p></div>${voice}<div class="actions">${controls}</div></section>`;
-  const save = !!j.available[j.slot];
+  const save = !!j.available.home;
   switch (r.page) {
     case "title":
       return `<div class="cover" style="--bg:url(${image("cover")})"><div class="brand">Varsity Tutors</div><section>
@@ -218,9 +218,9 @@ export function controls(g: Millbrook) {
   const j = g.j,
     r = j.run;
   return `<div class="presenter"><p>${slotNames[j.slot]} · ${volatile ? "This tab only" : "Local progress"} · Bridge challenges ${r.rows.length}/3</p>
- ${btn("insights", "Learning report", "gold")} ${btn("catalog", "K–5 curriculum")}<h3>Explore Grade 1</h3><div class="links">${btn("rush", "Eastbank & carts", "gold")}${btn("valley", "Adventures 3–20", "gold")}${btn("allskills", "Grade 1 lessons")}</div><p>These previews use a separate save.</p><h3>Start or resume a profile</h3><div class="links">${(["demo", "home", "sample"] as Slot[]).map((k) => btn("profile:" + k, slotNames[k], k === j.slot ? "gold" : "sub")).join("")}</div>
+ ${btn("insights", "Learning report", "gold")} ${btn("catalog", "K–5 curriculum")}<h3>Explore Grade 1</h3><div class="links">${btn("rush", "Eastbank & carts", "gold")}${btn("valley", "Adventures 3–20", "gold")}${btn("allskills", "Grade 1 lessons")}</div><p>These previews use a separate save.</p>${j.title && j.available.preview ? btn("resumePreview", "Resume preview") : ""}<h3>Start or resume a profile</h3><div class="links">${(["demo", "home", "sample"] as Slot[]).map((k) => btn("profile:" + k, slotNames[k], k === j.slot ? "gold" : "sub")).join("")}</div>
  <p>Presentation uses fixed questions. Adaptive play picks new ones. Sample history uses four simulated successes from yesterday.</p>
- ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resume", "Resume") : ""}` : ""}
+ ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resumeProfile", "Resume") : ""}` : ""}
  <h3>Preview a scene</h3><p>Jumps use a separate practice slot. Your run stays saved.</p><div class="links">${["Village", "Gate", "Split", "Creek", "Mill", "Bridge", "Boss", "Lodge"].map((n) => btn("jump:" + n.toLowerCase(), n)).join("")}</div>
  <p>Split opens 8 + 5 with the mirror selected. Move two sparks and pick 15. You lose your turn and the beetle hits you. Your friend then helps you count the sparks.</p></div>`;
 }

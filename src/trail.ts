@@ -392,7 +392,7 @@ export class Trail {
       return;
     }
     if (mode === "title") {
-      g.j.reset(g.j.slot);
+      g.j.reset("home");
       g.j.page("title");
       return;
     }

@@ -123,10 +123,7 @@ export class Journey {
   async boot() {
     const g = this.g;
     for (const key of slots) this.available[key] = await storage.load(key);
-    try {
-      const id = localStorage.getItem("turntail-beyond-current") as Slot;
-      if (slots.includes(id)) this.slot = id;
-    } catch {}
+    // The last writer can be a demo. Only Demo controls select another slot.
     this.initialized = true;
     if (g.mode === "scene" && this.run.page === "title") g.ui.render();
   }
@@ -165,10 +162,11 @@ export class Journey {
       localStorage.setItem("turntail-beyond-current", this.slot);
     } catch {}
   }
-  restore() {
+  restore(slot: Slot) {
     const g = this.g,
-      s = this.available[this.slot];
+      s = this.available[slot];
     if (!s) return;
+    this.slot = slot;
     try {
       if (
         !["mill", "village", "bridge", "lodge"].includes(s.data.area) ||
@@ -237,7 +235,7 @@ export class Journey {
       sound.hush();
       if (run.expedition?.view) g.trail.restore();
     } catch {
-      this.reset(this.slot);
+      this.reset("home");
       this.page("title");
     }
   }
@@ -958,10 +956,16 @@ export class Journey {
         this.begin();
         return true;
       case "resume":
-        this.restore();
+        this.restore("home");
+        return true;
+      case "resumeProfile":
+        this.restore(this.slot);
+        return true;
+      case "resumePreview":
+        this.restore("preview");
         return true;
       case "new":
-        this.reset(this.slot);
+        this.reset("home");
         this.page("title");
         return true;
       case "profile":

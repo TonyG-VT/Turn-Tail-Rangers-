@@ -309,11 +309,11 @@ export class Interface {
       this.dialog(action);
       return;
     }
-    if (g.paused) this.close();
+    if (g.paused) this.close(false);
     if (action.startsWith("visit:")) g.visit(action.slice(6));
     else if (action === "goal") g.visit(g.goal);
     else if (action === "reset") {
-      g.j.reset(g.j.slot);
+      g.j.reset("home");
       g.j.page("title");
     } else if (action === "restart") this.dialog("restart");
     else g.act(action);
@@ -1229,8 +1229,12 @@ export class Interface {
     if (id === "catalog") bindCatalog(g);
     get("modal").querySelector("button")?.focus({ preventScroll: true });
   }
-  close() {
+  close(dismiss = true) {
     if (!this.panel) return;
+    if (dismiss && this.g.j.title && this.g.j.slot !== "home") {
+      this.g.j.reset("home");
+      this.g.ui.render();
+    }
     sound.hush();
     this.panel = "";
     this.g.paused = false;

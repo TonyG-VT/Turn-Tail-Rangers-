@@ -6,6 +6,7 @@ import { mkdirSync } from "node:fs";
 const output = "public/opening/";
 mkdirSync(output, { recursive: true });
 const sheets = [
+  ["brack", 704, 585, "gallop", "rear", "strike", "drive"],
   ["crumb", 623, 625, "bark", "skid", "fall", "paw"],
   ["acting", 694, 572, "bow", "bounce", "reach", "hesitate"],
   ["recover", 709, 470, "land", "alert", "gather", "look"],
@@ -27,7 +28,11 @@ function silhouette(pixels, width) {
     for (let j = 0; j < end; j++) {
       const p = queue[j];
       for (const q of [p - 1, p + 1, p - width, p + width]) {
-        if (labels[q] === 0 && pixels[q * 4 + 3] >= 18) {
+        if (
+          Math.abs((p % width) - (q % width)) <= 1 &&
+          labels[q] === 0 &&
+          pixels[q * 4 + 3] >= 18
+        ) {
           labels[q] = i + 1;
           queue[end++] = q;
         }

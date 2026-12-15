@@ -33,7 +33,7 @@ try {
       .last()
       .click();
   await a(p, "begin");
-  await a(p, "nextScene");
+  await p.locator('[data-act="skin:2"]').waitFor({ timeout: 30000 });
   await a(p, "skin:2");
   await a(p, "starter:bat");
   await a(p, "startTeam");
@@ -68,7 +68,7 @@ try {
   });
   assert.equal(await r.locator('[data-act="resume"]').count(), 0);
   await a(r, "begin");
-  await r.locator('[data-act="nextScene"]').waitFor();
+  await r.locator(".prologue canvas").waitFor();
   await r.close();
   console.log(
     "OK. Version 2 imported into the new namespace. Original bytes unchanged. Invalid expedition ignored.",

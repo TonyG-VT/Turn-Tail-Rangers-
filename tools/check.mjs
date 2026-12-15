@@ -14,7 +14,9 @@ p.on("pageerror", (e) => {
   console.log(e.message.slice(0, 130));
   failures.push(e.message);
 });
-await p.exposeFunction("heard", (id) => events.push(id));
+await p.exposeFunction("heard", (id) => {
+  if (id !== "music" && id !== "effects") events.push(id);
+});
 await quiet(p);
 await p.addInitScript(() => {
   const play = HTMLAudioElement.prototype.play;
@@ -34,6 +36,7 @@ async function doAll(...actions) {
     console.log(a);
     if (typeof a === "number") await wait(a);
     else if (a.startsWith("#")) await p.keyboard.press(a.slice(1));
+    else if (a.startsWith("skin:")) await sel(a).click({ timeout: 30000 });
     else await sel(a).click();
   }
 }
@@ -53,12 +56,19 @@ async function awaitEvent(id) {
 try {
   await p.goto(url);
   await doAll("demo", "profile:demo", "begin");
+  await p
+    .locator(".prologue")
+    .getByText(/The bridge went up/)
+    .waitFor({ timeout: 25000 });
   await awaitEvent("story");
-  await doAll("#r", 80);
-  assert.equal(await p.locator("[data-reading]").count(), 0);
   await doAll("#r", 300);
   assert.deepEqual(events, ["story", "story"]);
-  await doAll("nextScene", 400, "skin:0", 350, "nextScene", 300, "skin:2", 250);
+  await sel("skin:0").waitFor({ timeout: 15000 });
+  // R restarts the opening's narration. It still stops an ordinary prompt.
+  await awaitEvent("ranger");
+  await doAll("#r", 80);
+  assert.equal(await p.locator("[data-reading]").count(), 0);
+  await doAll("skin:0", 350, "nextScene", 300, "skin:2", 250);
   assert.deepEqual(events, ["story", "story", "ranger", "starter"]);
   await doAll(
     "#Escape",
@@ -111,7 +121,6 @@ try {
     "checkReady",
     "level:3",
     "begin",
-    "nextScene",
     "skin:0",
     "startTeam",
     "warm:3",
@@ -125,7 +134,6 @@ try {
     "demo",
     "profile:sample",
     "begin",
-    "nextScene",
     "skin:2",
     "startTeam",
     "#Escape",

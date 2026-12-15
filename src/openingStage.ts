@@ -20,7 +20,7 @@ export const cels = [
   "familyRig",
   "valley",
 ] as const;
-type ImageSource = (name: string) => HTMLImageElement;
+type ImageSource = (name: string) => HTMLImageElement | HTMLCanvasElement;
 const tau = Math.PI * 2;
 
 // The water mask follows the two rocky banks, including the lower falls

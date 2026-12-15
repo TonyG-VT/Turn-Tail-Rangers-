@@ -55,7 +55,7 @@ function camera(shot: number, t: number) {
         cx: 1047 + 43 * move,
         cy: 496,
         width: 934 - 56 * move,
-        height: 525,
+        height: 390,
       };
     case 2:
       return {

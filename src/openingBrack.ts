@@ -2,7 +2,7 @@ import { clack, latch, ease, progress } from "./opening";
 
 export const brackCels = ["gallop", "drive", "strike"] as const;
 type Canvas = CanvasRenderingContext2D;
-type Art = (name: string) => HTMLImageElement;
+type Art = (name: string) => HTMLImageElement | HTMLCanvasElement;
 
 // Match lever.webp's pivot (91,152) and enamel centre (137,41).
 // Give the mechanism more space in this view so the strike reads in portrait.
@@ -38,7 +38,7 @@ function shade(c: Canvas, x: number, y: number, w: number, h: number) {
 // transform, so neither the engraved scrolls nor the joints change shape.
 function piece(
   c: Canvas,
-  image: HTMLImageElement,
+  image: HTMLImageElement | HTMLCanvasElement,
   path: string,
   x: number,
   y: number,

@@ -10,7 +10,7 @@ import {
 } from "./opening";
 
 type Ctx = CanvasRenderingContext2D;
-type Art = (name: string) => HTMLImageElement;
+type Art = (name: string) => HTMLImageElement | HTMLCanvasElement;
 type Point = { x: number; y: number };
 type Rect = [number, number, number, number];
 const sin = Math.sin;
@@ -50,7 +50,7 @@ const body: Rect = [6, 453, 517, 348],
   arm: Rect = [424, 815, 404, 402];
 function part(
   c: Ctx,
-  im: HTMLImageElement,
+  im: HTMLImageElement | HTMLCanvasElement,
   [sx, sy, sw, sh]: Rect,
   x: number,
   y: number,
@@ -69,7 +69,7 @@ function part(
 
 function leg(
   c: Ctx,
-  im: HTMLImageElement,
+  im: HTMLImageElement | HTMLCanvasElement,
   root: Point,
   toe: Point,
   front: boolean,
@@ -239,8 +239,8 @@ function mouth(c: Ctx, x: number, y: number, open: number) {
 
 function pupHead(
   c: Ctx,
-  pup: HTMLImageElement,
-  family: HTMLImageElement,
+  pup: HTMLImageElement | HTMLCanvasElement,
+  family: HTMLImageElement | HTMLCanvasElement,
   t: number,
 ) {
   const back = hold(t, 5.14, 5.48, 5.88, 6.24);

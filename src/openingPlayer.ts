@@ -20,7 +20,9 @@ export class OpeningPlayer {
     this.paintedTime = undefined;
     this.draw();
   });
-  constructor(private source: (key: string) => HTMLImageElement) {}
+  constructor(
+    private source: (key: string) => HTMLImageElement | HTMLCanvasElement,
+  ) {}
 
   private get dissolve() {
     return progress(this.clock.seconds, end - 0.4, end);

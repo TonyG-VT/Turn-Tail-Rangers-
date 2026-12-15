@@ -128,6 +128,7 @@ export class Millbrook extends Phaser.Scene {
   trail!: Trail;
   ui!: Interface;
   prologue?: OpeningPlayer;
+  private openingArt = new Map<string, HTMLCanvasElement>();
   mode: Mode = "scene";
   j = new Journey(this);
   area: Area = "village";
@@ -258,6 +259,26 @@ export class Millbrook extends Phaser.Scene {
     });
     this.j.boot();
     this.ui.render();
+    // A loaded WebP can still decode on the first draw at each zoom.
+    // Rasterize once at native resolution while the title is on screen.
+    // Reuse those surfaces across cuts, then release them at the picker.
+    for (const key of [
+      ...cels.map((n) => "opening/" + n),
+      "lever",
+      "wheel",
+      "beam",
+    ]) {
+      const source = this.textures
+        .get(key)
+        .getSourceImage() as HTMLImageElement;
+      const sheet = document.createElement("canvas");
+      sheet.width = source.width;
+      sheet.height = source.height;
+      const ctx = sheet.getContext("2d");
+      if (!ctx) continue;
+      ctx.drawImage(source, 0, 0);
+      this.openingArt.set(key, sheet);
+    }
     this.game.canvas.addEventListener("pointerdown", (e) => {
       if (e.button === 2) {
         this.cancelWalk();
@@ -564,12 +585,15 @@ export class Millbrook extends Phaser.Scene {
   mountOpening(root: HTMLElement | null) {
     if (!root) {
       this.prologue?.unmount();
+      this.openingArt.clear();
       this.prologue = undefined;
       return;
     }
     const first = !this.prologue;
     this.prologue ??= new OpeningPlayer(
-      (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
+      (key) =>
+        this.openingArt.get(key) ??
+        (this.textures.get(key).getSourceImage() as HTMLImageElement),
     );
     this.prologue.mount(root);
     // Start sound during the Play gesture. Only update() advances the clock.

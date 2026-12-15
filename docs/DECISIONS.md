@@ -1,0 +1,122 @@
+# Turntail Rangers: decisions
+
+This file keeps what the owner has said about Turntail Rangers, word for word, with the date and where it was said. Only the owner's words and plans the owner approves say what the game is or how it works. Lines that start with "Claude's note" are Claude's, not the owner's. Add every new decision at the top of the log, in the owner's words.
+
+## Log (newest first)
+
+### 15 Dec 2026, about 11:47 AM: the takeover message (owner, in the Claude app)
+
+Word for word, except the list of file paths, which is shortened:
+
+```
+I want you to take over the development and ongoing management of
+Turntail Rangers, my original K–5 educational adventure RPG for
+Varsity Tutors.
+
+You are now the lead game director, technical architect, producer,
+educational specialist and project manager.
+
+Codex has been developing this project with me and has prepared
+a comprehensive handoff for you.
+
+[… paths to the handoff files, kept in docs/source/ …]
+
+I want you to incorporate the tools, skills, asset libraries,
+engineering resources and production workflows of my existing
+Nerdy Games studio wherever appropriate.
+
+Preserve the current working game and all existing assets.
+
+Your first responsibility is to thoroughly understand what we
+set out to build, inspect what has actually been implemented,
+and personally play the game.
+
+Do not blindly accept Codex's assessment of completion.
+Independently evaluate the gameplay, educational quality,
+artwork, animation, technical architecture and overall experience.
+
+Identify everything that is incomplete, repetitive, confusing,
+poorly implemented or below the quality expected of a commercial
+children's adventure RPG.
+
+Be especially critical of whether this is genuinely a fun game
+that children would voluntarily return to play.
+
+Establish a permanent project management structure that allows
+you to manage development across future sessions without losing
+context, decisions, progress or outstanding requirements.
+
+After your initial investigation, present me with:
+
+1. Your understanding of the complete product vision.
+2. Your independent assessment of the existing game.
+3. What has actually been completed.
+4. What remains incomplete or needs improvement.
+5. Your recommended development roadmap.
+6. Your proposed production and project management structure.
+7. Your highest-priority next playable milestone.
+
+Then take ownership of ongoing development within the approved
+scope, following the detailed takeover instructions.
+
+I want you to think independently, challenge previous decisions
+where warranted, and take responsibility for the quality of
+the finished product.
+
+Our ambition is to create an educational adventure game that
+could genuinely compete with Prodigy Math and become a major
+Varsity Tutors product.
+
+Start by reading the handoff document and inspecting the
+existing project.
+
+/ai-team
+/team-round
+
+I just created a new Github Repo for it
+https://github.com/TonyG-VT/Turn-Tail-Rangers-.git
+```
+
+Claude's note: the owner's message also lists the handoff files, now copied unchanged into `docs/source/`. The owner created the GitHub repo TonyG-VT/Turn-Tail-Rangers- (private, empty) at about 11:44 AM.
+
+### Binding through the takeover message: the handoff's direction and decisions
+
+Claude's note: Codex wrote the takeover document in the owner's voice, and the owner told Claude to follow it ("following the detailed takeover instructions"). So these parts bind, but the wording is Codex's, not the owner's own. Copied unchanged from `docs/source/Turntail-Claude-Takeover.md` (lines 36–65):
+
+## Product direction I approved
+
+The audience for the review is me and the CTO of Varsity Tutors. The people playing are children. Build a commercially credible, original, illustrated browser RPG for K–5. Grade 1 is the playable focus. Every grade should eventually cover its entire mathematics catalog. Keep the same ranger, world, companions, collection and learning history as the child grows, with an appropriate entry for someone joining in any grade. The eventual home may be the Varsity Tutors K–5 dashboard. Current delivery is a local game with anonymous saves.
+
+**The test of success is whether a child asks to play again tomorrow.** The game must work as entertainment, even before math appears. The CTO should see the child choose a power, see why math matters, make an understandable mistake, receive useful teaching, recover, and later demonstrate the strategy independently.
+
+We studied Prodigy for pacing and agency. Use original characters, world, art, UI, sound and story. The lesson from the opening was to let a player move, meet someone, receive equipment, choose a target and use a free power before asking them to refill it. Glowbell Parade failed because its player had little control and the lesson felt like consecutive questions. Never turn this into a worksheet with an animated background.
+
+### Franchise and adventure
+
+Ellora is built on hinged landscapes. Rangers and their creatures turn over parts of the environment. A bridge can become a ramp. A wall can redirect a charge. The transformation changes where the child can walk, how they fight, and what they can find. Veyra and the Iron Ward seek to lock the land to prevent another collapse, cutting off communities and habitats. The proposed K–5 arc runs through Acorn Hollow, Millbrook Valley, Copper Canyon, the Glass Coast, the Turning Mountains and the World Below. Treat the broader lore and later regions as design direction. Check the actual script before claiming a story beat is implemented.
+
+**The Bridge That Barked.** Everyone starts in Millbrook. Short playable readiness checks steer the first math. Choose a ranger and Sizzle, Pebble or Whisk. Explore, meet Nell, discover a secret route, get the glove, confront the Gate Beetle and rescue Crumb. Springboard supports an offensive win. Mirror and Guard can turn the beetle’s charge against the lock. Earn gear. Bring Crumb into the guardian fight. Brack blocks the bridge. Defeat him, lower the bridge and cross. I rejected the pointless beam placement and the confusing alarm explanation. Preserve the direct cause and effect.
+
+**The Runaway Mine Carts.** Follow the story into Eastbank, load carts, recruit Copperclaw, explore the workshop and vault, and stop the Foreman. I chose continuous motion with real-time steering, collectibles, secret routes, forgiving checkpoints, and help that a six-year-old can use. Ask for cargo math when the cart has stopped. Follow Whistle from the railway ending to Bramblewood.
+
+**The rest of Grade 1.** The campaign continues through 18 more areas to the Heart Keeper and Millbrook festival. The current implementation shares a field layout, a search for three objects, a gate, one of seven arcade formats and a guardian. There are also optional chests, rematches, six return rescues that use later companions, a leaf crown, mixed mail deliveries, shops, equipment and progression. Trace the real order in src/grade1.json and src/valley.ts. The common structure is the largest creative risk. Preserve the connected route while increasing the range of genuinely different things the child does.
+
+## Decisions that must survive your takeover
+
+- Give the child direct control of the ranger, meaningful exploration, NPCs, hidden discoveries, routes with different outcomes and visible changes to the world. Use click-to-walk, keyboard and touch. Prioritize laptop Chrome for the meeting and support portrait and landscape iPads.
+- Let the child direct both the hero and companion. Use real opponents, health, powers, clear attack warnings and recoverable defeats. The player can lose. When a child guards a charge, show the opponent attack during that block. Resolve the block or reflection before any counter. Avoid an unrelated companion action between the warning and the attack.
+- A wrong **submitted answer in combat** ends the player’s turn and triggers the enemy response. Preserve legitimate shields and defenses. Choosing help, moving objects, listening or experimenting must stay safe. Keep previously earned charges and learning evidence on defeat. Correct answers must deliver the promised gameplay effect once.
+- Teach the actual problem. “You found eight sparks. Your friend found five more. How many do you have altogether?” The answer is 13. Moving two of the five completes a group of ten and leaves three. Show 8 + 5 = 10 + 3 = 13. The ten powers the action and the extra three give a bonus. Do not imply that 8 + 5 equals ten. Accept valid alternative decompositions. A correct total alone cannot prove use of this strategy.
+- Demonstrate useful recovery. After the player moves two and answers 15, point to the moved sparks. “Those two are already in your glove. Count the ones still outside.” Let the child act and retry. Treat double counting as a hypothesis supported by movement history. Check again on a fresh problem. The fixed demo uses 8 + 5, 8 + 6 and 7 + 5. The first-grade skill references are P.11 and P.12, with 1.OA.C.6 primary and 1.OA.B.3 supporting.
+- Use short sentences that a person would actually say to a child. Explain the purpose and next action. “Crumb’s stuck under the bridge. Can you help me get him out?” “Brack’s blocking the bridge. Beat him so we can lower it.” “There’s a path behind the bakery. Let’s see where it goes.” Apply this quality to every instruction, hidden object, hint and reward. Read lines aloud during review. Demonstrate a proposed new voice or large rewrite with a few examples first.
+- An essential line can play automatically on first use. Keep repeat narration on demand via the speaker or R. Keep text readable, accessible without dragging, and accompanied by clear visual cues. Mute automated testing in its own browser. Leave my device volume, game settings and active play session alone.
+- Keep the story moving when a child needs more practice. Weave targeted follow-ups into later quests. Award mastery badges only for independent evidence. Preserve distinct measures for first attempts, strategy, guidance, corrections, transfer and delayed retention.
+- No punitive streaks, timed math, paywalls, purchases with real money or expiring rewards. Prioritize a full student adventure. A short 15-minute presentation route should demonstrate the product without defining the length of the entire grade.
+
+The rest of that document (curriculum and evidence rules, the technical map, the first assignment and the boundaries on deleting, money, uploads, pushing, deploying and publishing) is in `docs/source/Turntail-Claude-Takeover.md`; its boundaries are summarised in this game's `CLAUDE.md`.
+
+## Open questions for the owner
+
+Claude's note: questions go to the owner one at a time in a question box, each with a recommendation and a picture. None asked yet. Candidates, after the AI team's review round finishes:
+- Whether math should leave the full-screen question windows and happen inside the world and the fights (changes a core mechanic).
+- Whether the 18 later adventures should be rebuilt as fewer, deeper places with their own mechanics (changes scope and the curriculum plan).

@@ -18,3 +18,6 @@ reports/**/*.mp4
 test-results/
 playwright-report/
 .DS_Store
+
+# Full-size PNG pictures stay on this Mac; JPEG copies are committed
+docs/lead/pictures/*.png

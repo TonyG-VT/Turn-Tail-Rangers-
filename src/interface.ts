@@ -123,7 +123,6 @@ const names: Record<string, string> = {
   nell: "Talk to Nell at the bakery",
   thorns: "Clear the vines behind the bakery",
   chest: "Open the hidden chest",
-  latch: "Try the latch by the tracks",
   battle: "Get past the Gate Beetle",
   spring: "Jump onto the rooftops",
   door: "Go through the garden gate",
@@ -255,10 +254,9 @@ export class Interface {
       const goals: Record<string, Line> = {
         rival: "hall",
         atlas: "hallMap",
-        nell: "start",
+        nell: g.line === "start" ? "start" : "meetNell",
         thorns: "field",
         chest: "path",
-        latch: "latchHint",
         battle: "ready",
         spring: "roof",
         door: "door",
@@ -739,15 +737,16 @@ export class Interface {
         const beat =
           g.line === "chest"
             ? "charm"
-            : g.line === "latchTry"
-              ? "latch"
+            : g.line === "nellGlove"
+              ? "glove"
               : "nell";
-        const [speaker, action] =
-          beat === "nell"
-            ? ["Nell", "Take the glove"]
+        const speaker = beat === "charm" ? "Shield charm" : "Nell";
+        const action =
+          beat === "glove"
+            ? "Take the glove"
             : beat === "charm"
-              ? ["Shield charm", "Take the charm"]
-              : ["Fence latch", "To the gate"];
+              ? "Take the charm"
+              : "Next";
         inner +=
           startArt(beat, g.j.active) +
           `<section class="talk"><div class="copy"><b>${speaker}</b><p>${lines[g.line]}</p></div>
@@ -803,15 +802,20 @@ export class Interface {
       case "lost":
       case "end": {
         if (g.mode === "reward" && g.wins === 1 && !g.fight.boss) {
+          if (!g.jacket && g.line === "won") {
+            inner += `<section class="talk"><div class="copy"><p>${lines.won}</p></div>
+              <div class="next">${voice()}${gold("explore", "Next")}</div></section>`;
+            break;
+          }
           const label = g.jacket
             ? g.lastRoute === "mirror"
               ? "To the garden"
               : "To the roofs"
-            : "Take the jacket";
+            : "Put it on";
           inner +=
             startArt("jacket", g.j.active, g.jacket) +
-            `<section class="talk"><div class="copy"><b>Ranger jacket &nbsp; 8 ♥ → 10 ♥</b><p>${lines[g.line]}</p></div>
-            <div class="next">${voice()}${gold("explore", label)}</div></section>`;
+            `<section class="talk"><div class="copy"><b>Ranger jacket &nbsp; 8 ♥ → 10 ♥</b>${g.jacket ? "" : `<p>${lines.jacket}</p>`}</div>
+            <div class="next">${g.jacket ? "" : voice()}${gold("explore", label)}</div></section>`;
           break;
         }
         const lost = g.mode === "lost",
@@ -1190,7 +1194,7 @@ export class Interface {
         [
           "glove",
           "Ranger glove",
-          g.glove ? "One free Flip. Make ten for a power." : "Talk to Nell.",
+          g.glove ? "One free flip. Make ten for a power up." : "Talk to Nell.",
         ],
         [
           "crystal",
@@ -1208,10 +1212,10 @@ export class Interface {
         ],
         [
           "shield",
-          "Shield charm",
+          g.charm ? "Shield charm." : "Shield charm",
           g.charm
-            ? "Blocks one point, then breaks."
-            : g.triedLatch
+            ? "It will protect one heart from an attack."
+            : g.gateReady
               ? "Used up."
               : "Look behind the bakery.",
         ],

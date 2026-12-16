@@ -183,10 +183,10 @@ export function board(g: Millbrook, voice: string) {
   if (t.makeTen) {
     return `<section class="mathShade"><article class="sparkCase makeTen">
       <div class="mathHead">${pic(id)}<div>${crest("Charge the " + labels[t.move].toLowerCase())}
-        <h1>${base} + ${m || "?"} = ${m ? base + m : 10}</h1></div>${voice}</div>
+        <h1>${base} + ${done ? m : "?"} = 10</h1></div>${voice}</div>
       <p class="mathPrompt" aria-live="polite">${phrase}</p>
       <div class="toolsBoard gateBoard">
-        <div class="cluster"><b>Glove · ${base + m}</b><div class="tenGrid" id="frame">${first}</div></div>
+        <div class="cluster"><b>Glove${done ? " · 10" : ""}</b><div class="tenGrid" id="frame">${first}</div></div>
         <div class="transfer">${pic("glove")}</div>
         <div class="cluster"><b>${remain} outside</b><div class="loose">${second}</div></div>
       </div>

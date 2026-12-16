@@ -244,7 +244,7 @@ export function transfer(t: Task, i: number, undo = false) {
   }
   if (t.moved.includes(i)) return;
   if (t.moved.length === need) {
-    if (t.makeTen) return hint(t, "extra");
+    if (t.makeTen) return hint(t, "gateExtra");
     record(t, "overfill", need + 1, false, "Too many for ten");
     recover(t, "extra");
     return;

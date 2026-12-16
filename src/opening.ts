@@ -10,6 +10,7 @@ export const skidEnd = 9.2;
 export const yelp = 9.37;
 export const impact = 10;
 export const release = impact - 9 / 30;
+export const levelAt = 10.15;
 export const narration = 13;
 export const end = 19.8;
 export const fadeStart = end - 0.62;
@@ -185,14 +186,15 @@ export function deckPosition(t: number) {
 }
 
 // The back legs swing out and down while the wrists take the weight.
-// Crumb tips nose first as the last paw lets go, then levels for impact.
+// Keep the hips below the shoulders until the feet take his weight.
+// The last 50 degrees unwind into the squash, with the toes planted.
 export function tilt(t: number, lift: number) {
   return (
     -lift -
     48 * ease(t, miss, 9.32) +
     10 * ease(t, 9.32, release) +
-    111 * ease(t, release, 9.92) -
-    25 * ease(t, 9.92, impact)
+    36 * progress(t, release, impact) +
+    50 * ease(t, impact, levelAt)
   );
 }
 const extension = 12;
@@ -209,7 +211,9 @@ export function chestOffset(t: number, angle = tilt(t, 48)) {
   const { extend, breath } = fallPose(t);
   const x = -4;
   const y = -22.5 - 1.1 * breath - extension * extend;
-  const a = radians(angle);
+  // Transfer the pivot from the deck to the shelf. At contact the
+  // origin is the landing point even though the body is still tilted.
+  const a = radians(angle) * (1 - ease(t, release, impact));
   return {
     x: x * Math.cos(a) - y * Math.sin(a),
     y: x * Math.sin(a) + y * Math.cos(a),

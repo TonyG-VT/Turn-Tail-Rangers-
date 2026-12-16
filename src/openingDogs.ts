@@ -1,9 +1,11 @@
 import {
   catches,
+  chestOffset,
   slip,
   deckPosition,
   ease,
   impact,
+  levelAt,
   miss,
   boardPoint,
   skidEnd,
@@ -166,7 +168,7 @@ function leg(
     c.rotate(0.502);
     part(c, im, arm, 0, 0, 404, 0, 99 / 404, 109 / 402);
   };
-  if (bend > 0) {
+  if (bend !== 0) {
     c.save();
     c.clip(new Path2D("M-164 -86 H164 V89 H-164Z"));
     c.transform(1, 0, elbow / 88, 1, 0, 0);
@@ -337,7 +339,7 @@ function profile(c: Ctx, atlas: ReturnType<Art>, t: number) {
   const sweep =
     0.26 * hold(t, 6.63, 6.97, 7.03, 7.32) +
     0.16 * motion +
-    0.38 * hold(t, 9.36, 9.77, 9.94, 10.12) -
+    0.83 * hold(t, 9.73, 9.93, 9.96, 10.12) -
     0.12 * arc(t, 10.11, 10.29) -
     0.27 * shake(t - 0.06);
   if (Math.abs(sweep) < 0.002) draw();
@@ -396,7 +398,7 @@ function profile(c: Ctx, atlas: ReturnType<Art>, t: number) {
       c.restore();
     }
   }
-  // Mom calls first. His lips part only as his grip goes.
+  // Mom calls first. Keep the yelp on the held grip.
   const gasp = hold(t, 9.14, 9.28, yelp + 0.14, 9.67);
   if (gasp > 0) {
     c.save();
@@ -606,6 +608,30 @@ function hanging(t: number) {
   return hold(t, miss, 9.32, release, 9.92);
 }
 
+// Pose against gravity, relative to the painted middle of the torso.
+// Invert the turn so the scarf hangs down and the paws can find the rock.
+function relativeToChest(t: number, pitch: number, x: number, y: number) {
+  const centre = chestOffset(t, 0);
+  return {
+    x: centre.x + x * Math.cos(pitch) + y * sin(pitch),
+    y: centre.y + y * Math.cos(pitch) - x * sin(pitch),
+  };
+}
+
+function puppyPose(t: number) {
+  const turn = ease(t, release, impact);
+  const pitch = radians(tilt(t, 48));
+  const weight = hold(t, 9.12, 9.28, impact, levelAt);
+  const head = relativeToChest(
+    t,
+    pitch,
+    20 + 19 * ease(t, 9.58, 9.78) - 5 * turn,
+    -23 + 12 * ease(t, 9.62, 9.78) - 6 * turn,
+  );
+  const bib = relativeToChest(t, pitch, 5 + 12 * turn, -8 + 2 * turn);
+  return { weight, pitch, head, bib, turn };
+}
+
 // Each foot has its own contact, wrist and elbow. Coordinates are in
 // Crumb's local frame. A grip keeps a pad on the moving plank even as
 // the shoulder passes over the edge.
@@ -646,44 +672,72 @@ export function strugglePaw(
   const touching = Math.abs(y - floor) < 0.01;
   if (t <= miss) return { x, y, roll, bend, onWood: touching };
 
-  const plantX = front ? (near ? 35 : 51) : near ? -40 : -59;
-  const open = ease(t, 9.84, impact);
-  const off = near ? release : yelp;
+  const pitch = radians(tilt(t, lift));
+  const brace = ease(t, 9.12, 9.26);
   if (front) {
-    // Both paws skid to a stop on top of the near beam. Solve back into
-    // the rotating dog's space so each pad stays put as his hips swing.
-    const pitch = radians(tilt(t, lift));
-    const free = ease(t, off, off + 0.12);
-    const grip = ease(t, miss, 8.98) * (1 - free);
-    const along = (near ? 139 : 161) + 58 * (1 - ease(t, miss, 9.26));
+    // The last few inches of slide bring both pads to the top edge.
+    // Opposite the shoulder turn, fold each elbow out from the chest.
+    const grip = ease(t, miss, 8.98);
+    const along =
+      (near ? 139 : 161) +
+      58 * (1 - ease(t, miss, 9.26)) -
+      (near ? 46 : 40) * brace;
     const pad = boardPoint(lift, along);
     const dx = pad.x - crumb.x,
       dy = pad.y - crumb.y;
-    const reach = (near ? 16 : 11 - 16 * hanging(t)) + 5 * sin(24 * (t - off));
-    x += (reach - x) * free;
-    y += (near ? 7 : 19) * free;
     x += (dx * Math.cos(pitch) + dy * sin(pitch) - x) * grip;
     y += (dy * Math.cos(pitch) - dx * sin(pitch) - y) * grip;
-    roll = (-radians(lift) - pitch) * grip + free * 0.85;
-    bend = 0.56 * grip + free * 0.73;
+    roll = (-radians(lift) - pitch) * grip;
+    bend = 0.56 * grip - (near ? 3.06 : 2.21) * brace;
+    if (t > release) {
+      // Slide down the timber first, then open the forelegs below the
+      // jaw. The far pad leads the reach out from behind the chest.
+      const down = ease(t, release, 9.773);
+      const forward = near ? ease(t, 9.79, 9.96) : ease(t, 9.752, 9.842);
+      const centre = chestOffset(t);
+      const toe = relativeToChest(
+        t,
+        pitch,
+        (dx - centre.x) * (1 - down) +
+          (near ? -10 : -9) * down +
+          (near ? 30 : 52) * forward,
+        (dy - centre.y) * (1 - down) + (near ? 13 : 9) * down + 17 * forward,
+      );
+      x = toe.x;
+      y = toe.y;
+      roll += radians(lift) * down;
+      bend += (0.6 - bend) * down;
+    }
   } else {
-    // Bicycle the heels on opposite beats below the ledge of the deck.
+    // Keep the skid. Separate the hind paws as the elbows fold, then
+    // let the feet bicycle on opposite beats below the edge.
     const kick = ease(t, miss, 9.16);
     const beat = sin((t - miss) * 24) * (near ? 1 : -1);
-    const fold = ease(t, release, 9.82);
-    x += ((near ? -56 : -61) + 8 * beat - x) * kick;
-    y += ((near ? -1 : -22) + 6 * beat - y) * kick;
-    x += ((near ? -29 : -40) - x) * fold;
-    y += ((near ? 8 : 3) - y) * fold;
+    x += ((near ? -56 : -61 - 5 * brace) + (8 - 2 * brace) * beat - x) * kick;
+    y +=
+      ((near ? -1 + 5 * brace : -22 - 12 * brace) +
+        (6 - 2 * brace) * beat -
+        y) *
+      kick;
     roll += (1.05 + 0.44 * beat - roll) * kick;
     bend += (0.58 - 0.34 * beat - bend) * kick;
+    const fold = ease(t, release, 9.87);
+    const toe = relativeToChest(t, pitch, near ? 2 : -31, near ? 54 : 52);
+    x += (toe.x - x) * fold;
+    y += (toe.y - y) * fold;
   }
+  // Plant all four toes in their original places and hold them there
+  // while the torso finishes turning and the belly takes the weight.
+  const plantX = front ? (near ? 35 : 51) : near ? -40 : -59;
+  const open = ease(t, 9.82, impact);
+  const centre = chestOffset(t, 0);
+  const target = relativeToChest(t, pitch, plantX - centre.x, floor - centre.y);
   return {
-    x: x + (plantX - x) * open,
-    y: y + (floor - y) * open,
-    roll: roll * (1 - open),
+    x: x + (target.x - x) * open,
+    y: y + (target.y - y) * open,
+    roll: roll - (roll + pitch) * open,
     bend: bend * (1 - open),
-    onWood: front && t <= off,
+    onWood: front && t <= release,
   };
 }
 
@@ -715,7 +769,15 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
   const pitch = tilt(t, lift);
   c.save();
   c.translate(crumb.x, crumb.y);
-  c.rotate(radians(pitch));
+  const pose = puppyPose(t);
+  const mix = (from: number, to: number) => from + (to - from) * pose.weight;
+  if (t > release && t < levelAt) {
+    const offset = chestOffset(t);
+    const centre = chestOffset(t, 0);
+    c.translate(offset.x, offset.y);
+    c.rotate(radians(pitch));
+    c.translate(-centre.x, -centre.y);
+  } else c.rotate(radians(pitch));
   // The front and rear of the body ride separate suspension arcs.
   let pull = 0;
   for (const at of catches.slice(0, 3)) pull += arc(t, at - 0.11, at + 0.14);
@@ -737,8 +799,9 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
   const frontLoad = running * Math.max(0, Math.cos(cycle - 1)) ** 2;
   const rearLoad = running * Math.max(0, -Math.cos(cycle - 1)) ** 2;
   const swing = shake(t);
+  const tuck = 5 * hold(t, 9.91, impact, 10.07, 10.14);
   const hip = {
-    x: -21 - 5 * low + 11 * gather - 3 * rearLoad,
+    x: tuck - 21 - 5 * low + 11 * gather - 3 * rearLoad,
     y:
       -35 +
       15 * low +
@@ -752,7 +815,15 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
       2 * sit,
   };
   const shoulder = {
-    x: 14 + 4 * low + 4 * sit + 5 * lean - 4 * turn + 2 * swing + 3 * frontLoad,
+    x:
+      14 -
+      tuck +
+      4 * low +
+      4 * sit +
+      5 * lean -
+      4 * turn +
+      2 * swing +
+      3 * frontLoad,
     y:
       -34 +
       11 * bow -
@@ -806,7 +877,7 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
       };
     }
     if (t < 6.38) return { x: (front ? 18 : -32) + d, y: floor };
-    if (t < impact) return strugglePaw(frame, front, near);
+    if (t < levelAt) return strugglePaw(frame, front, near);
     if (!front) {
       const toe = near ? -40 : -59;
       const step = near ? gather : ease(t, 10.32, 10.77);
@@ -846,38 +917,55 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
     c,
     pup,
     tail,
-    hip.x - 4,
-    hip.y - 1,
+    hip.x - 4 + (1 + 6 * pose.turn) * pose.weight,
+    hip.y - 1 - 4 * pose.weight,
     34,
-    0.06 +
-      wag -
-      0.73 * low +
-      0.53 * sit +
-      0.47 * fly -
-      2.76 * hold(t, 9.64, 9.81, 9.92, 10) +
-      0.58 * hanging(t) +
-      0.36 * hold(t, 8.92, 9.27, 10.18, 10.51) +
-      0.24 * shake(t - 0.08),
+    mix(
+      0.06 +
+        wag -
+        0.73 * low +
+        0.53 * sit +
+        0.47 * fly +
+        0.58 * hanging(t) +
+        0.36 * hold(t, 8.92, 9.27, 10.18, 10.51) +
+        0.24 * shake(t - 0.08),
+      -0.77 + 0.68 * ease(t, 9.77, 9.97) - pose.pitch,
+    ),
     0.88,
     0.81,
   );
   const length = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
   const heading = Math.atan2(shoulder.y - hip.y, shoulder.x - hip.x);
-  part(
+  // Round the back of the neck into the lowered head. The sharp white
+  // corner of the profile painting would otherwise stick up at the beam.
+  c.save();
+  c.translate((hip.x + shoulder.x) / 2, (hip.y + shoulder.y) / 2 - 3);
+  c.rotate(heading);
+  if (pose.weight) {
+    const back = 56 - 28 * pose.weight;
+    c.beginPath();
+    c.moveTo(-60, -60);
+    c.lineTo(back - 60, -60);
+    c.lineTo(back + 50, 50);
+    c.lineTo(-60, 50);
+    c.clip();
+  }
+  part(c, pup, body, 0, 0, Math.max(62, length + 27), 0, 0.5, 0.49);
+  c.restore();
+  leg(c, pup, hip, nearHind, false, true);
+  const brace = hold(t, 9.12, 9.26, release, 9.8);
+  const socket = relativeToChest(t, pose.pitch, -6, -12);
+  leg(
     c,
     pup,
-    body,
-    (hip.x + shoulder.x) / 2,
-    (hip.y + shoulder.y) / 2 - 3,
-    Math.max(62, length + 27),
-    heading,
-    0.5,
-    0.49,
+    {
+      x: shoulder.x + (socket.x - shoulder.x) * brace,
+      y: shoulder.y + (socket.y - shoulder.y) * brace,
+    },
+    nearFore,
+    true,
+    true,
   );
-  leg(c, pup, hip, nearHind, false, true);
-  // Keep the supporting wrist in front of the floppy ear during the hang.
-  const gripping = t >= 9.14 && t < release + 0.09;
-  if (!gripping) leg(c, pup, shoulder, nearFore, true, true);
   const scarfAngle =
     0.07 +
     0.16 * running * sin(cycle - 0.3) +
@@ -887,16 +975,32 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
     0.05 * breath;
   // A tufted bib under the jaw fills the neck on the high notes.
   c.save();
-  c.translate(shoulder.x + 4, shoulder.y - 10);
-  c.rotate(scarfAngle);
+  const neck = relativeToChest(
+    t,
+    pose.pitch,
+    13 + 10 * pose.turn,
+    -16 - 3 * pose.turn,
+  );
+  c.translate(mix(shoulder.x + 4, neck.x), mix(shoulder.y - 10, neck.y));
+  c.rotate(mix(scarfAngle, -pose.pitch));
   c.clip(
     new Path2D(
       "M-13 4 L-12 -1 L-13 -4 L-10 -3 L-10 -6 L-8 -5 Q-1 -10 4 -8 L8 -9 L7 -6 L11 -6 L10 -4 L14 -1 V11 H-13Z",
     ),
   );
-  part(c, family, [71, 257, 192, 138], 0, 0, 28);
+  part(c, family, [71, 257, 192, 138], 0, 0, 28 + 4 * pose.weight);
   c.restore();
-  part(c, pup, scarf, shoulder.x, shoulder.y - 6, 42, scarfAngle, 0.49, 0.28);
+  part(
+    c,
+    pup,
+    scarf,
+    mix(shoulder.x, pose.bib.x),
+    mix(shoulder.y - 6, pose.bib.y),
+    42,
+    mix(scarfAngle, 0.08 - pose.pitch),
+    0.49,
+    0.28,
+  );
   const chin = arc(t, 10.29, 10.93) * 5 + 3 * arc(t, 10.81, 11.25);
   const follow = 2 * hold(t, 10.02, 10.08, 10.13, 10.34);
   const dip =
@@ -934,32 +1038,34 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
     2 * lean +
     2 * running * sin(cycle - 1.16);
   c.save();
-  c.translate(headX, headY);
+  c.translate(mix(headX, pose.head.x), mix(headY, pose.head.y));
   c.rotate(
-    radians(
-      -9 * woof +
-        4 * sin(t * 3.8) +
-        6 * running * sin(cycle - 0.69) +
-        18 * swing -
-        2 * turn +
-        18 * ease(t, 7.4, 9.28) +
-        47 * hold(t, 6.88, 8.31, 8.94, 9.38) +
-        111 * hanging(t) +
-        6 * fly -
-        11 * roll -
-        11 * up +
-        24 * hold(t, 8.68, 9.04, 9.12, 9.34) +
-        8 * faceChild(t) +
-        12 * offer -
-        6 * whine -
-        9 * arc(t, 10.9, 11.93),
+    mix(
+      radians(
+        -9 * woof +
+          4 * sin(t * 3.8) +
+          6 * running * sin(cycle - 0.69) +
+          18 * swing -
+          2 * turn +
+          18 * ease(t, 7.4, 9.28) +
+          47 * hold(t, 6.88, 8.31, 8.94, 9.38) +
+          111 * hanging(t) +
+          6 * fly -
+          11 * roll -
+          11 * up +
+          24 * hold(t, 8.68, 9.04, 9.12, 9.34) +
+          8 * faceChild(t) +
+          12 * offer -
+          6 * whine -
+          9 * arc(t, 10.9, 11.93),
+      ),
+      radians(16 + dip - 10 * pose.turn) - pose.pitch,
     ),
   );
   const squash = hold(t, impact, 10.045, 10.1, 10.24);
   c.scale(1 + 0.055 * squash, 1 - 0.11 * squash);
   pupHead(c, art, t);
   c.restore();
-  if (gripping) leg(c, pup, shoulder, nearFore, true, true);
   c.restore();
 }
 

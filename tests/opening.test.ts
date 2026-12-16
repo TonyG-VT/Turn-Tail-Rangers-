@@ -33,8 +33,8 @@ import {
   OpeningClock,
   span,
 } from "../src/opening";
-import { faceChild, strugglePaw } from "../src/openingDogs";
-import { portraitApproach } from "../src/openingBrack";
+import { drawPup, faceChild, strugglePaw } from "../src/openingDogs";
+import { portraitApproach, drawBrack } from "../src/openingBrack";
 import { Journey } from "../src/journey";
 import { story } from "../src/screens";
 import type { Millbrook } from "../src/main";
@@ -122,8 +122,8 @@ it("loses a seam under the heels, stretches on one fixed wrist and slips in burs
     );
   expect(contacts(9.1)).toEqual([true, true, false, false]);
   expect(contacts(yelp)).toEqual([true, true, false, false]);
-  expect(contacts(yelp + 1 / 30)).toEqual([true, false, false, false]);
-  expect(contacts(release)).toEqual([true, false, false, false]);
+  expect(contacts(yelp + 1 / 30)).toEqual([true, true, false, false]);
+  expect(contacts(release)).toEqual([true, true, false, false]);
   expect(contacts(release + 0.001)).toEqual([false, false, false, false]);
 });
 
@@ -135,22 +135,134 @@ function torso(t: number) {
   return { x: crumb.x + offset.x, y: crumb.y + offset.y };
 }
 
-it("keeps the gripping pads on the top edge until each slips", () => {
-  for (const near of [true, false]) {
-    const off = near ? release : yelp;
-    for (let i = 0; i <= (off - 9.26) * 120; i++) {
-      const frame = openingFrame(off - i / 120);
-      const paw = strugglePaw(frame, true, near);
-      expect(paw.onWood).toBe(true);
-      const angle = (tilt(frame.t, frame.lift) * Math.PI) / 180;
-      const x =
-        frame.crumb.x + paw.x * Math.cos(angle) - paw.y * Math.sin(angle);
-      const y =
-        frame.crumb.y + paw.x * Math.sin(angle) + paw.y * Math.cos(angle);
-      const pad = boardPoint(frame.lift, near ? 139 : 161);
-      expect(x).toBeCloseTo(pad.x, 6);
-      expect(y).toBeCloseTo(pad.y, 6);
-      if (near) expect(Math.abs(x - torso(impact).x)).toBeLessThan(1);
+// Spy on the artwork actually sent to canvas. Save/restore and the
+// transforms matter here: the paws, face and scarf rotate independently.
+function paintFrame(t: number, ram = false) {
+  type MapPoint = (x: number, y: number) => { x: number; y: number };
+  let point: MapPoint = (x, y) => ({ x, y });
+  const stack: { point: MapPoint; alpha: number }[] = [];
+  const draws: { src: string; left: number; point: MapPoint; alpha: number }[] =
+    [];
+  const gradient = () => ({ addColorStop() {} });
+  const handler = {
+    get: (target: object, key: PropertyKey) =>
+      Reflect.get(target, key) ?? (() => {}),
+  };
+  const ctx = new Proxy(
+    {
+      canvas: { width: 768, height: 1024 },
+      globalAlpha: 1,
+      createLinearGradient: gradient,
+      createRadialGradient: gradient,
+      save() {
+        stack.push({ point, alpha: this.globalAlpha });
+      },
+      restore() {
+        const saved = stack.pop()!;
+        point = saved.point;
+        this.globalAlpha = saved.alpha;
+      },
+      translate(dx: number, dy: number) {
+        const old = point;
+        point = (x, y) => old(x + dx, y + dy);
+      },
+      scale(sx: number, sy: number) {
+        const old = point;
+        point = (x, y) => old(x * sx, y * sy);
+      },
+      rotate(angle: number) {
+        const old = point,
+          c = Math.cos(angle),
+          s = Math.sin(angle);
+        point = (x, y) => old(c * x - s * y, s * x + c * y);
+      },
+      drawImage(image: HTMLImageElement, left: number) {
+        draws.push({ src: image.src, left, point, alpha: this.globalAlpha });
+      },
+    },
+    handler,
+  ) as unknown as CanvasRenderingContext2D;
+  const art = (src: string) => ({ src }) as HTMLImageElement;
+  vi.stubGlobal(
+    "Path2D",
+    class {
+      constructor() {
+        return new Proxy({}, handler);
+      }
+    },
+  );
+  try {
+    if (ram) drawBrack(ctx, art, t, 0);
+    else drawPup(ctx, art, openingFrame(t));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  return draws;
+}
+
+function pupParts(t: number) {
+  const draws = paintFrame(t);
+  const rig = draws.filter((d) => d.src === "opening/pupRig");
+  const paws = rig.filter((d) => d.left === 894).map((d) => d.point(0, 0));
+  const head = draws
+    .find((d) => d.src === "opening/turn" && d.left === 0)!
+    .point(224, 287);
+  const scarf = rig.find((d) => d.left === 833)!;
+  const body = rig.find((d) => d.left === 6)!.point;
+  const centre = body(0, 0),
+    nose = body(10, 0);
+  const angle =
+    (Math.atan2(nose.y - centre.y, nose.x - centre.x) * 180) / Math.PI;
+  return { paws, head, scarf, centre, angle };
+}
+
+it("hooks both forepaws over the beam and shows the blue bib below the chin throughout the hang", () => {
+  for (let i = 0; i <= 14; i++) {
+    const t = release - i / 30;
+    const { paws, scarf, head, centre } = pupParts(t);
+    expect(paws).toHaveLength(4);
+    for (const near of [true, false]) {
+      const frame = openingFrame(t);
+      const grip = strugglePaw(frame, true, near);
+      expect(grip.onWood).toBe(true);
+      expect(Math.abs(grip.bend)).toBeGreaterThan(1);
+      const foot = paws[near ? 3 : 1];
+      const along = (foot.x - hinge.x) / Math.cos((frame.lift * Math.PI) / 180);
+      expect(foot.y).toBeCloseTo(boardPoint(frame.lift, along).y, 6);
+      if (t >= 9.26) expect(along).toBeCloseTo(near ? 93 : 121, 6);
+    }
+    expect(scarf.alpha).toBe(1);
+    // The cream sprig occupies the lower triangle of the blue cloth.
+    const sprig = scarf.point(8, 9);
+    expect(sprig.y).toBeGreaterThan(head.y + 10);
+    expect(Math.abs(sprig.y - centre.y)).toBeLessThan(10);
+    expect(Math.abs(sprig.x - centre.x)).toBeLessThan(20);
+    expect(scarf.point(8, 18).y).toBeGreaterThan(sprig.y + 8);
+    expect(Math.abs(paws[0].x - paws[2].x)).toBeGreaterThan(16);
+  }
+});
+
+it("keeps the rump down, turns one way by at most five degrees per picture and releases clear of the head", () => {
+  let previous = pupParts(release).angle;
+  for (let i = 0; i <= 36; i++) {
+    const t = release + i / 120;
+    const { paws, head, angle } = pupParts(t);
+    expect(angle).toBeGreaterThanOrEqual(previous - 1e-6);
+    expect(angle - previous).toBeLessThanOrEqual(5 / 4);
+    expect(angle).toBeLessThan(-45);
+    previous = angle;
+    expect(paws).toHaveLength(4);
+    for (const paw of paws) {
+      // Allow the paw's width on the ear side or its depth below the jaw.
+      expect(
+        paw.x + 10 < head.x - 30 || paw.y - 10 > head.y + 8,
+        "clear at " + t,
+      ).toBe(true);
+      if (i < 36) expect(paw.y).toBeLessThan(landing.y);
+    }
+    if (i === 36) {
+      expect(paws[3].y).toBeCloseTo(landing.y, 6);
+      expect(paws[2].y).toBeCloseTo(landing.y, 6);
     }
   }
 });
@@ -196,11 +308,8 @@ it("keeps the plant forceful when the camera samples just after impact", () => {
   }
 });
 
-it("hangs below the beam, pitches forward and rights just before impact", () => {
+it("sags through the hang and keeps accelerating to the original landing", () => {
   expect(tilt(release, 48)).toBeLessThan(-80);
-  expect(tilt(9.92, 48)).toBeGreaterThan(20);
-  expect(tilt(impact - 2 / 30, 48)).toBeGreaterThan(10);
-  expect(tilt(impact, 48)).toBe(0);
   let last = torso(miss);
   for (let i = 1; i <= 60; i++) {
     const pos = torso(miss + ((release - miss) * i) / 60);

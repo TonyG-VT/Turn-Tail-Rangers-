@@ -2,7 +2,13 @@ import { reachable, rotate, layout, suggestion, fixed } from "./creek";
 import { intent, type Duel, spar, startDuel, warning } from "./rival";
 import type { Millbrook } from "./main";
 import { pos } from "./navigation";
-import { type Friend, start, reflecting, restoreFight, type Route } from "./battle";
+import {
+  type Friend,
+  start,
+  reflecting,
+  restoreFight,
+  type Route,
+} from "./battle";
 import * as learn from "./learning";
 import { readiness, signature, sumKey } from "./academy";
 import { ProblemSession } from "./problemSession";
@@ -137,7 +143,10 @@ export class Journey {
   }
   get reportTitle() {
     const profile = slotNames[this.slot];
-    return "Learning report · " + (this.slot === "home" ? profile : "Demo · " + profile);
+    return (
+      "Learning report · " +
+      (this.slot === "home" ? profile : "Demo · " + profile)
+    );
   }
   get history() {
     return this.run.history.concat(this.run.rows);
@@ -196,7 +205,11 @@ export class Journey {
       // Saves before B5 have no latch flag. Do not send a ranger who
       // already reached the fight or mill back to the bakery.
       data.triedLatch ??= !!(data.inFight || data.lastRoute || data.jacket);
-      if (data.mode === "talk" && data.line !== "chest" && data.line !== "latchTry") {
+      if (
+        data.mode === "talk" &&
+        data.line !== "chest" &&
+        data.line !== "latchTry"
+      ) {
         data.line = "nell";
       }
       if (data.triedLatch && (data.jacket || data.fight.round >= 2))
@@ -206,7 +219,8 @@ export class Journey {
           data.fight,
           run.rows?.find((row: Evidence) => row.step === 0)?.outside,
         );
-        if (data.mode === "opening" && !data.fight.aimed) data.line = "aimBeetle";
+        if (data.mode === "opening" && !data.fight.aimed)
+          data.line = "aimBeetle";
         if (data.hero === "snack") data.hero = undefined;
         if (data.buddy === "flame") data.buddy = undefined;
       }
@@ -422,16 +436,19 @@ export class Journey {
       this.g.show("math", r.task.prompt as Line);
       return;
     }
-    r.task = step === 0 && move !== "lift" ? learn.gateRefill(move, r.session, r.seed) : learn.request(
-      step,
-      move,
-      r.session,
-      r.seed,
-      this.history,
-      this.slot === "home",
-      r.level,
-      this.problems.answered,
-    );
+    r.task =
+      step === 0 && move !== "lift"
+        ? learn.gateRefill(move, r.session, r.seed)
+        : learn.request(
+            step,
+            move,
+            r.session,
+            r.seed,
+            this.history,
+            this.slot === "home",
+            r.level,
+            this.problems.answered,
+          );
     this.g.show("math", r.task.prompt as Line);
   }
   moveSpark(action: string) {

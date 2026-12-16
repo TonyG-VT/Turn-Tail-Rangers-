@@ -150,7 +150,11 @@ export function request(
 }
 // B5 asks for the ten-frame itself. A saved older sum still uses its own
 // wording, pair, pieces and answer, even at the Gate.
-export function gateRefill(move: "spring" | "mirror", session: string, seed: number): Task {
+export function gateRefill(
+  move: "spring" | "mirror",
+  session: string,
+  seed: number,
+): Task {
   return {
     ...request(0, move, session, seed, [], false),
     makeTen: true,
@@ -162,7 +166,13 @@ export function checkGlove(t: Task) {
   if (!t.makeTen || t.stage !== "sum") return;
   const filled = shape(t).base + t.moved.length;
   const correct = filled === 10;
-  record(t, "makeTen", filled, correct, correct ? undefined : "Incomplete group");
+  record(
+    t,
+    "makeTen",
+    filled,
+    correct,
+    correct ? undefined : "Incomplete group",
+  );
   if (correct) t.stage = "done";
   else hint(t, "gateCheck");
 }

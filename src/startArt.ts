@@ -33,6 +33,7 @@ function nell() {
   return `<path d="M-1400 81H424" stroke="#522c21" stroke-width="36"/>
     <path d="M-1400 78H424" stroke="#b15522" stroke-width="24"/>
     <path d="M-1400 70H424" stroke="#fcb751" stroke-width="6"/>
+    ${prop("opening/ledge", -627, 73, 656, 328)}
     ${prop("opening/ledge", -109, 103, 496, 248)}
     ${shade(171, 271, 108)}
     ${prop("opening/appeal", 65, 73, 205, 201)}

@@ -14,7 +14,9 @@ vi.mock("phaser", () => ({
   default: {
     Game: class {},
     Scene: class {},
-    Math: { Clamp: vi.fn() },
+    Math: {
+      Clamp: (n: number, a: number, b: number) => Math.min(b, Math.max(a, n)),
+    },
     Scale: {},
   },
 }));
@@ -57,7 +59,8 @@ function game() {
     trail: { start: vi.fn(), restore: vi.fn() },
     ui: {
       fade: vi.fn(),
-      toast: vi.fn(), clearToast: vi.fn(),
+      toast: vi.fn(),
+      clearToast: vi.fn(),
       announce: (id: string) => spoken.push(id),
       render() {
         if (g.j.run.page === "victory" && g.mode === "scene")
@@ -267,4 +270,226 @@ it("keeps the old home and cross recordings out of every journal stage and new c
       /bridge is (open|down)|lower the bridge|got Crumb home|Crumb(?:’s|'s| is) home/i,
     );
   }
+});
+
+// Drive the same controls as the player. Skip drawing between actions, but
+// keep both the impact and end callbacks, where a turn actually settles.
+function plaza() {
+  const { g } = game();
+  Object.assign(g.ui, { number: vi.fn() });
+  Object.assign(g.trail, { s: createExpedition() });
+  const prop = { setScale: vi.fn() };
+  Object.assign(g.bug.body, { setTint: vi.fn(), clearTint: vi.fn() });
+  Object.assign(g, {
+    place: vi.fn(),
+    impact: vi.fn(),
+    barrier: vi.fn(),
+    panel: prop,
+    mirror: prop,
+    pad: prop,
+    objects: { reflect: {}, boost: {} },
+    animate(_ms: number, tick: (t: number) => void, end: () => void) {
+      g.mode = "busy";
+      tick(1);
+      end();
+    },
+  });
+  return g;
+}
+for (const starter of ["fox", "turtle", "bat"] as const) {
+  for (const route of ["mirror", "spring"] as const) {
+    it(`walks the first chapter from ranger to creek with ${starter} and ${route}`, () => {
+      const g = plaza();
+      g.j.page("ranger");
+      g.act("skin:0");
+      g.act("starter:" + starter);
+      g.act("startTeam");
+      expect(g.j.active).toBe(starter);
+      const visit = (id: string) => {
+        expect(g.goal).toBe(id);
+        expect(g.spots().some((o) => o.id === id)).toBe(true);
+        g.interact(id);
+      };
+      visit("nell");
+      g.act("next");
+      expect(g.glove).toBe(true);
+      g.interact("battle");
+      expect(g.inFight).toBe(false);
+      visit("thorns");
+      visit("chest");
+      expect(g.line).toBe("chest");
+      g.act("next");
+      visit("latch");
+      expect(g.line).toBe("latchTry");
+      g.act("next");
+      visit("battle");
+      expect(g.fight).toMatchObject({ friend: starter, shield: 1, enemy: 18 });
+      g.act("aim");
+      g.act("opening");
+      const strike = () => {
+        g.act("strike");
+        g.act("bite");
+        g.act("go");
+      };
+      strike();
+      expect(g.charm).toBe(false);
+      expect(g.fight.hp).toBe(7);
+      expect(g.mode).toBe("choose");
+      g.act(route);
+      const t = g.j.run.task!;
+      expect(t.pair).toEqual([7, 4]);
+      g.act("spark:0");
+      g.act("spark:3");
+      g.act("back:0");
+      g.act("spark:2");
+      g.act("check");
+      expect(t.moved).toEqual([3, 2]);
+      expect(g.fight).toMatchObject({ hp: 7, round: 3 });
+      expect(g.line).toBe("gateCheck");
+      g.act("spark:1");
+      g.act("check");
+      g.act("check");
+      expect(g.j.run.rows).toHaveLength(1);
+      expect(g.j.run.rows[0]).toMatchObject({
+        outside: 1,
+        grouped: [3, 2, 1],
+        initial: false,
+      });
+      expect(g.fight.route).toBe(route);
+      if (route === "spring") strike();
+      g.act("guard");
+      if (route === "spring") strike();
+      expect(g.mode).toBe("reward");
+      expect(g.jacket).toBe(false);
+      g.act("explore");
+      expect(g.fight).toMatchObject({ max: 10, hp: 10 });
+      expect(g.jacket).toBe(true);
+      g.act("explore");
+      visit(route === "mirror" ? "door" : "spring");
+      expect(g.j.run.page).toBe("creek");
+      expect(g.j.run.creek?.roof).toBe(route === "spring");
+      expect(g.j.run.millHp).toBe(10);
+    });
+  }
+}
+
+it.each(["opening", "nell", "plan", "math", "past"])(
+  "loads a legacy %s checkpoint through the save reader",
+  async (where) => {
+    const { save, load } = await import("../src/saves");
+    const { request, transfer } = await import("../src/learning");
+    const g = plaza();
+    const task = request(0, "mirror", "before", 0, [], false);
+    transfer(task, 1);
+    const combat = where === "plan" || where === "math";
+    const fight = start(false, 0, "turtle");
+    delete fight.aimed;
+    delete fight.charm;
+    if (combat)
+      Object.assign(fight, {
+        round: where === "plan" ? 1 : 2,
+        hp: 6,
+        enemy: where === "plan" ? 15 : 12,
+        shield: 1,
+      });
+    save("home", {
+      schema: 3,
+      id: "home",
+      seen: [],
+      run: {
+        ...g.j.run,
+        starter: "turtle",
+        session: "before",
+        page: where === "opening" ? "story" : "starter",
+        task: where === "math" ? task : undefined,
+      },
+      data: {
+        mode:
+          where === "opening"
+            ? "scene"
+            : where === "nell"
+              ? "talk"
+              : combat
+                ? where
+                : "roam",
+        area: "village",
+        line:
+          where === "opening"
+            ? "story"
+            : where === "nell"
+              ? "gate"
+              : where === "math"
+                ? task.prompt
+                : "again",
+        glove: combat || where === "past",
+        avatar: g.avatar,
+        pet: g.pet,
+        stage: 1,
+        jacket: where === "past",
+        lastRoute: where === "past" ? "mirror" : undefined,
+        inFight: combat,
+        fight,
+      },
+    });
+    g.j.available.home = await load("home");
+    g.j.restore("home");
+    expect(g.j.run.session).toBe("before");
+    if (where === "opening") expect(g.j.run.page).toBe("ranger");
+    if (where === "nell") {
+      expect(g.line).toBe("nell");
+      g.act("next");
+      expect(g.goal).toBe("thorns");
+    }
+    if (where === "plan") {
+      expect(g.fight).toMatchObject({
+        hp: 6,
+        enemy: 15,
+        shield: 1,
+        aimed: true,
+      });
+      g.act("strike");
+      g.act("bite");
+      g.act("go");
+      expect(g.mode).toBe("choose");
+    }
+    if (where === "math") {
+      expect(g.j.run.task).toEqual(task);
+      g.act("answer:" + (task.pair[0] + task.pair[1]));
+      g.act("releasePower");
+      expect(g.fight).toMatchObject({ route: "mirror", hp: 6 });
+    }
+    if (where === "past") {
+      expect(g.jacket).toBe(true);
+      expect(g.goal).toBe("door");
+      g.interact("door");
+      expect(g.j.run.page).toBe("creek");
+    }
+  },
+);
+
+it("keeps the moved sparks, teaching Guard and charge when resuming after a miss", async () => {
+  const { load } = await import("../src/saves");
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.jump("split");
+  g.act("spark:2");
+  g.act("check");
+  const h = plaza();
+  h.j.available.preview = await load("preview");
+  h.j.restore("preview");
+  expect(h.mode).toBe("math");
+  expect(h.j.run.task?.moved).toEqual([2]);
+  expect(h.fight).toMatchObject({ round: 3, hp: 7 });
+  h.act("check");
+  expect(h.fight).toMatchObject({ round: 4, hp: 7 });
+  h.act("spark:0");
+  h.act("spark:3");
+  h.act("check");
+  expect(h.fight).toMatchObject({
+    round: 4,
+    hp: 7,
+    shield: 1,
+    route: "mirror",
+  });
+  expect(h.j.run.rows).toHaveLength(1);
 });

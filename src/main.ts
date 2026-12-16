@@ -458,23 +458,19 @@ export class Millbrook extends Phaser.Scene {
       if (this.goal === "chest")
         add("chest", "Open the hidden chest", 53, 95, 389);
       if (this.goal === "thorns")
-        add(
-          "thorns",
-          "Clear the vines",
-          52,
-          149,
-          460,
-          pos(100, 428),
-        );
+        add("thorns", "Clear the vines", 52, 149, 460, pos(100, 428));
       add("fountain", "Look in the fountain", 87, 396, 685);
       if (!this.dock) add("dock", "Pick up the pin", 52, 1295, 817);
       if (this.goal === "latch")
         add("latch", "Try the latch", 94, 679, 480, latch);
+      if (!this.store && this.jacket)
+        add("crystal", "Pick up the shield crystal", 60, 806, 507);
       if (this.goal === "battle")
         add("battle", "Approach the beetle", 145, 988, 540, this.battlePoint);
       else if (this.lastRoute === "spring")
         add("spring", "Jump onto the roof", 87, 938, 544);
-      else if (this.lastRoute === "mirror") add("door", "Enter the garden", 108, 1203, 340);
+      else if (this.lastRoute === "mirror")
+        add("door", "Enter the garden", 108, 1203, 340);
     }
     return a;
   }
@@ -667,7 +663,6 @@ export class Millbrook extends Phaser.Scene {
         if (this.goal !== id) return;
         burst(id);
         this.secret = true;
-        this.charm = true;
         this.show("talk", "chest");
         break;
       case "latch":
@@ -703,18 +698,31 @@ export class Millbrook extends Phaser.Scene {
         this.travel("village");
         break;
     }
-    this.ui.render();
-    this.j.save();
+    // show() already installed and saved any dialogue or encounter.
+    if (this.mode === "roam") {
+      this.ui.render();
+      this.j.save();
+    }
   }
   talk() {
     if (this.mode !== "talk") return;
+    if (this.line === "chest") {
+      this.charm = true;
+      sound.fx("equip");
+    }
     if (!this.glove) {
       this.glove = true;
       sound.fx("equip");
       this.sparks(this.avatar, 0x4df5ff, 30);
     }
-    const prompt = this.goal === "thorns" ? "field" :
-      this.goal === "chest" ? "path" : this.goal === "latch" ? "latchHint" : "ready";
+    const prompt =
+      this.goal === "thorns"
+        ? "field"
+        : this.goal === "chest"
+          ? "path"
+          : this.goal === "latch"
+            ? "latchHint"
+            : "ready";
     this.show("roam", prompt);
     this.ui.toast(prompt);
   }
@@ -760,9 +768,7 @@ export class Millbrook extends Phaser.Scene {
     this.area = area;
     this.nav = navigation(area);
     if (this.cleared) this.nav.clearVines();
-    this.nav.open(
-      area !== "bridge" && this.lastRoute === "mirror",
-    );
+    this.nav.open(area !== "bridge" && this.lastRoute === "mirror");
     this.bg.setTexture(area).setDisplaySize(1536, 1024).setPosition(0, 0);
     this.avatar = { ...where };
     this.pet =
@@ -815,7 +821,8 @@ export class Millbrook extends Phaser.Scene {
     if (
       this.avatar.x < 206 &&
       this.avatar.z < 473 &&
-      !this.secret && this.glove &&
+      !this.secret &&
+      this.glove &&
       this.area === "village"
     ) {
       this.secret = true;
@@ -923,9 +930,10 @@ export class Millbrook extends Phaser.Scene {
     this.movingPet = false;
     this.petPath = [];
     this.tracks = [];
-    this.fight = this.fight.outcome === "lost" && !this.fight.boss
-      ? retry(this.fight)
-      : start(this.jacket, Number(this.charm), this.j.run.starter);
+    this.fight =
+      this.fight.outcome === "lost" && !this.fight.boss
+        ? retry(this.fight)
+        : start(this.jacket, Number(this.charm), this.j.run.starter);
     this.fight.berry = this.berry;
     sound.fx("alarm");
     this.animate(
@@ -963,16 +971,32 @@ export class Millbrook extends Phaser.Scene {
     if (this.paused || (this.active && !/^(jump:|profile:)/.test(id))) return;
     if (this.j.act(id)) return;
     if (id === "next") return this.talk();
-    if (id === "guardDemo" && this.mode === "lost" && !this.fight.boss && this.losses >= 2) {
+    if (
+      id === "guardDemo" &&
+      this.mode === "lost" &&
+      !this.fight.boss &&
+      this.losses >= 2
+    ) {
       // A demonstration changes neither the checkpoint nor the earned charge.
       sound.fx("guard");
-      this.animate(2580, (t) => {
-        const lunge = arc(clamp((t - 0.26) * 1.55, 0, 1)) ** 2;
-        this.place(this.heroArt,this.avatar,t < 0.25 ? "h12" : "h14");
-        this.place(this.fox,this.pet,"fox");
-        if (t >= 0.25) this.barrier(this.avatar);
-        this.place(this.bug,pos(1235 - 205*lunge,523),"charge",false,0,1.2);
-      }, () => this.show("lost","lost"));
+      this.animate(
+        2580,
+        (t) => {
+          const lunge = arc(clamp((t - 0.26) * 1.55, 0, 1)) ** 2;
+          this.place(this.heroArt, this.avatar, t < 0.25 ? "h12" : "h14");
+          this.place(this.fox, this.pet, "fox");
+          if (t >= 0.25) this.barrier(this.avatar);
+          this.place(
+            this.bug,
+            pos(1235 - 205 * lunge, 523),
+            "charge",
+            false,
+            0,
+            1.2,
+          );
+        },
+        () => this.show("lost", "lost"),
+      );
       return;
     }
     if (
@@ -1007,8 +1031,11 @@ export class Millbrook extends Phaser.Scene {
       this.show("roam", this.wins ? "after" : "ready");
       return;
     }
-    if (this.mode === "opening" && !this.fight.aimed &&
-        (id === "opening" || id === "aim")) {
+    if (
+      this.mode === "opening" &&
+      !this.fight.aimed &&
+      (id === "opening" || id === "aim")
+    ) {
       this.fight = aim(this.fight);
       sound.fx("tap");
       this.show("opening", "intro");
@@ -1128,7 +1155,9 @@ export class Millbrook extends Phaser.Scene {
           !spring
             ? this.fight.boss
               ? "heavyB"
-              : bonus === 1 ? "mirrorLock" : "reflect"
+              : bonus === 1
+                ? "mirrorLock"
+                : "reflect"
             : intent(this.fight) === 5
               ? this.fight.boss
                 ? "heavyA"
@@ -1230,7 +1259,12 @@ export class Millbrook extends Phaser.Scene {
       bellAim = pos(1352, 444),
       a = { ...this.avatar },
       b = { ...this.pet };
-    const land = (bell: boolean, amount: number, left: number, move: string) => {
+    const land = (
+      bell: boolean,
+      amount: number,
+      left: number,
+      move: string,
+    ) => {
       if (!amount) return;
       const label = left ? move : bell ? "Bell down!" : "Last hit!";
       this.impact(bell ? bellAim : target, amount, label);
@@ -1377,11 +1411,21 @@ export class Millbrook extends Phaser.Scene {
       gateMirror ? 2320 : mirror ? 1700 : hit.cracked ? 1480 : 1090,
       (t) => {
         // Hold the point of contact before the tumble, even on slower screens.
-        const m = gateMirror ? Math.min(0.5,t * 1.85) : mirror ? clamp(t * 1.84, 0, 1) : t;
+        const m = gateMirror
+          ? Math.min(0.5, t * 1.85)
+          : mirror
+            ? clamp(t * 1.84, 0, 1)
+            : t;
         const l = arc(m);
-        const push = mirror ? clamp((t - (gateMirror ? 0.46 : 0.32)) / (gateMirror ? 0.43 : 0.51), 0, 1) : 0;
+        const push = mirror
+          ? clamp(
+              (t - (gateMirror ? 0.46 : 0.32)) / (gateMirror ? 0.43 : 0.51),
+              0,
+              1,
+            )
+          : 0;
         const p = gateMirror
-          ? pos(1235 - l ** 3 * 148 + push * 117,523 - push * 160)
+          ? pos(1235 - l ** 3 * 119 + push * 88, 523 - push * 160)
           : mirror && t > 0.32
             ? pos(
                 mix(1005, f.boss ? 1235 : 1204, push),
@@ -1398,19 +1442,51 @@ export class Millbrook extends Phaser.Scene {
         this.place(this.fox, b, "fox");
         if (guarding) this.barrier(a);
         if (gateMirror && push < 0.97) {
-          this.place(this.objects.reflect,pos(1000,536),"mirror",false,0,1.12);
+          this.place(
+            this.objects.reflect,
+            pos(1000, 536),
+            "mirror",
+            false,
+            0,
+            1.12,
+          );
           this.objects.reflect.body.setDepth(670);
           if (t > 0.26 && !push) {
-            this.graph.lineStyle(4,0xeaffff,0.95).strokeEllipse(1015,476,67,126);
+            this.graph.lineStyle(3, 0xeaffff, 0.9);
+            for (const [x, z] of [
+              [23, -29],
+              [34, -3],
+              [26, 24],
+            ]) {
+              this.graph.lineBetween(
+                1035 + x * 0.35,
+                467 + z * 0.4,
+                1035 + x,
+                467 + z,
+              );
+            }
           }
         }
         if (hit.cracked && t < 0.78) {
-          const point = pos(982,516);
-          this.place(this.objects.charm,point,"shield",false,0,t < 0.47 ? 1.18 : 1);
+          const point = pos(982, 516);
+          this.place(
+            this.objects.charm,
+            point,
+            "shield",
+            false,
+            0,
+            t < 0.47 ? 1.18 : 1,
+          );
           this.objects.charm.body.setDepth(690);
           if (t > 0.46) {
-            this.graph.lineStyle(4,0x351e1e).beginPath().moveTo(984,463)
-              .lineTo(976,487).lineTo(986,483).lineTo(978,514).strokePath();
+            this.graph
+              .lineStyle(4, 0x351e1e)
+              .beginPath()
+              .moveTo(984, 463)
+              .lineTo(976, 487)
+              .lineTo(986, 483)
+              .lineTo(978, 514)
+              .strokePath();
           }
         }
         if (heavy && t < 0.35) this.sparks(pos(p.x + 15, 518), 0xff9843, 4, 1);
@@ -1428,35 +1504,42 @@ export class Millbrook extends Phaser.Scene {
           struck = true;
           if (hit.cracked) {
             this.charm = false;
-            this.sparks(pos(981,480),0x77faff,28);
+            this.sparks(pos(981, 480), 0x77faff, 28);
           }
           this.fight = {
             ...this.fight,
             hp: hit.next.hp,
-            shield: hit.next.shield,
+            shield: gateMirror ? f.shield : hit.next.shield,
           };
           this.ui.render();
           if (hit.hurt) this.impact(pos(a.x, 487), hit.hurt);
           else {
             sound.fx("guard");
-            if (mirror) this.ui.number(a, "Bounce!", "#a8ffff");
+            if (mirror && f.boss) this.ui.number(a, "Bounce!", "#a8ffff");
             this.sparks(pos(970, 510), 0x80ffff, 28);
           }
           const stopped = hit.block + hit.absorb;
-          if (stopped) this.ui.number(a, "Blocked " + stopped, "#a8ffff");
+          if (stopped)
+            this.ui.number(
+              f.boss ? a : pos(1030, 390),
+              "Blocked " + stopped,
+              "#a8ffff",
+            );
         }
-        if (mirror && !f.boss && pref.motion) this.gatePan = push;
+        if (gateMirror && pref.motion)
+          this.gatePan = ease(clamp((t - 0.44) / 0.37, 0, 1));
         if (mirror && push > 0.98 && !this.mirrored) {
           this.mirrored = true;
           if (f.boss) this.impact(target, 6);
-          this.sparks(pos(1200, f.boss ? 485 : 318), 0xffb037, 58);
+          this.sparks(pos(1200, f.boss ? 485 : 300), 0xffb037, 58);
           sound.fx("flip");
           if (pref.motion && f.boss) this.cameras.main.shake(200, 0.008);
         }
       },
       () => {
         this.bug.body.setAngle(0);
-        if (!f.boss && guarding && hit.bite) this.impact(target,hit.bite,"Guard");
+        if (!f.boss && guarding && hit.bite)
+          this.impact(target, hit.bite, "Guard");
         if (f.boss && guarding && hit.bite && !mirror) {
           const to = hit.bitesBell ? pos(1352, 444) : target;
           let landed = false;
@@ -1485,28 +1568,35 @@ export class Millbrook extends Phaser.Scene {
           return;
         }
         this.fight = hit.next;
-        this.afterTurn();
+        this.afterTurn(hit.cracked);
       },
     );
   }
-  afterTurn() {
+  afterTurn(cracked = false) {
     if (this.fight.outcome) this.finishBattle();
     else if (this.fight.round === 2 && !this.fight.route)
-      this.show("choose", this.fight.boss ? "chooseBoss" : this.triedLatch && this.fight.hp === 7 ? "charmCrack" : "choosePower");
+      this.show(
+        "choose",
+        this.fight.boss ? "chooseBoss" : cracked ? "charmCrack" : "choosePower",
+      );
     else if (!this.fight.boss)
-      this.show("plan", rushing(this.fight) ? reflecting(this.fight) ? "reflect" : "gateRush"
-        : this.fight.route === "spring" ? "spring" : "newplan");
+      this.show(
+        "plan",
+        rushing(this.fight)
+          ? reflecting(this.fight)
+            ? "reflect"
+            : "gateRush"
+          : this.fight.route === "spring"
+            ? "spring"
+            : "newplan",
+      );
     else
       this.show(
         "plan",
-        intent(this.fight) === 5
-          ? this.fight.boss
-            ? this.fight.route === "mirror" && !this.fight.reflected
-              ? "heavyB"
-              : "heavyA"
-            : this.fight.route === "mirror"
-              ? "reflect"
-              : "heavy"
+        rushing(this.fight)
+          ? reflecting(this.fight)
+            ? "heavyB"
+            : "heavyA"
           : "again",
       );
   }
@@ -1569,7 +1659,11 @@ export class Millbrook extends Phaser.Scene {
               : this.fight.boss
                 ? "lostBoss"
                 : "lost"
-            : !this.jacket ? "jacket" : this.mirrored ? "rematchGarden" : "rematchRoof",
+            : !this.jacket
+              ? "jacket"
+              : this.mirrored
+                ? "rematchGarden"
+                : "rematchRoof",
         );
       },
     );
@@ -1723,19 +1817,57 @@ export class Millbrook extends Phaser.Scene {
             4 + Math.sin(phase) * 3,
           );
         else this.hide(this.objects.dock);
-        this.hide(this.objects.crystal);
+        if (this.jacket && !this.inFight && !this.store)
+          this.place(
+            this.objects.crystal,
+            p.crystal,
+            "crystal",
+            false,
+            3 + Math.sin(phase) * 2,
+          );
+        else this.hide(this.objects.crystal);
         this.hide(this.objects.charm);
         if (!this.inFight && !this.lastRoute) {
-          this.place(this.objects.fence,latch);
-          this.place(this.objects.bolt,pos(latch.x+13,latch.z-31));
-          this.objects.bolt.body.setDepth(latch.z+101);
+          this.place(this.objects.fence, latch);
+          this.place(this.objects.bolt, pos(latch.x + 13, latch.z - 31));
+          this.objects.bolt.body.setDepth(latch.z + 101);
         } else {
           this.hide(this.objects.fence);
           this.hide(this.objects.bolt);
         }
-        if (this.inFight && this.fight.aimed && (this.mode === "plan" || this.mode === "opening")) {
-          ground.lineStyle(7,0x4e271e).strokeEllipse(1235,526,160,45)
-            .lineStyle(4,0xffdf5f).strokeEllipse(1235,526,160,45);
+        // The latch in the fence is a different object. This padlock sits
+        // on the seam of the plaza doors until the rush dislodges it.
+        if (
+          this.inFight &&
+          !this.mirrored &&
+          !this.lastRoute &&
+          !this.fight.unlocked
+        ) {
+          ground
+            .lineStyle(12, 0x522712)
+            .strokeCircle(1206, 276, 14)
+            .lineStyle(7, 0xffdb70)
+            .strokeCircle(1206, 276, 14)
+            .fillStyle(0x572915)
+            .fillRoundedRect(1178, 275, 56, 46, 8)
+            .fillStyle(0xef982e)
+            .fillRoundedRect(1181, 278, 50, 39, 6)
+            .fillStyle(0xffda63)
+            .fillRoundedRect(1183, 279, 46, 30, 4)
+            .fillStyle(0x542b1b)
+            .fillCircle(1206, 291, 6)
+            .fillTriangle(1206, 290, 1201, 305, 1211, 305);
+        }
+        if (
+          this.inFight &&
+          this.fight.aimed &&
+          (this.mode === "plan" || this.mode === "opening")
+        ) {
+          ground
+            .lineStyle(7, 0x4e271e)
+            .strokeEllipse(1235, 526, 160, 45)
+            .lineStyle(4, 0xffdf5f)
+            .strokeEllipse(1235, 526, 160, 45);
         }
       }
       if (boss && this.mode === "plan") {

@@ -24,9 +24,9 @@
   object-position: left;
 }
 .start-art.find-latch > img {
-  transform: scale(1.35);
-  transform-origin: top left;
-  object-position: left;
+  transform: scale(1.12);
+  transform-origin: left center;
+  object-position: 32% center;
 }
 .start-art.find-jacket > img {
   transform: scale(1.45);
@@ -58,7 +58,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.still) .start-art:not(.equipped) .find-item {
+  body:not(.still) :where(.start-art:not(.equipped)) .find-item {
     animation: prize-rise 0.62s cubic-bezier(0.25, 0.78, 0.36, 1.25) both;
   }
   body:not(.still) .find-charm .find-item {

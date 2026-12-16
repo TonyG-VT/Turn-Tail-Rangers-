@@ -91,7 +91,11 @@ export function story(g: Millbrook, voice: string) {
     case "meet":
       return `<section class="befriend">${pic("pup")}${crest("You rescued Crumb!")}${lead("Crumb joins your team!")}<p>${say}</p><b>Pick a nickname</b><div class="foot">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>${go("toBridge", "Go to the bridge")}</section>`;
     case "brack":
-      return card("ramcharge", "Brack’s charging at Crumb!", go("face", "Stop Brack"));
+      return card(
+        "ramcharge",
+        "Brack’s charging at Crumb!",
+        go("face", "Stop Brack"),
+      );
     case "victory":
       return `<div class="ending"><div class="riverView"><canvas aria-hidden="true"></canvas><div class="riverCaption"><output></output>${voice}</div></div></div>`;
     case "home":
@@ -124,23 +128,24 @@ export function board(g: Millbrook, voice: string) {
   const phrase = lines[t.prompt as Line],
     id = t.move === "lift" ? "wheel" : t.move;
   const hp = t.step === 1 ? g.j.run.millHp : g.fight.hp;
-  const warning = t.step === 0
-    ? "Miss? The glove blocks the hit. You lose 0 hearts."
-    : t.returning
-    ? "Let’s pick up where we left off."
-    : guided
-      ? "Let’s finish this one together."
-      : t.responses.at(-1)?.correct === false &&
-          t.responses.at(-1)?.kind !== "overfill"
-        ? (t.step === 2 ? "Brack" : "The beetle") +
-          " hit you! You lost " +
-          missCost(t.step) +
-          " hearts."
-        : "If you get it wrong, " +
-          (t.step === 2 ? "Brack" : "the beetle") +
-          " takes " +
-          missCost(t.step) +
-          " hearts.";
+  const warning =
+    t.step === 0
+      ? "Miss? The glove blocks the hit. You lose 0 hearts."
+      : t.returning
+        ? "Let’s pick up where we left off."
+        : guided
+          ? "Let’s finish this one together."
+          : t.responses.at(-1)?.correct === false &&
+              t.responses.at(-1)?.kind !== "overfill"
+            ? (t.step === 2 ? "Brack" : "The beetle") +
+              " hit you! You lost " +
+              missCost(t.step) +
+              " hearts."
+            : "If you get it wrong, " +
+              (t.step === 2 ? "Brack" : "the beetle") +
+              " takes " +
+              missCost(t.step) +
+              " hearts.";
   const side =
     t.step === 2 ? "stageBoard" : t.step === 1 ? "liftBoard" : "gateBoard";
   const formula = `${t.pair[0]} + ${t.pair[1]} = ${done ? total : "?"}`;
@@ -186,7 +191,7 @@ export function board(g: Millbrook, voice: string) {
         <div class="cluster"><b>${remain} outside</b><div class="loose">${second}</div></div>
       </div>
       <div class="atRisk"><b>♥ ${hp}</b> ${warning}</div>
-      <div class="payout">${btn("tip","Help","tip")}${go(done ? "releasePower" : "check",done ? "Use " + labels[t.move] : "Check")}</div>
+      <div class="payout">${btn("tip", "Help", "tip")}${go(done ? "releasePower" : "check", done ? "Use " + labels[t.move] : "Check")}</div>
     </article></section>`;
   }
   const numbers = small ? [0, 1, 2] : options(t);
@@ -271,7 +276,7 @@ export function report(g: Millbrook) {
    .join("")}</div>
  <h3>${n ? "Practicing with the glove" : "Glove practice"} · ${n - good} assisted · ${hints} hint${hints === 1 ? "" : "s"}</h3>
  <p>${double ? "On " + double.pair.join(" + ") + ", the learner may have counted the moved sparks twice. " : ""}${fixed >= 0 && r.rows.slice(fixed + 1).some((x) => x.strategy) ? "After help, the learner split a new group and added independently. " : ""}${n ? recommend(h) : "Play a charge to collect evidence."}</p>
- ${r.rows.map((x) => `<details><summary>${x.pair.join(" + ")} = ${x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${x.grouped.length ? "Grouped " + x.grouped.length + " to make 10. " + x.outside + " left." : "The learner gave the total directly."}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
+ ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? "7 + 3 = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${x.grouped.length ? "Grouped " + x.grouped.length + " to make 10. " + x.outside + " left." : "The learner gave the total directly."}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
  ${r.task && r.task.stage !== "done" ? "<p>In progress · " + r.task.pair.join(" + ") + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
  <p>${r.history.length} prior observations · ${j.slot === "home" ? "Next tier " + tier(h, r.level) : "Fixed presentation order"} · ${r.warm.length ? "Readiness " + r.warm.map((x, i) => ["Pairs", "Split", "Teens"][i] + " " + (x === [3, 3, 14][i] ? "✓" : "needs review")).join(" · ") : "No warm-up"}</p>
  <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. A retry stays assisted. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>

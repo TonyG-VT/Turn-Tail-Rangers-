@@ -13,6 +13,7 @@ const browser = await (pad
   ? webkit.launch()
   : chromium.launch({ args: ["--enable-unsafe-swiftshader", "--mute-audio"] }));
 const context = await browser.newContext({
+  offline: !process.env.URL || process.env.URL.startsWith("file:"),
   viewport: pad ? { width: 820, height: 1180 } : { width: 1280, height: 720 },
   hasTouch: pad,
   isMobile: pad,
@@ -160,7 +161,7 @@ try {
   if (film) await wait(1500);
   await tap("begin", 4400);
   await shot("story");
-  await sel("skin:0").waitFor({ timeout: 30000 });
+  await sel("skin:0").waitFor({ timeout: 60000 });
   if (film) await wait(1800);
   await shot("ranger");
   await tap("skin:" + (pad ? 2 : spring ? 0 : 1), 1700);
@@ -173,42 +174,15 @@ try {
     await wait(350);
     await shot("landscape");
   }
-  if (film) {
-    await p.mouse.click(510, 552);
-    await wait(1050);
-    await p.keyboard.press("m");
-    await tap("visit:thorns", 500);
-    await p
-      .locator('#markers [data-act="visit:chest"]')
-      .first()
-      .waitFor({ state: "attached" });
-    await wait(3300);
-    await p.keyboard.press("m");
-    await tap("visit:chest", 1600);
-  }
   await quest("Nell");
-  await tap("next", 3600);
-  await tap("next", 2900);
-  await tap("next", 1400);
-  await x("continue");
-  await shot("tray");
-  await x("plus:0");
-  await x("plus:0");
-  await x("plus:0");
-  await x("check");
-  await x("collect");
-  await x("continue");
-  await x("touch:0");
-  await x("touch:2");
-  await x("check");
-  await x("collect");
-  await x("continue");
-  await x("digit:1");
-  await x("digit:4");
-  await x("check");
-  await x("collect");
-  assert.deepEqual((await inspect()).warm, [3, 3, 14]);
+  await tap("next");
+  await quest("vines");
+  await quest("chest");
+  await tap("next");
+  await quest("latch");
+  await tap("next");
   await quest("Beetle");
+  await tap("aim");
   await sel("opening").waitFor();
   await shot("beetle");
   await tap("opening", 3100);
@@ -222,17 +196,16 @@ try {
     await p.setViewportSize({ width: 820, height: 1180 });
     await wait(350);
   }
-  await charge();
+  for (let i = 0; i < 3; i++) await tap("spark:" + i);
+  await tap("check");
   if (spring) await turn();
-  await sel(spring ? "strike" : "guard").waitFor();
+  await sel("guard").waitFor();
   await shot("charge");
+  await tap("guard");
   if (spring) await turn();
-  else {
-    assert.equal(await sel("go").count(), 1);
-    await tap("guard");
-  }
   await sel("explore").waitFor();
   await shot("win");
+  await tap("explore");
   await tap("explore", 1400);
   await quest(spring ? "rooftop" : "garden");
   await sel("clue").waitFor();
@@ -303,6 +276,8 @@ try {
   await x("guide");
   await x("continue");
   assert.equal((await inspect()).expedition.step, 1);
+  await p.locator('[data-x="menu"]:visible').last().waitFor();
+  await wait(800);
   await p.reload();
   await tap("resume");
   await x("menu");

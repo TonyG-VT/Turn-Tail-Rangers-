@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 3:47 AM: one round of reviews and fixes, then the owner decides (owner, typed in the Claude app)
+
+"From now on / One round of reviews and fixes / Then send it to me and I'll tell you if it passes or not! / Clearly its an endless cycle with you! / Now finish what you're doing and send me the plan I should have gotten HOURS ago! / So I can apporove or ask for fixes / The dogs legs are up when falling and you spent 12 hours, and you couldn't fix that. All you did was have to put them down!!!!"
+
+Claude's note: from now on every piece gets one round of reviews and fixes, then goes to the owner, who says whether it passes; the lead no longer decides a pass, and Netlify gets what he passed. "What you're doing" was putting B2 on Netlify, so the lead finishes that, then sends him the creature RPG plan to approve or fix. The legs: in B2's fall Crumb's front legs are raised (up over the beam while he hangs, then out in front as he drops). The lead takes "put them down" as the opening's one fix: Crumb falls with his legs down, then the film goes to the owner to pass or fail before it replaces B2 on the site.
+
 ### 16 Dec 2026, about 3:39 AM: the opening should have taken 2-3 hours (owner, typed in the Claude app)
 
 "So something that should have taken 2-3 hours max"

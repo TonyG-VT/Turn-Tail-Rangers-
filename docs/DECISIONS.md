@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 4:15 PM: take the fence out of the first five minutes (owner, in the Claude app)
+
+Asked "Should I take the fence out, or keep it with a reason?", after the lead's options ("Take it out of the first five minutes (my pick). The first time you see that fence is at the end of the chapter, when Crumb squeezes through the bars and lifts the latch for you. The narrator says why right then: the gate's latched on the other side, and Crumb's small enough to fit." or "Keep it, and give it a reason"), he answered:
+
+> Take it out
+
+Claude's note: so the latch try ("See the fence by the tracks? Try the latch." and "Your hand won't fit through the fence.") and the fence it uses leave the first five minutes. At the chapter's end, the narrator says why Crumb goes first: the gate is latched on the other side, and Crumb fits through the little dog door the ending's picture shows.
+
 ### 16 Dec 2026, about 3:47 PM: his marks on the first five minutes' lines (owner, in the shared doc and the Claude app)
 
 In the chat: "There are changes and then note with things that need to be changed and thought about." His marks in the shared doc "Turntail story: the first lines, in plain speech" (https://claude.ai/artifact/TPeteuz22PY9QgbLcsowAp, rev 731), word for word. "Now" is what the game or the story said; "Wrong" is his "What's wrong" column; "His" is his "How a person would say it" column (or, for line 4, his edit of the line itself).

@@ -2,6 +2,10 @@ import { expect, it, vi } from "vitest";
 import {
   boardPoint,
   clack,
+  grip,
+  lip,
+  tilt,
+  radians,
   latch,
   release,
   impact,
@@ -31,13 +35,14 @@ vi.mock("../src/sound", () => ({
 }));
 
 it("stages the ram between the crossing and the slip, keeps the hinge fixed and lands on dry rock", () => {
-  expect(cuts).toEqual([0, 1.78, 4.5, 7, 9, 10.32, 13, 16]);
+  expect(cuts).toEqual([0, 1.33, 4.5, 7, 9, 10.32, 13, 16]);
   expect(openingFrame(6).lever).toBe(0);
   expect(openingFrame(clack - 0.001).lever).toBe(0);
   expect(openingFrame(clack)).toMatchObject({ lever: 0, lift: 0 });
   expect(openingFrame(latch).lever).toBe(1);
-  expect(openingFrame(latch).lift).toBeGreaterThan(4);
-  expect(openingFrame(clack + 1 / 30).lift).toBeGreaterThan(0);
+  expect(openingFrame(latch).lift).toBe(0);
+  expect(openingFrame(latch + 1 / 30).lift).toBe(0);
+  expect(openingFrame(6.6).lift).toBeGreaterThan(0);
   let prev = 0;
   for (let i = 0; i <= 19 * 60; i++) {
     const { t, lift, crumb, lever } = openingFrame(i / 60);
@@ -50,7 +55,17 @@ it("stages the ram between the crossing and the slip, keeps the hinge fixed and 
     prev = lift;
   }
   expect(openingFrame(9).lift).toBe(48);
-  expect(openingFrame(release).crumb).toEqual(boardPoint(48, 92));
+  // Through the pivot the paw remains at the same painted point while
+  // the center of mass moves away from the hinge.
+  const hold = boardPoint(48, lip);
+  for (let i = 0; i <= 12; i++) {
+    const t = grip + (i * (release - grip)) / 12;
+    const { crumb, lift } = openingFrame(t);
+    const a = radians(tilt(t, lift));
+    expect(crumb.x + 45 * Math.cos(a)).toBeCloseTo(hold.x);
+    expect(crumb.y + 45 * Math.sin(a)).toBeCloseTo(hold.y);
+  }
+  expect(openingFrame(release).crumb.x).toBeGreaterThan(hinge.x + 50);
   const y = (t: number) => openingFrame(t).crumb.y;
   expect(y((release + impact) / 2) - y(release)).toBeCloseTo(
     (y(impact) - y(release)) / 4,
@@ -62,7 +77,19 @@ it("keeps the same board across cuts and releases through the open section", () 
   expect(openingFrame(impact - 0.05).shot).toBe(
     openingFrame(impact + 0.25).shot,
   );
-  for (const at of [1.78, 4.5, 5.2, 7, 9, release, impact, 10.32, 13, 16]) {
+  for (const at of [
+    1.33,
+    4.5,
+    5.2,
+    7,
+    9,
+    grip,
+    release,
+    impact,
+    10.32,
+    13,
+    16,
+  ]) {
     const a = openingFrame(at - 0.00001),
       b = openingFrame(at);
     expect(
@@ -70,7 +97,7 @@ it("keeps the same board across cuts and releases through the open section", () 
     ).toBeLessThan(0.01);
   }
   let last = 203;
-  for (let i = 312; i <= 567; i++) {
+  for (let i = 312; i < grip * 60; i++) {
     const { t, lift, crumb } = openingFrame(i / 60);
     const { along, depth } = deckPosition(t);
     expect(crumb).toEqual(boardPoint(lift, along, depth));
@@ -94,10 +121,25 @@ it("keeps six window shapes inside the painting at one scale, with room for the 
       expect(f.crumb.x - x).toBeGreaterThan(60);
       expect(x + width - f.crumb.x).toBeGreaterThan(60);
       expect(y + height - f.crumb.y).toBeGreaterThan(8);
-      if ([2, 3, 4, 6].includes(f.shot)) {
+      if (f.shot >= 1 && f.shot <= 4) {
+        expect(y + height).toBeGreaterThan(746);
+        const first = stageView(openingFrame(2), aspect);
+        expect((hinge.x - x) / width).toBeCloseTo(
+          (hinge.x - first.x) / first.width,
+          7,
+        );
+        expect((hinge.y - y) / height).toBeCloseTo(
+          (hinge.y - first.y) / first.height,
+          7,
+        );
+        if (aspect === 0.75 && f.t >= clack && f.t <= latch)
+          expect((768 * 29) / width).toBeGreaterThan(35);
+      }
+      const insert = aspect < 1.22 && f.t > 5.27 && f.t < 7.65;
+      if ([1, 2, 3, 4, 6].includes(f.shot) && !insert) {
         expect(x < 635 && x + width > 1480 && y < 236).toBe(true);
         expect(boardPoint(f.lift, span, 94).y - y).toBeGreaterThan(35);
-        if (f.shot !== 2) expect(y + height).toBeGreaterThan(740);
+        if (f.shot === 6) expect((746 - y) / height).toBeLessThan(0.85);
       }
     }
   }

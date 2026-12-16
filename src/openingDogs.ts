@@ -2,6 +2,9 @@ import {
   catches,
   ease,
   impact,
+  grip,
+  reach,
+  tilt,
   progress,
   radians,
   release,
@@ -14,7 +17,7 @@ type Art = (name: string) => HTMLImageElement | HTMLCanvasElement;
 type Point = { x: number; y: number };
 type Rect = [number, number, number, number];
 const sin = Math.sin;
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
 function arc(t: number, a: number, b: number) {
   return sin(Math.PI * progress(t, a, b));
 }
@@ -75,93 +78,84 @@ function leg(
   front: boolean,
   near: boolean,
   roll = 0,
-  omitPaw = false,
 ) {
+  // Keep the painted toe level on its stone or board. Rotate the painted
+  // leg about the shoulder, fitting the wrist to the toe's moving socket.
   const scale = near ? 1 : 0.92;
-  // Project the upper and lower links separately, hiding their seam
-  // under a fur cuff. The toe retains its own angle on the landing.
   const ax = toe.x - 4 * Math.cos(roll) + 7 * Math.sin(roll);
-  const ay = toe.y - 8.3 * Math.cos(roll) - 4 * Math.sin(roll);
+  const ay = toe.y - 8 * Math.cos(roll) - 4 * Math.sin(roll);
   const dx = ax - root.x,
     dy = ay - root.y;
   const reach = Math.hypot(dx, dy);
-  const flex = (front ? -1 : 1) * Math.min(9, Math.max(0, (36 - reach) * 0.41));
-  const knee = { x: root.x + dx * 0.48 + flex, y: root.y + dy * 0.48 };
-  c.save();
-  c.lineCap = "round";
-  const r = (front ? 7.1 : 6.8) * scale;
   const a = Math.atan2(-dx, dy);
-  const fur = c.createLinearGradient(
-    ax - Math.cos(a) * r,
-    ay - Math.sin(a) * r,
-    ax + Math.cos(a) * r,
-    ay + Math.sin(a) * r,
-  );
-  fur.addColorStop(0, near ? "#b97f65" : "#91523b");
-  fur.addColorStop(0.27, near ? "#ecc4aa" : "#d4a689");
-  fur.addColorStop(0.8, near ? "#ffe5cb" : "#e9c4a6");
-  fur.addColorStop(1, near ? "#fae4d2" : "#c09277");
-  c.beginPath();
-  c.moveTo(root.x, root.y);
-  c.quadraticCurveTo(knee.x, knee.y, ax, ay);
-  c.strokeStyle = "#422219";
-  c.lineWidth = 2 * r + 1.8;
-  c.stroke();
-  c.strokeStyle = fur;
-  c.lineWidth = 2 * r;
-  c.stroke();
-  // Short, tapered strands along the direction of the forearm.
+  // Connect the two painted ink contours even when the foot points
+  // away from the limb. The join lives behind the wrist tufts.
+  const socket = (x: number, y: number) => ({
+    x: root.x + (dx * y) / 222 + x * scale * Math.cos(a),
+    y: root.y + (dy * y) / 222 + x * scale * Math.sin(a),
+  });
+  const toePoint = (x: number, y: number) => ({
+    x: toe.x + scale * (x * Math.cos(roll) - y * Math.sin(roll)),
+    y: toe.y + scale * (x * Math.sin(roll) + y * Math.cos(roll)),
+  });
+  const outer = socket(5.25, 177),
+    inner = socket(-6.9, 177);
+  const knuckle = toePoint(2.6, -9.35),
+    heel = toePoint(-9.45, -7.65);
+  const left = socket(-6.6, 222),
+    right = socket(5.1, 222);
+  c.save();
+  const wrist = new Path2D();
+  wrist.moveTo(outer.x, outer.y);
+  wrist.quadraticCurveTo(right.x, right.y, knuckle.x, knuckle.y);
+  wrist.lineTo(heel.x, heel.y);
+  wrist.quadraticCurveTo(left.x, left.y, inner.x, inner.y);
+  const shade = c.createLinearGradient(inner.x, inner.y, outer.x, outer.y);
+  shade.addColorStop(0, "#c79679");
+  shade.addColorStop(0.45, "#f3d4bd");
+  shade.addColorStop(1, "#fae2cd");
+  c.fillStyle = shade;
+  c.fill(wrist);
+  c.strokeStyle = "#482318";
+  c.lineWidth = 0.79 * scale;
+  c.stroke(wrist);
+  c.restore();
   c.save();
   c.translate(root.x, root.y);
   c.rotate(a);
-  for (let i = 0; i < 26; i++) {
-    const f = (i * 0.382) % 1;
-    const x = 2 * f * (1 - f) * flex * Math.cos(a) + 4.7 * sin(71 * i);
-    const y = f * reach - 2;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.quadraticCurveTo(x - 0.7, y + 3, x + 0.1, y + 5);
-    c.lineTo(x + 0.42, y + 1);
-    c.fillStyle = i % 2 ? "#9e4b241e" : "#fff5c953";
-    c.fill();
-  }
+  c.scale(0.104 * scale, Math.max(7, reach) / 222);
+  // The cuff runs along (523,924)–(630,1119) in the painting.
+  // Keep the cream tufts at the wrist and clip before the painted toes.
+  c.clip(
+    new Path2D(
+      "M-105 -86 H108 V184 L55 184 L43 198 L41 191 L30 207 L17 198 L10 211 L-3 204 L-14 214 L-18 201 L-29 211 L-34 204 L-41 209 L-58 185 L-105 184 Z",
+    ),
+  );
+  c.rotate(0.502);
+  part(c, im, arm, 0, 0, 404, 0, 99 / 404, 109 / 402);
   c.restore();
   c.save();
   c.translate(toe.x, toe.y);
   c.rotate(roll);
   c.clip(
     new Path2D(
-      "M-16 -8 Q-12 -10 -8 -10 L-6 -11 L-6 -10 L-3 -11 L-3 -10 Q0 -11 5 -13 H16 V4 H-16Z",
+      "M-16 -8 Q-12 -9 -8 -10 L-6 -11 L-6 -10 L-3 -11 L-2 -10 L0 -10 L2 -10 H16 V4 H-16Z",
     ),
   );
-  if (!omitPaw)
-    part(c, im, paw, 0, 0, (front ? 22 : 21) * scale, 0, 0.51, 0.95);
+  part(c, im, paw, 0, 0, (front ? 22 : 21) * scale, 0, 0.51, 0.95);
   c.restore();
-  c.save();
-  c.translate(root.x, root.y);
-  if (front) {
-    c.rotate(Math.atan2(root.x - knee.x, knee.y - root.y) + 0.4);
-    c.clip(
-      new Path2D(
-        "M-20 -19 H18 V6 Q14 11 7 10 L6 12 L5 11 L4 13 L2 12 L1 14 L-1 13 L-4 14 L-5 12 L-9 11 L-14 9Z",
-      ),
-    );
-    part(c, im, arm, 0, 0, 35 * scale, 0, 0.27, 0.27);
-  } else {
+  if (!front)
     part(
       c,
       im,
       thigh,
-      0,
-      Math.min(3, -root.y - 17),
+      root.x,
+      root.y + Math.min(3, -root.y - 17),
       30 * scale,
       a * 0.37,
       0.49,
       0.43,
     );
-  }
-  c.restore();
-  c.restore();
 }
 
 // Eyelids move over a fixed outline. The irises use the original pigment,
@@ -237,141 +231,184 @@ function mouth(c: Ctx, x: number, y: number, open: number) {
   c.restore();
 }
 
-function pupHead(
+// Close the lids over the painted eyes themselves. Retain the original iris
+// size and glints from the first frame of the turn to the last.
+function lids(
   c: Ctx,
-  pup: HTMLImageElement | HTMLCanvasElement,
-  family: HTMLImageElement | HTMLCanvasElement,
-  t: number,
+  pup: ReturnType<Art>,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  lid: number,
 ) {
-  const back = hold(t, 5.14, 5.48, 5.88, 6.24);
-  const shock = hold(t, 5.05, 5.36, 10.42, 10.56);
-  const gasp = hold(t, 6.11, 6.24, 9.962, 10);
-  const toward = ease(t, 16.3, 16.69);
-  const worry = ease(t, 11.38, 11.79);
-  const blinked =
-    blink(t, 1.04, 4.98, 5.43, 6.05, 10.99, 11.63, 13.48, 15.65, 16.46, 17.66) +
-    hold(t, 9.945, 10, 10.55, 10.74);
-  const yelp = hold(t, 0.247, 0.287, 0.363, 0.421);
-  const downward = ease(t, 8.46, 9.32) - ease(t, 10.47, 11.08);
-  // Change view on the quick turns. The eye darts before the nose
-  // follows. Use the same eye closure through the landing camera cut.
-  const front = back > 0.49 || toward > 0.8;
-  const turn =
-    (back > 0.14 && back <= 0.49) || (toward > 0.27 && toward <= 0.8);
-  const distressed = shock > 0.45 || worry > 0.54;
-  const alarm = gasp > 0.52;
-  const familyHead = distressed && !alarm;
-  const image = familyHead ? family : pup;
-  let rect: Rect, eyes: number[], anchor: number[];
-  if (familyHead && front) {
-    rect = [822, 814, 432, 373];
-    eyes = [983, 999, 31, 31, 1103, 999, 31, 31];
-    anchor = [1040, 1120];
-  } else if (familyHead && turn) {
-    rect = [407, 815, 415, 379];
-    eyes = [592, 1013, 33, 31, 701, 976, 25, 27];
-    anchor = [604, 1110];
-  } else if (familyHead) {
-    rect = [0, 815, 406, 375];
-    eyes = [250, 1006, 31, 31, 326, 972, 16, 23];
-    anchor = [210, 1105];
-  } else if (alarm) {
-    rect = [402, 40, 408, 325];
-    eyes = [653, 201, 31, 32, 740, 169, 16, 21];
-    anchor = [632, 321];
-  } else {
-    rect = [7, 50, 394, 315];
-    eyes = [254, 217, 30, 27, 334, 176, 16, 21];
-    anchor = [202, 320];
-  }
-  const [sx, sy, w, h] = rect;
+  if (lid <= 0) return;
   c.save();
-  // Settle the head across the two intermediate angles during the blink.
-  const facing = Math.max(back, toward);
-  if (familyHead)
-    c.translate(
-      5 * ((front ? 1 : turn ? 0.5 : 0) - facing),
-      2 * sin(Math.PI * facing),
-    );
-  const tilt = -0.044 * facing;
-  c.rotate(tilt);
+  c.translate(x, y);
+  c.scale(w, h);
+  // The upper lid sweeps over the iris. Continue the ear's brush marks
+  // across both lids, with a few wisps extending into the surrounding coat.
+  const edge = -1.3 + 1.6 * lid;
+  c.clip(
+    new Path2D(
+      "M-1.1 0 Q-1.08 -.9 -.49 -1.08 L-.55 -1 L-.11 -1.19 L-.16 -1.1 Q.82 -1.32 1.05 -.35 L1.17 -.49 L1.08 .04 L1.18 -.06 Q1.04 .91 .5 .98 L.65 .81 Q.11 1.24 -.35 1.11 L-.18 1 Q-.97 .94 -1.1 .2 L-1.21 .28 Z",
+    ),
+  );
+  const arc = new Path2D();
+  arc.moveTo(-1.12, edge - 0.24);
+  arc.quadraticCurveTo(-0.14, edge + 0.53, 1.09, edge - 0.15);
+  const cover = new Path2D(arc);
+  cover.lineTo(1.3, -1.35);
+  cover.lineTo(-1.3, -1.35);
+  cover.closePath();
+  cover.rect(1.3, 1.24 - lid * 1.21, -2.6, 1.3);
+  c.save();
+  c.clip(cover);
+  c.drawImage(pup, 92, 177, 72, 74, -1.3, -1.3, 2.6, 2.6);
+  const fur = c.createLinearGradient(0, -1, 0, 1);
+  fur.addColorStop(0, "#83341555");
+  fur.addColorStop(0.49, "#ffaf5c42");
+  fur.addColorStop(0.7, "#ad491d40");
+  fur.addColorStop(1, "#ffbd7c88");
+  c.fillStyle = fur;
+  c.fillRect(-1.3, -1.3, 2.6, 2.6);
+  c.restore();
+  arc.quadraticCurveTo(-0.1, edge + 0.86, -1.12, edge - 0.24);
+  c.fillStyle = "#42170e";
+  c.fill(arc);
+  c.restore();
+}
+function pupHead(c: Ctx, art: Art, t: number) {
+  const pup = art("opening/pupRig");
+  const yelp = hold(t, 0.234, 0.274, 0.397, 0.445);
+  const lid =
+    blink(t, 1.04, 4.76, 11.53, 13.48, 15.65, 17.56) +
+    hold(t, 9.9, 9.99, 10.53, 10.91) +
+    0.53 * hold(t, 10.94, 11.04, 11.09, 11.29);
+  c.save();
   c.scale(0.169, 0.169);
-  c.translate(-anchor[0], -anchor[1]);
-  // The near ear is a separate pendulum, trailing the face through each
-  // bound and settling a few frames after the thump. Cut under the fur.
-  const ear = alarm
-    ? [558, 198, 565, 152, 606, 239]
-    : familyHead
-      ? front
-        ? [923, 1014, 948, 963, 939, 1106]
-        : turn
-          ? [518, 1004, 543, 940, 549, 1100]
-          : [133, 996, 158, 950, 183, 1098]
+  const alarm = t >= 6.58 && t < 9.96;
+  if (t < 4.76 || alarm) {
+    const rect: Rect = alarm ? [402, 40, 408, 325] : [7, 50, 394, 315];
+    const [sx, sy, w, h] = rect;
+    c.translate(alarm ? -632 : -202, alarm ? -321 : -320);
+    const [ex, ey, ux, uy, lx, ly] = alarm
+      ? [558, 198, 565, 152, 606, 239]
       : [135, 204, 168, 165, 171, 284];
-  const [ex, ey, ux, uy, lx, ly] = ear;
-  const flap =
-    0.05 * sin(6.8 * t) +
-    0.135 * hold(t, 1.6, 1.9, 4.87, 5.29) * sin(4 * Math.PI * t) +
-    0.17 * arc(t, 9.48, 9.95) -
-    0.17 * arc(t, 9.96, 10.24) +
-    0.13 * arc(t, 17.89, 18.29);
-  const flapShape = new Path2D();
-  flapShape.moveTo(sx, uy - 26);
-  flapShape.lineTo(ux, uy);
-  flapShape.quadraticCurveTo(ex, ey, lx, ly);
-  flapShape.lineTo(lx + 6, sy + h);
-  flapShape.lineTo(sx, sy + h);
-  flapShape.closePath();
-  const draw = () => c.drawImage(image, sx, sy, w, h, sx, sy, w, h);
-  c.save();
-  // The root overlaps the face on all sides, including the bottom of
-  // the hanging cheek. Never expose the scarf through a rotating seam.
-  const rest = new Path2D();
-  rest.moveTo(sx, uy + 16);
-  rest.lineTo(ux - 36, uy + 16);
-  rest.quadraticCurveTo(ex - 37, ey, lx - 42, ly + 10);
-  rest.lineTo(lx - 36, sy + h);
-  rest.lineTo(sx, sy + h);
-  rest.closePath();
-  rest.rect(sx, sy, w, h);
-  c.clip(rest, "evenodd");
-  draw();
-  c.restore();
-  c.save();
-  c.translate(ex, ey);
-  c.rotate(flap);
-  c.translate(-ex, -ey);
-  // Restrict the ear to its side of the temple even on a straight-on look.
-  const temple = front ? 18 : turn ? 33 : 42;
-  flapShape.moveTo(ex + temple, ey);
-  flapShape.ellipse(ex - 8, ey, temple + 8, 65, 0, 0, Math.PI * 2);
-  c.clip(flapShape);
-  draw();
-  c.restore();
-  const [x, y, rx, ry, x2, y2, r2, h2] = eyes;
-  const gaze =
-    back > 0.05
-      ? -0.52 * back
-      : alarm
-        ? 0.38 - 0.78 * downward
-        : front
-          ? -0.06
-          : turn
-            ? -0.04
-            : 0.32 - 0.33 * ease(t, 16.12, 16.45);
-  const gy = -0.18 + 0.6 * downward + 0.17 * toward;
-  if (blinked > 0 || alarm || back > 0 || (t > 16.09 && !front)) {
-    eye(c, x, y, rx + 1, ry + 1, gaze, gy, blinked, true);
-    eye(c, x2, y2, r2 + 1, h2 + 1, gaze, gy, blinked);
+    const flap =
+      0.05 * sin(6.8 * t) +
+      0.135 * hold(t, 1.6, 1.9, 4.61, 4.76) * sin(4 * Math.PI * t) +
+      0.19 * arc(t, 9.32, 9.95);
+    const ear = new Path2D();
+    ear.moveTo(sx, uy - 26);
+    ear.lineTo(ux, uy);
+    ear.quadraticCurveTo(ex, ey, lx, ly);
+    ear.lineTo(lx + 6, sy + h);
+    ear.lineTo(sx, sy + h);
+    ear.closePath();
+    const draw = () => c.drawImage(pup, sx, sy, w, h, sx, sy, w, h);
+    c.save();
+    const rest = new Path2D();
+    rest.moveTo(sx, uy + 16);
+    rest.lineTo(ux - 36, uy + 16);
+    rest.quadraticCurveTo(ex - 37, ey, lx - 42, ly + 10);
+    rest.lineTo(lx - 36, sy + h);
+    rest.lineTo(sx, sy + h);
+    rest.closePath();
+    rest.rect(sx, sy, w, h);
+    c.clip(rest, "evenodd");
+    draw();
+    c.restore();
+    c.save();
+    c.translate(ex, ey);
+    c.rotate(flap);
+    c.translate(-ex, -ey);
+    ear.moveTo(ex + 42, ey);
+    ear.ellipse(ex - 8, ey, 50, 65, 0, 0, Math.PI * 2);
+    c.clip(ear);
+    draw();
+    c.restore();
+    if (alarm) {
+      const down = ease(t, 8.37, 9.25);
+      eye(
+        c,
+        653,
+        201,
+        32,
+        33,
+        0.38 - 0.78 * down,
+        -0.18 + 0.6 * down,
+        lid,
+        true,
+      );
+      eye(c, 740, 169, 17, 22, 0.38 - 0.78 * down, -0.18 + 0.6 * down, lid);
+    } else {
+      lids(c, pup, 254, 217, 31, 28, lid);
+      lids(c, pup, 334, 176, 17, 22, lid);
+      mouth(c, 329, 262, yelp);
+    }
+  } else {
+    // Follow the charge all the way over the shoulder. Pass through front
+    // view on the return, once the red handle has reached the stop.
+    const back = hold(t, 4.76, 5.27, 6.09, 6.58);
+    const player = ease(t, 16.14, 16.91);
+    const yaw = 1 - 2 * back - player;
+    const index = Math.round(24 * (1 - Math.abs(yaw)));
+    c.scale(yaw < 0 ? -1 : 1, 1);
+    c.drawImage(
+      art("opening/turn"),
+      (index % 5) * 448,
+      Math.floor(index / 5) * 368,
+      448,
+      368,
+      -224,
+      -287,
+      448,
+      368,
+    );
+    if (index === 24) {
+      lids(c, pup, -57, -121, 33, 33, lid);
+      lids(c, pup, 63, -121, 33, 33, lid);
+      const whine =
+        hold(t, 17.918, 17.984, 18.26, 18.365) * (0.82 + 0.17 * sin(30 * t));
+      if (whine > 0) {
+        c.save();
+        c.translate(13, -48);
+        const lips = new Path2D();
+        lips.moveTo(-28, 14);
+        lips.quadraticCurveTo(0, -14, 28, 14);
+        lips.bezierCurveTo(
+          9.33,
+          -4.67 + 48 * whine,
+          -9.33,
+          -4.67 + 48 * whine,
+          -28,
+          14,
+        );
+        const inside = c.createLinearGradient(0, 0, 0, 35);
+        inside.addColorStop(0, "#311317");
+        inside.addColorStop(1, "#8e3328");
+        c.fillStyle = inside;
+        c.fill(lips);
+        c.strokeStyle = "#3e1810";
+        c.lineWidth = 4;
+        c.stroke(lips);
+        c.clip(lips);
+        oval(c, 1, 31, 19, 9, "#df795d");
+        c.restore();
+      }
+    } else if (index === 0) {
+      lids(c, pup, 40, -99, 33, 33, lid);
+      lids(c, pup, 116, -133, 18, 24, lid);
+    }
   }
-  if (!distressed && !alarm) mouth(c, 329, 262, yelp);
   c.restore();
 }
 
 export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   const pup = art("opening/pupRig"),
     family = art("opening/familyRig");
-  const bow = 1 - ease(t, 1.4, 1.72);
+  const bow = 1 - ease(t, 1.04, 1.63);
   const woof = arc(t, 0.19, 0.49);
   const running = hold(t, 1.55, 1.9, 4.82, 5.24);
   const cycle = (t - 1.9) * 4 * Math.PI;
@@ -379,25 +416,28 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   const braced = hold(t, 4.86, 5.24, 6.25, 6.68);
   const low = ease(t, 6.24, 7.48);
   const drop = progress(t, release, impact);
-  const roll = ease(drop, 0, 0.64);
+  const roll = ease(drop, 0, 0.92);
   const fly = arc(t, release, impact);
+  const hang = hold(t, 9.12, grip, release, 9.72);
   const flatten = ease(t, 9.92, impact);
   const settle = arc(t, 10, 10.19);
   const up = ease(t, 10.67, 11.77),
     sit = ease(t, 11.18, 12.33);
-  const breath = sin(t * 4.51);
-  const turn = hold(t, 5.08, 5.55, 5.85, 6.23);
+  const breath =
+    sin(t * 4.51) + 1.7 * arc(t, 10.49, 10.99) - 1.1 * arc(t, 10.99, 11.33);
+  const turn = hold(t, 4.71, 5.25, 6.09, 6.58);
   const lean = hold(t, 13.85, 14.45, 15.14, 15.68);
-  const offer = hold(t, 16.69, 17.23, 17.34, 17.97);
-  const cheek = ease(t, 17.34, 17.97);
-  const pitch = -lift * (1 - roll) + 23 * arc(t, 9.58, 9.985);
+  const offer = ease(t, 16.85, 17.46);
+  const whine = arc(t, 17.89, 18.38);
+  const pitch = tilt(t, lift);
   c.save();
   c.translate(crumb.x, crumb.y);
   c.rotate(radians(pitch));
   // The front and rear of the body ride separate suspension arcs.
   let pull = 0;
-  for (const at of catches) pull += arc(t, at - 0.11, at + 0.14);
-  const load = arc(t, 1.28, 1.61) + arc(t, 4.87, 5.35);
+  for (const at of catches)
+    pull += arc(t, at - 0.11, at === grip ? grip : at + 0.14);
+  const load = arc(t, 0.83, 1.44) + arc(t, 4.87, 5.35);
   const bob = 10 * airborne + breath * 1.1 + 4 * pull - 4 * load;
   const hip = {
     x: -21 - 5 * low + 27 * sit,
@@ -412,7 +452,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
       6 * braced +
       15 * low -
       bob -
-      7 * fly +
+      4 * fly +
       5 * flatten -
       35 * up +
       2 * settle,
@@ -437,47 +477,44 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
           -32 +
           d -
           (near ? 16 : 49) * low +
-          7 * claw -
-          8 * fly +
-          (near ? 58 : 48) * sit,
-        y: floor - 5 * claw + 7 * fly - (near ? 1 : 7) * arc(t, 11.25, 12.25),
+          7 * claw +
+          (near ? 9 : 12) * fly +
+          (near ? 58 : 41) * sit,
+        y:
+          floor -
+          5 * claw +
+          (near ? 18 : 5) * fly +
+          (near ? 8 : 4) * arc(t, grip, 9.69) -
+          (near ? 1 : 7) * arc(t, 11.25, 12.25),
       };
     }
-    const reach = near ? 0 : lean + offer + cheek;
+    const lifted = near ? 0 : lean + offer;
+    const slip = near ? 0 : hold(t, 9.18, 9.37, release, 9.73);
     return {
       x:
         18 +
         d +
         low * 17 +
-        12 * claw -
-        11 * fly +
-        (near
-          ? 0
-          : 16 * lean + 7 * offer - 11 * cheek + 5 * arc(t, 17.34, 17.97)),
+        12 * claw * (1 - slip) -
+        (near ? 19 : 9) * fly +
+        (near ? (reach - 35) * hang : -33 * slip) +
+        (near ? 0 : 14 * lean + 9 * offer + 1.4 * whine),
       y:
         floor -
         7 * claw +
-        12 * fly -
-        reach * 33 -
-        (near ? 0 : 24 * cheek + 4 * arc(t, 17.3, 17.98)),
+        (near ? 16 : 8) * fly +
+        26 * slip -
+        lifted * 22 -
+        (near ? 0 : 5 * lean + 2 * whine + 1.4 * offer * sin(6 * t)),
     };
   };
   const farFore = foot(true, false),
     nearFore = foot(true, true);
   const nearHind = foot(false, true),
     farHind = foot(false, false);
-  const raised = lean + offer + cheek;
+  const raised = lean + offer;
   leg(c, pup, hip, farHind, false, false, 0.38 * fly);
-  leg(
-    c,
-    pup,
-    shoulder,
-    farFore,
-    true,
-    false,
-    0.51 * fly - raised * 0.59 - cheek * 0.42,
-    cheek > 0,
-  );
+  leg(c, pup, shoulder, farFore, true, false, 0.51 * fly - raised * 0.31);
   const wag =
     sin(t * 7) * (0.25 + 0.39 * bow) + 0.25 * running * sin(cycle - 0.6);
   part(
@@ -512,7 +549,16 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     0.15 * sit -
     0.13 * fly +
     0.05 * breath;
-  oval(c, shoulder.x + 4, shoulder.y - 10, 14, 11, "#fcdbbe");
+  // A tufted bib under the jaw fills the neck on the high notes.
+  part(
+    c,
+    family,
+    [71, 257, 192, 138],
+    shoulder.x + 4,
+    shoulder.y - 10,
+    28,
+    scarfAngle,
+  );
   part(c, pup, scarf, shoulder.x, shoulder.y - 6, 42, scarfAngle, 0.49, 0.28);
   const chin = arc(t, 10.29, 10.93) * 5 + 3 * arc(t, 10.81, 11.25);
   const follow = 4 * hold(t, 9.98, 10.06, 10.13, 10.34);
@@ -521,21 +567,24 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     shoulder.x +
     10 +
     4 * bow -
-    8 * turn +
+    14 * turn +
     9 * low -
     11 * up -
-    6 * ease(t, 16.24, 16.9);
+    6 * ease(t, 16.24, 16.9) -
+    7 * hang;
   const headY =
     shoulder.y -
     11 +
     3 * bow +
     6 * low +
     2 * flatten -
-    11 * up +
+    11 * up -
+    5 * hang +
     follow -
     chin +
     dip -
-    4 * woof +
+    4 * woof -
+    2.5 * whine +
     1.55 * sin(t * 4) -
     2 * lean;
   c.save();
@@ -545,85 +594,34 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
       -9 * woof +
         4 * sin(t * 3.8) +
         5 * running * sin(cycle - 0.69) -
-        9 * turn +
-        18 * ease(t, 7.4, 9.28) -
+        2 * turn +
+        18 * ease(t, 7.4, 9.28) +
+        33 * hold(t, grip, release, release, 9.96) -
         11 * roll -
         11 * up +
         8 * ease(t, 16.38, 16.98) +
-        5 * cheek,
+        12 * offer -
+        6 * whine -
+        9 * arc(t, 10.9, 11.93),
     ),
   );
   const squash = hold(t, 9.95, 10.035, 10.12, 10.37);
   c.scale(1 + 0.055 * squash, 1 - 0.11 * squash);
-  pupHead(c, pup, family, t);
+  pupHead(c, art, t);
   c.restore();
-  if (cheek > 0) {
-    c.save();
-    // Curl the elbow in front of the scarf as the paw comes to the cheek.
-    const wristX = farFore.x - 7,
-      wristY = farFore.y - 2;
-    const elbowX = mix(wristX, shoulder.x + 19, cheek);
-    const elbowY = mix(wristY, shoulder.y + 12, cheek);
-    c.lineCap = "round";
-    c.lineJoin = "round";
-    const cuff = c.createLinearGradient(shoulder.x + 3, 0, elbowX + 7, 0);
-    cuff.addColorStop(0, "#bb6840");
-    cuff.addColorStop(0.48, "#e2b192");
-    cuff.addColorStop(0.8, "#ffecd6");
-    cuff.addColorStop(1, "#e4b599");
-    c.beginPath();
-    c.moveTo(
-      mix(wristX, shoulder.x + 9, cheek),
-      mix(wristY, shoulder.y + 9, cheek),
-    );
-    c.quadraticCurveTo(elbowX + 5 * cheek, elbowY + 5 * cheek, elbowX, elbowY);
-    c.quadraticCurveTo(elbowX - 2 * cheek, wristY + 6 * cheek, wristX, wristY);
-    c.strokeStyle = "#502519";
-    c.lineWidth = 15 * cheek;
-    c.stroke();
-    c.strokeStyle = cuff;
-    c.lineWidth = 13.3 * cheek;
-    c.stroke();
-    c.save();
-    c.globalAlpha = cheek;
-    for (let i = 0; i < 17; i++) {
-      const f = i / 19;
-      const x =
-        mix(wristX, elbowX, f) +
-        Math.sin(7 * i) * 3 +
-        Math.sin(Math.PI * f) * 2.5;
-      const y = mix(wristY, elbowY, f);
-      c.fillStyle = i % 2 ? "#ffefd27a" : "#9951233d";
-      c.beginPath();
-      c.ellipse(x, y, 0.28, 2.25, -0.6, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.restore();
-    part(
-      c,
-      pup,
-      paw,
-      farFore.x,
-      farFore.y,
-      22 * 0.92,
-      -raised * 0.59 - cheek * 0.42,
-      0.51,
-      0.95,
-    );
-    c.restore();
-  }
   c.restore();
 }
 
 export function drawMom(c: Ctx, art: Art, t: number) {
   const family = art("opening/familyRig"),
     pup = art("opening/pupRig");
-  const call = hold(t, 3.18, 3.24, 3.36, 3.43) + hold(t, 8.55, 8.62, 8.74, 8.8);
+  const call = hold(t, 8.46, 8.58, 8.77, 8.94);
   const surprise = arc(t, 6.2, 6.86);
   const alarm = ease(t, 6.2, 6.45);
   const rise = ease(t, 6.36, 7.26);
   const track = hold(t, 7.12, 8.2, 8.65, 9.8);
-  const fall = ease(t, 9, 10.06);
+  const fall = ease(t, 8.77, 10.06);
+  const lunge = hold(t, 7.43, 8.72, 9.92, 10.29) + 0.62 * arc(t, 13, 15.92);
   const exhale = arc(t, 12.91, 13.94);
   const watch = arc(t, 13.94, 15.82);
   const sway = sin(3.7 * t);
@@ -633,13 +631,20 @@ export function drawMom(c: Ctx, art: Art, t: number) {
   c.scale(-1.3, 1.3);
   const hip = { x: -15 - 7 * rise, y: -20 - 21 * rise + 2 * sway };
   const chest = {
-    x: 10 + 4 * rise - 6 * surprise + 3 * watch,
-    y: -53 + 21 * rise + 1.6 * sway - 8 * surprise - 4 * call + 4 * exhale,
+    x: 10 + 4 * rise - 6 * surprise + 3 * watch + 9 * lunge,
+    y:
+      -53 +
+      21 * rise +
+      1.6 * sway -
+      8 * surprise -
+      4 * call +
+      4 * exhale +
+      5 * lunge,
   };
   const rear = { x: 3 - 40 * rise, y: -4 - 9 * arc(t, 6.36, 7.26) };
   const front = {
-    x: 33 + 9 * ease(t, 6.56, 6.92),
-    y: -6 - 8 * arc(t, 6.56, 6.92),
+    x: 33 + 9 * ease(t, 6.56, 6.92) + 11 * ease(t, 7.65, 8.15),
+    y: -6 - 8 * arc(t, 6.56, 6.92) - 8 * arc(t, 7.65, 8.15),
   };
   leg(c, pup, hip, rear, false, false);
   leg(c, pup, chest, front, true, false);
@@ -683,35 +688,38 @@ export function drawMom(c: Ctx, art: Art, t: number) {
   );
   c.translate(chest.x, chest.y);
   c.scale(-1, 1);
-  oval(c, -4, -8, 14, 10, "#fbe3c9");
-  part(
-    c,
-    family,
-    [0, 422, 405, 361],
-    0,
-    -6,
-    52,
-    -0.12 + 0.07 * sway,
-    0.5,
-    0.28,
+  // Continue the painted ruff behind the moving chin. Fasten the same
+  // bow above the ear in every pose so its medal never gets buried.
+  const collar = -0.12 + 0.06 * sway;
+  const bow = () =>
+    part(c, family, [0, 422, 405, 361], 1, -4, 54, collar, 0.5, 0.28);
+  c.save();
+  c.clip(
+    new Path2D(
+      "M-24 -12 Q-18 -24 -8 -27 L-9 -25 Q-2 -26 0 -22 L2 -23 Q3 -20 7 -18 L6 -17 L14 -8 L5 5 H-18Z",
+    ),
   );
+  part(c, family, [71, 254, 193, 139], -6, -12, 38);
+  c.restore();
+  bow();
+  c.save();
   c.translate(
     -7 - 10 * rise + 6 * surprise,
-    -11 - 6 * call - 5 * track + 7 * fall + 1.4 * sin(t * 4.12),
+    -10 - 2 * call - 3 * track + 7 * fall + 1.4 * sin(t * 4.12),
   );
   c.rotate(
     radians(
       -2 +
         8 * surprise +
-        13 * track -
-        21 * fall +
-        8 * call +
+        11 * track -
+        25 * fall +
+        7 * call +
         3.6 * sway -
         5 * exhale +
         4 * watch,
     ),
   );
-  const open = call > 0.3;
+  const open = call > 0.28;
   const worried = alarm > 0.36;
   const left = open ? 829 : worried ? 416 : 0;
   c.scale(0.155, 0.155);
@@ -726,5 +734,12 @@ export function drawMom(c: Ctx, art: Art, t: number) {
     eye(c, worried ? 178 : 185, worried ? 148 : 143, 29, 28, gx, gy, lid);
     eye(c, 112, 126, 13, 20, gx, gy, lid, true);
   }
+  c.restore();
+  c.save();
+  c.beginPath();
+  c.arc(8, -3.5 + 6.73 * collar, 5.07, 0, Math.PI * 2);
+  c.clip();
+  bow();
+  c.restore();
   c.restore();
 }

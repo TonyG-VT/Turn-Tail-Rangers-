@@ -3,6 +3,7 @@ import {
   stageView,
   impact,
   hinge,
+  grip,
   landing,
   progress,
   radians,
@@ -17,6 +18,7 @@ export const cels = [
   ...brackCels,
   "ledge",
   "pupRig",
+  "turn",
   "familyRig",
   "valley",
 ] as const;
@@ -297,7 +299,7 @@ export class OpeningStage {
     }
     c.restore();
   }
-  paint(frame: OpeningFrame) {
+  paint(frame: OpeningFrame, paving = 0) {
     const c = this.c,
       canvas = c.canvas;
     const { shot, t, lift, lever, crumb } = frame;
@@ -347,8 +349,10 @@ export class OpeningStage {
       }
       if (view.x < 1010 && view.y < 525) drawBrack(c, this.source, t, lever);
     }
-    if (t < release) this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75, -lift);
-    else
+    if (t < release) {
+      const dangling = progress(t, grip, release);
+      this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75 * (1 - dangling), -lift);
+    } else
       this.shadow(
         landing.x,
         landing.y - 3,
@@ -357,6 +361,12 @@ export class OpeningStage {
         0.82 * progress(t, release, impact) ** 2,
       );
     drawPup(c, this.source, frame);
+    if (shot === 0 && paving > 0) {
+      c.save();
+      c.globalAlpha = paving;
+      c.drawImage(valley, 0, -580);
+      c.restore();
+    }
     if (shot !== 0) this.rail(lift, true);
     this.dust(t);
   }

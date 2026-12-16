@@ -60,7 +60,7 @@ function piece(
 // A highlight follows the stroke down to the pin on release.
 function linkage(c: Canvas, art: Art, t: number) {
   c.save();
-  const p = progress(t, clack, clack + 0.14);
+  const p = progress(t, clack + 0.13, latch + 0.06);
   const rod = new Path2D("M958 437 L987 445 Q992 447 992 454 V512");
   c.lineCap = "round";
   for (const [width, color] of [
@@ -150,32 +150,62 @@ function drawLever(c: Canvas, art: Art, lever: number) {
   c.restore();
 }
 
-// Two heavy strides on alternating diagonals, then one deliberate rake
-// of the near forehoof as he transfers his weight onto his haunches.
+// The charge starts off the left of even the widest shot. Ease the
+// shoulder to rest over the last two hoof plants.
+function approach(t: number) {
+  const brake = progress(t, 5.15, 5.43);
+  return 751 + 475 * (Math.min(t, 5.43) - 5.29 - 0.14 * brake ** 2);
+}
+
+// The far hooves follow the near pair by just under a frame. The
+// shoulder keeps moving after each contact, but the hoof stays on its stone.
 function step(t: number, front: boolean, near: boolean) {
-  const [start, middle, end] = front
-    ? near
-      ? [575, 652, 752]
-      : [688, 786, 829]
-    : near
-      ? [502, 581, 649]
-      : [545, 612, 702];
-  const first = front === near ? 4.7 : 4.91,
-    last = front === near ? 5.15 : 5.34;
-  const scrape = front && near;
-  const lift =
-    arc(t, first - 0.26, first) +
-    arc(t, last - 0.25, last) +
-    (scrape ? arc(t, 5.35, 5.55) * 0.86 : 0);
-  return {
-    x:
-      start +
-      (middle - start) * ease(t, first - 0.26, first) +
-      (end - middle) * ease(t, last - 0.25, last) +
-      (scrape ? 30 * ease(t, 5.35, 5.55) - 26 * ease(t, 5.55, 5.86) : 0),
-    y: near ? 470 : 452,
-    lift,
+  const strideTime = t - (near ? 0 : 0.029);
+  const first = front ? 4.7 : 4.91;
+  const last = front ? 5.15 : 5.34;
+  const reach = front ? (near ? 49 : 100) : near ? -68 : -20;
+  const rest = front ? (near ? 736 : 794) : near ? 644 : 688;
+  const y = near ? 470 : 452;
+  if (strideTime < last) {
+    const cycle = Math.min(0, Math.floor((strideTime - first) / 0.445));
+    const plant = first + cycle * 0.445;
+    const land = cycle === 0 ? last : plant + 0.445;
+    const toe = approach(plant) + reach;
+    const next = cycle === 0 ? rest : approach(land) + reach;
+    const u = progress(strideTime, plant + 0.092, land);
+    return {
+      x: toe + (next - toe) * ease(u, 0, 1),
+      y,
+      lift: Math.sin(Math.PI * u) * (near ? 0.9 : 1.14),
+    };
+  }
+  let x = rest,
+    lift = 0;
+  const move = (from: number, to: number, mark: number, height: number) => {
+    x += (mark - x) * ease(t, from, to);
+    lift += height * arc(t, from, to);
   };
+  // The near forehoof rakes back, catches his weight on the strike,
+  // steps back on the rebound and paws the stones as he lifts his chin.
+  if (front && near) {
+    move(5.35, 5.55, 773, 0.9);
+    move(5.55, 5.86, 740, 0);
+    move(5.98, clack, 798, 1.24);
+    move(6.66, 6.91, 765, 0.8);
+    move(8.13, 8.52, 797, 1.48);
+    move(8.52, 8.83, 748, 0);
+  } else if (front) {
+    move(5.95, 6.14, 852, 0.78);
+    move(6.52, 6.74, 814, 0.7);
+  } else if (near) {
+    move(5.76, 5.95, 660, 0.68);
+    move(6.13, 6.33, 687, 0.86);
+    move(6.55, 6.74, 649, 0.72);
+  } else {
+    move(6.08, 6.28, 729, 0.65);
+    move(6.7, 6.92, 701, 0.56);
+  }
+  return { x, y, lift };
 }
 
 // The knee bends as the shoulder travels past the planted hoof. The
@@ -305,18 +335,20 @@ function puff(c: Canvas, t: number, x: number, y: number, breath = false) {
   if (t < 0 || t > 0.52) return;
   c.save();
   c.translate(x, y);
-  const direction = breath ? 1 : -1;
   for (let i = 0; i < 12; i++) {
     const p = progress(t, i * 0.013, 0.32 + i * 0.017);
-    const r = ((i % 4) + 3) * (1 + p);
     if (p <= 0 || p >= 1) continue;
-    const dx = direction * (i * 1.7 + p * (16 + 3 * (i % 5)));
-    const dy = p * (breath ? 10 * p - 21 * ((i % 3) - 1) : -12 - 5 * (i % 4));
+    const r = ((i % 4) + 3) * (0.65 + 2.4 * p) * (breath ? 1.6 : 1.15);
+    const dx = breath
+      ? p * (48 + 7 * (i % 4))
+      : -i * 1.6 - p * (20 + 8 * (i % 5));
+    const dy =
+      p * (breath ? 18 - 12 * ((i % 3) - 1) - 21 * p : -8 - 7 * (i % 4));
     const g = c.createRadialGradient(dx, dy, 0, dx, dy, r);
     g.addColorStop(0, breath ? "#fffef4" : "#ffe1a3");
-    g.addColorStop(0.6, breath ? "#ffeec3ac" : "#ffc25ec2");
+    g.addColorStop(0.6, breath ? "#ffeec3ac" : "#efad5acd");
     g.addColorStop(1, "#ffe1a300");
-    c.globalAlpha = Math.sin(Math.PI * p) ** 0.6;
+    c.globalAlpha = Math.sin(Math.PI * p) * (1 - 0.7 * p);
     c.fillStyle = g;
     c.fillRect(dx - r, dy - r, r * 2, r * 2);
   }
@@ -329,30 +361,56 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   const load = ease(t, 5.34, 5.89) * (1 - lunge);
   const recoil = ease(t, latch, 6.89);
   const drive = lunge - recoil;
-  const toss = arc(t, 6.72, 7.39) + 0.72 * arc(t, 13.33, 14.14);
+  const toss = arc(t, 6.74, 7.45) + arc(t, 13.25, 14.22);
   const push = ease(t, 5.95, clack) - recoil;
+  const leap = arc(t, 5.95, 6.17);
+  const catchWeight = arc(t, 6.13, 6.41);
+  const strut = arc(t, 8.1, 8.81);
   const plant =
-    arc(t, 4.7, 4.91) +
-    arc(t, 4.91, 5.15) +
-    arc(t, 5.15, 5.34) +
-    arc(t, 5.34, 5.55);
+    Math.sin((Math.PI * (t - 4.73)) / 0.22) * (1 - ease(t, 5.3, 5.47));
   const breathe = Math.sin((t - 7) * 3.8) * ease(t, 6.9, 7.4);
   const sway = Math.sin((t - 7) * 2.8) * ease(t, 6.9, 7.5);
-  const snort = arc(t, 7.5, 7.88);
-  const travel = Math.min(t - 4.5, 0.93) - 0.12 * progress(t, 5.19, 5.43) ** 2;
+  const snort = arc(t, 7.48, 7.98);
+  const lean = ease(t, 8.95, 10) - ease(t, 13.12, 13.85);
   // At first contact the outer horn (11,156 in drive.webp) meets
   // the left edge of the ball. Keep it there through the entire throw.
   const ball = knob(lever);
   const contactX = ball.x - 40.5 * metal - (225 - 11) * size;
   const contactY = ball.y - (156 - 141) * size;
-  const rest = 607 + 178 * travel + 9 * ease(t, 6.91, 7.35);
-  const x = rest * (1 - drive) + (contactX - 62) * drive - 28 * load + 3 * sway;
+  const rest = approach(t) + 8 * ease(t, 6.91, 7.35);
+  const x =
+    rest * (1 - drive) +
+    (contactX - 62) * drive -
+    33 * load +
+    5 * sway -
+    10 * strut +
+    10 * lean -
+    6 * toss;
+  // Fold the shoulders over the planted forehooves while the horn
+  // follows the knob. The neck takes up the difference during recoil.
   const y =
-    394 - 6 * plant ** 2 + 9 * load + 15 * push - 6 * toss + 3 * breathe;
+    394 -
+    9 * plant ** 2 +
+    11 * load +
+    6 * push -
+    8 * toss +
+    4 * breathe -
+    13 * leap +
+    16 * catchWeight ** 2 -
+    6 * strut +
+    5 * lean;
   shade(c, x - 21, 459, 134, 24);
   leg(c, art, t, false, false, x - 47, y - 9);
   leg(c, art, t, true, false, x + 46, y - 8);
-  const pitch = 0.14 * push + 0.09 * load - 0.09 * toss + 0.02 * breathe;
+  const pitch =
+    0.09 * push +
+    0.08 * load -
+    0.085 * toss +
+    0.035 * breathe -
+    0.11 * leap +
+    0.17 * catchWeight ** 2 -
+    0.08 * strut +
+    0.06 * lean;
   c.fillStyle = "#33201d";
   c.beginPath();
   c.ellipse(x - 23, y - 6, 49, 16, pitch, 0, 2 * Math.PI);
@@ -365,7 +423,6 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   c.ellipse(x + 3, y + 3, 15, 14, pitch, 0, 2 * Math.PI);
   c.fill();
   leg(c, art, t, false, true, x - 78, hipY);
-  leg(c, art, t, true, true, x, y);
   // Swing the white plume around its buried root behind the hip.
   c.save();
   c.translate(x, y);
@@ -391,17 +448,23 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
     301,
     pitch,
   );
+  // The forward knee passes in front of the chest at full compression.
+  // Its upper end stays behind the blue shoulder plate.
+  leg(c, art, t, true, true, x, y);
   const watch =
-    0.19 * ease(t, 7.95, 8.95) -
-    0.37 * ease(t, 9, 10.15) +
-    0.09 * ease(t, 13.1, 14);
+    0.24 * ease(t, 7.95, 8.95) -
+    0.64 * ease(t, 9, 10.15) +
+    0.46 * ease(t, 13.1, 14) -
+    0.23 * ease(t, 14.58, 15.68);
   const headAngle =
-    -(0.84 + 0.23 * toss + 0.07 * sway + watch - 0.082 * snort) * (1 - dip);
+    -(0.84 + 0.31 * toss + 0.095 * sway + watch - 0.29 * snort + 0.04 * plant) *
+    (1 - dip);
   // The shoulder travels independently of the last few units of neck
   // extension. Push the outer edge just behind the opaque enamel.
   const hx = x + 43 + 10 * dip + 9 * drive + 3.7 * lever * (1 - recoil);
   const hy =
-    (y - 67 + 23 * dip - 8 * toss + 4 * snort) * (1 - drive) + contactY * drive;
+    (y - 67 + 23 * dip - 8 * toss + 11 * snort + 7 * lean) * (1 - drive) +
+    contactY * drive;
   piece(
     c,
     art("opening/drive"),
@@ -453,21 +516,22 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
     pitch,
   );
   puff(c, t - 5.54, 764, 472);
-  puff(c, t - 6.11, 631, 468);
+  puff(c, t - 6.05, 660, 468);
+  puff(c, t - clack, 797, 467);
+  puff(c, t - 8.52, 782, 471);
   const muzzleX = 116 * size,
     muzzleY = 150 * size;
-  puff(
-    c,
-    t - 7.64,
-    hx + muzzleX * Math.cos(headAngle) - muzzleY * Math.sin(headAngle),
-    hy + muzzleX * Math.sin(headAngle) + muzzleY * Math.cos(headAngle),
-    true,
-  );
+  const noseX =
+    hx + muzzleX * Math.cos(headAngle) - muzzleY * Math.sin(headAngle);
+  const noseY =
+    hy + muzzleX * Math.sin(headAngle) + muzzleY * Math.cos(headAngle);
+  puff(c, t - clack, noseX, noseY, true);
+  puff(c, t - 7.64, noseX, noseY, true);
 }
 
 export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
   linkage(c, art, t);
-  if (t >= 4.5) drawRam(c, art, t, lever);
+  if (t >= 3.45) drawRam(c, art, t, lever);
   drawLever(c, art, lever);
   impactLight(c, t, lever);
 }

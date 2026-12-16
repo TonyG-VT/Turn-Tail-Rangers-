@@ -2,8 +2,15 @@ import { friends, resolve, type CreekTarget, type Pin } from "./battle";
 import type { Run } from "./journey";
 import { image } from "./sound";
 import lines from "./lines.json";
-import { creekLine, pool, type Reeds } from "./reeds";
-import { animal, creekDefs, looseRock, rushes, stoneRim } from "./reedsArt";
+import { creekLine, pool, shownFight, type Reeds } from "./reeds";
+import {
+  animal,
+  creekDefs,
+  footbridge,
+  looseRock,
+  rushes,
+  stoneRim,
+} from "./reedsArt";
 import { pinArt } from "./pins";
 import "./reeds.css";
 
@@ -24,6 +31,16 @@ function dock(run: Run, walk = false) {
     <div class="walkers">${pic(hero(run, walk ? 12 : 4), "scout")}${pic(run.starter, "partner")}</div></div>`;
 }
 
+function walkers(run: Run) {
+  return `<div class="walkers">
+    <span class="scout">${[4, 5, 6, 7].map((i) => pic(hero(run, i))).join("")}</span>
+    ${pic("run" + run.starter, "partner")}</div>`;
+}
+
+function approach(run: Run) {
+  return `<div class="gateWalk">${run.creek?.roof ? "" : pic("arch", "gardenArch")}${walkers(run)}</div>`;
+}
+
 function walk(run: Run, r: Reeds) {
   const fork = r.phase === "fork",
     approach = fork || r.phase === "walk";
@@ -37,17 +54,12 @@ function walk(run: Run, r: Reeds) {
     : r.phase === "wheel"
       ? go("follow", "Follow the wheel")
       : "";
-  const boards = Array.from(
-    { length: 7 },
-    (_, i) =>
-      `<div class="walkBoard" style="--i:${i}">${pic("ending/deck")}</div>`,
-  ).join("");
   return `<div class="creekWalk spot${r.spot} ${approach ? "approach" : "depart"} ${r.high ? "highRoad" : ""}">
     ${approach ? `<div class="highBank">${pic("opening/ledge")}${pic("opening/ledge")}${pic("ending/landing")}</div>` : ""}
-    <div class="footbridge">${boards}</div>
+    ${footbridge()}
     <div class="reedBed first">${rushes()}</div>
     <div class="reedBed second">${rushes()}</div>
-    ${dock(run, true)}
+    ${pic("ending/deck", "forkDock")}${walkers(run)}
     ${r.revealed && approach ? `<div class="sighting spot${r.spot}">${animal("swimmer")}${animal("leaf")}</div>` : ""}
     ${choices}
   </div>`;
@@ -78,7 +90,7 @@ function stream(n: number) {
 }
 
 function fight(run: Run, r: Reeds) {
-  const f = r.fight!,
+  const f = shownFight(r),
     paid = r.phase === "reply",
     result = r.reply;
   const [name, basic, power] = friends[f.friend];
@@ -115,7 +127,7 @@ function fight(run: Run, r: Reeds) {
       const art = `<span class="pondRipples"></span>${animal(id)}${tag}
       ${incoming ? `<b class="strikeNumber">−${incoming}</b>` : ""}
       ${lost ? `<b class="healNumber">+${lost} ♥</b>` : ""}`;
-      return paid || f.outcome
+      return paid || f.outcome || r.example
         ? `<div class="${cls}">${art}</div>`
         : action(id, art, cls, `aria-pressed="${selected}"`);
     })
@@ -123,7 +135,7 @@ function fight(run: Run, r: Reeds) {
   const arrows = preview
     ? preview.arrows
         .map(({ source, foe, damage }, i) => {
-          const x = source === "ranger" ? 135 : 306,
+          const x = source === "ranger" ? 195 : 310,
             end = (foe === "leaf" ? 305 : 760) + (i ? 40 : -40);
           return `<g class="line${i}"><path d="M${x} 415 Q${x + 60} 343 ${end} 275" fill="none" stroke="#17373c" stroke-width="12"/>
       <path d="M${x} 415 Q${x + 60} 343 ${end} 275" fill="none" stroke="${i ? "#94ffff" : "#ffe46b"}" stroke-width="7"/>
@@ -139,13 +151,23 @@ function fight(run: Run, r: Reeds) {
     ${result.splash ? `<div class="splashBack">${splash()}<b>${result.hurt ? "−" + result.hurt + " ♥" : result.skip ? "Dodge!" : "Blocked!"}</b></div>` : ""}
     ${result.shoved ? '<div class="shoved">No splash or heal!</div>' : ""}`
       : "";
-  const stage = `${dock(run)}${targets}${arrows ? `<svg aria-hidden="true" class="aimLines" viewBox="0 0 1000 600" preserveAspectRatio="none">${arrows}</svg>` : ""}
+  const stage = `<div class="${paid && result?.arrows.length ? "strikePair" : ""}">${dock(run)}</div>${targets}${arrows ? `<svg aria-hidden="true" class="aimLines" viewBox="0 0 1000 600" preserveAspectRatio="none">${arrows}</svg>` : ""}
     ${reply}${result?.healed ? stream(result.healed) : ""}`;
   const runButton = action("run", "Run", "sub escape");
+  if (r.example) {
+    const target = f.target === "leaf" ? "Leaf bearer" : "Swimmer";
+    return [
+      stage,
+      `<b>${r.example}/3 · ${target} · Strike + ${basic}</b>` +
+        (r.example < 3 ? go("example", "Next") : "") +
+        go("retry", "Try again") +
+        runButton,
+    ];
+  }
   if (f.outcome === "lost" && !paid)
     return [
       stage,
-      `<b>Stop the leaf first!</b>${go("retry", "Try again · 10 ♥")}${runButton}`,
+      `<b>Stop the leaf first!</b>${(f.losses ?? 0) >= 2 ? action("example", "Show me") : ""}${go("retry", "Try again · 10 ♥")}${runButton}`,
     ];
   if (paid)
     return [
@@ -218,7 +240,7 @@ function repair(run: Run, r: Reeds) {
   return [
     stage,
     tool +
-      (sealed ? `<b>+1 · ${friends[run.starter][0]}</b>` : "") +
+      (sealed ? `<b>${friends[run.starter][0]} · +1 mark</b>` : "") +
       (!sealed ? action("book", pic("book") + "Swimmer") : "") +
       (r.pins ? action("strap", "Team strap") : "") +
       (r.fight?.outcome !== "won" && !sealed
@@ -236,13 +258,13 @@ function book(run: Run, r: Reeds) {
   ).join("");
   const page = `<div class="fieldPage paperPanel">
     <h2>${pic("book")} ${r.invited ? "Swimmer" : "Paddle swimmer"}</h2>
-    <div class="diveView ${r.dived ? "collected" : ""}">
-      ${animal("swimmer")}<div class="coinTrail">${coins}</div>
-      ${r.dived ? "<b>+25 coins</b>" : ""}
+    <div class="diveView ${r.diveResult ? "diveDone" : ""}">
+      ${animal("swimmer")}${r.dived && r.diveResult !== "coins" ? "" : `<div class="coinTrail">${coins}</div>`}
+      ${r.diveResult === "coins" ? "<b>+25 coins</b>" : r.dived ? "<b>Empty</b>" : ""}
     </div>
     <b>Willow Creek · ${sealed ? "Dives for coins" : "Leaking pool"}</b>
     <div class="pageTools">${action("call", "Call")}
-      ${!sealed ? go("pool", "Help") : !r.invited ? go("invite", "Come along") : !r.dived ? go("dive", "Dive") : go("pool", "Back to pool")}
+      ${!sealed ? go("pool", "Help") : !r.invited ? go("invite", "Come along") : !r.diveResult ? go("dive", "Dive") : ""}
     </div>
     <small>${r.invited ? "In your book · " : ""}${friends[run.starter][0]} stays with you.</small>
   </div>`;
@@ -275,7 +297,7 @@ function gear(run: Run, r: Reeds) {
     r.selected === "shell"
       ? `First refill ${pic("shield")}${pic("shield")}`
       : `After a refill · Next plate −2`;
-  const stage = `<div class="pinPanel paperPanel ${reward ? "prize" : ""}">
+  const stage = `<div class="pinPanel paperPanel ${reward ? "pinPrize" : ""}">
     <h2>${reward ? "Two team pins" : "Team strap"}</h2>
     ${reward ? "" : strap}
     <div class="pinRow">${showPin("shell")}${showPin("hook")}
@@ -300,6 +322,9 @@ export function reedsScene(run: Run, r: Reeds, voice: string) {
     controls = "";
   const encounter = r.phase === "fight" || r.phase === "reply";
   switch (r.phase) {
+    case "approach":
+      stage = approach(run);
+      break;
     case "lunge":
       stage = lunge(run, r);
       break;
@@ -328,7 +353,7 @@ export function reedsScene(run: Run, r: Reeds, voice: string) {
         );
       if (r.phase === "wheel") controls = action("pool", "Back to the pool");
   }
-  const f = r.fight;
+  const f = encounter ? shownFight(r) : r.fight;
   const label =
     encounter && f
       ? `<b class="brookHealth">${hearts(f.hp, 10)}<span>${f.hp}/10${f.shield ? " · " + f.shield + " shield" : ""}</span></b>`
@@ -337,12 +362,15 @@ export function reedsScene(run: Run, r: Reeds, voice: string) {
     encounter && !r.pins
       ? `<div class="findPins">Win ${pinArt("shell")}${pinArt("hook")}</div>`
       : "";
-  return `<section class="reeds" style="--bg:url('${image("creek")}');--progress:0" data-phase="${r.phase}">
+  const gate = r.phase === "approach";
+  const setting = gate ? (run.creek?.roof ? "roof" : "village") : "creek";
+  return `<section class="reeds" style="--bg:url('${image(setting)}');--progress:0" data-stride="0" data-phase="${r.phase}">
     ${creekDefs()}
-    <header>${pair(run)}${label}${find}</header>
+    <header>${pair(run)}${gate ? `<b>${run.creek?.roof ? "Rooftops" : "Mill Gardens"}</b>` : label}${find}</header>
+    ${!gate && r.phase !== "book" && r.phase !== "strap" && r.phase !== "pins" ? pic("wheel", "creekWheel") : ""}
     <div class="brookStage">${stage}</div>
     <div class="brookControls">
-    ${r.phase === "lunge" || r.phase === "walk" ? "" : `<div class="brookLine" role="status">${voice}<span>${lines[creekLine(r)]}</span></div>`}
+    ${gate || r.example || ((r.phase === "pool" || r.phase === "book") && r.dived) || r.phase === "lunge" || r.phase === "walk" ? "" : `<div class="brookLine" role="status">${voice}<span>${lines[creekLine(r)]}</span></div>`}
     ${controls ? `<div class="brookActions">${controls}</div>` : ""}
     </div></section>`;
 }

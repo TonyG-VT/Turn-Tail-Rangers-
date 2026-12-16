@@ -51,7 +51,7 @@ beforeAll(async () => {
       pause() {}
     },
   );
-  vi.stubGlobal("document", { hidden: false });
+  vi.stubGlobal("document", { hidden: false, querySelector: () => null });
   Scene = (await import("../src/main")).Millbrook;
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -628,4 +628,174 @@ it("keeps the moved sparks, teaching Guard and charge when resuming after a miss
     route: "mirror",
   });
   expect(h.j.run.rows).toHaveLength(1);
+});
+
+// Exercise the same action dispatch and clock as the creek page. Cross the
+// real travel boundary, then let the existing lift take over.
+for (const starter of ["fox", "turtle", "bat"] as const) {
+  for (const route of ["mirror", "spring"] as const) {
+    it.each(["fight", "run", "high"])(
+      `${starter} takes the ${route} jacket to the wheel via %s`,
+      (choice) => {
+        const g = plaza();
+        const r = g.j.run;
+        r.starter = starter;
+        g.mode = "reward";
+        g.glove = g.inFight = true;
+        g.wins = 1;
+        g.lastRoute = route;
+        g.fight = { ...start(false, 0, starter), route, outcome: "won" };
+        g.act("explore");
+        expect(g.jacket).toBe(true);
+        g.act("explore");
+        g.interact(route === "mirror" ? "door" : "spring");
+        const phase = () => r.reeds!.phase;
+        const tap = (...actions: string[]) =>
+          actions.forEach((a) => g.act("brook:" + a));
+        const finish = () => g.j.tickOuting(4000);
+        const spot = r.reeds!.spot;
+        expect(phase()).toBe("approach");
+        finish();
+        expect(phase()).toBe("fork");
+        tap(choice === "high" ? "high" : "planks");
+        expect(phase()).toBe("walk");
+        finish();
+        if (choice !== "high") {
+          expect(phase()).toBe("lunge");
+          finish();
+          expect(phase()).toBe("fight");
+          expect(r.reeds!.fight!.friend).toBe(starter);
+          if (choice === "run") {
+            const before = structuredClone(g.fight);
+            tap("swimmer", "strike", "run");
+            expect(g.fight).toEqual(before);
+            expect(r.reeds!.pins).toBeUndefined();
+          } else {
+            for (const target of ["leaf", "swimmer", "swimmer"]) {
+              tap(target, "strike", "bite", "go");
+              expect(phase()).toBe("reply");
+              finish();
+            }
+            expect(phase()).toBe("pins");
+            expect(r.reeds!.fight!.hp).toBe(6);
+            tap("pool");
+          }
+        }
+        expect(phase()).toBe("pool");
+        expect(g.lastRoute).toBe(route);
+        expect(r.reeds!.spot).toBe(spot);
+        expect(r.crossed).toBeFalsy();
+        if (choice !== "high") {
+          tap("tilt", "stone", "stone", "stone");
+          expect(g.line).toBe("poolSpurt");
+          tap("stone");
+          if (choice === "run") {
+            expect(phase()).toBe("pins");
+            tap("pool");
+          }
+          expect(r.reeds!.mark).toBe(starter);
+          expect(r.reeds!.pins).toBe(choice === "run" ? "repair" : "fight");
+          const coins = g.trail.s.coins;
+          tap("book", "invite", "dive", "dive", "strap");
+          expect(g.trail.s.coins).toBe(coins + 25);
+          expect(g.j.active).toBe(starter);
+          expect(g.line).toBe("pinShell");
+          tap("wear");
+        }
+        tap("wheel");
+        expect(g.line).toBe("reedWheel");
+        tap("follow");
+        finish();
+        expect(g.area).toBe("mill");
+        expect(r.crossed).toBe(true);
+        expect(g.line).toBe(route === "mirror" ? "flowers" : "top");
+        expect(g.j.active).toBe(starter);
+        g.interact("finish");
+        expect(r.page).toBe("lift");
+        g.j.boss();
+        expect(g.fight.pin).toBe(choice === "high" ? undefined : "shell");
+      },
+    );
+  }
+}
+
+it.each(["creek", "lift"] as const)(
+  "resumes B5 at %s without changing the old task",
+  async (page) => {
+    const { save, load } = await import("../src/saves");
+    const g = plaza();
+    const tiles = [6, 10, 5, 12, 5, 3, 5, 14, 3, 14, 5, 6];
+    save("home", {
+      schema: 3,
+      id: "home",
+      seen: ["mirror"],
+      run: {
+        ...g.j.run,
+        page,
+        session: "older",
+        creek: { tiles, roof: false },
+        crossed: page === "lift",
+      },
+      data: {
+        fight: start(true),
+        jacket: true,
+        lastRoute: "mirror",
+        mode: "scene",
+        area: page === "lift" ? "mill" : "village",
+        avatar: g.avatar,
+        pet: g.pet,
+        line: page,
+      },
+    });
+    g.j.available.home = await load("home");
+    g.j.restore("home");
+    expect(g.j.run.session).toBe("older");
+    expect(g.j.run.page).toBe(page);
+    expect(g.j.run.reeds).toBeUndefined();
+    if (page === "creek") {
+      expect(g.j.run.creek?.tiles).toEqual(tiles);
+      g.act("plank:2");
+      expect(g.j.run.creek?.tiles[2]).toBe(10);
+    } else {
+      g.act("powerLift");
+      expect(g.j.run.task?.move).toBe("lift");
+    }
+  },
+);
+
+it("resumes at the saved bend and between hits with exact aim, shields and hearts", async () => {
+  const { load } = await import("../src/saves");
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.run.starter = "turtle";
+  g.j.run.seed = 1;
+  g.j.creek();
+  const resume = async () => {
+    const h = plaza();
+    h.j.initialized = true;
+    h.j.available.home = await load("home");
+    h.j.restore("home");
+    return h;
+  };
+  const h = await resume();
+  expect(h.j.run.reeds?.spot).toBe(2);
+  h.act("brook:planks");
+  h.j.tickOuting(3000);
+  h.j.tickOuting(2000);
+  for (const action of ["swimmer", "strike", "flame", "go"])
+    h.act("brook:" + action);
+  const k = await resume();
+  expect(k.j.run.reeds?.phase).toBe("reply");
+  k.j.tickOuting(3000);
+  expect(k.j.run.reeds!.fight).toMatchObject({
+    hp: 10,
+    shield: 1,
+    enemy: 5,
+    leaf: 3,
+    round: 2,
+    target: "swimmer",
+    leap: false,
+  });
+  const after = await resume();
+  expect(after.j.run.reeds).toEqual(k.j.run.reeds);
 });

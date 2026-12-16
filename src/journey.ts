@@ -643,8 +643,16 @@ export class Journey {
     a.elapsed += dt;
     const t = Math.min(1, a.elapsed / length);
     // Keep the page clock in charge of the paid actions, even across pauses.
-    const stage = document.querySelector?.<HTMLElement>(".reeds");
+    const stage = document.querySelector<HTMLElement>(".reeds");
     stage?.style.setProperty("--progress", String(t));
+    if (
+      stage &&
+      pref.motion &&
+      ["approach", "walk", "crossing"].includes(state.phase)
+    ) {
+      const frame = Math.floor(a.elapsed / 134);
+      stage.dataset.stride = String(frame % 4);
+    }
     const passed = (beat: number) => previous < beat && t >= beat;
     if (state.phase === "reply" && state.reply) {
       const hit = state.reply;
@@ -670,7 +678,14 @@ export class Journey {
     const g = this.g;
     this.run.reeds = state;
     const cue = creekLine(state);
-    if (cue !== g.line && state.phase !== "lunge") this.page("creek", cue);
+    if (state.phase === "approach") {
+      this.run.page = "creek";
+      g.show("scene");
+    } else if (
+      (cue !== g.line || g.mode !== "scene" || this.run.page !== "creek") &&
+      state.phase !== "lunge"
+    )
+      this.page("creek", cue);
     else {
       g.ui.render();
       this.save();
@@ -699,7 +714,8 @@ export class Journey {
             ? "paddle"
             : action === "wear"
               ? "equip"
-              : action === "dive" || (!state.mark && next.mark)
+              : (action === "dive" && !state.dived) ||
+                  (!state.mark && next.mark)
                 ? "found"
                 : action === "stone" && next.fitted === 3
                   ? "ripple"
@@ -707,13 +723,15 @@ export class Journey {
     );
     this.presentReeds(next);
   }
-  creek(spring = false) {
+  creek(spring = false, fromGate = false) {
     const r = this.run;
     r.creek = { tiles: layout(spring), roof: spring };
     if (!r.done) {
       r.creek.atPool = true;
       this.presentReeds(
-        r.reeds ? { ...r.reeds, phase: "pool" } : enterReeds(r.seed),
+        r.reeds
+          ? { ...r.reeds, phase: "pool" }
+          : { ...enterReeds(r.seed), phase: fromGate ? "approach" : "fork" },
       );
       return;
     }

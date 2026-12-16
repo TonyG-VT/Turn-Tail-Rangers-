@@ -59,6 +59,7 @@
   gap: 0.6em;
 }
 .reeds header {
+  position: static;
   margin-right: auto;
   padding: 5px 20px 5px 5px;
   border-radius: 40px;
@@ -99,7 +100,7 @@
 }
 .findPins {
   position: absolute;
-  right: 15vw;
+  right: 17vw;
   top: 2.5vh;
   padding: 0.3em 0.8em;
   gap: 0.2em;
@@ -269,19 +270,6 @@
   position: absolute;
   inset: 0;
 }
-.walkBoard {
-  position: absolute;
-  left: calc(9% + var(--i) * 10.25%);
-  top: calc(71% - var(--i) * 11%);
-  width: 30%;
-  height: 17%;
-  transform: rotate(-12deg);
-}
-.walkBoard img {
-  height: 100%;
-  width: 100%;
-  filter: drop-shadow(0 11px 4px #00293499);
-}
 .highBank {
   position: absolute;
   left: -15%;
@@ -369,25 +357,35 @@
 }
 @keyframes nearPlanks {
   to {
-    transform: translate(64%, -50%) scale(0.9);
+    left: 40%;
+    top: 61%;
+    scale: 0.85;
   }
 }
 @keyframes farPlanks {
   to {
-    transform: translate(136%, -102%) scale(0.81);
+    left: 62%;
+    top: 38%;
+    scale: 0.68;
   }
 }
 @keyframes walkPlanks {
   to {
-    transform: translate(216%, -175%) scale(0.68);
+    left: 82%;
+    top: 16%;
+    scale: 0.46;
   }
 }
 @keyframes highBank {
-  50% {
-    transform: translate(10%, -133%) scale(0.85);
+  44% {
+    left: 20%;
+    top: 44%;
+    scale: 0.82;
   }
   to {
-    transform: translate(113%, -178%) scale(0.66);
+    left: 53%;
+    top: 17%;
+    scale: 0.57;
   }
 }
 .jumpOut .boards {
@@ -882,9 +880,9 @@
   min-height: 2.5em;
 }
 .homeView .poolGroup {
-  width: 56%;
-  right: 46%;
-  height: 85%;
+  width: 51%;
+  right: 45%;
+  height: 71%;
   top: 4%;
 }
 .homeView .countStone {
@@ -930,10 +928,10 @@
     0 0 8px 2px #ffff65;
   transform: translateY(calc(-0.13em * var(--i)));
 }
-.collected .coinTrail {
+.diveDone .coinTrail {
   animation: collect 1.15s ease-in both;
 }
-.collected svg {
+.diveDone svg {
   animation: dive 1.23s ease-in-out;
 }
 .diveView b {
@@ -1003,21 +1001,21 @@
   height: min(9vh, 11vw);
   width: 100%;
 }
-.prize .earnedPin {
+.pinPrize .earnedPin {
   width: 39%;
   padding: 1.3em 0.6em;
   border: none;
   background: radial-gradient(closest-side, #ffe992, transparent);
 }
-.prize .earnedPin svg {
+.pinPrize .earnedPin svg {
   height: min(23vh, 20vw);
   filter: drop-shadow(1px 7px 2px #9e622855);
   margin-bottom: 1em;
 }
-.prize .earnedPin strong {
+.pinPrize .earnedPin strong {
   font-size: 1.54em;
 }
-.prize .earnedPin small {
+.pinPrize .earnedPin small {
   font-size: 1.08em;
 }
 .effectPanel {
@@ -1088,7 +1086,7 @@
     font-size: 1em;
   }
   .findPins {
-    right: 4vw;
+    right: 15vw;
   }
   .brookStage {
     max-height: 84vh;
@@ -1099,11 +1097,7 @@
     left: -22%;
     bottom: 6%;
   }
-  .walkBoard {
-    height: 13%;
-    width: 31%;
-    left: calc(12% + var(--i) * 9%);
-  }
+
   .highBank {
     width: 88%;
     height: 82%;
@@ -1233,7 +1227,7 @@
     font-size: 1em;
   }
   .findPins {
-    right: 4%;
+    right: 14%;
     padding: 0.25em 0.4em;
   }
   .findPins svg {
@@ -1310,4 +1304,238 @@ body.still .jumpOut .boards {
 }
 body.still .drained {
   display: none;
+}
+
+/* Leave the same floor under the feet through cuts between planning and impact. */
+.reeds:is(
+    [data-phase="fight"],
+    [data-phase="reply"],
+    [data-phase="fork"],
+    [data-phase="walk"],
+    [data-phase="crossing"],
+    [data-phase="wheel"]
+  )
+  .brookStage {
+  position: absolute;
+  inset: 11% 2% 22%;
+  margin: 0 auto;
+  width: auto;
+  max-width: 170vh;
+}
+.reeds .brookControls {
+  margin-top: auto;
+}
+.reeds .creekWheel {
+  position: absolute;
+  right: 4.3%;
+  top: 3.7%;
+  width: 7.8vw;
+  min-width: 49px;
+  max-width: 14vh;
+  filter: drop-shadow(2px 3px 4px #301a11b3);
+  animation: millSpin 22s linear infinite;
+}
+.footbridge {
+  width: 100%;
+  height: 100%;
+}
+.forkDock {
+  position: absolute;
+  left: -11%;
+  width: 49%;
+  height: 27%;
+  bottom: 2%;
+  object-fit: fill;
+}
+.creekWalk .walkers,
+.gateWalk .walkers {
+  width: 29%;
+  height: 36%;
+  left: 18%;
+  top: 84%;
+  bottom: auto;
+  translate: -50% -100%;
+  transform-origin: bottom center;
+}
+.walkers .scout:not(img) {
+  position: relative;
+}
+.walkers .scout img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.reeds[data-stride="0"] .scout img:nth-child(1),
+.reeds[data-stride="1"] .scout img:nth-child(2),
+.reeds[data-stride="2"] .scout img:nth-child(3),
+.reeds[data-stride="3"] .scout img:nth-child(4) {
+  visibility: visible;
+}
+.reeds:is([data-stride="1"], [data-stride="3"]) .walkers .partner {
+  transform: translateY(-4%) rotate(-3deg);
+}
+.gardenArch {
+  position: absolute;
+  height: 85%;
+  width: 63%;
+  bottom: 7%;
+  right: -4%;
+}
+.gateWalk .walkers {
+  top: 83%;
+  left: 6%;
+  height: 43%;
+  width: 36%;
+  animation: toCreek 1s ease-in-out both paused;
+}
+@keyframes toCreek {
+  to {
+    left: 78%;
+    top: 75%;
+    scale: 0.88;
+  }
+}
+.reeds[data-phase="walk"] .walkers,
+.reeds[data-phase="crossing"] .walkers {
+  animation-timing-function: linear;
+}
+.creekWalk .reedBed {
+  width: 17%;
+  left: 36%;
+  top: 51%;
+}
+.creekWalk .second {
+  left: 66%;
+  top: 22%;
+}
+.creekWalk .highBank img {
+  object-fit: fill;
+}
+.reeds .brookControls:empty {
+  display: none;
+}
+.reeds .findPins {
+  top: 2.25vh;
+}
+.reeds .foe {
+  height: 46%;
+}
+.foeLabel {
+  flex-shrink: 0;
+}
+.reeds .foe .resident {
+  max-height: calc(100% - 4.4em);
+}
+.reeds .foe.aimed {
+  z-index: 0;
+}
+.reeds .foe.struck .strikeNumber,
+.reeds .foe .healNumber {
+  left: 78%;
+  top: 49%;
+}
+.reeds .foe.swimmer .healNumber {
+  left: 76%;
+}
+.aimLines {
+  z-index: 1;
+}
+@media (max-aspect-ratio: 6/5) {
+  .reeds .creekWheel {
+    right: 3%;
+    top: 2%;
+    width: 9vw;
+  }
+  .creekWalk .walkers,
+  .gateWalk .walkers {
+    width: 38%;
+  }
+  .creekWalk .walkers {
+    left: 20%;
+  }
+  .creekWalk .reedBed {
+    width: 21%;
+    top: 56%;
+  }
+  .creekWalk .second {
+    top: 31%;
+  }
+  .reeds .foe {
+    height: 45%;
+  }
+  .reeds .foe.swimmer .healNumber {
+    left: 60%;
+    top: 38%;
+    font-size: 1.5em;
+  }
+  .reeds .foe .strikeNumber {
+    left: 72%;
+    font-size: 1.55em;
+  }
+  .reeds .footbridge {
+    width: 100%;
+  }
+  .reeds .foeLabel {
+    margin-bottom: 1vh;
+  }
+  .reeds .brookHealth {
+    font-size: 0.94em;
+  }
+  .homeView .poolGroup {
+    top: 6%;
+    width: 64%;
+    height: 53%;
+  }
+}
+@media (max-width: 660px), (max-height: 610px) {
+  .reeds:is([data-phase="fight"], [data-phase="reply"]) .brookStage {
+    bottom: 29%;
+  }
+  .reeds .creekWheel {
+    min-width: 33px;
+  }
+  .reeds .findPins {
+    font-size: 0.91em;
+  }
+  .reeds .foe .resident {
+    max-height: calc(100% - 3.7em);
+  }
+  .reeds .highSign {
+    left: 8%;
+  }
+}
+
+.strikePair .scout {
+  animation: creekPunch 1s both paused;
+  animation-delay: calc(-1s * var(--progress));
+}
+.strikePair .partner {
+  animation: friendDash 1s both paused;
+  animation-delay: calc(-1s * var(--progress));
+}
+@keyframes creekPunch {
+  0%,
+  23%,
+  100% {
+    transform: none;
+  }
+  6% {
+    transform: translateX(-5%) rotate(-4deg);
+  }
+  13% {
+    transform: translate(14%, -6%) rotate(9deg);
+  }
+}
+@keyframes friendDash {
+  0%,
+  12%,
+  37%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: translate(24%, -31%) rotate(-7deg);
+  }
 }

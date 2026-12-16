@@ -79,11 +79,11 @@ export const creekDefs =
   ${paint("leaf", "eefa67", "92bd1e", "36692a")}
   ${paint("rock", "f1dba4", "b49372", "564139")}${paint("amber", "fff296", "f5b039", "9d4b20")}
   <g id="cr-swimmer">${resident(false)}</g>
-  <g id="cr-leaf" transform="translate(213 4) scale(-1 1)">${resident(true)}</g>
+  <g id="cr-helper" transform="translate(213 4) scale(-1 1)">${resident(true)}</g>
 </defs></svg>`;
 
 export const animal = (kind: "leaf" | "swimmer", cls = "") =>
-  `<svg aria-hidden="true" class="resident ${kind} ${cls}" viewBox="0 0 244 215"><use href="#cr-${kind}"/></svg>`;
+  `<svg aria-hidden="true" class="resident ${kind} ${cls}" viewBox="0 0 244 215"><use href="#cr-${kind === "leaf" ? "helper" : kind}"/></svg>`;
 
 export function rushes() {
   return `<svg class="rushes" viewBox="0 0 210 185" aria-hidden="true">${Array.from(
@@ -167,4 +167,33 @@ export function stoneRim(fitted: number, tilted: boolean) {
     ${stones.map((s) => s.art).join("")}
     ${fitted < 4 ? spill(fitted === 3) : ""}
   </svg>`;
+}
+
+// The planks and walking feet share a single vanishing line, including on
+// portrait screens. Each far corner is also the next plank's near corner.
+export function footbridge() {
+  const count = 26;
+  const plank = (i: number) => {
+    const t = i / count;
+    return {
+      x: 180 + 694 * t,
+      y: 505 - 436 * t,
+      w: 166 - 93 * t,
+      h: 26 - 14 * t,
+    };
+  };
+  const boards = Array.from({ length: count }, (_, k) => {
+    const i = count - k - 1;
+    const { x, y, w, h } = plank(i),
+      b = plank(i + 1);
+    const path = `M${x - w} ${y - h} L${x + w} ${y + h} L${b.x + b.w} ${b.y + b.h} L${b.x - b.w} ${b.y - b.h} Z`;
+    return `<path d="${path}" transform="translate(0 9)" fill="#88411e" stroke="#552a19" stroke-width="2"/>
+      <path d="${path}" fill="${["#e29a4d", "#ce7537", "#eda858", "#e58f40"][i % 4]}" stroke="#85411c" stroke-width="2"/>
+      <path d="M${x - w + 10} ${y - h - 1}l${w * 2 - 12} ${2 * h - 1}" stroke="#ffd67a" stroke-width="3" />
+      <path d="M${x - w + 36} ${y - h - 8}l${w * 0.42} ${h * 0.44}m9 0l${w * 0.51} ${h * 0.54}" stroke="#aa5e2b" fill="none" opacity=".8" stroke-width="1.5"/>
+      ${[-1, 1].map((sign) => `<circle cx="${x + sign * w * 0.8 + 13}" cy="${y + sign * h * 0.8 - 9}" r="3.3" fill="#672c15" stroke="#f3c565"/>`).join("")}`;
+  }).join("");
+  return `<svg aria-hidden="true" class="footbridge" viewBox="0 0 1000 600" preserveAspectRatio="none">
+    <path d="M36 522L349 573L956 102L805 80Z" fill="#002333" opacity=".48"/>
+    <path d="M27 496L813 59M329 545L937 92" stroke="#61341a" stroke-width="19"/>${boards}</svg>`;
 }

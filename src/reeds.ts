@@ -10,6 +10,7 @@ import {
 } from "./battle";
 
 export type Phase =
+  | "approach"
   | "fork"
   | "walk"
   | "lunge"
@@ -32,6 +33,7 @@ export type Reeds = {
   strike?: boolean;
   move?: Pet;
   split?: boolean;
+  example?: number;
   reply?: ReturnType<typeof resolve>;
   pins?: "fight" | "repair";
   tilted?: boolean;
@@ -39,6 +41,7 @@ export type Reeds = {
   mark?: Friend;
   invited?: boolean;
   dived?: boolean;
+  diveResult?: "coins" | "empty";
   selected: Pin;
   worn?: Pin;
 };
@@ -63,6 +66,7 @@ export const pool = (r: Reeds) => ({
 
 export function creekLine(r: Reeds) {
   switch (r.phase) {
+    case "approach":
     case "fork":
     case "walk":
       return "reedFork";
@@ -95,6 +99,8 @@ export function creekLine(r: Reeds) {
 // mid-action contains its settled result, so reloading can't spend it twice.
 export function duration(r: Reeds) {
   switch (r.phase) {
+    case "approach":
+      return 2700;
     case "walk":
       return r.high ? 2000 : 1300 + 550 * r.spot;
     case "lunge":
@@ -109,6 +115,7 @@ export function duration(r: Reeds) {
 }
 
 export function arrive(r: Reeds, friend: Friend): Reeds {
+  if (r.phase === "approach") return { ...r, phase: "fork" };
   if (r.phase === "walk")
     return { ...r, seen: true, phase: r.high ? "pool" : "lunge" };
   if (r.phase === "lunge")
@@ -126,16 +133,34 @@ export function arrive(r: Reeds, friend: Friend): Reeds {
   return r;
 }
 
+// Show three ordinary turns after repeated losses, without touching the
+// attempt, paying rewards or advancing the child past the decision.
+export function shownFight(r: Reeds) {
+  if (!r.example) return r.fight!;
+  let f = aimCreek(retry(r.fight!), "leaf");
+  for (let i = 1; i < r.example; i++)
+    f = aimCreek(resolve(f, "strike", "bite").next, "swimmer");
+  return f;
+}
+
 function turn(r: Reeds, action: string): Reeds {
   const f = r.fight!;
   const clear = {
     strike: false,
+    example: undefined,
     move: undefined,
     split: false,
     reply: undefined,
   };
   if (action === "run")
     return { ...r, ...clear, fight: undefined, phase: "pool" };
+  if (
+    f.outcome === "lost" &&
+    (f.losses ?? 0) >= 2 &&
+    action === "example" &&
+    (r.example ?? 0) < 3
+  )
+    return { ...r, ...clear, example: (r.example ?? 0) + 1 };
   if (f.outcome)
     return f.outcome === "lost" && action === "retry"
       ? { ...r, ...clear, fight: retry(f) }
@@ -203,13 +228,14 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
           fight: startCreek(friend),
           reply: undefined,
         };
-      if (action === "book") return { ...r, phase: "book" };
+      if (action === "book")
+        return { ...r, phase: "book", diveResult: undefined };
       break;
     case "book":
       if (action === "invite" && pool(r).sealed && !r.invited)
         return { ...r, invited: true };
-      if (action === "dive" && r.invited && !r.dived)
-        return { ...r, dived: true };
+      if (action === "dive" && r.invited && !r.diveResult)
+        return { ...r, dived: true, diveResult: r.dived ? "empty" : "coins" };
       if (action === "pool") return { ...r, phase: "pool" };
       break;
     case "strap":

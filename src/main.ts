@@ -687,9 +687,10 @@ export class Millbrook extends Phaser.Scene {
         break;
       case "door":
       case "spring":
-        if (this.j.run.crossed && !this.j.run.reeds) this.travel("mill", id === "spring");
+        if (this.j.run.crossed && !this.j.run.reeds)
+          this.travel("mill", id === "spring");
         else {
-          this.j.creek(id === "spring");
+          this.j.creek(id === "spring", true);
           return;
         }
         break;

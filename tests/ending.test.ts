@@ -12,6 +12,7 @@ import {
 import { effects } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
+import { load, save } from "../src/saves";
 import { board, story } from "../src/screens";
 import { preferences, sound } from "../src/sound";
 import lines from "../src/lines.json";
@@ -79,7 +80,11 @@ beforeAll(async () => {
       pause() {}
     },
   );
-  vi.stubGlobal("document", { hidden: false, querySelector: () => ({}) });
+  vi.stubGlobal("document", {
+    hidden: false,
+    querySelector: (selector: string) =>
+      selector === "#float .voice" || selector === "#ui .voice" ? {} : null,
+  });
   Scene = (await import("../src/main")).Millbrook;
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -743,7 +748,6 @@ it("keeps the Gate sum hidden even after a miss and gives only the Gate overfill
 it.each(["latchHint", "latchTry"])(
   "loads a B5 %s save at the beetle with the shield charm intact",
   async (line) => {
-    const { save, load } = await import("../src/saves");
     const g = plaza();
     save("home", {
       schema: 3,
@@ -776,7 +780,7 @@ it.each(["latchHint", "latchTry"])(
   },
 );
 
-it("resumes B5 overfill and reward saves without losing sparks or awarding a second jacket", () => {
+it("resumes B5 overfill and rewards, keeping the B5b jacket offer after the win", async () => {
   const g = plaza();
   g.j.initialized = true;
   g.j.jump("split");
@@ -803,8 +807,12 @@ it("resumes B5 overfill and reward saves without losing sparks or awarding a sec
   expect(g.jacket).toBe(false);
   g.act("explore");
   expect(g.line).toBe("jacket");
+  // B5b saved gateReady and already announced the win at this point.
+  g.j.available.preview = await load("preview");
+  expect(g.j.available.preview.data.gateReady).toBe(true);
   g.j.restore("preview");
   expect(g.line).toBe("jacket");
+  expect(g.jacket).toBe(false);
   g.act("explore");
   expect(g.jacket).toBe(true);
   resumeB5("won");
@@ -817,7 +825,6 @@ it("resumes B5 overfill and reward saves without losing sparks or awarding a sec
 it.each(["opening", "nell", "plan", "math", "past"])(
   "loads a legacy %s checkpoint through the save reader",
   async (where) => {
-    const { save, load } = await import("../src/saves");
     const { request, transfer } = await import("../src/learning");
     const g = plaza();
     const task = request(0, "mirror", "before", 0, [], false);
@@ -914,7 +921,6 @@ it.each(["opening", "nell", "plan", "math", "past"])(
 );
 
 it("keeps the moved sparks, teaching Guard and charge when resuming after a miss", async () => {
-  const { load } = await import("../src/saves");
   const g = plaza();
   g.j.initialized = true;
   g.j.jump("split");
@@ -951,10 +957,14 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         const r = g.j.run;
         r.starter = starter;
         g.mode = "reward";
+        g.line = "won";
         g.glove = g.inFight = true;
         g.wins = 1;
         g.lastRoute = route;
         g.fight = { ...start(false, 0, starter), route, outcome: "won" };
+        g.act("explore");
+        expect(g.line).toBe("jacket");
+        expect(g.jacket).toBe(false);
         g.act("explore");
         expect(g.jacket).toBe(true);
         g.act("explore");
@@ -1049,16 +1059,13 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         act("target:boss", "strike", "flame", "go");
         expect(g.mode).toBe("choose");
         expect(g.fight).toMatchObject({ hp: 8, enemy: 22, bell: 0 });
-        act(
-          "spring",
-          "spark:0",
-          "spark:1",
-          "spark:2",
-          "digit:1",
-          "digit:2",
-          "check",
-          "releasePower",
+        act("spring", "spark:0", "spark:1", "spark:2", "spark:3");
+        expect(g.line).toBe("extra");
+        expect(sound.readAloud).toHaveBeenLastCalledWith(
+          "extra",
+          expect.anything(),
         );
+        act("digit:1", "digit:2", "check", "releasePower");
         expect(g.fight.enemy).toBe(20);
         expect(rescueMarks(r, g.jacket)).toEqual({
           starter: marks + 1,
@@ -1089,7 +1096,6 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
 it.each(["creek", "lift"] as const)(
   "resumes B5 at %s without changing the old task",
   async (page) => {
-    const { save, load } = await import("../src/saves");
     const g = plaza();
     const tiles = [6, 10, 5, 12, 5, 3, 5, 14, 3, 14, 5, 6];
     save("home", {
@@ -1130,28 +1136,36 @@ it.each(["creek", "lift"] as const)(
   },
 );
 
-it("resumes at the saved bend and between hits with exact aim, shields and hearts", async () => {
-  const { load } = await import("../src/saves");
+// B6 through B8 descended from B5 and still wrote triedLatch.
+async function loadBeforeJoin(g: Millbrook) {
+  const old = structuredClone(g.j.available.home);
+  delete old.data.gateReady;
+  old.data.triedLatch = true;
+  save("home", old);
+  return load("home");
+}
+
+it("resumes B6 at the saved bend and between hits with exact aim, shields and hearts", async () => {
   const g = plaza();
   g.j.initialized = true;
   g.j.run.starter = "turtle";
   g.j.run.seed = 1;
   g.j.creek();
-  const resume = async () => {
+  const resume = async (from: Millbrook) => {
     const h = plaza();
     h.j.initialized = true;
-    h.j.available.home = await load("home");
+    h.j.available.home = await loadBeforeJoin(from);
     h.j.restore("home");
     return h;
   };
-  const h = await resume();
+  const h = await resume(g);
   expect(h.j.run.reeds?.spot).toBe(2);
   h.act("brook:planks");
   h.j.tickOuting(3000);
   h.j.tickOuting(2000);
   for (const action of ["swimmer", "strike", "flame", "go"])
     h.act("brook:" + action);
-  const k = await resume();
+  const k = await resume(h);
   expect(k.j.run.reeds?.phase).toBe("reply");
   k.j.tickOuting(3000);
   expect(k.j.run.reeds!.fight).toMatchObject({
@@ -1163,7 +1177,7 @@ it("resumes at the saved bend and between hits with exact aim, shields and heart
     target: "swimmer",
     leap: false,
   });
-  const after = await resume();
+  const after = await resume(k);
   expect(after.j.run.reeds).toEqual(k.j.run.reeds);
 });
 
@@ -1205,7 +1219,7 @@ it("continues a B6 low-heart Brack with food and shields intact, then pays the w
   expect(g.j.run.page).toBe("victory");
 });
 
-it("keeps a resumed refill's exact draft, then reuses its charge once on a fresh retry", () => {
+it("keeps a B7 bell refill's exact draft, then reuses its charge once on a fresh retry", async () => {
   const g = plaza();
   g.store = true;
   g.j.run.lifted = g.j.run.recruit = true;
@@ -1226,8 +1240,11 @@ it("keeps a resumed refill's exact draft, then reuses its charge once on a fresh
   ])
     g.act(id);
   const h = plaza();
-  h.j.available.home = structuredClone(g.j.available.home);
+  expect(g.line).toBe("retryTotal");
+  h.j.available.home = await loadBeforeJoin(g);
   h.j.restore("home");
+  expect(h.mode).toBe("math");
+  expect(h.line).toBe(g.line);
   expect(h.fight).toMatchObject({ hp: 9, enemy: 22, bell: 0 });
   expect(h.j.run.task).toMatchObject({ digits: "1", moved: [0, 1, 2] });
   for (const id of ["digit:2", "check", "releasePower"]) h.act(id);
@@ -1309,8 +1326,8 @@ it.each([
 });
 
 it.each(["fox", "bat", "turtle"] as const)(
-  "saves %s at the gate and on the departing train",
-  (starter) => {
+  "saves and resumes B8 with %s at the gate and on the departing train",
+  async (starter) => {
     const { g, canvas } = game();
     g.j.initialized = true;
     Object.assign(g.j.run, {
@@ -1325,12 +1342,31 @@ it.each(["fox", "bat", "turtle"] as const)(
     g.area = "bridge";
     g.ui.render();
     const beats = new Set<string>();
+    const restored = new Set<string>();
     let now = performance.now();
     for (let step = 0; g.ending && step < 720; step++) {
       g.ending.tick((now += 250));
       beats.add(canvas.dataset.shot);
-      if (g.j.available.home?.run.longWay?.beat === "trainOut") break;
+      const beat = g.j.available.home?.run.longWay?.beat;
+      if (
+        !restored.has(beat) &&
+        (beat === "tap" || beat === "door" || beat === "trainOut")
+      ) {
+        const resumed = game();
+        resumed.g.j.available.home = await loadBeforeJoin(g);
+        resumed.g.j.restore("home");
+        expect(resumed.g.ending?.way.beat).toBe(beat);
+        expect(resumed.g.ending?.way.plank).toBe(starter === "turtle");
+        expect(resumed.canvas.dataset.shot).toBe(
+          beat === "trainOut" ? "train" : beat,
+        );
+        restored.add(beat);
+        if (beat === "trainOut") break;
+      }
     }
+    expect([...restored]).toEqual(
+      starter === "turtle" ? ["tap", "door", "trainOut"] : ["door", "trainOut"],
+    );
     expect(beats.has("unfold")).toBe(starter === "turtle");
     expect(beats.has("bank")).toBe(starter !== "turtle");
     expect(beats.has("door")).toBe(true);

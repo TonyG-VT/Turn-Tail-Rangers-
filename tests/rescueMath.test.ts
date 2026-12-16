@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import {
+  checkGlove,
   checkTotal,
   enterDigit,
   eraseDigit,
@@ -167,7 +168,7 @@ it("keeps teaching on the same pieces and leaves the final count to the child", 
   expect(evidence(t, "home").mode).toBe("demonstrated");
 });
 
-it("shows no running sums or prefilled answers on the rescue keypad and keeps the Gate's display", () => {
+it("hides running sums on the rescue keypad and reveals the Gate equation only after Check", () => {
   for (const t of [lift(), bell()]) {
     const { need, total } = shape(t);
     for (let i = 0; i < need; i++) {
@@ -183,6 +184,9 @@ it("shows no running sums or prefilled answers on the rescue keypad and keeps th
   }
   const t = gateRefill("spring", "home", 1);
   for (let i = 0; i < 3; i++) transfer(t, i);
+  expect(html(t)).toContain("7 + ? = 10");
+  expect(html(t)).not.toContain("Glove ·");
+  checkGlove(t);
   expect(html(t)).toContain("Glove · 10");
   expect(html(t)).toContain("7 + 3 = 10");
 });

@@ -12,8 +12,8 @@ import {
 import { effects } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
-import { story } from "../src/screens";
-import { sound } from "../src/sound";
+import { board, story } from "../src/screens";
+import { preferences, sound } from "../src/sound";
 import lines from "../src/lines.json";
 import type { Millbrook } from "../src/main";
 
@@ -60,7 +60,13 @@ vi.mock("../src/sound", () => ({
   image: (key: string) => key,
   url: (key: string) => key,
   preferences: { motion: true, voice: true, effects: false },
-  sound: { hush: vi.fn(), fx: vi.fn(), step: vi.fn(), readAloud: vi.fn() },
+  sound: {
+    activated: true,
+    hush: vi.fn(),
+    fx: vi.fn(),
+    step: vi.fn(),
+    readAloud: vi.fn(),
+  },
 }));
 let Scene: typeof Millbrook;
 beforeAll(async () => {
@@ -73,7 +79,7 @@ beforeAll(async () => {
       pause() {}
     },
   );
-  vi.stubGlobal("document", { hidden: false, querySelector: () => null });
+  vi.stubGlobal("document", { hidden: false, querySelector: () => ({}) });
   Scene = (await import("../src/main")).Millbrook;
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -108,16 +114,29 @@ function game() {
   return { g, spoken, canvas };
 }
 
-it("Nell gives her glove once when she points out the basket", () => {
+const nellCues = ["nell", "nellBasket", "nellGate", "nellGlove"] as const;
+
+it("replays each of Nell's four lines before the child takes her glove", () => {
   const { g, spoken } = game();
+  const ui = Object.assign(Object.create(Interface.prototype), {
+    g,
+  }) as Interface;
+  const speaker = { closest: () => null } as unknown as HTMLButtonElement;
   g.mode = "roam";
   g.interact("nell");
-  expect(lines[g.line]).toBe("The basket can reach him. Here, take my glove.");
-  expect(g.glove).toBe(false);
-  g.talk();
+  for (const id of nellCues) {
+    expect(g.mode).toBe("talk");
+    expect(g.line).toBe(id);
+    expect(g.glove).toBe(false);
+    ui.read(speaker);
+    expect(sound.readAloud).toHaveBeenLastCalledWith(id, speaker);
+    g.act("next");
+  }
+  // A second button press must not equip twice or skip the explanation.
   g.talk();
   expect(g.glove).toBe(true);
-  expect(spoken).toEqual(["nell", "field"]);
+  expect(g.line).toBe("gloveSparks");
+  expect(spoken).toEqual([...nellCues, "gloveSparks"]);
 });
 
 it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the latch and train to Otto", () => {
@@ -488,32 +507,100 @@ function plaza() {
   });
   return g;
 }
+
+it("replays the first five minutes on a new home game without resetting opening or later voices", () => {
+  const g = plaza();
+  g.j.initialized = true;
+  const keep = ["story", "ranger", "brack", "nellCliff"];
+  const heard = [
+    ...keep,
+    "starter",
+    "turtle",
+    "start",
+    "meetNell",
+    ...nellCues,
+    "gloveSparks",
+    "field",
+    "path",
+    "chest",
+    "ready",
+    "gateExtra",
+    "won",
+    "jacket",
+  ];
+  g.j.available.home = { run: { ...g.j.run, heard } };
+  g.j.begin();
+  expect(g.j.run.page).toBe("story");
+  expect(g.j.run.heard).toEqual(keep);
+});
+
+it("keeps the walk prompts and Gate question after a successful optional warm-up", () => {
+  const g = plaza();
+  g.j.run.ready = true;
+  g.act("startTeam");
+  for (const answer of [3, 3, 14]) g.act("warm:" + answer);
+  expect(g.line).toBe("start");
+  g.advanceCue();
+  expect(g.line).toBe("meetNell");
+  vi.mocked(sound.readAloud).mockClear();
+  g.j.ask(0, "mirror");
+  expect(sound.readAloud).toHaveBeenCalledWith("pair", expect.anything());
+});
+
+it("keeps the glove explanation playing when a short walk ends early", () => {
+  const g = plaza();
+  g.glove = true;
+  g.show("roam", "gloveSparks");
+  g.avatar = { x: 149, z: 460 };
+  g.pending = "thorns";
+  g.move(16);
+  expect(g.line).toBe("gloveSparks");
+  expect(g.cleared).toBe(false);
+  g.advanceCue();
+  expect(g.line).toBe("field");
+  g.move(16);
+  expect(g.line).toBe("path");
+});
+
 for (const starter of ["fox", "turtle", "bat"] as const) {
   for (const route of ["mirror", "spring"] as const) {
     it(`walks the first chapter from ranger to creek with ${starter} and ${route}`, () => {
       const g = plaza();
+      vi.mocked(sound.readAloud).mockClear();
       g.j.page("ranger");
       g.act("skin:0");
       g.act("starter:" + starter);
       g.act("startTeam");
       expect(g.j.active).toBe(starter);
+      expect(g.line).toBe("start");
+      g.advanceCue();
+      expect(g.line).toBe("meetNell");
       const visit = (id: string) => {
         expect(g.goal).toBe(id);
         expect(g.spots().some((o) => o.id === id)).toBe(true);
+        expect(g.spots().some((o) => o.id === "latch")).toBe(false);
         g.interact(id);
       };
       visit("nell");
+      for (const id of nellCues.slice(0, 3)) {
+        expect(g.line).toBe(id);
+        g.advanceCue();
+      }
+      expect(g.line).toBe("nellGlove");
+      expect(g.glove).toBe(false);
       g.act("next");
       expect(g.glove).toBe(true);
+      expect(g.line).toBe("gloveSparks");
+      g.advanceCue();
+      expect(g.line).toBe("field");
       g.interact("battle");
       expect(g.inFight).toBe(false);
       visit("thorns");
+      expect(g.line).toBe("path");
       visit("chest");
       expect(g.line).toBe("chest");
       g.act("next");
-      visit("latch");
-      expect(g.line).toBe("latchTry");
-      g.act("next");
+      expect(g.line).toBe("ready");
       visit("battle");
       expect(g.fight).toMatchObject({ friend: starter, shield: 1, enemy: 18 });
       g.act("aim");
@@ -552,11 +639,40 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       g.act("guard");
       if (route === "spring") strike();
       expect(g.mode).toBe("reward");
+      expect(g.line).toBe("won");
+      expect(lines[g.line]).toBe("You beat the beetle!");
+      g.advanceCue();
+      expect(g.line).toBe("jacket");
+      expect(g.fight.max).toBe(8);
       expect(g.jacket).toBe(false);
       g.act("explore");
       expect(g.fight).toMatchObject({ max: 10, hp: 10 });
       expect(g.jacket).toBe(true);
       g.act("explore");
+      expect(g.fight).toMatchObject({ max: 10, hp: 10 });
+      expect(vi.mocked(sound.readAloud).mock.calls.map(([id]) => id)).toEqual([
+        "ranger",
+        "starter",
+        starter,
+        "start",
+        "meetNell",
+        ...nellCues,
+        "gloveSparks",
+        "field",
+        "path",
+        "chest",
+        "ready",
+        "aimBeetle",
+        "intro",
+        "newplan",
+        "charmCrack",
+        "pair",
+        "gateCheck",
+        ...(route === "mirror" ? ["mirrorLock"] : ["spring", "gateRush"]),
+        "won",
+        "jacket",
+        route === "mirror" ? "door" : "roof",
+      ]);
       visit(route === "mirror" ? "door" : "spring");
       expect(g.j.run.page).toBe("creek");
       expect(g.j.run.creek?.roof).toBe(route === "spring");
@@ -564,6 +680,139 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
     });
   }
 }
+
+it.each([
+  [1280, 800, true],
+  [1280, 800, false],
+  [768, 1024, true],
+  [768, 1024, false],
+] as const)(
+  "keeps the lock in frame at %i×%i (motion %s)",
+  (width, height, motion) => {
+    const g = plaza();
+    const main = { width, height, setZoom: () => main, centerOn: vi.fn() };
+    Object.assign(g, { cameras: { main } });
+    const before = preferences.motion;
+    preferences.motion = motion;
+    try {
+      g.cameraFrame(16);
+      g.j.jump("split");
+      for (let i = 0; i < 3; i++) g.act("spark:" + i);
+      g.act("check");
+      expect(g.line).toBe("mirrorLock");
+      // Allow the normal camera to settle. Reduced motion moves in one frame.
+      for (let i = 0; i < (motion ? 120 : 1); i++) g.cameraFrame(16);
+      // World bounds include the shackle and its dark outline, not just the body.
+      const top = g.screen({ x: 1178, z: 256 });
+      const bottom = g.screen({ x: 1234, z: 321 });
+      expect(top.x).toBeGreaterThan(0);
+      expect(top.y).toBeGreaterThan(0);
+      expect(bottom.x).toBeLessThan(width);
+      expect(bottom.y).toBeLessThan(height);
+    } finally {
+      preferences.motion = before;
+    }
+  },
+);
+
+it("keeps the Gate sum hidden even after a miss and gives only the Gate overfill hint", () => {
+  const g = plaza();
+  g.j.jump("split");
+  const checkQuestion = () => {
+    const html = board(g, "");
+    expect(html).toContain("<h1>7 + ? = 10</h1>");
+    expect(html).toContain("<b>Glove</b>");
+    expect(html).not.toMatch(/Glove ·|7 \+ [0-9]/);
+  };
+  checkQuestion();
+  for (const act of ["spark:0", "spark:1", "check", "spark:2", "spark:3"]) {
+    g.act(act);
+    checkQuestion();
+  }
+  expect(g.j.run.task?.moved).toEqual([0, 1, 2]);
+  expect(g.line).toBe("gateExtra");
+  expect(board(g, "")).toContain(lines.gateExtra);
+  expect(sound.readAloud).toHaveBeenLastCalledWith(
+    "gateExtra",
+    expect.anything(),
+  );
+  g.act("check");
+  expect(g.fight.route).toBe("mirror");
+});
+
+it.each(["latchHint", "latchTry"])(
+  "loads a B5 %s save at the beetle with the shield charm intact",
+  async (line) => {
+    const { save, load } = await import("../src/saves");
+    const g = plaza();
+    save("home", {
+      schema: 3,
+      id: "home",
+      seen: [],
+      run: { ...g.j.run, page: "starter", heard: ["chest", line] },
+      data: {
+        area: "village",
+        mode: line === "latchTry" ? "talk" : "roam",
+        line,
+        triedLatch: line === "latchTry",
+        avatar: g.avatar,
+        pet: g.pet,
+        fight: g.fight,
+        glove: true,
+        secret: true,
+        cleared: true,
+        charm: true,
+      },
+    });
+    g.j.available.home = await load("home");
+    g.j.restore("home");
+    expect(g.mode).toBe("roam");
+    expect(g.line).toBe("ready");
+    expect(g.goal).toBe("battle");
+    expect(g.spots().some((o) => o.id === "latch")).toBe(false);
+    g.interact("battle");
+    expect(g.line).toBe("aimBeetle");
+    expect(g.fight).toMatchObject({ shield: 1, charm: true, enemy: 18 });
+  },
+);
+
+it("resumes B5 overfill and reward saves without losing sparks or awarding a second jacket", () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.jump("split");
+  const resumeB5 = (line: string) => {
+    const { data, run } = g.j.available.preview;
+    delete data.gateReady;
+    data.triedLatch = true;
+    data.line = line;
+    run.heard = ["pair", line];
+    g.j.restore("preview");
+  };
+  for (let i = 0; i < 4; i++) g.act("spark:" + i);
+  const task = g.j.available.preview.run.task;
+  task.prompt = "extra";
+  task.hints = ["extra"];
+  resumeB5("extra");
+  expect(g.line).toBe("gateExtra");
+  expect(g.j.run.task).toMatchObject({ prompt: "gateExtra", moved: [0, 1, 2] });
+  g.act("check");
+  g.act("guard");
+  // B5 showed "jacket" first, then "won" once the jacket was equipped.
+  resumeB5("jacket");
+  expect(g.line).toBe("won");
+  expect(g.jacket).toBe(false);
+  g.act("explore");
+  expect(g.line).toBe("jacket");
+  g.j.restore("preview");
+  expect(g.line).toBe("jacket");
+  g.act("explore");
+  expect(g.jacket).toBe(true);
+  resumeB5("won");
+  g.act("explore");
+  expect(g.mode).toBe("roam");
+  expect(g.goal).toBe("door");
+  expect(g.fight).toMatchObject({ hp: 10, max: 10 });
+});
 
 it.each(["opening", "nell", "plan", "math", "past"])(
   "loads a legacy %s checkpoint through the save reader",
@@ -628,8 +877,10 @@ it.each(["opening", "nell", "plan", "math", "past"])(
     expect(g.j.run.session).toBe("before");
     if (where === "opening") expect(g.j.run.page).toBe("ranger");
     if (where === "nell") {
-      expect(g.line).toBe("nell");
-      g.act("next");
+      for (const cue of nellCues) {
+        expect(g.line).toBe(cue);
+        g.act("next");
+      }
       expect(g.goal).toBe("thorns");
     }
     if (where === "plan") {
@@ -646,6 +897,9 @@ it.each(["opening", "nell", "plan", "math", "past"])(
     }
     if (where === "math") {
       expect(g.j.run.task).toEqual(task);
+      g.act("spark:0");
+      g.act("spark:2");
+      expect(g.line).toBe("extra");
       g.act("answer:" + (task.pair[0] + task.pair[1]));
       g.act("releasePower");
       expect(g.fight).toMatchObject({ route: "mirror", hp: 6 });

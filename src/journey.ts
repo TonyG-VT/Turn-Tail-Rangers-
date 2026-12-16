@@ -9,6 +9,7 @@ import {
 import { reachable, rotate, layout, suggestion, fixed } from "./creek";
 import { intent, type Duel, spar, startDuel, warning } from "./rival";
 import type { Millbrook } from "./main";
+import { nellLines, nextCue, startCues } from "./chapterStart";
 import { pos } from "./navigation";
 import {
   type Friend,
@@ -119,7 +120,7 @@ const keys = [
   "glove",
   "store",
   "charm",
-  "triedLatch",
+  "gateReady",
   "secret",
   "berry",
   "dock",
@@ -216,18 +217,44 @@ export class Journey {
       )
         throw Error();
       const { data, run, seen } = structuredClone(s);
-      // Saves before B5 have no latch flag. Do not send a ranger who
-      // already reached the fight or mill back to the bakery.
-      data.triedLatch ??= !!(data.inFight || data.lastRoute || data.jacket);
+      // B5 could save either on the walk to the fence or in its close-up.
+      // Taking the charm now opens the Gate encounter directly. Its spent
+      // state is separate, so losing the shield never reopens the chest.
+      if (data.line === "latchHint" || data.line === "latchTry") {
+        data.mode = "roam";
+        data.line = "ready";
+        data.glove = data.cleared = data.charm = data.gateReady = true;
+      }
+      // B5 showed the prize before announcing the first win.
+      if (
+        data.gateReady === undefined &&
+        data.mode === "reward" &&
+        data.wins === 1 &&
+        !data.jacket &&
+        data.line === "jacket"
+      )
+        data.line = "won";
+      data.gateReady ??= !!(
+        data.triedLatch ||
+        data.charm ||
+        data.inFight ||
+        data.lastRoute ||
+        data.jacket
+      );
+      delete data.triedLatch;
       if (
         data.mode === "talk" &&
         data.line !== "chest" &&
-        data.line !== "latchTry"
+        !nellLines.includes(data.line)
       ) {
         data.line = "nell";
       }
-      if (data.triedLatch && (data.jacket || data.fight.round >= 2))
+      if (data.gateReady && (data.jacket || data.fight.round >= 2))
         data.charm = false;
+      if (run.task?.makeTen && run.task.prompt === "extra") {
+        run.task.prompt = "gateExtra";
+        if (data.mode === "math") data.line = "gateExtra";
+      }
       if (data.inFight && !data.fight.boss) {
         data.fight = restoreFight(
           data.fight,
@@ -362,6 +389,12 @@ export class Journey {
       g.ui.render();
       sound.hush();
       if (run.expedition?.view) g.trail.restore();
+      else if (
+        g.mode === "talk" ||
+        (g.mode === "roam" && (nextCue(g.line) || g.line === "ready")) ||
+        (g.mode === "reward" && !g.jacket && g.wins === 1)
+      )
+        g.show(g.mode, g.line);
     } catch {
       this.reset("home");
       this.page("title");
@@ -384,7 +417,7 @@ export class Journey {
       glove: false,
       store: false,
       charm: false,
-      triedLatch: false,
+      gateReady: false,
       secret: false,
       berry: false,
       dock: false,
@@ -422,7 +455,7 @@ export class Journey {
     r.level = level;
     if (slot === "home" && prior) {
       r.history = [...prior.history, ...prior.rows].slice(-48);
-      r.heard = prior.heard.slice();
+      r.heard = prior.heard.filter((id: string) => !startCues.has(id));
       if (prior.expedition) {
         const priorBook = prior.expedition;
         const next = this.g.trail.s;
@@ -467,12 +500,13 @@ export class Journey {
       id === "story" ||
       id === "wonBoss" ||
       !pref.voice ||
-      this.run.heard.includes(id) ||
+      (this.run.heard.includes(id) &&
+        !nextCue(id) &&
+        !["meetNell", "nellGlove", "jacket"].includes(id)) ||
       this.g.paused ||
       !sound.activated ||
       [
         "again",
-        "ready",
         "after",
         "go",
         "settings",
@@ -482,11 +516,13 @@ export class Journey {
       ].includes(id)
     )
       return;
-    const b = document.querySelector<HTMLButtonElement>(
-      "#float .voice, #ui .voice",
-    );
+    // The quest comes first in DOM order, but the caption has its own
+    // speaker and stays visible while that control is reading.
+    const b =
+      document.querySelector<HTMLButtonElement>("#float .voice") ??
+      document.querySelector<HTMLButtonElement>("#ui .voice");
     if (!b) return;
-    this.run.heard.push(id);
+    if (!this.run.heard.includes(id)) this.run.heard.push(id);
     sound.readAloud(id, b);
   }
   ask(step: Step, move: Move) {
@@ -512,6 +548,10 @@ export class Journey {
       step === 0
         ? learn.gateRefill(move as Route, r.session, r.seed)
         : learn.rescueTask(step, move, r.session, r.seed);
+    // The optional warm-up uses the same question without the glove.
+    // Let the player hear it once on the Gate board too.
+    if (r.task.makeTen && r.warm.length)
+      r.heard = r.heard.filter((id) => id !== "pair");
     this.g.show("math", r.task.prompt as Line);
   }
   moveSpark(action: string) {
@@ -1081,7 +1121,7 @@ export class Journey {
       return;
     }
     g.glove = true;
-    g.triedLatch = g.cleared = true;
+    g.gateReady = g.cleared = true;
     g.nav.clearVines();
     if (step === "gate") {
       g.charm = true;
@@ -1208,7 +1248,7 @@ export class Journey {
           const n = r.warm.filter((x, j) => x === [3, 3, 14][j]).length;
           r.level = n === 3 ? 2 : 1;
           if (n < 2) this.page("pre", "warmEnd");
-          else g.show("roam", "readyCheck");
+          else g.show("roam", "start");
         } else this.page("pre", i === 0 ? "split" : "teen");
         return true;
       }

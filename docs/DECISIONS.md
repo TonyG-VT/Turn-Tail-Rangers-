@@ -4,6 +4,16 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 4:33 PM: delete the leftover music files (owner, in the Claude app)
+
+He asked first (about 4:32 PM): "Why did we move those files for the old music? Are they needed in the future for some reason?"
+
+The lead answered that the 10.5 GB moved into iCloud at 4:30 PM held the place music job's working files: raw takes and requests (6 GB), blind-test copies (2.5 GB) and scratch (1.6 GB). The 34 finished place themes and their listening films stayed on the Mac. The raw takes would matter only if he liked a piece and wanted it changed, at a small ElevenLabs cost. The working files of the first music round and the redo (about 10 GB) had gone to iCloud the same way at 2:41 PM. The lead recommended deleting both for good. The question box asked: "Delete the leftover music files for good, keeping the 34 finished themes?" Options: "Delete them", "Keep them".
+
+> Delete them
+
+Claude's note: this covers the 10 working folders now in iCloud: music-2026-12-15 batches, blind, temp and controls; music-redo-2026-12-15 batches, blind and temp; place-themes-2026-12-15 batches, blind and temp. Together they hold 20.4 GB of .wav, .mp4 and .pcm. Before they went, the lead copied their 1,897 small records (notes, the blind judges' answers and keys, the music requests, 3.5 MB) to `<folder>-records/` beside them. These are cited by the jobs' notes and by the voices-and-sounds skill. Kept on the Mac: picks/, owner/, films/, checks/ and the notes of all three jobs, so the 34 place themes, the earlier rounds' loops and every piece he chose stay. The Studio thread does the delete, because it keeps the iCloud move records.
+
 ### 16 Dec 2026, about 4:15 PM: take the fence out of the first five minutes (owner, in the Claude app)
 
 Asked "Should I take the fence out, or keep it with a reason?", after the lead's options ("Take it out of the first five minutes (my pick). The first time you see that fence is at the end of the chapter, when Crumb squeezes through the bars and lifts the latch for you. The narrator says why right then: the gate's latched on the other side, and Crumb's small enough to fit." or "Keep it, and give it a reason"), he answered:

@@ -1,4 +1,12 @@
-import { ease, end, OpeningClock, openingFrame, progress } from "./opening";
+import {
+  ease,
+  end,
+  fadeStart,
+  questionHold,
+  OpeningClock,
+  openingFrame,
+  progress,
+} from "./opening";
 import { OpeningStage } from "./openingStage";
 import { OpeningMix, preferences } from "./sound";
 
@@ -25,7 +33,7 @@ export class OpeningPlayer {
   ) {}
 
   private get dissolve() {
-    return progress(this.clock.seconds, end - 0.4, end);
+    return progress(this.clock.seconds, fadeStart, end);
   }
 
   mount(root: HTMLElement) {
@@ -109,29 +117,22 @@ export class OpeningPlayer {
     if (this.caption.textContent !== frame.caption)
       this.caption.textContent = frame.caption;
     const now = this.clock.seconds;
-    const tallTitle =
-      this.title && this.canvas.clientHeight > this.canvas.clientWidth;
-    // Portrait reveals the paving first. Keep the dog's drawing together
-    // as one layer, even if reduced motion holds the first pose.
-    const paving = tallTitle ? 1 - ease(now, 0.17, 0.27) : 0;
-    if (frame.t !== this.paintedTime) this.stage.paint(frame, paving);
-    this.paintedTime = paving ? undefined : frame.t;
+    if (frame.t !== this.paintedTime) this.stage.paint(frame);
+    this.paintedTime = frame.t;
     if (this.title) {
-      this.title.style.opacity = String(
-        1 - (tallTitle ? progress(now, 0, 0.17) : ease(now, 0, 0.24)),
-      );
+      this.title.style.opacity = String(1 - ease(now, 0, 0.26));
       if (now >= 0.27) {
         this.title.remove();
         this.title = undefined;
       }
     }
     const captions = this.caption.parentElement!;
-    captions.style.opacity = String(1 - ease(now, 18.25, 18.375));
-    captions.inert = now >= 18.375;
-    if (now > 18.38) {
+    captions.style.opacity = String(1 - ease(now, questionHold, fadeStart));
+    captions.inert = now >= fadeStart;
+    if (this.dissolve > 0) {
       if (!this.preview.isConnected) this.root.append(this.preview);
-      this.preview.style.opacity = String(ease(now, 18.38, 18.72));
-      const panel = String(ease(now, 18.72, end));
+      this.preview.style.opacity = String(ease(this.dissolve, 0, 0.76));
+      const panel = String(ease(this.dissolve, 0.24, 1));
       for (const child of this.preview.children)
         (child as HTMLElement).style.opacity = panel;
     } else if (this.preview.isConnected) this.preview.remove(); // Replay

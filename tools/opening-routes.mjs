@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { quiet } from "./quiet.mjs";
 
-const file = process.argv[2] ?? "builds/b2d-opening/Turntail Rangers.html";
+const file = process.argv[2] ?? "builds/b2e-opening/Turntail Rangers.html";
 const evidence = process.argv[3];
 const build = createHash("sha256").update(readFileSync(file)).digest("hex");
 const windows = [
@@ -214,7 +214,7 @@ async function checkWindows() {
   await caption(p, news);
   for (const kind of ["opening", "picker"]) {
     if (kind === "picker") {
-      await p.clock.fastForward(5500);
+      await p.clock.fastForward(6050);
       await p.clock.runFor(100);
       await picker(p);
       await p.mouse.move(2, 2);
@@ -252,6 +252,9 @@ async function checkWindows() {
             sub.y + sub.height <= height + 1,
           "caption overflow",
         );
+        if (width === 768) check(sub.x >= 48, "portrait caption margin");
+        if (width === 2560)
+          check(height - sub.y - sub.height >= 50, "wide caption margin");
         report.views.push({ kind, size, rect, scene, sub });
       } else {
         const layout = await p.locator(".setup article").evaluate((panel) => {
@@ -363,15 +366,18 @@ async function checkHandoff(p, play) {
     );
   }
   assert(frames.at(-1).panel > 0.7);
+  assert(
+    frames.some((f) => f.backdrop < 1 && f.panel > 0.05),
+    "Picker must overlap the dissolve",
+  );
   for (const frame of frames) {
     assert(frame.inert);
-    if (frame.time <= 18.24)
+    if (frame.time <= 19.01)
       assert.equal(frame.caption, 1, "Question must hold through pause");
     if (frame.backdrop > 0) {
       assert.equal(frame.cards, 3);
       assert.equal(frame.caption, 0, "Caption still visible over lodge");
-      if (frame.panel > 0)
-        assert.equal(frame.backdrop, 1, "Picker visible over puppy");
+      if (frame.backdrop >= 0.95) assert(frame.panel > 0.25, "Empty plaza");
     }
   }
   await picker(p);

@@ -199,10 +199,10 @@ function step(t: number, front: boolean, near: boolean) {
     move(6.52, 6.74, 814, 0.7);
   } else if (near) {
     move(5.76, 5.95, 660, 0.68);
-    move(6.13, 6.33, 687, 0.86);
+    // Both hind hooves stay down until the lever reaches its stop.
     move(6.55, 6.74, 649, 0.72);
   } else {
-    move(6.08, 6.28, 729, 0.65);
+    move(5.7, 5.94, 704, 0.56);
     move(6.7, 6.92, 701, 0.56);
   }
   return { x, y, lift };
@@ -381,7 +381,7 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   const x =
     rest * (1 - drive) +
     (contactX - 62) * drive -
-    33 * load +
+    40 * load +
     5 * sway -
     10 * strut +
     10 * lean -
@@ -460,8 +460,8 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
     -(0.84 + 0.31 * toss + 0.095 * sway + watch - 0.29 * snort + 0.04 * plant) *
     (1 - dip);
   // The shoulder travels independently of the last few units of neck
-  // extension. Push the outer edge just behind the opaque enamel.
-  const hx = x + 43 + 10 * dip + 9 * drive + 3.7 * lever * (1 - recoil);
+  // extension. The leading brass tip overlaps the rim of the enamel.
+  const hx = x + 43 + 10 * dip + 9 * drive + (2 + 3.7 * lever) * drive;
   const hy =
     (y - 67 + 23 * dip - 8 * toss + 11 * snort + 7 * lean) * (1 - drive) +
     contactY * drive;
@@ -530,8 +530,15 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
 }
 
 export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
+  // Rattle the post, never the camera or the planted hooves. Paint
+  // the enamel first so the tip of the outer horn stays in front of it.
+  const ring = progress(t, clack, clack + 0.15);
+  const kick = 3.1 * Math.sin(ring * Math.PI * 3) * (1 - ring);
+  c.save();
+  c.translate(kick, Math.abs(kick) * 0.45);
   linkage(c, art, t);
-  if (t >= 3.45) drawRam(c, art, t, lever);
   drawLever(c, art, lever);
+  c.restore();
+  if (t >= 3.45) drawRam(c, art, t, lever);
   impactLight(c, t, lever);
 }

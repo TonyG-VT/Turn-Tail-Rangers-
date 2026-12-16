@@ -4,6 +4,8 @@ import {
   clack,
   grip,
   lip,
+  chestOffset,
+  railEnds,
   tilt,
   radians,
   latch,
@@ -15,6 +17,7 @@ import {
   runStop,
   cuts,
   end,
+  questionHold,
   hinge,
   landing,
   narration,
@@ -44,7 +47,7 @@ it("stages the ram between the crossing and the slip, keeps the hinge fixed and 
   expect(openingFrame(latch + 1 / 30).lift).toBe(0);
   expect(openingFrame(6.6).lift).toBeGreaterThan(0);
   let prev = 0;
-  for (let i = 0; i <= 19 * 60; i++) {
+  for (let i = 0; i <= end * 60; i++) {
     const { t, lift, crumb, lever } = openingFrame(i / 60);
     expect(boardPoint(lift, 0)).toEqual(hinge);
     expect(boardPoint(lift, 0, 94)).toEqual({ x: 992, y: 512 });
@@ -66,7 +69,17 @@ it("stages the ram between the crossing and the slip, keeps the hinge fixed and 
     expect(crumb.y + 45 * Math.sin(a)).toBeCloseTo(hold.y);
   }
   expect(openingFrame(release).crumb.x).toBeGreaterThan(hinge.x + 50);
-  const y = (t: number) => openingFrame(t).crumb.y;
+  const y = (t: number) => openingFrame(t).crumb.y + chestOffset(t).y;
+  let prevDrop = 0;
+  for (let i = 1; i <= 30; i++) {
+    const dt = (impact - release) / 30;
+    const t = release + i * dt;
+    const x = openingFrame(t).crumb.x + chestOffset(t).x;
+    expect(Math.abs(x - (landing.x + chestOffset(impact).x))).toBeLessThan(1);
+    const drop = y(t) - y(t - dt);
+    expect(drop).toBeGreaterThan(prevDrop);
+    prevDrop = drop;
+  }
   expect(y((release + impact) / 2) - y(release)).toBeCloseTo(
     (y(impact) - y(release)) / 4,
   );
@@ -103,14 +116,17 @@ it("keeps the same board across cuts and releases through the open section", () 
     expect(crumb).toEqual(boardPoint(lift, along, depth));
     expect(along).toBeLessThanOrEqual(last);
     expect(depth).toBeGreaterThanOrEqual(0);
-    if (depth < 27) expect(along + 66).toBeLessThan(188);
+    if (depth < 27) {
+      expect(along - 76).toBeGreaterThan(railEnds[0] + 5);
+      expect(along + 70).toBeLessThan(railEnds[1] - 5);
+    }
     last = along;
   }
-  expect(last).toBeLessThan(95);
+  expect(last).toBeCloseTo(lip - 45, 0);
 });
 
 it("keeps six window shapes inside the painting at one scale, with room for the dogs, brass and shelf", () => {
-  for (let i = 0; i < 19 * 30; i++) {
+  for (let i = 0; i < end * 30; i++) {
     const f = openingFrame(i / 30);
     for (const aspect of [1.6, 16 / 9, 2560 / 1080, 4 / 3, 0.75, 390 / 844]) {
       const { x, y, width, height } = stageView(f, aspect);
@@ -132,30 +148,32 @@ it("keeps six window shapes inside the painting at one scale, with room for the 
           (hinge.y - first.y) / first.height,
           7,
         );
-        if (aspect === 0.75 && f.t >= clack && f.t <= latch)
-          expect((768 * 29) / width).toBeGreaterThan(35);
+        expect(stageView(f, aspect)).toEqual(first);
       }
-      const insert = aspect < 1.22 && f.t > 5.27 && f.t < 7.65;
-      if ([1, 2, 3, 4, 6].includes(f.shot) && !insert) {
+      if ([1, 2, 3, 4, 6].includes(f.shot)) {
         expect(x < 635 && x + width > 1480 && y < 236).toBe(true);
         expect(boardPoint(f.lift, span, 94).y - y).toBeGreaterThan(35);
         if (f.shot === 6) expect((746 - y) / height).toBeLessThan(0.85);
+        if (aspect > 2) expect((250 - y) / height).toBeGreaterThan(0.075);
+      }
+      if (aspect > 2 && f.shot === 7) {
+        expect((746 - y) / height).toBeLessThan(0.85);
       }
     }
   }
 });
 
-it("plants both front and both hind paws on seven strides, then brakes", () => {
-  for (let i = 0; i <= 6; i++)
+it("plants both front and both hind paws on eight staggered strides, then brakes", () => {
+  for (let i = 0; i <= 7; i++)
     for (const front of [true, false])
       for (const near of [true, false]) {
-        const at = 1.9 + i * 0.5 + (front ? 0 : 0.25);
+        const at = 1.4 + i * 0.5 + (front ? 0 : 0.25) + (near ? 0 : 0.05);
         const contact = stride(at, front, near);
         expect(contact.planted).toBe(true);
-        expect(contact.toe >= boardPoint(0, 0, near ? 47 : 51).x).toBe(i >= 3);
+        expect(contact.toe >= boardPoint(0, 0, near ? 47 : 51).x).toBe(i >= 4);
         for (let j = 1; j <= 17; j++)
           expect(stride(at + j / 100, front, near)).toEqual(contact);
-        if (i < 6)
+        if (i < 7)
           expect(stride(at + 0.31, front, near).height).toBeGreaterThan(10);
         else
           expect(contact.toe - runStop).toBe(
@@ -169,6 +187,7 @@ it("holds a single reduced-motion pose per beat and uses exactly the existing st
     expect(openingFrame(last, false)).toEqual(openingFrame(at, false));
     expect(openingFrame(at).caption).toBe(openingFrame(last, false).caption);
   }
+  expect(questionHold - cuts[7]).toBeGreaterThanOrEqual(3);
   expect(openingFrame(narration - 0.01).caption).toBe("");
   expect(
     [openingFrame(narration).caption, openingFrame(16).caption].join(" "),
@@ -181,7 +200,7 @@ it("ignores early R, grants a complete replay and emits the picker action only o
   expect(time.advance(18.9)).toBeUndefined();
   expect(time.replay()).toBe(true);
   expect(time.seconds).toBe(narration);
-  expect(time.advance(5.9)).toBeUndefined();
+  expect(time.advance(6.7)).toBeUndefined();
   expect(time.advance(0.2)).toBe("nextScene");
   expect(time.advance(1)).toBeUndefined();
   expect(time.replay()).toBe(false);

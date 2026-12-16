@@ -8,6 +8,7 @@ import {
   progress,
   radians,
   release,
+  railEnds,
   span,
   type OpeningFrame,
 } from "./opening";
@@ -202,25 +203,78 @@ export class OpeningStage {
   }
   private rail(degrees: number, near: boolean) {
     const c = this.c;
-    const start = near ? 188 : 0,
-      height = near ? 18 : 32;
+    const height = near ? 18 : 32;
+    const posts = near
+      ? [0, ...railEnds, span]
+      : [0, span / 4, span / 2, (3 * span) / 4, span];
     const origin = boardPoint(degrees, 0, near ? 0 : 94);
     c.save();
     c.translate(origin.x, origin.y);
     c.rotate(-radians(degrees));
-    for (let i = 0; i <= (near ? 2 : 4); i++) {
-      const x = start + (i * (span - start)) / (near ? 2 : 4);
+    for (const [i, x] of posts.entries()) {
       c.save();
       c.translate(x, 0);
       c.rotate(-Math.PI / 2);
       this.timber(-4, -5, height + 8, 10, i);
       c.restore();
     }
-    this.timber(start - 5, -height, span - start + 10, 8, 2);
-    for (let i = 0; i <= (near ? 2 : 4); i++) {
-      const x = start + (i * (span - start)) / (near ? 2 : 4);
+    if (near) {
+      this.timber(-5, -height, railEnds[0] + 10, 8, 2);
+      this.timber(railEnds[1] - 5, -height, span - railEnds[1] + 10, 8, 2);
+    } else this.timber(-5, -height, span + 10, 8, 2);
+    for (const x of posts) {
       this.pin(x, -height + 2, 4.2);
     }
+    c.restore();
+  }
+  private ratchet(lift: number) {
+    // Sixteen teeth turn with the bearing. The spring catch pivots on
+    // the pier below it, clearing each tooth and seating in the last gap.
+    const c = this.c;
+    c.save();
+    c.translate(hinge.x, hinge.y + 4);
+    c.save();
+    c.rotate(radians(48 - lift));
+    const brass = c.createRadialGradient(0, 0, 15, 0, 0, 26);
+    brass.addColorStop(0, "#682914");
+    brass.addColorStop(0.45, "#d78232");
+    brass.addColorStop(0.8, "#ffe194");
+    brass.addColorStop(1, "#a4451a");
+    c.beginPath();
+    for (let i = 0; i < 16; i++) {
+      c.lineTo(20, -3.8);
+      c.lineTo(25, 1);
+      c.lineTo(24.4, 3.4);
+      c.lineTo(19.7, 3.4);
+      c.rotate(tau / 16);
+    }
+    c.closePath();
+    c.fillStyle = brass;
+    c.fill();
+    c.strokeStyle = "#4b2419";
+    c.lineWidth = 1.25;
+    c.stroke();
+    c.restore();
+    this.pin(0, 0, 16);
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, 14, 0, tau);
+    c.clip();
+    c.drawImage(this.source("wheel"), 94, 97, 84, 84, -14, -14, 28, 28);
+    c.restore();
+    c.translate(-2, 40);
+    c.rotate(0.25 * Math.sin((Math.PI * lift) / 22.5) ** 2);
+    const stop = new Path2D("M-6 0 Q-4 -13 7 -19 L14 -19 L13 -11 L7 -11 L5 2Z");
+    const edge = c.createLinearGradient(-2, -14, 6, -8);
+    edge.addColorStop(0, "#ffe692");
+    edge.addColorStop(0.48, "#d4832b");
+    edge.addColorStop(1, "#843719");
+    c.fillStyle = edge;
+    c.fill(stop);
+    c.strokeStyle = "#4b2419";
+    c.lineWidth = 1.5;
+    c.stroke(stop);
+    this.pin(0, 0, 6);
     c.restore();
   }
   private bridge(lift: number) {
@@ -276,10 +330,6 @@ export class OpeningStage {
     }
     const beam = this.source("beam");
     c.drawImage(beam, 88, 1, 61, (61 * beam.height) / beam.width);
-    c.beginPath();
-    c.arc(0, 4, 16, 0, tau);
-    c.clip();
-    c.drawImage(this.source("wheel"), 94, 97, 84, 84, -16, -12, 32, 32);
     c.restore();
   }
   private dust(t: number) {
@@ -299,7 +349,7 @@ export class OpeningStage {
     }
     c.restore();
   }
-  paint(frame: OpeningFrame, paving = 0) {
+  paint(frame: OpeningFrame) {
     const c = this.c,
       canvas = c.canvas;
     const { shot, t, lift, lever, crumb } = frame;
@@ -361,13 +411,10 @@ export class OpeningStage {
         0.82 * progress(t, release, impact) ** 2,
       );
     drawPup(c, this.source, frame);
-    if (shot === 0 && paving > 0) {
-      c.save();
-      c.globalAlpha = paving;
-      c.drawImage(valley, 0, -580);
-      c.restore();
+    if (shot !== 0) {
+      this.rail(lift, true);
+      this.ratchet(lift);
     }
-    if (shot !== 0) this.rail(lift, true);
     this.dust(t);
   }
 }

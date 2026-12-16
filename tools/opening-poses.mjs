@@ -33,7 +33,7 @@ const shots = {
     9.2,
     9.26,
     9.38,
-    9.46,
+    9.53,
     9.57,
     9.65,
     9.82,
@@ -56,6 +56,7 @@ const shots = {
     17.95,
     18.02,
     18.25,
+    19.0,
   ],
   Mom: [2.4, 3.3, 3.8, 6.3, 6.5, 6.9, 7.4, 8.65, 9.3, 10.05, 13.1, 14.5, 15.8],
   Brack: [
@@ -145,7 +146,7 @@ try {
           trace,
         );
       }
-      const { openingFrame, stageView, end } = exports["./opening"];
+      const { openingFrame, stageView, end, fadeStart } = exports["./opening"];
       const { drawPup, drawMom } = exports["./openingDogs"];
       const { drawRam } = exports["./openingBrack"];
       const images = {};
@@ -347,17 +348,17 @@ try {
           visiblePixels,
         };
       };
-      // In the plea every paw must contribute independently, even
-      // between key poses. Review the pictures for fur and scarf overlap.
+      // Match the seated puppy painting. The far hind toes are tucked
+      // behind the haunch. Both front feet and the near heel must read.
       const plea = [];
-      for (let frame = 16 * 30; frame <= Math.ceil(18.38 * 30); frame++) {
+      for (let frame = 16 * 30; frame <= Math.ceil(fadeStart * 30); frame++) {
         const t = frame / 30;
         const base = measure("Crumb", t).pixels;
         const visible = four.map((id) =>
           contribution(base, measure("Crumb", t, id).pixels),
         );
-        if (Math.min(...visible) < 25)
-          throw Error("Hidden paw at " + t + " " + visible);
+        if (visible[1] > 5 || Math.min(visible[0], visible[2], visible[3]) < 25)
+          throw Error("Seated paw visibility at " + t + " " + visible);
         plea.push({ frame, visible });
       }
       return { positions, motion, plea: { order: four, samples: plea } };

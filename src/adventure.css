@@ -9,10 +9,67 @@
   overflow: hidden;
 }
 .cover {
+  /* Keep the original 1672 × 941 painting below the 44px chips. The
+     forest at the far left fills any space beside the painted group. */
+  --safe-top: calc(var(--gap) + 57px);
+  --art-height: min(56.28vw, 100vh - var(--safe-top));
+  --art-top: max(var(--safe-top), 50vh - var(--art-height) / 2);
+  --shade: linear-gradient(90deg, #061d2ea3, transparent 57%);
+  --forest: linear-gradient(to right, transparent, black 22%);
+  --forest-width: 320vw;
   background:
-    linear-gradient(90deg, #061d2ea3, transparent 57%),
-    var(--bg) center/cover;
+    linear-gradient(0deg, #092838de, transparent 26%),
+    var(--shade),
+    var(--bg) left 45% / var(--forest-width) auto;
   color: #fff5d0;
+}
+.cover::before,
+.cover::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  height: var(--art-height);
+  aspect-ratio: 1672 / 941;
+  right: 0;
+}
+/* Extend only the canopy and sky behind the controls. */
+.cover::before {
+  top: calc(var(--art-top) - var(--art-height) * 0.948);
+  transform: scaleY(-1);
+  background:
+    var(--shade),
+    linear-gradient(0deg, #16374e 32%, #448cbd 80%, transparent 96%),
+    radial-gradient(ellipse 34% 30% at 15% -2%, transparent 27%, #519af3 93%),
+    var(--bg) center/contain;
+  mask-image:
+    var(--forest),
+    radial-gradient(ellipse 35% 18% at top left, transparent 65%, black 85%);
+  mask-composite: intersect;
+}
+.cover::after {
+  top: var(--art-top);
+  background:
+    var(--shade),
+    var(--bg) center/contain;
+  /* Feather the sky except across Brack's horns. His outer curl begins
+     two pixels from the top of the painting. */
+  mask-image:
+    var(--forest),
+    linear-gradient(black max(94%, 200% - 100vh + var(--art-top)), transparent),
+    linear-gradient(
+      to right,
+      transparent 74%,
+      black 80%,
+      black 92%,
+      transparent 95%
+    ),
+    linear-gradient(transparent, black 5%);
+  mask-composite: intersect, intersect, add;
+}
+@media (min-aspect-ratio: 8/5) {
+  .cover {
+    --forest-width: max(130vw, (100vw - var(--art-height) * 1.37) * 3.2);
+  }
 }
 .brand,
 .review,
@@ -263,7 +320,8 @@
   display: flex;
   align-items: center;
   gap: min(1vw, 1.6dvh);
-  padding: min(0.7vw, 1.12dvh) min(1vw, 1.6dvh) min(0.7vw, 1.12dvh) min(2vw, 3.2dvh);
+  padding: min(0.7vw, 1.12dvh) min(1vw, 1.6dvh) min(0.7vw, 1.12dvh)
+    min(2vw, 3.2dvh);
   width: max-content;
   max-width: 97%;
   border-radius: min(2.3vw, 3.68dvh);
@@ -271,14 +329,23 @@
   box-shadow: 0 4px 12px #15262e55;
   color: #fff6dc;
   background: #0b3039fa;
-  font: normal clamp(14px, min(2.65vw, 4.24dvh), 64px)/1.13 Ranger, sans-serif;
+  font:
+    normal clamp(14px, min(2.65vw, 4.24dvh), 64px)/1.13 Ranger,
+    sans-serif;
   text-align: center;
 }
 .riverCaption:has(output:empty) {
   display: none;
 }
+@media (min-aspect-ratio: 2/1) {
+  .riverCaption {
+    bottom: 5%;
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .riverCaption {
+    max-width: 86%;
+    text-wrap: balance;
     bottom: 5%;
     font-size: clamp(18px, 3.6vw, 36px);
     padding: 8px 10px;
@@ -822,9 +889,20 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .cover {
+    /* On portrait the logo and Play stay below the whole party. */
+    --art-height: min(84vw, 100vh - 45vw - 135px);
+    --art-top: max(
+      var(--safe-top),
+      50vh - 22.5vw - 30px - var(--art-height) / 2
+    );
+    --shade: linear-gradient(transparent, transparent);
     background:
-      linear-gradient(0deg, #0d283de8 2%, transparent 58%),
-      var(--bg) 73% 18% / cover;
+      linear-gradient(0deg, #0d283d, #0d283db3 43%, transparent 71%),
+      var(--bg) left center / max(320vw, 178vh) auto;
+  }
+  .cover::before,
+  .cover::after {
+    right: min(0px, 50vw - var(--art-height) * 0.66);
   }
   .cover section {
     width: 100%;

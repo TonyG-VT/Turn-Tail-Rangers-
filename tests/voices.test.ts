@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import lines from "../src/lines.json";
+import way from "../src/longwayLines.json";
 import { packedAudio } from "../tools/packed-audio.mjs";
 
 // Only spoken dialogue belongs here. A portrait on a mission or reward
@@ -238,7 +239,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     start: "dc58a68c7e6695468825b769d1a2dcd29b62ea2136d6aea6ed2a2f54e9aec476",
     meetNell:
       "6cc6b0fee0fecf6569bbeb5530e4d8da39055f9a3bb9a9c4e53553082834e082",
-    nell: "ea740d74e1e3d9fd21fcfb04ba2ca0067aefc80c302cd7be8926c241ff4b3261",
+    nell: "c1c014efb4e6ec7a9b9cd35a4aed73a4bb856f0f13066cb860008cda671aad21",
     nellBasket:
       "7bf4cc4a367b67babb151a7c621bb6742de15f50c6e5afe4f88eb4d7d1790d17",
     nellGate:
@@ -333,6 +334,37 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     const digest = createHash("sha256")
       .update(lines[key] + "\n")
       .update(bytes)
+      .digest("hex");
+    expect(digest, key).toBe(takes[key]);
+  }
+});
+
+it("keeps the growth and crossing prompts paired with their recorded takes", () => {
+  const takes = {
+    choicePebble:
+      "d8dc0fe358047d92c4ee435284a8fd70eeef269507fd56f6421d6fbbda15be40",
+    choiceSizzle:
+      "b35e9fe711b043520ba7b89329e4912c85e6cd17c56261e5dfba36f691bbc87c",
+    choiceWhisk:
+      "345f9edd8c239cbd9abd4e07e6407a3f78e55aba5a66c92d09558526fe4945f4",
+    onePebble:
+      "97c7f693ef9517a0b392322dbe385331f9240c6ef48f31ec74ba125b48c6487e",
+    oneSizzle:
+      "419f27ac1b87eb39c1fbabaa5970e985bba366b0e444f77e796b55532d26660d",
+    oneWhisk:
+      "4cc9dc2e6890d115e3b4fbc29d78ef0ee56fff4d483a844cca73e4d4d0dc15a7",
+    fewPebble:
+      "427ff5f33ce45769382c9bf310a41d91c32308415c01ac447e15b69185e92b83",
+    fewSizzle:
+      "f5f5c89c8b9754f14970ba55e9ca51fac7b73b1dd62967857d275e1a6d78f3ef",
+    fewWhisk:
+      "1f641b4c1b7d5664c1025c6e0ac183f226e8f05bdf43bebd383f718ad392d6e1",
+    tap: "9ee08878c16d40d3296458a3568cfda83c039b98719d5be8dbc9c5753c6cb9e0",
+  };
+  for (const key of Object.keys(takes) as (keyof typeof takes)[]) {
+    const digest = createHash("sha256")
+      .update(way[key].text + "\n")
+      .update(readFileSync("public/longway/" + key + ".mp3"))
       .digest("hex");
     expect(digest, key).toBe(takes[key]);
   }

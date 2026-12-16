@@ -56,18 +56,18 @@
   },
   "choicePebble": {
     "speaker": "Narrator",
-    "text": "With ten marks, Pebble can grow bigger and stronger. Do you want Pebble to grow now, or stay little a while longer?",
-    "ms": 7226
+    "text": "Your friend can grow bigger and stronger! Should Pebble grow now or stay little for a while?",
+    "ms": 5500
   },
   "choiceSizzle": {
     "speaker": "Narrator",
-    "text": "With ten marks, Sizzle can grow bigger and stronger. Do you want Sizzle to grow now, or stay little a while longer?",
-    "ms": 7275
+    "text": "Your friend can grow bigger and stronger! Should Sizzle grow now or stay little for a while?",
+    "ms": 5725
   },
   "choiceWhisk": {
     "speaker": "Narrator",
-    "text": "With ten marks, Whisk can grow bigger and stronger. Do you want Whisk to grow now, or stay little a while longer?",
-    "ms": 7100
+    "text": "Your friend can grow bigger and stronger! Should Whisk grow now or stay little for a while?",
+    "ms": 5525
   },
   "grewPebble": {
     "speaker": "Narrator",
@@ -101,33 +101,33 @@
   },
   "onePebble": {
     "speaker": "Narrator",
-    "text": "Pebble needs one more mark to grow. You can earn it later.",
-    "ms": 3650
+    "text": "Pebble earned nine marks for helping you. Just one more mark and Pebble can grow!",
+    "ms": 5325
   },
   "oneSizzle": {
     "speaker": "Narrator",
-    "text": "Sizzle needs one more mark to grow. You can earn it later.",
-    "ms": 3675
+    "text": "Sizzle earned nine marks for helping you. Just one more mark and Sizzle can grow!",
+    "ms": 5375
   },
   "oneWhisk": {
     "speaker": "Narrator",
-    "text": "Whisk needs one more mark to grow. You can earn it later.",
-    "ms": 3675
+    "text": "Whisk earned nine marks for helping you. Just one more mark and Whisk can grow!",
+    "ms": 5275
   },
   "fewPebble": {
     "speaker": "Narrator",
-    "text": "Pebble needs a few more marks to grow. You can earn them later.",
-    "ms": 3875
+    "text": "Pebble earned these marks for helping you. A few more marks and Pebble can grow!",
+    "ms": 4900
   },
   "fewSizzle": {
     "speaker": "Narrator",
-    "text": "Sizzle needs a few more marks to grow. You can earn them later.",
-    "ms": 3975
+    "text": "Sizzle earned these marks for helping you. A few more marks and Sizzle can grow!",
+    "ms": 4875
   },
   "fewWhisk": {
     "speaker": "Narrator",
-    "text": "Whisk needs a few more marks to grow. You can earn them later.",
-    "ms": 3925
+    "text": "Whisk earned these marks for helping you. A few more marks and Whisk can grow!",
+    "ms": 4850
   },
   "steady": {
     "speaker": "Narrator",
@@ -136,8 +136,8 @@
   },
   "tap": {
     "speaker": "Narrator",
-    "text": "Tap Stoneback, then walk right across the creek.",
-    "ms": 3225
+    "text": "Tap Stoneback so we can cross the creek.",
+    "ms": 2775
   },
   "bank": {
     "speaker": "Narrator",

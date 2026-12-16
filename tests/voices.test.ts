@@ -60,15 +60,16 @@ const dialogue = {
   ],
 };
 
-// These four keys have new recordings. Keep checking their archived takes
+// These keys have new recordings. Keep checking their archived takes
 // against the original fingerprints alongside all the unchanged recordings.
 const archived = new Set([
   "nell.mp3",
   "brack.mp3",
   "wonBoss.mp3",
   "region1.mp3",
+  "journal.mp3",
 ]);
-const added = new Set(["nellCliff.mp3", "nellLongWay.mp3"]);
+const added = new Set(["nellCliff.mp3", "nellLongWay.mp3", "trainOut.mp3"]);
 
 function originalFingerprint(files: string[]) {
   const hash = createHash("sha256");
@@ -111,6 +112,7 @@ it("preserves all other B1c recordings, including narration and creature cards",
 // to either half of a pair needs another word check.
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    journal: "14ee34630829a3886264a934643e06d5cf79cada66e7ca8412ebd9db4ce620da",
     nell: "a2a15c409f7917d52bae68a6dc22f66b5bf04807119a31636ee36873d7b32cb1",
     brack: "7809f2afd46f57557612aeb9ec55ec6a508217b43ec22ddb8129b4d98e4b941b",
     wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",

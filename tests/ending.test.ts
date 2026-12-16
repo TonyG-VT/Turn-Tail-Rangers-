@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { flip, resolve, start } from "../src/battle";
-import { arrival, endingFrame } from "../src/ending";
+import {
+  arrival,
+  bakeryVisible,
+  endingFrame,
+  endingLines,
+  fenceAt,
+  stationAt,
+} from "../src/ending";
+import { effects } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
 import { story } from "../src/screens";
@@ -159,12 +167,140 @@ it.each([true, false])(
     expect(endingFrame(1.45, motion).ramp).toBe(0);
     expect(endingFrame(3, motion)).toMatchObject({ ramp: 1, road: 0 });
     expect(endingFrame(6, motion)).toMatchObject({ ramp: 1, road: 1 });
-    expect(endingFrame(20.5, motion)).toMatchObject({ lift: 1, gate: 0 });
-    expect(endingFrame(21.9, motion).gate).toBeGreaterThan(0.95);
+    expect(endingFrame(20.8, motion)).toMatchObject({ lift: 1, gate: 0 });
+    expect(endingFrame(22, motion).gate).toBe(1);
     expect(endingFrame(22.5, motion).travel).toBe(0);
     expect(endingFrame(24.7, motion).travel).toBeGreaterThan(0);
   },
 );
+
+it("finishes the 1.875 s Guide take and caption before the ramp impact", () => {
+  const [wonBoss] = endingLines;
+  expect(wonBoss.id).toBe("wonBoss");
+  expect(wonBoss.at + 1.875).toBeLessThanOrEqual(wonBoss.until);
+  expect(wonBoss.until).toBeLessThan(effects[0].at);
+});
+
+it("shows the bakery before Nell calls Crumb and keeps all 3.2 seconds in view", () => {
+  const call = endingLines[2];
+  expect(endingFrame(bakeryVisible).shot).toBe("longWay");
+  expect(endingFrame(bakeryVisible).line).toBeUndefined();
+  expect(call.id).toBe("nellLongWay");
+  expect(call.at).toBeGreaterThan(bakeryVisible);
+  expect(call.at + 3.2).toBeLessThanOrEqual(call.until);
+  expect(call.until).toBeLessThan(fenceAt - 0.22);
+});
+
+it("uses the ledge, beetle and mill lift in the pre-beetle journal", () => {
+  const { g } = game();
+  const ui = Object.assign(Object.create(Interface.prototype), {
+    g,
+  }) as Interface;
+  expect(ui.journalLine).toBe("journal");
+  expect(lines[ui.journalLine]).toBe(
+    "Crumb fell onto the ledge. The lift at the mill can reach him, but the beetle's in our way.",
+  );
+});
+
+// Use the real painter here, unlike the game flow tests above. Record the
+// source crops and destination rectangles handed to Canvas in scene units.
+async function drawing(width: number, height: number) {
+  const { EndingStage } =
+    await vi.importActual<typeof import("../src/endingStage")>(
+      "../src/endingStage",
+    );
+  vi.stubGlobal("devicePixelRatio", 1);
+  const drawImage = vi.fn();
+  const context = new Proxy(
+    {
+      drawImage,
+      createRadialGradient: () => ({ addColorStop() {} }),
+    },
+    { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
+  );
+  const stage = new EndingStage(
+    {
+      clientWidth: width,
+      clientHeight: height,
+      getContext: () => context,
+    } as unknown as HTMLCanvasElement,
+    (key) => ({ key, width: 100, height: 100 }) as unknown as HTMLImageElement,
+  );
+  return (time: number) => {
+    drawImage.mockClear();
+    stage.paint(endingFrame(time));
+    return drawImage.mock.calls.map(([img, ...box]) => ({
+      key: img.key as string,
+      box: box as number[],
+    }));
+  };
+}
+
+it.each([
+  [1280, 800],
+  [768, 1024],
+])("closes both runs of fencing at %i × %i", async (w, h) => {
+  const paint = await drawing(w, h);
+  for (const t of [15, 18, 20]) {
+    const panels = paint(t).filter((p) =>
+      ["ending/post", "ending/fence", "ending/passage"].includes(p.key),
+    );
+    expect(panels.some((p) => p.key === "ending/passage")).toBe(true);
+    const spans = panels
+      .map(({ key, box: [x, , width] }) => {
+        // The leaf is drawn relative to its right-hand pivot.
+        const left = key === "ending/passage" ? x + 995 : x;
+        return [left, left + width];
+      })
+      .sort((a, b) => a[0] - b[0]);
+    let end = 0;
+    for (const [x, right] of spans) {
+      expect(x).toBeLessThanOrEqual(end);
+      end = Math.max(end, right);
+    }
+    expect(end).toBeGreaterThanOrEqual(1536);
+  }
+});
+
+it("draws Crumb at one height running in, lifting the latch and running out", async () => {
+  const paint = await drawing(768, 1024);
+  const heights = new Set<number>(),
+    poses = new Set<string>();
+  for (let i = 0; fenceAt + i / 60 < stationAt; i++) {
+    const puppy = paint(fenceAt + i / 60).filter((p) =>
+      p.key.startsWith("opening/"),
+    );
+    expect(puppy.length).toBeGreaterThan(0);
+    for (const { key, box } of puppy) {
+      poses.add(key);
+      heights.add(box[3]);
+    }
+  }
+  expect(poses).toEqual(
+    new Set(
+      ["contact", "pass", "coil", "extend", "offer", "paw"].map(
+        (k) => "opening/" + k,
+      ),
+    ),
+  );
+  expect([...heights]).toEqual([150]);
+});
+
+it("fills the full train route using only rails before the first stall pixel", async () => {
+  const paint = await drawing(1280, 800);
+  for (let i = 0; stationAt + i / 30 < arrival; i++) {
+    const calls = paint(stationAt + i / 30);
+    expect(calls.some((p) => p.key === "ending/train")).toBe(true);
+    let edge = 0;
+    for (const { box } of calls.filter((p) => p.key === "ending/tracks")) {
+      const [sx, , sw, , dx, , dw] = box;
+      expect(sx + sw).toBeLessThan(1160);
+      expect(dx).toBe(edge);
+      edge += dw;
+    }
+    expect(edge).toBe(1536);
+  }
+});
 
 it.each(["brack", "victory", "cross", "home"] as const)(
   "continues a B3 %s checkpoint without offering the old lever or reunion",

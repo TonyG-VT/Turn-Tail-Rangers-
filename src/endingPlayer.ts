@@ -1,12 +1,21 @@
-import { endingFrame, type EndingFrame } from "./ending";
+import { endingFrame, trainAt, type EndingFrame } from "./ending";
 import { EndingStage } from "./endingStage";
 import { sound, preferences, url } from "./sound";
 import lines from "./lines.json";
 
 export const endingArt = [
-  ...["cliff", "tracks", "deck", "fence", "gate", "latch", "post", "train"].map(
-    (name) => "ending/" + name,
-  ),
+  ...[
+    "cliff",
+    "tracks",
+    "boards",
+    "landing",
+    "bearing",
+    "fence",
+    "passage",
+    "latch",
+    "post",
+    "train",
+  ].map((name) => "ending/" + name),
   ...[
     "rear",
     "watch",
@@ -26,12 +35,12 @@ export const endingArt = [
 
 // Reuse the lever strike, timber clack, and both dogs' own calls from B3.
 // The effects stem contains the river too. Fade each excerpt at both edges.
-const effects = [
-  { at: 1.8, from: 6.08, length: 0.52 },
+export const effects = [
+  { at: 2.73, from: 6.08, length: 0.52 },
   { at: 3.6, from: 6.06, length: 0.87 },
-  { at: 20.14, from: 6.31, length: 0.35 },
-  { at: 22.29, from: 8.24, length: 0.84 },
-  { at: 23.39, from: 0.03, length: 0.65 },
+  { at: 20.44, from: 6.31, length: 0.35 },
+  { at: 22.59, from: 8.24, length: 0.84 },
+  { at: 23.69, from: 0.03, length: 0.65 },
 ];
 
 export class EndingPlayer {
@@ -44,6 +53,8 @@ export class EndingPlayer {
   private line?: EndingFrame["line"];
   private effect?: (typeof effects)[number];
   private track = new Audio(url("opening/effects.mp3"));
+  private train = new Audio(url("snd/trainOut.mp3"));
+  private departing = false;
 
   constructor(private art: (name: string) => HTMLImageElement) {}
 
@@ -52,12 +63,15 @@ export class EndingPlayer {
     this.caption = root.querySelector("output")!;
     this.button = root.querySelector(".voice")!;
     this.stage = new EndingStage(this.canvas, this.art);
+    this.last = performance.now();
     this.paint();
   }
 
   pause() {
     this.last = undefined;
     this.track.pause();
+    this.train.pause();
+    this.departing = false;
     this.effect = undefined;
     // A settings panel or hidden tab can interrupt a word. Continue from
     // the start of that line so a reader never misses part of the route.
@@ -101,6 +115,17 @@ export class EndingPlayer {
     if (effect) {
       const dt = this.seconds - effect.at;
       this.track.volume = Math.min(1, dt * 18, (effect.length - dt) * 14);
+    }
+    // Independent of the bark excerpts. The soft opening of this mix
+    // leaves room for Crumb's reply before the whistle sounds.
+    const dt = this.seconds - trainAt;
+    const departing = preferences.effects && dt >= 0 && dt < 3.3;
+    if (departing !== this.departing) {
+      this.departing = departing;
+      if (departing) {
+        this.train.currentTime = dt;
+        this.train.play().catch(() => {});
+      } else this.train.pause();
     }
     return frame.eastbank;
   }

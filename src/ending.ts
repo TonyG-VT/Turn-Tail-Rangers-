@@ -5,13 +5,13 @@ import { ease, progress } from "./opening";
 export const cliffUntil = 14.33;
 export const bakeryCut = cliffUntil + 0.2;
 export const bakeryVisible = bakeryCut + 0.2;
-export const fenceAt = bakeryVisible + 4.3;
+export const fenceAt = bakeryVisible + 4.5;
 export const latchAt = fenceAt + 1.6;
 export const liftAt = latchAt + 1.4;
 export const gateAt = latchAt + 2.14;
-export const stationAt = gateAt + 3.88;
+export const stationAt = gateAt + 4.08;
 export const trainAt = stationAt + 1.32;
-export const arrival = trainAt + 6.68;
+export const arrival = trainAt + 6.88;
 
 // Leave a breath in the audio, but replace Nell's first caption directly
 // with the second. A blank card between them flashes during the hold.
@@ -20,9 +20,11 @@ export const endingLines = [
   { id: "wonBoss", at: 0.6, until: 2.47 },
   { id: "nellCliff", at: 5.15, until: hallAt },
   { id: "nellHall", at: hallAt, until: cliffUntil },
-  { id: "nellLongWay", at: bakeryVisible + 0.1, until: fenceAt - 0.3 },
-  { id: "gateOpen", at: gateAt, until: stationAt - 0.32 },
-  { id: "trainLeaves", at: trainAt + 0.93, until: arrival - 0.4 },
+  // Distinguish the new speaker from the previous card, and let the
+  // clear picture settle between a caption disappearing and a fade.
+  { id: "nellLongWay", at: bakeryVisible + 0.3, until: fenceAt - 0.3 },
+  { id: "gateOpen", at: gateAt, until: stationAt - 0.52 },
+  { id: "trainLeaves", at: trainAt + 0.93, until: arrival - 0.6 },
 ] as const;
 
 export const endingBeats = [

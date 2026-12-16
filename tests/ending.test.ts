@@ -277,13 +277,13 @@ it("keeps each new recording inside its own shot, clear of the impacts and barks
   expect(endingFrame(hall.until - 0.01).shot).toBe("cliff");
   expect(hall.until).toBeLessThan(call.at);
   expect(gate.at).toBe(gateAt);
-  expect(gate.until).toBeLessThan(stationAt - 0.21);
+  expect(stationAt - 0.21 - gate.until).toBeGreaterThanOrEqual(0.25);
   expect(effects[2].at).toBeGreaterThan(liftAt);
   expect(effects[2].at + effects[2].length).toBeLessThan(gateAt);
   expect(effects[3].at).toBeGreaterThan(gate.until);
   expect(effects[3].at + effects[3].length).toBeLessThan(effects[4].at);
   expect(effects[4].at + effects[4].length).toBeLessThan(departure.at);
-  expect(departure.until).toBeLessThan(arrival - 0.34);
+  expect(arrival - 0.34 - departure.until).toBeGreaterThanOrEqual(0.25);
   const lengths = [1.675, 4.48, 4.24, 3.72, 3.35, 5.15];
   endingLines.forEach((line, i) => {
     expect(line.until - line.at, line.id).toBeGreaterThan(lengths[i]);
@@ -296,7 +296,7 @@ it("shows the bakery before Nell calls Crumb and waits before he runs", () => {
   expect(endingFrame(bakeryVisible).shot).toBe("longWay");
   expect(endingFrame(bakeryVisible).line).toBeUndefined();
   expect(call.id).toBe("nellLongWay");
-  expect(call.at).toBeGreaterThan(bakeryVisible);
+  expect(call.at - bakeryVisible).toBeGreaterThanOrEqual(0.25);
   expect(call.until).toBeLessThan(fenceAt - 0.22);
 });
 

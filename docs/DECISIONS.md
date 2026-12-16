@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 6:49 AM: start building as soon as the story is done (owner, typed in the Claude app)
+
+"Start working on building as soon as your done!"
+
+Claude's note: typed while the last story check was running, after he had told WildSky's Director at about 6:30 AM that he was going to bed until about 10 AM, with a CTO meeting today (relayed, not typed here). Claude reads it as: once the story's last round ends, start building, without waiting for his pass on the story, and keep building while he sleeps. The first build is the first chapter (Millbrook, the demo) to the new story, as the plan (`~/ai-runs/turntail/rpg-core-2026-12-15/final/DIRECTION-FINAL.md`) and the story (`~/ai-runs/turntail/story-fix2-2026-12-16/STORY.md`) lay it out. His 3:47 AM rule and the round cap still hold: each piece gets one try and one check by a different AI, then waits for his pass or fail; nothing goes to Netlify until he passes it.
+
 ### 16 Dec 2026, about 6:30 AM: make the last fixes to the story (owner, in the Claude app)
 
 "Make the last fixes"

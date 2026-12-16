@@ -7,8 +7,8 @@ export const landing = { x: 1070, y: 695 };
 export const clack = 6.2;
 export const latch = 6.47;
 export const release = 9.2;
-export const dropStart = 9.51;
 export const impact = 10;
+export const dropStart = impact - 11 / 30;
 export const narration = 13;
 export const end = 19.8;
 export const fadeStart = end - 0.62;
@@ -178,6 +178,7 @@ export function tilt(t: number, lift: number) {
     -lift + 81 * ease(t, miss, 9.57) - 33 * progress(t, 9.76, impact) ** 1.58
   );
 }
+const extension = 12;
 export function fallPose(t: number) {
   const spread = Math.sin(Math.PI * progress(t, release, impact));
   const extend = ease(t, 9.8, impact) - ease(t, impact, 10.095);
@@ -190,7 +191,7 @@ export function fallPose(t: number) {
 export function chestOffset(t: number, angle = tilt(t, 48)) {
   const { extend, breath } = fallPose(t);
   const x = -4;
-  const y = -22.5 - 1.1 * breath - 12 * extend;
+  const y = -22.5 - 1.1 * breath - extension * extend;
   const a = radians(angle);
   return {
     x: x * Math.cos(a) - y * Math.sin(a),
@@ -270,42 +271,45 @@ export function crossing(t: number, lift: number) {
   const normal = radians(lift);
   const reach = 57 * roll ** 2 * (1.45 - 0.45 * roll);
   const offset = chestOffset(t, tilt(t, lift));
+  // Brake the outward swing while the last hind paw is still on the beam.
+  const pivotTime = progress(t, 9.05, release);
+  const pivot =
+    9 * ease(pivotTime, 0, 1) + 26 * pivotTime ** 2 * (1 - pivotTime);
   if (t <= release)
     return {
-      x: edge.x + centre.x + reach * Math.sin(normal) - offset.x,
+      x: edge.x + centre.x + reach * Math.sin(normal) + pivot - offset.x,
       y: edge.y + centre.y + reach * Math.cos(normal) - offset.y,
     };
-  // The back feet peel over in an arc towards the viewer. Carry that
-  // turn through the last tuft of fur, then fall freely above the rock.
+
+  // The hips follow over the lip. Ease into the sideways drift toward
+  // the shelf, keeping that velocity all the way through free fall.
   const start = chestOffset(release, -48);
   const finish = chestOffset(impact);
-  const x = edge.x + start.x + reach * Math.sin(normal);
+  const x = edge.x + start.x + reach * Math.sin(normal) + pivot;
   const y = edge.y + start.y + reach * Math.cos(normal);
   const turn = dropStart - release;
   const duration = impact - dropStart;
-  const out = 35;
-  const vx = (landing.x + finish.x - x - out) / duration;
   const p = progress(t, release, dropStart);
-  // Match the tangent of the skid on entry and the velocity of the
-  // free fall on exit. A straight splice here kicks the chest sideways.
-  const edgeSpeed = (57 * 1.55) / (release - miss);
-  const entry =
-    edgeSpeed * Math.sin(normal) -
-    (12 * Math.cos(normal)) / (release - slip - 0.08);
-  const sweep =
-    out * ease(p, 0, 1) + turn * p * (1 - p) * (entry * (1 - p) - vx * p);
   const fall = Math.max(0, t - dropStart);
-  const speed = 121;
-  const carry = 24 * turn * (2 * p - p * p);
-  const distance =
-    landing.y + finish.y - y - carry - speed * (impact - release);
+  // Blend the two velocities by p³. Its integral gives a quarter of
+  // the roll time at exit speed.
+  const carry = (turn * p ** 4) / 4;
+  const vx = (landing.x + finish.x - x) / (turn / 4 + duration);
+  const vy = 26;
+  const rollY = 132 * (turn * p - carry) + vy * carry;
+  // Let gravity carry him down. Save the length of the paw extension
+  // for the last three frames so the torso drives into the plant even
+  // when the first grounded picture already includes a little squash.
+  const plunge = progress(t, impact - 0.1, impact);
+  const drop = landing.y + finish.y - y - rollY - vy * duration - extension;
   return {
-    x: x + sweep + vx * fall - offset.x,
+    x: x + vx * (carry + fall) - offset.x,
     y:
       y +
-      carry +
-      speed * (t - release) +
-      distance * (fall / duration) ** 2 -
+      rollY +
+      vy * fall +
+      drop * (fall / duration) ** 2 +
+      extension * plunge ** 4 -
       offset.y,
   };
 }

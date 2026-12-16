@@ -599,6 +599,11 @@ function pupHead(c: Ctx, art: Art, t: number) {
   c.restore();
 }
 
+// Curl the far heel and tail under together as the hips clear the beam.
+function hindTuck(t: number) {
+  return hold(t, 9.54, 9.7, 9.83, 9.98);
+}
+
 // Each foot has its own contact, wrist and elbow. Coordinates are in
 // Crumb's local frame. A grip keeps a pad on the moving plank even as
 // the shoulder passes over the edge.
@@ -664,6 +669,7 @@ export function strugglePaw(
   x +=
     (plantX - x) * paddle +
     (front ? -1 : 1) * ((near ? 14 : 11) + 6 * beat) * tuck;
+  if (!front) x += (near ? 4 : 22) * hindTuck(t);
   y += (front ? 17 : 5) * catchAir + (6 * beat + (near ? 6 : 3)) * tuck;
   roll += (front ? 0.74 : -0.52) * tuck + 0.31 * beat * tuck;
   bend += (0.64 + 0.21 * beat) * tuck;
@@ -837,7 +843,8 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
       0.73 * low +
       0.53 * sit +
       0.47 * fly -
-      1.98 * hold(t, 9.17, 9.47, 9.79, 10) +
+      1.98 * hold(t, 9.17, 9.47, 9.79, 10) -
+      0.88 * hindTuck(t) +
       0.36 * hold(t, 8.92, 9.27, 10.18, 10.51) +
       0.24 * shake(t - 0.08),
     0.88,

@@ -68,6 +68,10 @@ const archived = new Map([
   ["wonBoss.mp3", "b3/"],
   ["region1.mp3", "b3/"],
   ["chest.mp3", "b4/"],
+  ["turtle.mp3", "b5/"],
+  ["start.mp3", "b5/"],
+  ["field.mp3", "b5/"],
+  ["won.mp3", "b5/"],
 ]);
 const added = new Set([
   "nellCliff.mp3",
@@ -80,6 +84,12 @@ const added = new Set([
   "mirrorLock.mp3",
   "gateRush.mp3",
   "jacket.mp3",
+  "meetNell.mp3",
+  "nellBasket.mp3",
+  "nellGate.mp3",
+  "nellGlove.mp3",
+  "gloveSparks.mp3",
+  "gateExtra.mp3",
 ]);
 
 function originalFingerprint(files: string[]) {
@@ -133,24 +143,36 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
-    nell: "512918b7010c28a51913194abce376a679bc142ca5cb9c10e8b12f9d8c27552c",
-    chest: "43a12daa59cb32a6dd4e25a1e2e76d75c67647063d684e5c1b6817723d58ee76",
-    latchHint:
-      "bd2add04453d193be92dc2c8b054e95836bca5a6f9364d54e71c4534872f5716",
-    latchTry:
-      "810116c44a5956a619282606440858a345184fae913de996bca39a37c152658c",
+    turtle: "5677bcd341fb9efbc01a73899b1bb04719e274a794f3f1c8030ccf9f86665c9f",
+    start: "dc58a68c7e6695468825b769d1a2dcd29b62ea2136d6aea6ed2a2f54e9aec476",
+    meetNell:
+      "6cc6b0fee0fecf6569bbeb5530e4d8da39055f9a3bb9a9c4e53553082834e082",
+    nell: "ea740d74e1e3d9fd21fcfb04ba2ca0067aefc80c302cd7be8926c241ff4b3261",
+    nellBasket:
+      "7bf4cc4a367b67babb151a7c621bb6742de15f50c6e5afe4f88eb4d7d1790d17",
+    nellGate:
+      "65ad97a779558bd30ff9477a7573fa286d9e7a9b80dba24d40453d725b74fae4",
+    nellGlove:
+      "06d037e242cec3f1d746f53a9aacc6aa7e55930df009360466323049bc896639",
+    gloveSparks:
+      "d38a7b28d22057b2bde4647e2cdccd2ee15c8014150505c5d31d96f2a5659447",
+    field: "94fc5d11406e729e42e0220a14f3af6d524a8ebce9a29825dbe8dd413f6f0e8d",
+    chest: "a34b30ebc6eafef1ec9cab883081404fc8607d521752b70cd0a36d93f71fe981",
+    ready: "5c953561c826c643b3c375329a86883af1c06a497198187fdd9776557df90169",
+    charmCrack:
+      "2cc0577369627e63b87f6924b7e876cd8ace9d53e56efa6359e83689c979656d",
+    gateExtra:
+      "4129733a88c0fffca7b938749bbd3ead94352d1373a0bd4442ab682e7ad6652c",
+    won: "11b6ccd3293cca5eab86d30d2393a1b635a57741bcee062d5fa9662a45c589b1",
+    jacket: "6849df505ca97b7308632db679a9eda0f34f549ef931b56d5e35b0cb8b365911",
     aimBeetle:
       "fba6756703fee964a7ad3da5aca90ea5381ab71c675febfa7fc14ed724498af6",
-    charmCrack:
-      "5c65fb47ff3fe9d57911d8d9213ee62eb7463ef9c8216c2d7e4e67141f4258a6",
     gateCheck:
       "5bc73ea8854ca0217850b8d93a842553578e5dde8f168b08ece210f19403ea1e",
     mirrorLock:
       "25d7c26f73923c3b77f58ae17ff54fbc74ea2055386aaa6fcdd205e09bf705db",
     gateRush:
       "1d7010a03d586cdece4bf5731108ebe74c54874adee8aeada4791ec86d1a8ea2",
-    jacket:
-      "3836e2fb4b8656b40f6813b41bf1c666c7a524c2f5229ca0c6cb76e2960bb112",
     brack: "7809f2afd46f57557612aeb9ec55ec6a508217b43ec22ddb8129b4d98e4b941b",
     wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
     nellCliff:

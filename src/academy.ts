@@ -41,6 +41,7 @@ export type Problem = {
   example?: boolean;
 };
 export type RecordRow = Problem & {
+  demonstratedSkills?: string[];
   id: string;
   session: string;
   at: number;
@@ -520,7 +521,12 @@ export function verified(rows: RecordRow[], ref: string) {
   return (
     new Set(
       rows
-        .filter((x) => x.ref === ref && x.strategy && !x.example)
+        .filter(
+          (x) =>
+            (x.demonstratedSkills?.includes(ref) ?? x.ref === ref) &&
+            x.strategy &&
+            !x.example,
+        )
         .map((x) => (x.b ? [x.a, x.b].sort().join("+") : String(x.a))),
     ).size >= 2
   );

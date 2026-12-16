@@ -251,3 +251,15 @@ it("resumes the old Brack with exact hearts, shields and food even below the new
   });
   expect(reload(resumed)).toEqual(resumed);
 });
+
+it("shows Shell on just the first shielded hit even when Mirror supplies two more", () => {
+  const charged = flip(pounce(fresh("shell")).next, "mirror", 2);
+  expect(charged.shield).toBe(4);
+  const first = pair(reload(guard(charged).next));
+  expect(first).toMatchObject({ absorb: 2, shell: true, next: { shield: 2 } });
+  expect(pair(reload(first.next))).toMatchObject({
+    absorb: 2,
+    shell: false,
+    next: { shield: 0 },
+  });
+});

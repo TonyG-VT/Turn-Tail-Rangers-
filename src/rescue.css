@@ -120,8 +120,8 @@
   height: 24%;
 }
 .wallGuard {
-  left: 35%;
-  top: 75%;
+  left: 36%;
+  top: 41%;
   border-radius: 24px;
   background: #ffdc67;
   padding: 6px 20px;
@@ -316,5 +316,14 @@
   .ramMove img {
     width: 26px;
     height: 28px;
+  }
+}
+
+@media (min-aspect-ratio: 6/5) {
+  /* Leave the tip of the red bridge lever visible on the landing. */
+  .ramHud > i + span {
+    position: absolute;
+    top: 36vh;
+    right: 0;
   }
 }

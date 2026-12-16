@@ -68,9 +68,13 @@ function plans(g: Millbrook, voice: string) {
   const warning =
     hit && !rush && rushing(hit)
       ? "Horns down!"
-      : (rush ? "Rush → Crumb" : "Hit → Team") +
+      : (rush ? "Rush → " + r.name : "Hit → Team") +
         " · " +
-        (preview ? preview.hurt + preview.absorb : intent(f));
+        (rush
+          ? intent(f)
+          : preview
+            ? preview.hurt + preview.absorb
+            : intent(f));
   const action = (
     id: string,
     art: string,
@@ -88,22 +92,24 @@ function plans(g: Millbrook, voice: string) {
     off = false,
   ) => action(id, art, title, hint, off, id === g.hero || id === g.buddy);
   const arrows =
-    preview?.arrows
-      .map((a, i) => {
-        const hero = a.source === "ranger";
-        const part = a.target === "part";
-        const x = hero ? 23 : 31,
-          y = hero ? 57 : 80,
-          dx = part ? 46 : 58,
-          dy = part ? 69 : 52;
-        const color = hero ? "#ffdb59" : "#8affff";
-        const path = `M${x} ${y} Q${(x + dx) / 2} ${hero ? y - 34 : y + 14} ${dx} ${dy}`;
-        if (hero && g.hero === "snack") return "";
-        return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" stroke="#402410" stroke-width="9"/><path d="${path}" stroke="${color}" stroke-width="5"/></svg>
+    rush && !g.hero && !g.buddy
+      ? ""
+      : (preview?.arrows
+          .map((a, i) => {
+            const hero = a.source === "ranger";
+            const part = a.target === "part";
+            const x = hero ? 23 : 31,
+              y = hero ? 57 : 80,
+              dx = part ? 46 : 58,
+              dy = part ? 69 : 52;
+            const color = hero ? "#ffdb59" : "#8affff";
+            const path = `M${x} ${y} Q${(x + dx) / 2} ${hero ? y - 34 : y + 14} ${dx} ${dy}`;
+            if (hero && g.hero === "snack") return "";
+            return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" stroke="#402410" stroke-width="9"/><path d="${path}" stroke="${color}" stroke-width="5"/></svg>
       <b style="left:${dx}%;top:${dy}%;color:${color}">➤</b>
       <i style="left:${hero ? 32 : 40}%;top:${hero ? 41 : 80}%;background:${color}">${i + 1}</i>`;
-      })
-      .join("") ?? "";
+          })
+          .join("") ?? "");
   const aim = (id: string, part: boolean, only = false) =>
     action(
       id,
@@ -160,12 +166,12 @@ export function rampUI(
   const badge = (key: string, value: string) =>
     `<span>${pic(key)}${value}</span>`;
   const team = g.inFight
-    ? `<button data-act="bag">${pic("hab"[r.skin] + "0")}<b>♥ ${f.hp} / ${f.max}</b>${f.pin ? pinArt(f.pin) : ""}${f.shield ? "◆ " + f.shield : ""}</button>`
+    ? `<button data-act="bag">${pic("hab"[r.skin] + "0")}<b>♥ ${f.hp} / ${f.max}</b>${f.pin && !m?.shell ? pinArt(f.pin) : ""}${f.shield ? "◆ " + f.shield : ""}</button>`
     : r.recruit
       ? badge(r.starter, marks.starter + " ★") + badge("pup", marks.pup + " ★")
       : "";
   const enemy = g.inFight ? badge("ram", "Brack　♥ " + f.enemy + " / 24") : "";
-  if (g.mode === "plan") inner = plans(g, voice);
+  if (g.mode === "plan") inner = plans(g, voice) + inner;
   if (g.mode === "choose")
     inner = `<section class="ramChoose"><article><div class="ramCue">${voice}${lines[g.line]}</div>
     <button data-act="spring">${pic("spring")}<span>Springboard<small>Extra sparks hit Brack. Strike takes 4 hearts.</small></span></button>

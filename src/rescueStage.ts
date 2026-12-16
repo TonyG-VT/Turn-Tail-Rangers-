@@ -26,6 +26,7 @@ export type RescueFrame = {
     | "rush"
     | "scrape";
   bell?: boolean;
+  bonus?: number;
   shell?: boolean;
   rush?: boolean;
   spring?: boolean;
@@ -288,8 +289,10 @@ export function paintRescue(
           13 * arc(crank, 0, 1),
         );
       }
-      for (let i = 0; i < 3; i++) {
-        const p = progress(crank, 0.36 + i * 0.09, 0.86 + i * 0.07);
+      const count = f.bonus ?? 3;
+      for (let i = 0; i < count; i++) {
+        const offset = i / Math.max(1, count - 1);
+        const p = progress(crank, 0.36 + offset * 0.18, 0.86 + offset * 0.14);
         star(
           c,
           mix(655, 838, p),
@@ -607,8 +610,10 @@ export function paintRescue(
       else burst(c, 402, -34, progress(u, 0.49, 0.84));
     }
     if (beat === "refill") {
-      for (let i = 0; i < 2; i++) {
-        const p = progress(u, 0.05 + i * 0.11, 0.64 + i * 0.11);
+      const count = f.bonus ?? 2;
+      for (let i = 0; i < count; i++) {
+        const offset = (0.11 * i) / Math.max(1, count - 1);
+        const p = progress(u, 0.05 + offset, 0.64 + offset);
         star(
           c,
           mix(492, f.mirror ? 335 : 633, p),
@@ -620,7 +625,7 @@ export function paintRescue(
           c,
           f.mirror ? 335 : 633,
           -87,
-          progress(u, 0.64 + i * 0.11, 0.88 + i * 0.11),
+          progress(u, 0.64 + offset, 0.88 + offset),
           67,
           f.mirror,
         );

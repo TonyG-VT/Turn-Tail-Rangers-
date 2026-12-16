@@ -1135,6 +1135,7 @@ export class Millbrook extends Phaser.Scene {
     const spring = id === "spring",
       item = this.objects[spring ? "boost" : "reflect"],
       base = spring ? this.pad : this.mirror;
+    const enemy = this.fight.enemy;
     this.fight = flip(this.fight, id, bonus);
     if (this.fight.boss) {
       this.rescueBeat(
@@ -1144,11 +1145,22 @@ export class Millbrook extends Phaser.Scene {
         () =>
           this.show(
             "plan",
-            rushing(this.fight) ? "heavyA" : spring ? "spring" : "mirrorReady",
+            this.fight.bell
+              ? "bell"
+              : rushing(this.fight)
+                ? "heavyA"
+                : spring
+                  ? "spring"
+                  : "mirrorReady",
           ),
         {
           title: spring ? "Springboard" : "Mirror",
-          detail: spring ? "−" + bonus + " ♥ Brack" : "+" + bonus + " shield",
+          bonus: spring ? enemy - this.fight.enemy : bonus,
+          detail: spring
+            ? this.fight.bell
+              ? "Bell blocked it"
+              : "−" + (enemy - this.fight.enemy) + " ♥ Brack"
+            : "+" + bonus + " shield",
         },
       );
       return;
@@ -1239,7 +1251,10 @@ export class Millbrook extends Phaser.Scene {
     if (task.step !== 1) this.fight = missedTurn(this.fight);
     const lost = boss && !this.fight.hp;
     this.line = lost ? "lostCharge" : (task.prompt as Line);
-    if (lost) this.mode = "lost";
+    if (lost) {
+      this.mode = "lost";
+      this.losses++;
+    }
     // Persist one response with its cost before playing the reply.
     this.j.save();
     if (boss) {
@@ -1250,7 +1265,7 @@ export class Millbrook extends Phaser.Scene {
         cost ? "hurt" : "guard",
         () =>
           lost
-            ? this.finishBattle(true)
+            ? this.show("lost", "lostCharge")
             : this.show("math", task.prompt as Line),
         {
           blocking: !cost,
@@ -1289,9 +1304,9 @@ export class Millbrook extends Phaser.Scene {
         return this.rescueBeat("scrape", 1700, "alarm", finish, {
           rush: true,
           title: "Brack",
-          detail: "Rush → Crumb   −5 ♥",
+          detail: "Rush → " + this.j.run.name + "   −5 ♥",
         });
-      const shell = !!hit.absorb && f.pin === "shell" && !!f.route;
+      const shell = hit.shell;
       this.rescueBeat(
         rush ? "rush" : "reply",
         1560,

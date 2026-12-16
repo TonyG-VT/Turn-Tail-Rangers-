@@ -862,3 +862,120 @@ it("resumes at the saved bend and between hits with exact aim, shields and heart
   const after = await resume();
   expect(after.j.run.reeds).toEqual(k.j.run.reeds);
 });
+
+it("continues a B6 low-heart Brack with food and shields intact, then pays the wall Guard", () => {
+  const g = plaza();
+  const f = {
+    ...start(true, 1, "pup", true),
+    enemy: 6,
+    round: 5,
+    hp: 3,
+    bell: 0,
+    route: "spring",
+    snack: false,
+  };
+  delete f.aimed;
+  delete f.friendBell;
+  delete f.benchLeap;
+  g.j.available.home = {
+    schema: 3,
+    id: "home",
+    seen: ["spring"],
+    run: { ...g.j.run, page: "brack", recruit: true, lifted: true },
+    data: {
+      area: "bridge",
+      avatar: g.avatar,
+      pet: g.pet,
+      mode: "plan",
+      inFight: true,
+      fight: f,
+      line: "again",
+      jacket: true,
+    },
+  };
+  g.j.restore("home");
+  expect(g.fight).toMatchObject({ hp: 3, enemy: 6, shield: 1, snack: false });
+  expect(g.line).toBe("heavyA");
+  g.act("guard");
+  expect(g.fight).toMatchObject({ outcome: "won", hp: 3, enemy: 3, shield: 1 });
+  expect(g.j.run.page).toBe("victory");
+});
+
+it("keeps a resumed refill's exact draft, then reuses its charge once on a fresh retry", () => {
+  const g = plaza();
+  g.store = true;
+  g.j.run.lifted = g.j.run.recruit = true;
+  g.j.run.starter = "turtle";
+  g.j.page("brack");
+  g.j.initialized = true;
+  for (const id of [
+    "face",
+    "target:boss",
+    "strike",
+    "flame",
+    "go",
+    "spring",
+    "spark:0",
+    "spark:1",
+    "spark:2",
+    "digit:1",
+  ])
+    g.act(id);
+  const h = plaza();
+  h.j.available.home = structuredClone(g.j.available.home);
+  h.j.restore("home");
+  expect(h.fight).toMatchObject({ hp: 9, enemy: 22, bell: 0 });
+  expect(h.j.run.task).toMatchObject({ digits: "1", moved: [0, 1, 2] });
+  for (const id of ["digit:2", "check", "releasePower"]) h.act(id);
+  expect(h.fight.enemy).toBe(20);
+  for (let i = 0; i < 4; i++)
+    for (const id of ["strike", "bite", "go"]) h.act(id);
+  expect(h.mode).toBe("lost");
+  h.act("retry");
+  expect(h.fight).toMatchObject({ hp: 10, enemy: 24, shield: 1 });
+  for (const id of ["target:boss", "strike", "flame", "go"]) h.act(id);
+  expect(h.fight).toMatchObject({
+    hp: 9,
+    enemy: 20,
+    route: "spring",
+    shield: 0,
+  });
+  expect(h.j.run.rows.filter((row) => row.step === 2)).toHaveLength(1);
+  expect(h.j.run.rows.at(-1)?.independent).toBe(true);
+});
+
+it("counts the two independent frame strategies in the combined report without doubling observations", async () => {
+  const { Trail } = await import("../src/trail");
+  const g = plaza();
+  g.area = "mill";
+  g.mode = "roam";
+  g.interact("finish");
+  for (const id of [
+    "powerLift",
+    "spark:0",
+    "spark:1",
+    "digit:1",
+    "digit:3",
+    "check",
+    "releasePower",
+    "pullHandle",
+    "toBridge",
+    "face",
+    "target:boss",
+    "strike",
+    "flame",
+    "go",
+    "spring",
+    "spark:0",
+    "spark:1",
+    "spark:2",
+    "digit:1",
+    "digit:2",
+    "check",
+  ])
+    g.act(id);
+  const report = Object.create(Trail.prototype) as InstanceType<typeof Trail>;
+  const overview = report.reportOverview(structuredClone(g.j.run));
+  expect(overview.checked).toHaveLength(2);
+  expect(overview.verifiedRefs).toEqual(["P.11", "P.12"]);
+});

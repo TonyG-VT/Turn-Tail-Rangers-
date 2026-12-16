@@ -42,6 +42,7 @@ export type Fight = {
   rush?: boolean;
   unlocked?: boolean;
   pin?: Pin;
+  shellReady?: boolean;
   // At the creek, enemy is the swimmer. Zero leaf means the partner fled.
   leaf?: number;
   target?: CreekTarget;
@@ -211,6 +212,7 @@ export function flip(f: Fight, route: Route, bonus = f.boss ? 2 : 1): Fight {
       f.shield + (route === "mirror" ? bonus : 0) + (f.pin === "shell" ? 2 : 0),
     earned: route,
     earnedBonus: bonus,
+    ...(f.boss && f.pin === "shell" && { shellReady: true }),
     ...(f.boss
       ? { friendBell: !!bell && !!f.friendBell, legacyRefill: false }
       : { rush: route === "mirror" }),
@@ -368,6 +370,8 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   const hurt = Math.min(n.hp, incoming - block - absorb);
   const cracked = !!f.charm && absorb > 0;
   if (cracked) n.charm = false;
+  const shell = !!f.shellReady && absorb > 0;
+  if (shell) n.shellReady = false;
   n.shield -= absorb;
   n.hp -= hurt;
 
@@ -418,6 +422,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
     reflect,
     block,
     absorb,
+    shell,
     hurt,
     cracked,
     hitsBell,

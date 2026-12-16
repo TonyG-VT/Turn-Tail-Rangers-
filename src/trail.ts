@@ -1672,6 +1672,7 @@ export class Trail {
   baseRows(run = this.r): RecordRow[] {
     return [...run.history, ...run.rows].map((e) => ({
       ...question(1, "sum", e.pair[0], e.pair[1]),
+      demonstratedSkills: e.demonstratedSkills,
       id: e.id,
       session: e.session,
       at: e.at,
@@ -1694,7 +1695,7 @@ export class Trail {
       (a, b) => a.at - b.at,
     );
     const checked = rows.filter((r) => !r.example);
-    const unique = new Set(checked.map((r) => r.ref)),
+    const unique = new Set(checked.flatMap((r) => r.demonstratedSkills ?? [r.ref])),
       pass = checked.filter((r) => r.independent),
       masterCount = run.expedition?.badges.length ?? 0;
     const verifiedRefs = refs.flat().filter((key) => verified(rows, key));
@@ -1720,7 +1721,7 @@ export class Trail {
    .map((o, i) => {
      const h = rows.filter((r) => r.lesson === i);
      const codes = refs[i].map((k) => {
-       const r = h.filter((x) => x.ref === k && !x.example),
+       const r = h.filter((x) => (x.demonstratedSkills?.includes(k) ?? x.ref === k) && !x.example),
          node = grade.references.find((g) => g.code === k)!;
        return (
          "<div class='xref'><strong>" +

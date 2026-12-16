@@ -515,10 +515,16 @@ export class Journey {
       const { move } = t;
       r.task = undefined;
       if (move === "lift") {
-        g.rescueBeat("power", 1550, "flip", () => {
-          r.lifted = true;
-          this.page("lift", "lever");
-        });
+        g.rescueBeat(
+          "power",
+          1550,
+          "flip",
+          () => {
+            r.lifted = true;
+            this.page("lift", "lever");
+          },
+          { bonus: learn.shape(t).left },
+        );
       } else g.power(move, learn.shape(t).left);
       return;
     }
@@ -612,6 +618,7 @@ export class Journey {
       g.fight.boss && g.fight.outcome === "lost"
         ? retry(g.fight)
         : start(true, 0, "pup", true, this.run.reeds?.worn);
+    g.fight.shield = Number(!!g.store);
     g.fight.berry = g.berry;
     this.run.millHp = g.fight.max;
     g.inFight = true;
@@ -1216,6 +1223,8 @@ export class Journey {
           });
         return true;
       case "nickname":
+        if (r.page !== "meet" || !["Crumb", "Biscuit", "Scout"].includes(value))
+          return true;
         r.name = value;
         g.ui.render();
         this.save();

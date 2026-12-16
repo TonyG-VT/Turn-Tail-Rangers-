@@ -2,24 +2,22 @@ import type { Friend } from "./battle";
 import { image } from "./sound";
 import "./startArt.css";
 
-type Beat = "nell" | "charm" | "latch" | "jacket";
-const setting: Record<Beat, string> = {
-  nell: "opening/valley",
-  charm: "village",
-  latch: "ending/tracks",
-  jacket: "village",
-};
-
-// One safe frame between the HUD and the spoken line. The sets extend past
-// its edges so the latch and the wheel stay in view on either screen shape.
-const prop = (id: string, x: number, y: number, w: number, h: number) =>
-  `<image href="${image(id)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+type Beat = "nell" | "glove" | "charm" | "jacket";
+const prop = (
+  id: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  align = "xMidYMid",
+) =>
+  `<image href="${image(id)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${align}"/>`;
 const shade = (x: number, y: number, r: number) =>
   `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r / 6}" fill="url(#ranger-shadow)"/>`;
 const prize = (id: string, x: number, y: number, size: number) =>
   `<g transform="translate(${x} ${y})">
     <g class="find-item">
-      <circle r="${size * 0.86}" fill="url(#ranger-sun)"/>
+      <circle r="${id === "start/glove" ? size * 0.67 : size * 0.86}" fill="url(#ranger-sun)"/>
       ${prop(id, -size / 2, -size / 2, size, size)}
       <g fill="#fffde1" stroke="#fdc74b" stroke-width="2">
         <use href="#ranger-star" x="${-size * 0.46}" y="${-size * 0.31}"/>
@@ -29,56 +27,51 @@ const prize = (id: string, x: number, y: number, size: number) =>
     </g>
   </g>`;
 
-function nell() {
-  return `<path d="M-1400 81H424" stroke="#522c21" stroke-width="36"/>
-    <path d="M-1400 78H424" stroke="#b15522" stroke-width="24"/>
-    <path d="M-1400 70H424" stroke="#fcb751" stroke-width="6"/>
-    ${prop("opening/ledge", -627, 73, 656, 328)}
-    ${prop("opening/ledge", -109, 103, 496, 248)}
-    ${shade(171, 271, 108)}
-    ${prop("opening/appeal", 65, 73, 205, 201)}
-    <path d="M421 141V257" stroke="#612f1c" stroke-width="14"/>
-    <path d="M419 141V257" stroke="#ffc359" stroke-width="6"/>
-    ${prop("wheel", 341, 0, 160, 163)}
-    ${prop("basketlift", 338, 211, 166, 172)}
-    ${shade(806, 562, 183)}
-    <g transform="translate(1000 0) scale(-1 1)">
-      ${prop("wave", 29, 24, 350, 552)}
+// Reuse B3's riverbank coordinates and rock outline (OpeningStage.river).
+// The foreground rocks cover the near end of the ledge, as in the fall.
+function riverbank() {
+  const valley = prop("opening/valley", 0, -580, 2048, 2432);
+  return `<g transform="translate(0 222) scale(1.8) translate(-934 -590)">
+    ${valley}
+    ${shade(1098, 738, 96)}
+    ${prop("opening/ledge", 934, 590, 248, 156, "none")}
+    <clipPath id="near-bank">
+      <path d="M876 608 H928 Q929 632 943 641 Q957 652 966 668 Q979 669 984 684 Q972 687 985 696 Q994 707 981 720 Q988 728 1002 749 L1003 754 H876 Z"/>
+    </clipPath>
+    <g clip-path="url(#near-bank)">${valley}</g>
+  </g>`;
+}
+
+function nell(glove: boolean) {
+  // The post rests on the stone pier. Hang the basket's loop from the
+  // wheel above Crumb, leaving a clear gap under the basket for the drop.
+  return `${prop("beam", 10, 47, 468, 195)}
+    ${prop("basketlift", 351, 178, 152, 157)}
+    ${prop("wheel", 345, 26, 164, 167)}
+    ${shade(229, 425, 120)}
+    ${prop("opening/appeal", 118, 219, 216, 210)}
+    <g transform="translate(1840 100) scale(-1 1)">
+      ${prop("opening/ledge", 0, 0, 1240, 620)}
     </g>
-    ${prize("glove", 588, 342, 220)}`;
+    ${shade(798, 535, 207)}
+    <g transform="translate(1030 17) scale(-1 1)">
+      ${
+        glove
+          ? prop("start/wave", 0, 0, 421, 538) +
+            prize("start/glove", 375, 105, 184)
+          : prop("start/nell", 0, 0, 425, 538)
+      }
+    </g>`;
 }
 
 function charm(friend: Friend) {
-  return `${shade(680, 500, 241)}
-    ${prop("treasure", 518, 209, 316, 310)}
-    <g class="find-vines-left">${prop("thorns", 118, 340, 518, 219)}</g>
-    <g class="find-vines-right">${prop("thorns", 592, 347, 518, 218)}</g>
-    ${shade(284, 540, 223)}
+  return `${shade(683, 488, 228)}
+    ${prop("start/treasure", 524, 202, 320, 320)}
+    ${shade(274, 512, 215)}
     <g class="find-helper">
-      ${prop(friend, 97, friend === "bat" ? 98 : 198, 361, 351)}
+      ${prop(friend, 94, friend === "bat" ? 77 : 169, 361, 351, "xMidYMax")}
     </g>
-    ${prize("shield", 672, 154, 209)}`;
-}
-
-// Same door, posts and brass bolt as the reverse angle in the ending.
-// The fist meets the gap below the bolt. The bolt never moves here.
-function latch() {
-  return `${shade(482, 573, 1100)}
-    ${[-1161, -646, -131, 985, 1500].map((x) => prop("ending/fence", x, 198, 515, 375)).join("")}
-    ${[309, 935].map((x) => prop("ending/post", x, 143, 135, 435)).join("")}
-    ${prop("ending/gate", 500, 51, 491, 523)}
-    <g transform="translate(1073 0) scale(-1 1)">
-      ${prop("ending/latch", 388, 256, 314, 52)}
-    </g>
-    <g class="find-reach">
-      <g transform="translate(358 303) rotate(-20 110 125)">
-        <path d="M16 188L-460 1228H-74L129 212Z" fill="#0e747a" stroke="#4b281a" stroke-width="7"/>
-        <path d="M29 220L-397 1228" stroke="#44b6ae" stroke-width="15"/>
-        ${prop("glove", 0, 0, 220, 246)}
-      </g>
-    </g>
-    <path class="find-knock" d="M366 331l-40-20m32 48l-52 7m263-36l40-21m-33 49l50 8"
-      stroke="#fff6bd" stroke-width="12" stroke-linecap="round"/>`;
+    ${prize("start/shield", 680, 151, 229)}`;
 }
 
 function jacket(friend: Friend, equipped: boolean) {
@@ -93,8 +86,8 @@ function jacket(friend: Friend, equipped: boolean) {
   return `${prop("arch", 110, -76, 780, 798)}
     ${shade(496, 435, 161)}
     ${prize("jacket", 500, 241, 350)}
-    ${shade(189, 449, 144)}
-    ${prop(friend, 55, friend === "bat" ? 117 : 192, 261, 257)}
+    ${shade(262, 464, 112)}
+    ${prop(friend, 152, friend === "bat" ? 150 : 244, 220, 220, "xMidYMax")}
     <rect x="148" y="464" width="704" height="90" rx="45" fill="#10383b" stroke="#632f1e" stroke-width="11"/>
     <rect x="148" y="464" width="704" height="90" rx="45" fill="none" stroke="#ffc758" stroke-width="5"/>
     <g stroke="#ffecaf" stroke-width="3.4" stroke-linejoin="round">${hearts}</g>`;
@@ -102,15 +95,20 @@ function jacket(friend: Friend, equipped: boolean) {
 
 export function startArt(beat: Beat, friend: Friend, equipped = false) {
   const picture =
-    beat === "nell"
-      ? nell()
-      : beat === "charm"
-        ? charm(friend)
-        : beat === "latch"
-          ? latch()
-          : jacket(friend, equipped);
+    beat === "charm"
+      ? charm(friend)
+      : beat === "jacket"
+        ? jacket(friend, equipped)
+        : nell(beat === "glove");
+  // Frame the scenery and props in the same coordinates on either screen.
+  const scene =
+    beat === "charm"
+      ? prop("start/path", -318, -1047, 2310, 2002)
+      : beat === "jacket"
+        ? prop("mill", -870, -334, 2214, 1476)
+        : riverbank();
   return `<div class="start-art find-${beat}${equipped ? " equipped" : ""}" aria-hidden="true">
-    <img alt="" draggable="false" src="${image(setting[beat])}">
+    <svg class="find-scene" viewBox="0 0 1000 580">${scene}</svg>
     <svg viewBox="0 0 1000 580">
       <defs>
         <radialGradient id="ranger-sun">

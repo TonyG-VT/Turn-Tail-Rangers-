@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, a little before 9:39 PM: pause everything (owner, relayed to this thread by the WildSky Director thread)
+
+"Pause everything at a good stopping point and make sure to not lose any progress / We will be switching to a new account shortly with more room."
+
+Claude's note: the owner's words came through another Claude thread, not typed here. Turntail paused the same way as the studio's other threads: nothing new starts, jobs already running on Codex and Gemini finish on their own and save their files, nothing is deleted, and `docs/lead/LEAD-STATE.md` lists the exact next step for each, to resume after the account switch.
+
 ### 15 Dec 2026, about 9:00 PM: send finished updates to Netlify (owner, typed in the Claude app)
 
 "Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version"
@@ -43,6 +49,12 @@ Answer: "Yes, keep it"
 
 
 
+
+Tess, second try (about 9:22 PM). Sent: `play/listen/Tess-fourth.m4a` and `play/listen/Tess.png` (three of her own lines, the game's current voice first, then the new voice, an ElevenLabs Voice Design voice, id `Tc0NAbqvVE1MoYbywcKO`, which passed the new echo check and a blind listen as a girl of about 7 to 10). Asked: "Tess's new voice (the file Tess-fourth, with her picture): does it fit her, and should she keep it?" Options: "Yes, keep it" (All 17 of Tess's lines are already recorded in this voice and checked. They go into the game in the next build, along with Nell, Pip and Otto.), "No, try again" (The team makes new choices for Tess. If you can, say in Other what's off (age, energy, the recording).)
+
+Answer: "Yes, keep it"
+
+Claude's note: Tess keeps this voice (called Penny in the voice job's notes). Her 17 lines are in `~/ai-runs/turntail/voice-recast4-2026-12-15/lines/Tess/`.
 
 ### 15 Dec 2026, about 6:44 PM: more variety of tasks and places, and the RPG side: gear, loot, power-ups (owner, typed in the Claude app)
 

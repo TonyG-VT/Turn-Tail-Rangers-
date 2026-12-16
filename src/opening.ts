@@ -12,7 +12,7 @@ export const narration = 13;
 export const end = 19.8;
 export const fadeStart = end - 0.62;
 export const questionHold = fadeStart - 0.16;
-export const cuts = [0, 1.33, 4.5, 7, 9, 10.32, narration, 16] as const;
+export const cuts = [0, 1.57, 4.5, 7, 9, 10.32, narration, 16] as const;
 const stills = [0.31, 3.9, 6.27, 8, 9.78, 10.62, 14.3, 17.9];
 const subtitles = lines.story.split(/(?<=!) /);
 
@@ -84,37 +84,36 @@ function camera(shot: number, t: number) {
 export function stageView({ shot, view, t }: OpeningFrame, aspect: number) {
   const close = [0, 5, 7].includes(shot);
   const tight = close ? 0.25 * ease(1.6 - aspect, 0, 0.85) : 0;
-  // In portrait, look up the road, follow Brack in and hold on the
-  // horn and handle. Pull back to both banks by the first moving board.
-  // Blend in screen space so the projected motion eases at both ends.
   const portrait = ease(1.25 - aspect, 0, 0.5);
-  if (portrait && t > 3.55 && t < 6.53) {
-    const follow = ease(t, 4.74, 5.98);
-    const road = portrait * (ease(t, 3.55, 4.56) - follow);
-    const hit = portrait * (follow - ease(t, clack + 0.09, 6.53));
-    const banks = 1 - road - hit;
-    const runway = Math.max(1000, Math.min(1280, aspect * 2100));
-    const width = 1 / (banks / 1000 + road / runway + hit / 513);
+  // Frame the entire approach, strike and fall once. Keep the right bank
+  // fixed and include the road to the left where the painting is tall enough.
+  if (portrait && shot >= 1 && shot <= 4) {
+    const road = Math.max(0, Math.min(240, aspect * 2100 - view.width));
+    const width = view.width + portrait * road;
     const height = width / aspect;
     return {
-      x: width * (banks * 0.52 + (road * 240) / runway + (hit * 551) / 513),
-      y: Math.max(-580, 480 - height / 2),
+      x: view.cx + view.width / 2 - width,
+      y: Math.max(-580, view.cy - height / 2),
       width,
       height,
     };
   }
-  // On a panorama, leave height above the far rail and below the shelf.
+  // Give both panoramic close-ups the same shelf and caption margins.
+  // Keep Mom's toes outside the upper right corner of each one.
   const wide = ease(aspect, 1.78, 2.32);
-  const shelf = shot === 7;
-  const headroom = shot === 6 || shelf ? 54 : 0;
+  const shelf = shot === 5 || shot === 7;
+  const headroom = shelf ? 222 - view.height : shot === 6 ? 78 : 0;
   const width = Math.max(
     view.width * (1 - tight),
     (view.height + wide * headroom) * aspect,
   );
   const height = width / aspect;
-  const cy = view.cy + wide * (shot === 6 ? -12 : shelf ? 23 : 0);
+  // On a narrow screen follow the bound until both front paws land.
+  const follow = shot === 0 ? 132 * tight * ease(t, 0.8, cuts[1]) : 0;
+  const cx = view.cx + (shelf ? (1060 - view.cx) * wide : follow);
+  const cy = view.cy + (shelf ? (676 - view.cy) * wide : 0);
   return {
-    x: view.cx - width / 2 - (shelf ? 22 * wide : 0),
+    x: cx - width / 2,
     y: Math.max(-580, cy - height / 2),
     width,
     height,
@@ -131,28 +130,35 @@ export function boardPoint(degrees: number, along: number, depth = 0) {
   };
 }
 
-export const slip = 9.12;
+export const slip = 8.91;
+export const miss = 9.12;
+export const hopStart = 5.9;
+export const hopEnd = 6.29;
+export const hopLength = 32;
 export const catches = [7.23, 7.85, 8.44, 8.89];
 export const railEnds = [18, 280] as const;
 
-// The last skid runs diagonally out through the gap on the river side.
-// Keep travelling downhill, with no pivot, pause or change of direction.
+// The charge sends Crumb one short bound closer to Mom. The four claw
+// catches work him toward the near side, leaving the final skid parallel
+// to the boards until the near forepaw misses.
 export function deckPosition(t: number) {
+  const hop = hopLength * ease(t, hopStart, hopEnd);
   const slide =
-    4 * ease(t, 6.56, 7.23) +
-    5 * ease(t, 7.25, 7.85) +
-    6 * ease(t, 7.87, 8.44) +
-    7 * ease(t, 8.46, 8.89) +
-    5 * ease(t, 8.91, release);
+    10 * ease(t, 6.56, 7.23) +
+    10 * ease(t, 7.25, 7.85) +
+    8 * ease(t, 7.87, 8.44) +
+    2 * ease(t, 8.46, 8.89) +
+    29 * ease(t, slip, release);
   const depth =
-    47 - 34 * ease(t, 8.61, release) - 13 * progress(t, slip, release) ** 2;
-  return { along: 203 - slide, depth };
+    47 - 34 * ease(t, 8.1, slip) - 13 * progress(t, miss, release) ** 2;
+  return { along: 203 + hop - slide, depth };
 }
 
-// The rear feet skid off first. He rights himself once, by the slope
-// of the deck, reaching down to take the weight before the belly lands.
+// Lead the turn with the shoulders, then blend back into the original
+// flight as the back paws let go. The centre of mass stays on its arc.
 export function tilt(t: number, lift: number) {
-  return -lift * (1 - ease(t, release, impact - 0.04));
+  const tip = ease(t, 9.16, 9.45) - ease(t, 9.45, 9.8);
+  return -lift * (1 - ease(t, release, impact - 0.04)) + 22 * tip;
 }
 export function fallPose(t: number) {
   const spread = Math.sin(Math.PI * progress(t, release, impact));
@@ -163,11 +169,11 @@ export function fallPose(t: number) {
 
 // Track the middle of the actual torso between shoulder and hip. Drive
 // this point ballistically so changing the limb pose cannot steer him.
-export function chestOffset(t: number) {
+export function chestOffset(t: number, angle = tilt(t, 48)) {
   const { extend, breath } = fallPose(t);
   const x = -4;
   const y = -22.5 - 1.1 * breath - 12 * extend;
-  const a = radians(tilt(t, 48));
+  const a = radians(angle);
   return {
     x: x * Math.cos(a) - y * Math.sin(a),
     y: x * Math.sin(a) + y * Math.cos(a),
@@ -185,7 +191,7 @@ export function footfall(i: number, front: boolean, near: boolean) {
   return runStart + (i + (front ? 0 : 0.5)) * period + (near ? 0 : 0.06);
 }
 
-// The first bound crosses the cut in mid-flight. Each pad touches its
+// The cut follows the second forepaw contact. Each pad touches its
 // own mark for the whole stance, even while the chest brakes overhead.
 export function stride(t: number, front: boolean, near: boolean) {
   const first = footfall(0, front, near);
@@ -230,15 +236,19 @@ export function crossing(t: number, lift: number) {
   }
   const { along, depth } = deckPosition(t);
   const edge = boardPoint(lift, along, depth);
-  if (t <= release) return edge;
+  if (t <= miss) return edge;
   if (t >= impact) return landing;
-  const f = progress(t, release, impact);
-  const start = chestOffset(release);
-  const finish = chestOffset(impact);
   const offset = chestOffset(t);
+  if (t <= release) {
+    const centre = chestOffset(t, -lift);
+    return { x: edge.x + centre.x - offset.x, y: edge.y + centre.y - offset.y };
+  }
+  const f = progress(t, release, impact);
+  const start = chestOffset(release, -48);
+  const finish = chestOffset(impact);
   const x = edge.x + start.x;
   const y = edge.y + start.y;
-  const coast = ((impact - release) * 26) / (release - slip);
+  const coast = ((impact - release) * 26) / (release - miss);
   return {
     x: x + (landing.x + finish.x - x) * f - offset.x,
     y: y + coast * f + (landing.y + finish.y - y - coast) * f * f - offset.y,
@@ -249,7 +259,7 @@ export function openingFrame(seconds: number, motion = true) {
   const shot = cuts.filter((start) => seconds >= start).length - 1;
   const t = motion ? seconds : stills[shot];
   const lever = 1 - (1 - progress(t, clack, latch)) ** 2;
-  const lift = 8 * ease(t, 6.53, 6.83) + 40 * ease(t, 6.83, 9);
+  const lift = 48 * ease(t, 6.53, 9);
   return {
     shot,
     t,

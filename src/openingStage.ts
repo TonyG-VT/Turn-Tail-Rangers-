@@ -3,7 +3,7 @@ import {
   stageView,
   impact,
   hinge,
-  slip,
+  miss,
   landing,
   progress,
   radians,
@@ -25,6 +25,7 @@ export const cels = [
 ] as const;
 type ImageSource = (name: string) => HTMLImageElement | HTMLCanvasElement;
 const tau = Math.PI * 2;
+const waterfall = { x: 975, y: 530, width: 310, height: 270 };
 
 // Follow the banks of valley.webp, leaving room for each ribbon to
 // sample 2.5 px across and 3.7 px downstream. The narrow necks follow
@@ -35,8 +36,9 @@ const channel = new Path2D(
    Q1196 306 1233 307 L1232 314 Q1204 320 1186 373
    Q1188 382 1221 392 L1205 427 Q1182 429 1171 468
    Q1180 481 1245 485 Q1243 498 1268 506 L1268 563
-   Q1160 578 1190 604 Q1160 615 1150 661
-   C1159 680 1204 689 1244 692 Q1250 693 1244 697
+   Q1174 575 1177 589 Q1178 599 1201 596 Q1206 598 1193 604
+   Q1184 609 1177 620 C1165 623 1158 641 1154 658
+   C1151 680 1210 682 1244 692 Q1250 693 1244 697
    Q1220 703 1211 757 Q1214 766 1238 770 Q1239 781 1269 790
    Q1263 814 1295 824 L1270 878 Q1221 879 1207 919
    Q1214 931 1252 938 L1288 966 Q1285 982 1300 998 L1295 1055
@@ -69,6 +71,7 @@ const falls = [
 ];
 export class OpeningStage {
   private c: CanvasRenderingContext2D;
+  private banks?: HTMLCanvasElement;
   constructor(
     canvas: HTMLCanvasElement,
     private source: ImageSource,
@@ -96,6 +99,27 @@ export class OpeningStage {
     c.fillStyle = color;
     c.fillRect(-1, -1, 2, 2);
     c.restore();
+  }
+  // Feather moving foam into the still painting along both sides of the
+  // ledge waterfall. Paint this small, translucent border just once.
+  private waterfallBanks(bg: HTMLImageElement | HTMLCanvasElement) {
+    if (this.banks) return this.banks;
+    const banks = document.createElement("canvas");
+    banks.width = waterfall.width;
+    banks.height = waterfall.height;
+    const mask = banks.getContext("2d")!;
+    mask.translate(-waterfall.x, -waterfall.y);
+    mask.lineJoin = "round";
+    for (let width = 20; width >= 2; width -= 2) {
+      mask.lineWidth = width;
+      mask.globalAlpha = 2 / width;
+      mask.stroke(channel);
+    }
+    mask.globalAlpha = 1;
+    mask.globalCompositeOperation = "source-in";
+    mask.drawImage(bg, 0, -580);
+    this.banks = banks;
+    return banks;
   }
   private river(t: number, y0: number, y1: number) {
     const c = this.c,
@@ -173,6 +197,8 @@ export class OpeningStage {
         c.fill();
       }
     }
+    c.globalAlpha = 1;
+    c.drawImage(this.waterfallBanks(bg), waterfall.x, waterfall.y);
     c.restore();
     this.shadow(1098, 738, 96, 36, 0.56, -6);
     // Keep the pier and its footing registered to the hinge. Shorten
@@ -432,7 +458,7 @@ export class OpeningStage {
       if (view.x < 1010 && view.y < 525) drawBrack(c, this.source, t, lever);
     }
     if (t < release) {
-      const skid = progress(t, slip, release);
+      const skid = progress(t, miss, release);
       this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75 * (1 - skid), -lift);
     } else
       this.shadow(

@@ -11,6 +11,11 @@ const pivotX = 939,
   pivotY = 402;
 const swing = Math.atan2(46, 111);
 const armLength = Math.hypot(46, 111) * metal;
+// A wider field of view in portrait needs a larger enamel target. Keep
+// the ball centered on the shaft, and aim the horn and spark at its rim.
+function knobScale(c: Canvas) {
+  return 1 + 0.4 * ease(1 - c.canvas.width / c.canvas.height, 0, 0.25);
+}
 function knob(lever: number) {
   const theta = swing * (2 * lever - 1);
   return {
@@ -61,7 +66,9 @@ function piece(
 function linkage(c: Canvas, art: Art, t: number) {
   c.save();
   const p = progress(t, clack + 0.13, latch + 0.06);
-  const rod = new Path2D("M958 437 L987 445 Q992 447 992 454 V512");
+  // Run the elbow high on the stone so the raised back rail clears
+  // its fitting. The lower end stays pinned to the far bearing.
+  const rod = new Path2D("M958 421 L987 429 Q992 431 992 438 V512");
   c.lineCap = "round";
   for (const [width, color] of [
     [11, "#411e13"],
@@ -75,7 +82,7 @@ function linkage(c: Canvas, art: Art, t: number) {
     c.translate(-0.43, 0);
   }
   c.restore();
-  for (const y of [450, 485, 507]) {
+  for (const y of [434, 485, 507]) {
     c.save();
     c.translate(992, y);
     c.beginPath();
@@ -84,7 +91,7 @@ function linkage(c: Canvas, art: Art, t: number) {
     c.drawImage(art("wheel"), 94, 97, 84, 84, -9, -9, 18, 18);
     c.restore();
   }
-  if (p > 0 && p < 1) flare(c, 992, 447 + 64 * p, 16, Math.sin(p * Math.PI));
+  if (p > 0 && p < 1) flare(c, 992, 431 + 80 * p, 16, Math.sin(p * Math.PI));
   // Capstone and dressed blocks set into the same garden wall as the
   // bridge support. Darken the recess so the red ball reads against stone.
   shade(c, pivotX - 4, 461, 81, 19);
@@ -141,12 +148,24 @@ function drawLever(c: Canvas, art: Art, lever: number) {
   c.beginPath();
   c.arc(137, 41, 39, 0, 2 * Math.PI);
   c.fill();
+  c.save();
   c.clip(
     new Path2D(
       "M88 0 H180 V90 L139 94 L105 153 Q92 158 77 152 L102 84 L88 70 Z",
     ),
   );
   c.drawImage(plate, 0, 0);
+  c.restore();
+  const scale = knobScale(c);
+  if (scale > 1) {
+    c.translate(137, 41);
+    c.scale(scale, scale);
+    c.beginPath();
+    c.arc(0, 0, 41, 0, 2 * Math.PI);
+    c.fill();
+    c.clip();
+    c.drawImage(plate, -137, -41);
+  }
   c.restore();
 }
 
@@ -185,25 +204,25 @@ function step(t: number, front: boolean, near: boolean) {
     x += (mark - x) * ease(t, from, to);
     lift += height * arc(t, from, to);
   };
-  // The near forehoof rakes back, catches his weight on the strike,
-  // steps back on the rebound and paws the stones as he lifts his chin.
+  // Step back in two diagonal pairs. The near forehoof moves first,
+  // leaving time for the beard to lift clear of the far forehoof.
+  const transfer = 6.68;
   if (front && near) {
     move(5.35, 5.55, 773, 0.9);
     move(5.55, 5.86, 740, 0);
     move(5.98, clack, 798, 1.24);
-    move(6.66, 6.91, 765, 0.8);
+    move(latch, transfer, 765, 1.05);
     move(8.13, 8.52, 797, 1.48);
     move(8.52, 8.83, 748, 0);
   } else if (front) {
     move(5.95, 6.14, 852, 0.78);
-    move(6.52, 6.74, 814, 0.7);
+    move(transfer, 6.91, 814, 1.05);
   } else if (near) {
     move(5.76, 5.95, 660, 0.68);
-    // Both hind hooves stay down until the lever reaches its stop.
-    move(6.55, 6.74, 649, 0.72);
+    move(transfer, 6.91, 649, 0.82);
   } else {
     move(5.7, 5.94, 704, 0.56);
-    move(6.7, 6.92, 701, 0.56);
+    move(latch, transfer, 701, 0.72);
   }
   return { x, y, lift };
 }
@@ -304,7 +323,7 @@ function impactLight(c: Canvas, t: number, lever: number) {
   if (t < clack || p >= 1) return;
   const ball = knob(lever);
   c.save();
-  c.translate(ball.x - 40 * metal, ball.y);
+  c.translate(ball.x - 40 * metal * knobScale(c), ball.y);
   flare(c, 0, 0, 20, 1 - p);
   c.globalAlpha = 1 - p * p;
   for (let i = 0; i < 7; i++) {
@@ -355,7 +374,7 @@ function puff(c: Canvas, t: number, x: number, y: number, breath = false) {
   c.restore();
 }
 
-function drawRam(c: Canvas, art: Art, t: number, lever: number) {
+function drawRam(c: Canvas, art: Art, t: number) {
   const dip = ease(t, 5.46, 5.93) - ease(t, latch, 6.89);
   const lunge = progress(t, 5.94, clack) ** 1.72;
   const load = ease(t, 5.34, 5.89) * (1 - lunge);
@@ -372,10 +391,10 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   const sway = Math.sin((t - 7) * 2.8) * ease(t, 6.9, 7.5);
   const snort = arc(t, 7.48, 7.98);
   const lean = ease(t, 8.95, 10) - ease(t, 13.12, 13.85);
-  // At first contact the outer horn (11,156 in drive.webp) meets
-  // the left edge of the ball. Keep it there through the entire throw.
-  const ball = knob(lever);
-  const contactX = ball.x - 40.5 * metal - (225 - 11) * size;
+  // Strike the resting knob with the outer horn (11,156 in drive.webp).
+  // The handle swings away on its own while Brack absorbs the hit.
+  const ball = knob(0);
+  const contactX = ball.x - 40.5 * metal * knobScale(c) - (225 - 11) * size;
   const contactY = ball.y - (156 - 141) * size;
   const rest = approach(t) + 8 * ease(t, 6.91, 7.35);
   const x =
@@ -386,8 +405,8 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
     10 * strut +
     10 * lean -
     6 * toss;
-  // Fold the shoulders over the planted forehooves while the horn
-  // follows the knob. The neck takes up the difference during recoil.
+  // Fold the shoulders over the planted forehooves. The neck takes
+  // up the difference during recoil.
   const y =
     394 -
     9 * plant ** 2 +
@@ -461,7 +480,7 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
     (1 - dip);
   // The shoulder travels independently of the last few units of neck
   // extension. The leading brass tip overlaps the rim of the enamel.
-  const hx = x + 43 + 10 * dip + 9 * drive + (2 + 3.7 * lever) * drive;
+  const hx = x + 43 + 10 * dip + 11 * drive;
   const hy =
     (y - 67 + 23 * dip - 8 * toss + 11 * snort + 7 * lean) * (1 - drive) +
     contactY * drive;
@@ -539,6 +558,6 @@ export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
   linkage(c, art, t);
   drawLever(c, art, lever);
   c.restore();
-  if (t >= 3.45) drawRam(c, art, t, lever);
+  if (t >= 3.45) drawRam(c, art, t);
   impactLight(c, t, lever);
 }

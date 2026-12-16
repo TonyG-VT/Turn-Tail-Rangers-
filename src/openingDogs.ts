@@ -2,7 +2,11 @@ import {
   catches,
   ease,
   impact,
-  slip,
+  miss,
+  hinge,
+  hopStart,
+  hopEnd,
+  hopLength,
   tilt,
   fallPose,
   progress,
@@ -422,6 +426,12 @@ function profile(c: Ctx, atlas: ReturnType<Art>, t: number) {
   }
   c.restore();
 }
+// Interpolate landmarks between the three painted angles in opening-turn.
+function turnLandmarks(index: number) {
+  const mid = Math.min(index, 12) / 12;
+  const end = Math.max(0, index - 12) / 12;
+  return (a: number, b: number, d: number) => a + (b - a) * mid + (d - b) * end;
+}
 // Two warm cream ovals over the brown coat. The soft fringe lets the
 // brush marks show through. Follow the same three angles as the turn
 // sheet, retaining the narrow worried crease below each marking.
@@ -448,10 +458,7 @@ function browSpots(c: Ctx, index: number) {
     spot(314, 124, 0.36, 15, 10);
     return;
   }
-  const mid = Math.min(index, 12) / 12;
-  const end = Math.max(0, index - 12) / 12;
-  const blend = (a: number, b: number, d: number) =>
-    a + (b - a) * mid + (d - b) * end;
+  const blend = turnLandmarks(index);
   spot(
     blend(234, 200, 166),
     blend(126, 126, 103),
@@ -467,6 +474,12 @@ function browSpots(c: Ctx, index: number) {
     blend(11, 14, 16),
   );
 }
+// Finish turning just as "Can you" begins. The muzzle, eyes and head
+// all use the same clock, including the end of the wide shot.
+export function faceChild(t: number) {
+  return ease(t, 15.36, 16.1);
+}
+
 function pupHead(c: Ctx, art: Art, t: number) {
   const pup = art("opening/pupRig");
   const yelp = hold(t, 0.234, 0.274, 0.397, 0.445);
@@ -519,10 +532,9 @@ function pupHead(c: Ctx, art: Art, t: number) {
     browSpots(c, -1);
     mouth(c, 329, 262, yelp);
   } else {
-    // Follow the charge all the way over the shoulder. Pass through front
-    // view on the return, once the red handle has reached the stop.
-    const back = hold(t, 4.76, 5.27, 6.09, 6.58);
-    const player = ease(t, 16.14, 16.91);
+    // The eyes return to Mom just before he springs.
+    const back = hold(t, 4.76, 5.27, 5.56, 5.98);
+    const player = faceChild(t);
     const yaw = 1 - 2 * back - player;
     const index = Math.round(24 * (1 - Math.abs(yaw)));
     c.scale(yaw < 0 ? -1 : 1, 1);
@@ -578,12 +590,66 @@ function pupHead(c: Ctx, art: Art, t: number) {
     } else if (index === 0) {
       lids(c, pup, 40, -99, 33, 33, lid);
       lids(c, pup, 116, -133, 18, 24, lid);
+    } else if (player > 0 && lid > 0) {
+      // The blink before the question now falls inside the head turn.
+      const blend = turnLandmarks(index);
+      lids(c, pup, blend(40, -12, -57), blend(-99, -99, -121), 34, 34, lid);
+      lids(
+        c,
+        pup,
+        blend(116, 97, 63),
+        blend(-133, -134, -121),
+        blend(18, 26, 33),
+        blend(24, 27, 33),
+        lid,
+      );
     }
   }
   c.restore();
 }
 
-export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
+// Draw the missed reach and the weight transfer in the plane of the
+// beam. A toe at distance zero is on the top edge. Positive is over
+// the lip. Keep the supporting soles flat while the spine tips forward.
+function slipFoot(
+  { crumb, lift, t }: OpeningFrame,
+  toe: Point,
+  front: boolean,
+  near: boolean,
+  spread: number,
+) {
+  const a = radians(lift);
+  const turn = radians(tilt(t, lift) + lift);
+  const normal =
+    (crumb.x - hinge.x) * Math.sin(a) + (crumb.y - hinge.y) * Math.cos(a);
+  const dx = Math.sin(turn),
+    dy = Math.cos(turn);
+  if (front && near) {
+    // The near wrist folds, then reaches past the beam into open air.
+    const reach = hold(t, miss, 9.33, 9.42, 9.68);
+    toe.x -= 22 * reach;
+    toe.y += 22 * reach - 3 * arc(t, 9.04, miss);
+    toe.roll = 0.84 * reach + 0.3 * spread;
+    return;
+  }
+  if (front) {
+    const follow = hold(t, 9.23, 9.38, 9.49, 9.65);
+    toe.x -= 6 * follow;
+    toe.y += 15 * follow;
+  }
+  const plant = front
+    ? hold(t, miss, 9.19, 9.21, 9.32)
+    : hold(t, miss, release, near ? 9.47 : 9.51, near ? 9.63 : 9.68);
+  const pad = near ? 0 : -4;
+  const correction = plant * (pad - normal - toe.x * dx - toe.y * dy);
+  toe.x += dx * correction;
+  toe.y += dy * correction;
+  const roll = front ? 0.19 : near ? -0.21 : 0.27;
+  toe.roll = -turn * plant + roll * spread * (1 - plant);
+}
+
+export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
+  const { crumb, lift, t } = frame;
   const pup = art("opening/pupRig"),
     family = art("opening/familyRig");
   const bow = 1 - ease(t, 0.72, 1.09);
@@ -596,14 +662,14 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   const drop = progress(t, release, impact);
   const roll = ease(drop, 0, 0.92);
   const { spread: fly, extend, gather, breath: breathing } = fallPose(t);
-  const skid = ease(t, slip, release + 0.15);
+  const skid = ease(t, miss, release + 0.15);
   const flatten = hold(t, impact, 10.065, 10.095, 10.24);
   const settle = arc(t, 10.17, 10.39);
   const up = ease(t, 10.29, 11.42),
     sit = ease(t, 10.92, 11.93);
   const breath =
     breathing + 1.7 * arc(t, 10.49, 10.99) - 1.1 * arc(t, 10.99, 11.33);
-  const turn = hold(t, 4.71, 5.25, 6.09, 6.58);
+  const turn = hold(t, 4.71, 5.25, 5.58, 5.99);
   const lean = hold(t, 13.85, 14.45, 15.14, 15.68);
   const offer = ease(t, 16.85, 17.46);
   const whine = arc(t, 17.89, 18.38);
@@ -614,9 +680,19 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   // The front and rear of the body ride separate suspension arcs.
   let pull = 0;
   for (const at of catches) pull += arc(t, at - 0.11, at + 0.14);
-  const load = arc(t, 0.55, 0.89) + arc(t, 5.12, 5.59);
+  const load =
+    arc(t, 0.55, 0.89) +
+    arc(t, 5.12, 5.59) +
+    1.4 * arc(t, 5.69, hopStart) +
+    1.4 * arc(t, 6.25, 6.51);
   const bound = arc(t, 0.91, 1.45);
-  const bob = 8 * airborne + 10 * bound + breath * 1.1 + 4 * pull - 4 * load;
+  const bob =
+    8 * airborne +
+    10 * bound +
+    breath * 1.1 +
+    (4 - 3 * ease(t, 8.6, 8.78)) * pull -
+    4 * load +
+    18 * arc(t, hopStart, hopEnd);
   // Each end takes the weight in turn. Compress just after contact and
   // extend at push-off without taking the planted toes along.
   const frontLoad = running * Math.max(0, Math.cos(cycle - 1)) ** 2;
@@ -672,6 +748,22 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
         bend,
       };
     }
+    if (t >= hopStart - 0.07 && t < hopEnd + 0.09) {
+      // Front feet lead and hind feet push off last. Each pair has
+      // separate lift and contact times with both ends planted in world space.
+      const delay = (near ? 0 : 0.04) + (front ? -0.07 : 0.05);
+      const phase = progress(t, hopStart + delay, hopEnd + delay);
+      const arch = sin(Math.PI * phase);
+      return {
+        x:
+          (front ? 18 + 17 * low : -32 - (near ? 16 : 49) * low) +
+          d +
+          hopLength * (ease(phase, 0, 1) - ease(t, hopStart, hopEnd)),
+        y: floor - (front ? 16 : 13) * arch,
+        bend: 0.72 * arch,
+        roll: (0.5 - 0.7 * phase) * arch,
+      };
+    }
     const claw = near
       ? pull
       : catches.reduce((a, at) => a + arc(t, at + 0.04, at + 0.27), 0);
@@ -691,13 +783,17 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
           6 * sin(Math.PI * step),
       };
     }
+    // Draw the front paws closer under him as the deck narrows in
+    // projection. The far wrist needs room to clear the uphill post.
+    const tucked = hold(t, 7.95, 8.36, 8.94, 9.21);
     const lifted = near ? 0 : lean + offer;
     return {
       x:
         18 +
         d +
         low * 17 +
-        12 * claw -
+        (12 - 9 * hold(t, 8.23, 8.4, 9.05, 9.14)) * claw -
+        (near ? 8 : 17) * tucked -
         (near ? 12 : 5) * fly +
         (near ? 0 : 14 * lean + 9 * offer + 1.4 * whine),
       y:
@@ -712,6 +808,12 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     nearFore = foot(true, true);
   const nearHind = foot(false, true),
     farHind = foot(false, false);
+  if (t > 9.04 && t < 9.68) {
+    slipFoot(frame, nearFore, true, true, fly);
+    slipFoot(frame, farFore, true, false, fly);
+    slipFoot(frame, nearHind, false, true, fly);
+    slipFoot(frame, farHind, false, false, fly);
+  }
   const raised = lean + offer;
   leg(c, pup, hip, farHind, false, false, 0.27 * fly, rearLoad + 0.7 * fly);
   leg(
@@ -788,7 +890,10 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   part(c, pup, scarf, shoulder.x, shoulder.y - 6, 42, scarfAngle, 0.49, 0.28);
   const chin = arc(t, 10.29, 10.93) * 5 + 3 * arc(t, 10.81, 11.25);
   const follow = 2 * hold(t, 10.02, 10.08, 10.13, 10.34);
-  const dip = 3 * arc(t, 16.2, 16.8) + 3 * arc(t, 5.19, 5.66);
+  const dip =
+    3 * arc(t, 15.4, 16.08) +
+    3 * arc(t, 5.19, 5.66) -
+    3 * hold(t, 9.17, 9.44, 9.51, 9.74);
   const headX =
     shoulder.x +
     10 +
@@ -796,7 +901,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     14 * turn +
     9 * low -
     11 * up -
-    6 * ease(t, 16.24, 16.9) -
+    6 * faceChild(t) -
     5 * fly +
     4 * swing;
   const headY =
@@ -828,7 +933,8 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
         15 * fly -
         11 * roll -
         11 * up +
-        8 * ease(t, 16.38, 16.98) +
+        27 * hold(t, 9.1, 9.43, 9.5, 9.77) +
+        8 * faceChild(t) +
         12 * offer -
         6 * whine -
         9 * arc(t, 10.9, 11.93),

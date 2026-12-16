@@ -1,6 +1,6 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 16 Dec 2026, 4:22 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 16 Dec 2026, 4:32 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
@@ -63,6 +63,7 @@ THE STUDIO'S JOB GUARD LANDED (the studio thread's ask, about 2:28 AM 16 Dec; `~
 
 How the Turntail lead applies it (Claude's working choices):
 - Every new job prompt carries those five lines and a short 'done when'. The opening's fix rounds stop asking for new proof tools (round 7 wrote masks.mjs, bounds.mjs, outline.mjs and more).
+- CREATURE PLAN Q&A 4:32 AM: the owner asked if the plan is for the demo or all of Grade 1 and the taxonomy, and if there's a fuller plan: answered (all of Grade 1: 20 places, about 30 creatures, 118 lessons, 357 skills; the Millbrook chapter first, which would be the next demo; the full DIRECTION-FINAL.md, 27,357 words, sent as a file). He said the taxonomy should use IXL: it already does (all 357 match the studio's IXL list exactly). OPEN: his story question. The plan has Crumb home and Brack beaten in Millbrook, then the parade story, the Heart Keeper last; he understood the whole game as getting Crumb home with Brack as the final boss. Asked which he wants (lead's recommendation: his version).
 - CHECK CRON OFF 4:22 AM: 88cbe431 deleted; no Turntail job is running and the only open item, the creature plan, waits for the owner's own message. The legs job's last hourly line (4:07 AM, 'loop sign: one log line 75 times') needs nothing: it ended with done.json and its result is live. Start a new check (CronCreate) with the next job.
 - B3 LIVE on Netlify 4:12 AM (deploy 6b2255920d50422438e105e8; merged into main as 54b33b6, main rebuilds it byte for byte, 103 tests; served tests passed in Chromium and WebKit; the opening plays to Pick your ranger in about 20 s; all seven files match by sha1). The opening is DONE; its follow-up list waits for the owner's call (nothing runs on it). OPEN: the creature plan's approve-or-fix question (sent about 3:55 AM; he answered only the fall).
 - B3 PASSED BY THE OWNER about 4:06 AM: "It passes and see how fast you fixed a simple task" (DECISIONS.md). The legs job ended 4:07 AM with done.json (exit 0, branch at 54e64f6, freeze sha matches). NEXT: merge into main, freeze B3, Netlify, tell him.

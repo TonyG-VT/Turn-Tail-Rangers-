@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 4:32 AM: IXL for the taxonomy (owner, typed in the Claude app)
+
+"It should use IXL for the taxonomy as well, which has all been researched and listed somewhere here in the system for the other math games."
+
+Claude's note: checked at once. The game's 357 Grade 1 references (`docs/source/Turntail-Grade-1-Coverage.csv`, 118 lessons in 20 places) are IXL's whole Grade 1 math list: the same codes, permanent IDs and titles as the studio's IXL research (`~/ai-runs/math-game/ixl-k5/grades.csv`, 357 Grade 1 math skills in 41 categories), with none missing and none extra. So the game and the creature plan already rest on IXL. The open taxonomy work is the links from those IXL skills to Common Core and to Varsity Tutors' own skills (97 unresolved, 260 to confirm, Understanding Tens with no lesson). In the same message he asked whether the whole game is getting Crumb home with Brack as the final boss; in the plan, Crumb gets home and Brack is beaten in Millbrook, the first place, then the story turns to bringing the families home for the parade, and the Heart Keeper at the twentieth place is the last boss. Asked him which story he wants.
+
 ### 16 Dec 2026, about 4:06 AM: Crumb's new fall passes (owner, typed in the Claude app)
 
 "It passes and see how fast you fixed a simple task"

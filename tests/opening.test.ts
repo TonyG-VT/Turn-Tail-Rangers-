@@ -3,7 +3,8 @@ import {
   boardPoint,
   clack,
   slip,
-  dropStart,
+  skidEnd,
+  yelp,
   liftStart,
   miss,
   hopStart,
@@ -118,9 +119,11 @@ it("loses a seam under the heels, stretches on one fixed wrist and slips in burs
         (near) => strugglePaw(openingFrame(t), front, near).onWood,
       ),
     );
-  expect(contacts(9.1)).toEqual([false, false, true, true]);
-  expect(contacts(9.17)).toEqual([false, false, false, true]);
-  expect(contacts(9.22)).toEqual([false, false, false, false]);
+  expect(contacts(9.1)).toEqual([true, true, false, false]);
+  expect(contacts(yelp)).toEqual([true, true, false, false]);
+  expect(contacts(yelp + 1 / 30)).toEqual([true, false, false, false]);
+  expect(contacts(release)).toEqual([true, false, false, false]);
+  expect(contacts(release + 0.001)).toEqual([false, false, false, false]);
 });
 
 // The painted torso is the visible root. The drawing origin also moves
@@ -131,28 +134,52 @@ function torso(t: number) {
   return { x: crumb.x + offset.x, y: crumb.y + offset.y };
 }
 
-it("never swings back after the last hind paw lets go", () => {
-  let last = torso(release);
-  for (let i = 1; i <= Math.round((impact - release) * 120); i++) {
-    const pt = torso(release + i / 120);
-    expect(pt.x).toBeLessThanOrEqual(last.x);
-    last = pt;
+it("keeps the gripping pads on the top edge until each slips", () => {
+  for (const near of [true, false]) {
+    const off = near ? release : yelp;
+    for (let i = 0; i <= (off - 9.26) * 120; i++) {
+      const frame = openingFrame(off - i / 120);
+      const paw = strugglePaw(frame, true, near);
+      expect(paw.onWood).toBe(true);
+      const angle = (tilt(frame.t, frame.lift) * Math.PI) / 180;
+      const x =
+        frame.crumb.x + paw.x * Math.cos(angle) - paw.y * Math.sin(angle);
+      const y =
+        frame.crumb.y + paw.x * Math.sin(angle) + paw.y * Math.cos(angle);
+      const pad = boardPoint(frame.lift, near ? 139 : 161);
+      expect(x).toBeCloseTo(pad.x, 6);
+      expect(y).toBeCloseTo(pad.y, 6);
+      if (near) expect(Math.abs(x - torso(impact).x)).toBeLessThan(1);
+    }
   }
-  expect(last.x).toBeLessThan(torso(release).x);
 });
 
-it("accelerates on every film frame from clearance through touchdown", () => {
-  const frames = Math.round((impact - dropStart) * 30);
-  expect(frames).toBeGreaterThanOrEqual(8);
-  expect(frames).toBeLessThanOrEqual(12);
-  expect(dropStart + frames / 30).toBeCloseTo(impact, 8);
-  const start = torso(dropStart);
-  const dx = (torso(impact).x - start.x) / frames;
+it("never swings back from the first swing of the hips to touchdown", () => {
+  let last = torso(miss);
+  for (let i = 1; i <= Math.ceil((impact - miss) * 120); i++) {
+    const pt = torso(Math.min(impact, miss + i / 120));
+    expect(pt.x).toBeLessThanOrEqual(last.x + 1e-8);
+    last = pt;
+  }
+  expect(last.x).toBeLessThan(torso(miss).x);
+});
+
+it("accelerates straight down on every frame from last paw slip through touchdown", () => {
+  const frames = Math.round((impact - release) * 30);
+  expect(frames).toBeGreaterThanOrEqual(7);
+  expect(frames).toBeLessThanOrEqual(10);
+  expect(release + frames / 30).toBeCloseTo(impact, 8);
+  const start = torso(release);
+  expect(strugglePaw(openingFrame(release), true, true).onWood).toBe(true);
   let last = start;
-  let dy = start.y - torso(dropStart - 1 / 30).y;
+  let dy = start.y - torso(release - 1 / 30).y;
   for (let i = 1; i <= frames; i++) {
-    const pt = torso(dropStart + i / 30);
-    expect(pt.x - last.x).toBeCloseTo(dx, 6);
+    const pt = torso(release + i / 30);
+    const frame = openingFrame(release + i / 30);
+    for (const near of [true, false])
+      for (const front of [true, false])
+        expect(strugglePaw(frame, front, near).onWood).toBe(false);
+    expect(pt.x).toBeCloseTo(start.x, 6);
     expect(pt.y - last.y).toBeGreaterThan(dy);
     dy = pt.y - last.y;
     last = pt;
@@ -168,22 +195,22 @@ it("keeps the plant forceful when the camera samples just after impact", () => {
   }
 });
 
-it("rolls over the beam, falls on an accelerating arc and rights just before impact", () => {
-  expect(tilt(release, 48)).toBeLessThan(0);
-  expect(tilt(dropStart, 48)).toBeGreaterThan(25);
+it("hangs below the beam, pitches forward and rights just before impact", () => {
+  expect(tilt(release, 48)).toBeLessThan(-80);
+  expect(tilt(9.92, 48)).toBeGreaterThan(20);
   expect(tilt(impact - 2 / 30, 48)).toBeGreaterThan(10);
   expect(tilt(impact, 48)).toBe(0);
   let last = torso(miss);
   for (let i = 1; i <= 60; i++) {
-    const pos = torso(miss + ((dropStart - miss) * i) / 60);
+    const pos = torso(miss + ((release - miss) * i) / 60);
     expect(pos.y).toBeGreaterThan(last.y);
     last = pos;
   }
   let dy = 0;
-  const start = torso(dropStart),
+  const start = torso(release),
     end = torso(impact);
   for (let i = 1; i <= 40; i++) {
-    const pt = torso(dropStart + ((impact - dropStart) * i) / 40);
+    const pt = torso(release + ((impact - release) * i) / 40);
     expect(pt.x).toBeCloseTo(start.x + ((end.x - start.x) * i) / 40, 6);
     expect(pt.y - last.y).toBeGreaterThan(dy);
     dy = pt.y - last.y;
@@ -212,8 +239,9 @@ it("keeps the same board across cuts and releases through the open section", () 
     hopEnd,
     slip,
     miss,
+    skidEnd,
+    yelp,
     release,
-    dropStart,
     impact,
     10.32,
     13,

@@ -9,6 +9,7 @@ import {
   landing,
   progress,
   radians,
+  skidEnd,
   release,
   railEnds,
   span,
@@ -463,8 +464,8 @@ export class OpeningStage {
       }
       if (view.x < 1010 && view.y < 525) drawBrack(c, this.source, t, lever);
     }
-    if (t < release) {
-      const skid = progress(t, miss, release);
+    if (t < skidEnd) {
+      const skid = progress(t, miss, skidEnd);
       this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75 * (1 - skid), -lift);
     } else
       this.shadow(

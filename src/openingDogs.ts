@@ -5,7 +5,9 @@ import {
   ease,
   impact,
   miss,
-  hinge,
+  boardPoint,
+  skidEnd,
+  yelp,
   hopStart,
   hopEnd,
   hopLength,
@@ -395,7 +397,7 @@ function profile(c: Ctx, atlas: ReturnType<Art>, t: number) {
     }
   }
   // Mom calls first. His lips part only as his grip goes.
-  const gasp = hold(t, 9.14, 9.28, 9.51, 9.67);
+  const gasp = hold(t, 9.14, 9.28, yelp + 0.14, 9.67);
   if (gasp > 0) {
     c.save();
     const lips = new Path2D();
@@ -473,7 +475,7 @@ export function faceChild(t: number) {
 
 function pupHead(c: Ctx, art: Art, t: number) {
   const pup = art("opening/pupRig");
-  const yelp = hold(t, 0.234, 0.274, 0.397, 0.445);
+  const bark = hold(t, 0.234, 0.274, 0.397, 0.445);
   const lid =
     blink(t, 0.68, 4.76, 7.87, 11.53, 13.48, 15.65, 17.56, 18.84) +
     hold(t, 9.9, 9.99, 10.34, 10.61) +
@@ -521,7 +523,7 @@ function pupHead(c: Ctx, art: Art, t: number) {
     lids(c, pup, 254, 217, 31, 28, lid);
     lids(c, pup, 334, 176, 17, 22, lid);
     browSpots(c, -1);
-    mouth(c, 329, 262, yelp);
+    mouth(c, 329, 262, bark);
   } else {
     // The eyes return to Mom just before he springs.
     const back = hold(t, 4.76, 5.27, 5.56, 5.98);
@@ -599,9 +601,9 @@ function pupHead(c: Ctx, art: Art, t: number) {
   c.restore();
 }
 
-// Curl the far heel and tail under together as the hips clear the beam.
-function hindTuck(t: number) {
-  return hold(t, 9.54, 9.7, 9.83, 9.98);
+// The lowered hips carry the weight below the beam until the last slip.
+function hanging(t: number) {
+  return hold(t, miss, 9.32, release, 9.92);
 }
 
 // Each foot has its own contact, wrist and elbow. Coordinates are in
@@ -642,38 +644,47 @@ export function strugglePaw(
     bend += 0.8 * flex;
   }
   const touching = Math.abs(y - floor) < 0.01;
-  const off = front ? (near ? miss : 8.97) : near ? 9.14 : release;
-  if (t > miss) {
-    const a = radians(lift),
-      pitch = radians(tilt(t, lift) + lift);
-    const normal =
-      (crumb.x - hinge.x) * Math.sin(a) + (crumb.y - hinge.y) * Math.cos(a);
-    const grip =
-      (front && near ? 0 : 1) *
-      ease(t, miss, 8.97) *
-      (1 - ease(t, off, off + 0.12));
-    const correction =
-      grip *
-      (Math.min(floor, y) - normal - x * Math.sin(pitch) - y * Math.cos(pitch));
-    x += Math.sin(pitch) * correction;
-    y += Math.cos(pitch) * correction;
-    roll -= pitch * grip;
-  }
-  // Fold and paddle on alternating beats. Open the paws for the ledge
-  // only in the last few pictures, returning to the original impact pose.
-  const paddle = ease(t, off, off + (front ? 0.18 : 0.13));
-  const catchAir = arc(t, off, off + 0.28);
-  const tuck = paddle * (1 - ease(t, near ? 9.86 : 9.82, impact));
-  const beat = sin((t - off) * 21);
+  if (t <= miss) return { x, y, roll, bend, onWood: touching };
+
   const plantX = front ? (near ? 35 : 51) : near ? -40 : -59;
-  x +=
-    (plantX - x) * paddle +
-    (front ? -1 : 1) * ((near ? 14 : 11) + 6 * beat) * tuck;
-  if (!front) x += (near ? 4 : 22) * hindTuck(t);
-  y += (front ? 17 : 5) * catchAir + (6 * beat + (near ? 6 : 3)) * tuck;
-  roll += (front ? 0.74 : -0.52) * tuck + 0.31 * beat * tuck;
-  bend += (0.64 + 0.21 * beat) * tuck;
-  return { x, y, roll, bend, onWood: t <= off && touching };
+  const open = ease(t, 9.84, impact);
+  const off = near ? release : yelp;
+  if (front) {
+    // Both paws skid to a stop on top of the near beam. Solve back into
+    // the rotating dog's space so each pad stays put as his hips swing.
+    const pitch = radians(tilt(t, lift));
+    const free = ease(t, off, off + 0.12);
+    const grip = ease(t, miss, 8.98) * (1 - free);
+    const along = (near ? 139 : 161) + 58 * (1 - ease(t, miss, 9.26));
+    const pad = boardPoint(lift, along);
+    const dx = pad.x - crumb.x,
+      dy = pad.y - crumb.y;
+    const reach = (near ? 16 : 11 - 16 * hanging(t)) + 5 * sin(24 * (t - off));
+    x += (reach - x) * free;
+    y += (near ? 7 : 19) * free;
+    x += (dx * Math.cos(pitch) + dy * sin(pitch) - x) * grip;
+    y += (dy * Math.cos(pitch) - dx * sin(pitch) - y) * grip;
+    roll = (-radians(lift) - pitch) * grip + free * 0.85;
+    bend = 0.56 * grip + free * 0.73;
+  } else {
+    // Bicycle the heels on opposite beats below the ledge of the deck.
+    const kick = ease(t, miss, 9.16);
+    const beat = sin((t - miss) * 24) * (near ? 1 : -1);
+    const fold = ease(t, release, 9.82);
+    x += ((near ? -56 : -61) + 8 * beat - x) * kick;
+    y += ((near ? -1 : -22) + 6 * beat - y) * kick;
+    x += ((near ? -29 : -40) - x) * fold;
+    y += ((near ? 8 : 3) - y) * fold;
+    roll += (1.05 + 0.44 * beat - roll) * kick;
+    bend += (0.58 - 0.34 * beat - bend) * kick;
+  }
+  return {
+    x: x + (plantX - x) * open,
+    y: y + (floor - y) * open,
+    roll: roll * (1 - open),
+    bend: bend * (1 - open),
+    onWood: front && t <= off,
+  };
 }
 
 export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
@@ -687,7 +698,7 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
   const airborne = running * (0.5 + 0.5 * Math.cos(cycle + 1.35));
   const braced = hold(t, 5.04, runEnd, 6.25, 6.68);
   const low = ease(t, 6.38, 7.48);
-  const drop = progress(t, release, impact);
+  const drop = progress(t, skidEnd, impact);
   const roll = ease(drop, 0, 0.92);
   const { spread: fly, extend, gather, breath: breathing } = fallPose(t);
 
@@ -843,8 +854,8 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
       0.73 * low +
       0.53 * sit +
       0.47 * fly -
-      1.98 * hold(t, 9.17, 9.47, 9.79, 10) -
-      0.88 * hindTuck(t) +
+      2.76 * hold(t, 9.64, 9.81, 9.92, 10) +
+      0.58 * hanging(t) +
       0.36 * hold(t, 8.92, 9.27, 10.18, 10.51) +
       0.24 * shake(t - 0.08),
     0.88,
@@ -864,7 +875,9 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
     0.49,
   );
   leg(c, pup, hip, nearHind, false, true);
-  leg(c, pup, shoulder, nearFore, true, true);
+  // Keep the supporting wrist in front of the floppy ear during the hang.
+  const gripping = t >= 9.14 && t < release + 0.09;
+  if (!gripping) leg(c, pup, shoulder, nearFore, true, true);
   const scarfAngle =
     0.07 +
     0.16 * running * sin(cycle - 0.3) +
@@ -892,7 +905,8 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
     3 * hold(t, 9.17, 9.44, 9.51, 9.74);
   const headX =
     shoulder.x +
-    10 +
+    10 -
+    20 * hanging(t) +
     4 * bow -
     14 * turn +
     9 * low -
@@ -905,6 +919,7 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
     shoulder.y -
     11 +
     3 * bow +
+    34 * hanging(t) +
     6 * low -
     5 * hold(t, 8.08, 8.47, 8.94, 9.21) +
     2 * flatten -
@@ -929,6 +944,7 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
         2 * turn +
         18 * ease(t, 7.4, 9.28) +
         47 * hold(t, 6.88, 8.31, 8.94, 9.38) +
+        111 * hanging(t) +
         6 * fly -
         11 * roll -
         11 * up +
@@ -943,6 +959,7 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
   c.scale(1 + 0.055 * squash, 1 - 0.11 * squash);
   pupHead(c, art, t);
   c.restore();
+  if (gripping) leg(c, pup, shoulder, nearFore, true, true);
   c.restore();
 }
 

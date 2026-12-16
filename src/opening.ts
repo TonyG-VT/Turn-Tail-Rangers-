@@ -6,9 +6,10 @@ export const span = 310;
 export const landing = { x: 1070, y: 695 };
 export const clack = 6.2;
 export const latch = 6.47;
-export const release = 9.2;
+export const skidEnd = 9.2;
+export const yelp = 9.37;
 export const impact = 10;
-export const dropStart = impact - 11 / 30;
+export const release = impact - 9 / 30;
 export const narration = 13;
 export const end = 19.8;
 export const fadeStart = end - 0.62;
@@ -161,8 +162,8 @@ export function deckPosition(t: number) {
     14 * ease(t, 7.94, 8.22) +
     17 * ease(t, 8.36, 8.64) +
     21 * ease(t, 8.75, 9.04) +
-    16 * ease(t, 9, release) +
-    12 * progress(t, slip + 0.08, release);
+    16 * ease(t, 9, skidEnd) +
+    12 * progress(t, slip + 0.08, skidEnd);
   const depth =
     47 -
     7 * ease(t, 7.9, 8.3) -
@@ -171,16 +172,20 @@ export function deckPosition(t: number) {
   return { along: 203 + hop - slide, depth };
 }
 
-// Roll chest first over the near beam. The hind pads skid on its top
-// until the last one gives way. Right himself just before touchdown.
+// The back legs swing out and down while the wrists take the weight.
+// Crumb tips nose first as the last paw lets go, then levels for impact.
 export function tilt(t: number, lift: number) {
   return (
-    -lift + 81 * ease(t, miss, 9.57) - 33 * progress(t, 9.76, impact) ** 1.58
+    -lift -
+    48 * ease(t, miss, 9.32) +
+    10 * ease(t, 9.32, release) +
+    111 * ease(t, release, 9.92) -
+    25 * ease(t, 9.92, impact)
   );
 }
 const extension = 12;
 export function fallPose(t: number) {
-  const spread = Math.sin(Math.PI * progress(t, release, impact));
+  const spread = Math.sin(Math.PI * progress(t, skidEnd, impact));
   const extend = ease(t, 9.8, impact) - ease(t, impact, 10.095);
   const gather = ease(t, 10.39, 10.91);
   return { spread, extend, gather, breath: Math.sin(t * 4.51) };
@@ -264,51 +269,45 @@ export function crossing(t: number, lift: number) {
   const edge = boardPoint(lift, along, depth);
   if (t <= miss) return edge;
   if (t >= impact) return landing;
-  // Pivot about the hind pads as the near forepaw misses. Advance
-  // across the top face before starting the free arc.
-  const roll = progress(t, miss, release);
-  const centre = chestOffset(t, -lift);
-  const normal = radians(lift);
-  const reach = 57 * roll ** 2 * (1.45 - 0.45 * roll);
   const offset = chestOffset(t, tilt(t, lift));
-  // Brake the outward swing while the last hind paw is still on the beam.
-  const pivotTime = progress(t, 9.05, release);
-  const pivot =
-    9 * ease(pivotTime, 0, 1) + 26 * pivotTime ** 2 * (1 - pivotTime);
-  if (t <= release)
-    return {
-      x: edge.x + centre.x + reach * Math.sin(normal) + pivot - offset.x,
-      y: edge.y + centre.y + reach * Math.cos(normal) - offset.y,
-    };
-
-  // The hips follow over the lip. Ease into the sideways drift toward
-  // the shelf, keeping that velocity all the way through free fall.
-  const start = chestOffset(release, -48);
   const finish = chestOffset(impact);
-  const x = edge.x + start.x + reach * Math.sin(normal) + pivot;
-  const y = edge.y + start.y + reach * Math.cos(normal);
-  const turn = dropStart - release;
-  const duration = impact - dropStart;
-  const p = progress(t, release, dropStart);
-  const fall = Math.max(0, t - dropStart);
-  // Blend the two velocities by p³. Its integral gives a quarter of
-  // the roll time at exit speed.
-  const carry = (turn * p ** 4) / 4;
-  const vx = (landing.x + finish.x - x) / (turn / 4 + duration);
-  const vy = 26;
-  const rollY = 132 * (turn * p - carry) + vy * carry;
-  // Let gravity carry him down. Save the length of the paw extension
-  // for the last three frames so the torso drives into the plant even
-  // when the first grounded picture already includes a little squash.
+  const x = landing.x + finish.x;
+  const hangY = 571;
+  const catchTime = 9.34;
+  const sag = 6;
+  if (t < release) {
+    // Continue downhill from the last skid, ending directly over the shelf.
+    // The hips swing under the wrists without steering the torso.
+    const start = deckPosition(miss);
+    const angle = bridgeAngle(miss);
+    const lip = boardPoint(angle, start.along, start.depth);
+    const centre = chestOffset(miss, -angle);
+    const swing = progress(t, miss, catchTime);
+    return {
+      x: x + (lip.x + centre.x - x) * (1 - swing) ** 3 - offset.x,
+      y:
+        hangY -
+        sag -
+        (hangY - sag - lip.y - centre.y) *
+          (1 - swing) ** 2 *
+          (1 + 1.4 * swing) +
+        sag * progress(t, catchTime, release) ** 2 -
+        offset.y,
+    };
+  }
+
+  // Gravity takes over on the same tick as the last slip. Keep the
+  // existing final reach so the first squash sample still reads as impact.
+  const fall = progress(t, release, impact);
   const plunge = progress(t, impact - 0.1, impact);
-  const drop = landing.y + finish.y - y - rollY - vy * duration - extension;
+  const height = landing.y + finish.y - hangY;
+  const carry = (2 * sag * (impact - release)) / (release - catchTime);
   return {
-    x: x + vx * (carry + fall) - offset.x,
+    x: x - offset.x,
     y:
-      y +
-      rollY +
-      vy * fall +
-      drop * (fall / duration) ** 2 +
+      hangY +
+      carry * fall +
+      (height - extension - carry) * fall ** 2 +
       extension * plunge ** 4 -
       offset.y,
   };

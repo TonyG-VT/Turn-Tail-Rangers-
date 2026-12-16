@@ -4,6 +4,22 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 6:57 AM: make the small fixes to the story (owner, in the Claude app)
+
+"Make the small fixes"
+
+Claude's note: his button answer to "Does the story pass, or should I make these last small fixes?" The story with his 5 last fixes (`~/ai-runs/turntail/story-fix2-2026-12-16/STORY.md`) and its one check (`~/ai-runs/turntail/story-fix2check-2026-12-16/CHECK.md`, which found it better than the version before) were sent to him at about 6:53 AM. The small fixes are Claude's words, from that message, which his answer approved:
+
+- At the Hall, nothing says why the Heart Keeper sides with Brack, or what the banner is for now that the old reasons are gone.
+- A few wording seams:
+  - say at Millbrook that Brack's kick jammed the road's hinge;
+  - don't say "use the engine" at the Hall, because the engine is far away;
+  - "charge" means both powering your glove and Brack's rush, two lines apart;
+  - say plainly that Bramblehound is grown-up Crumb;
+  - tie each new friend and piece of gear to what you did to get it.
+
+Under his one-round rule and the round cap: one writer makes these and only these, one check by a different AI, then the story goes back to him. The build of chapter one's new ending runs alongside.
+
 ### 16 Dec 2026, about 6:49 AM: start building as soon as the story is done (owner, typed in the Claude app)
 
 "Start working on building as soon as your done!"

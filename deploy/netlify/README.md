@@ -1,6 +1,6 @@
 # Web copy on Netlify
 
-The owner asked on 15 Dec 2026 at 5:17 PM to put the current version on Netlify for their boss (`docs/DECISIONS.md`). Live since 5:52 PM that day: **https://turntail-rangers.netlify.app** (Netlify team Nerdy Inc, site `turntail-rangers`, site id `2fe1bef7-fa2a-42bc-b2ed-9112bb1e8f39`). It shows build B1c, byte for byte (`docs/BUILDS.md`). Anyone with the link can open it: the site has no sign-in, and every file carries `X-Robots-Tag: noindex` so search engines leave it out.
+The owner asked on 15 Dec 2026 at 5:17 PM to put the current version on Netlify for their boss (`docs/DECISIONS.md`). Live since 5:52 PM that day: **https://turntail-rangers.netlify.app** (Netlify team Nerdy Inc, site `turntail-rangers`, site id `2fe1bef7-fa2a-42bc-b2ed-9112bb1e8f39`). It shows build B1d since 11:29 PM that day, byte for byte (`docs/BUILDS.md`). Since some time between 5:52 PM and 11:24 PM on 15 Dec the site asks for a Netlify team sign-in before anything opens (the site's own setting, `sso_login` for all deploys; Claude did not change it, and changes it only on the owner's word). Every file carries `X-Robots-Tag: noindex` so search engines leave it out.
 
 ## What's in the upload folder
 
@@ -34,3 +34,4 @@ netlify api listSiteFiles --data '{"site_id": "turntail-rangers.netlify.app"}'
 | When | Deploy id | What |
 |---|---|---|
 | 15 Dec 2026, 5:52 PM | `6b21c39e0db939f58e236e45` | B1c (`a91d72c6…`) with the loading screen. All four files matched the folder byte for byte (sha256 on the draft, sha1 in Netlify's file list). Played headless and muted on the live link in Chromium and WebKit: first visit 37 to 42 s on this Mac's connection with both downloading at once, the game fetched once and opened from the saved copy, Play reached the first scene, second visit under 2 s, no errors. |
+| 15 Dec 2026, 11:29 PM | `6b22127468b18fe45668bc86` | B1d (`9171a028…`, the four kept voices) in `b1d/`; `b1c/` stays. The loading page now opens `b1d/` (`SIZE` 54900107). Served the Netlify way here first, headless and muted, in Chromium and WebKit: first visit about 7.5 s at 8 MB/s with one download of the game, then 0.3 to 0.8 s from the saved copy, Play reached the first scene, no errors. After publishing, all five files matched the folder by Netlify's sha1 list. The draft and the live link could not be fetched or played: since some time after 5:52 PM the site shows a Netlify team sign-in first (its setting `sso_login` is on for every deploy; Claude did not change it), so no live play test this time. |

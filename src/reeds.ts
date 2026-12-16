@@ -1,5 +1,7 @@
+import type { Line } from "./sound";
 import {
   aimCreek,
+  intent,
   resolve,
   retry,
   startCreek,
@@ -18,6 +20,8 @@ export type Phase =
   | "reply"
   | "pins"
   | "pool"
+  | "fixed"
+  | "call"
   | "book"
   | "strap"
   | "wheel"
@@ -38,6 +42,8 @@ export type Reeds = {
   pins?: "fight" | "repair";
   tilted?: boolean;
   fitted: number;
+  triedStones?: boolean;
+  miss?: "short" | "over";
   mark?: Friend;
   invited?: boolean;
   dived?: boolean;
@@ -57,40 +63,63 @@ export function enterReeds(seed: number): Reeds {
   };
 }
 
+export const looseStones = 6;
 export const pool = (r: Reeds) => ({
   total: 6 + r.fitted,
-  spurting: r.fitted === 3,
-  sealed: r.fitted === 4,
+  spurting: !r.mark && r.fitted >= 3,
+  // B6 already saved the repair mark. Four unconfirmed stones now differ
+  // from a completed repair without changing the save format.
+  sealed: !!r.mark,
   coins: r.dived ? 25 : 0,
 });
 
-export function creekLine(r: Reeds) {
+const linkedPrompts: Partial<Record<Line, Line>> = {
+  reedMill: "reedFork",
+  reedLunge: "reedRun",
+  reedPins: "pinWear",
+  poolTilt: "poolTip",
+  poolFit: "poolMore",
+};
+export const followLine = (cue: Line) => linkedPrompts[cue];
+export const splashBeat = 0.39;
+export const healBeat = 0.51;
+
+export function creekLine(r: Reeds, progress = 0) {
   switch (r.phase) {
-    case "approach":
     case "fork":
-    case "walk":
-      return "reedFork";
+      return "reedMill";
     case "lunge":
+      return "reedJump";
     case "fight":
+      if (r.example)
+        return (["reedShow1", "reedShow2", "reedShow3"] as const)[
+          r.example - 1
+        ];
+      if (r.fight?.outcome === "lost") return "reedLost";
+      if (r.reply?.healed) return "reedFirst";
+      return r.fight?.round === 1 ? "reedLunge" : "again";
     case "reply":
-      return r.reply?.healed === 3 ? "reedHeal" : "reedLunge";
+      if (progress >= healBeat && r.reply?.healed === 3) return "reedHeal";
+      if (progress >= splashBeat && r.fight?.outcome === "won")
+        return "reedWon";
+      return;
     case "pins":
       return "reedPins";
+    case "fixed":
+      return "poolFixed";
     case "pool":
     case "book":
-      return r.invited
-        ? "poolDive"
-        : pool(r).sealed
-          ? "poolInvite"
-          : pool(r).spurting
-            ? "poolSpurt"
-            : r.tilted
-              ? "poolFit"
-              : "poolTilt";
+      if (r.dived) return;
+      if (r.invited) return r.phase === "book" ? "poolDive" : undefined;
+      if (pool(r).sealed) return "poolInvite";
+      if (r.phase === "book" || r.miss) return;
+      if (!r.tilted) return "poolTilt";
+      if (r.fitted === 3) return "poolSpurt";
+      if (!r.fitted && !r.triedStones) return "poolFit";
+      return;
     case "strap":
       return r.selected === "shell" ? "pinShell" : "pinHook";
     case "wheel":
-    case "crossing":
       return "reedWheel";
   }
 }
@@ -99,6 +128,12 @@ export function creekLine(r: Reeds) {
 // mid-action contains its settled result, so reloading can't spend it twice.
 export function duration(r: Reeds) {
   switch (r.phase) {
+    case "fixed":
+      return 3300;
+    case "call":
+      return 1100;
+    case "fight":
+      return r.example ? 2600 : 0;
     case "approach":
       return 2700;
     case "walk":
@@ -115,6 +150,9 @@ export function duration(r: Reeds) {
 }
 
 export function arrive(r: Reeds, friend: Friend): Reeds {
+  if (r.phase === "call") return { ...r, phase: "book" };
+  if (r.phase === "fixed")
+    return { ...r, phase: r.pins === "repair" ? "pins" : "pool" };
   if (r.phase === "approach") return { ...r, phase: "fork" };
   if (r.phase === "walk")
     return { ...r, seen: true, phase: r.high ? "pool" : "lunge" };
@@ -170,7 +208,6 @@ function turn(r: Reeds, action: string): Reeds {
       ...r,
       fight: aimCreek(f, action, r.split),
       split: false,
-      reply: undefined,
     };
   if (action === "split" && f.target && f.leaf && f.enemy)
     return { ...r, split: !r.split };
@@ -185,7 +222,7 @@ function turn(r: Reeds, action: string): Reeds {
   )
     return { ...r, split: false, move: r.move === action ? undefined : action };
   if (
-    action === "guard" ||
+    (action === "guard" && intent(f) > 0) ||
     (action === "go" && r.strike && r.move && f.aimed && !r.split)
   ) {
     const reply =
@@ -211,17 +248,34 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
       break;
     case "pool":
       if (action === "tilt" && !r.tilted) return { ...r, tilted: true };
-      if (action === "stone" && r.tilted && !pool(r).sealed) {
-        if (!pool(r).spurting) return { ...r, fitted: r.fitted + 1 };
-        return {
-          ...r,
-          fitted: 4,
-          mark: friend,
-          pins: r.pins ?? "repair",
-          phase: r.pins ? "pool" : "pins",
-        };
+      if (r.tilted && !pool(r).sealed) {
+        if (action === "stone" && r.fitted < looseStones)
+          return {
+            ...r,
+            fitted: r.fitted + 1,
+            triedStones: true,
+            miss: undefined,
+          };
+        if (action === "undo" && r.fitted)
+          return {
+            ...r,
+            fitted: r.fitted - 1,
+            triedStones: true,
+            miss: undefined,
+          };
+        if (action === "check") {
+          const { total } = pool(r);
+          if (total !== 10)
+            return { ...r, miss: total < 10 ? "short" : "over" };
+          return {
+            ...r,
+            mark: friend,
+            pins: r.pins ?? "repair",
+            phase: "fixed",
+          };
+        }
       }
-      if (action === "rematch")
+      if (action === "rematch" && !r.mark && r.fight?.outcome !== "won")
         return {
           ...r,
           phase: "fight",
@@ -233,7 +287,8 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
       break;
     case "book":
       if (action === "invite" && pool(r).sealed && !r.invited)
-        return { ...r, invited: true };
+        return { ...r, invited: true, phase: "call" };
+      if (action === "call") return { ...r, phase: "call" };
       if (action === "dive" && r.invited && !r.diveResult)
         return { ...r, dived: true, diveResult: r.dived ? "empty" : "coins" };
       if (action === "pool") return { ...r, phase: "pool" };

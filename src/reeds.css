@@ -198,6 +198,38 @@
     inset 0 0 0 3px #fff9bd,
     0 0 0 3px #5df3da;
 }
+.reeds .brookActions:has(.confirmPair) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.33fr) minmax(
+      0,
+      0.65fr
+    );
+  width: min(96vw, 79em);
+  align-items: stretch;
+  gap: 0.53em;
+}
+.brookActions .confirmPair {
+  flex-direction: column;
+  gap: 0;
+  padding: 0.3em;
+  line-height: 1.05;
+}
+.confirmPair small,
+.brookMove small {
+  white-space: normal;
+  font:
+    900 0.77em/1.08 Text,
+    sans-serif;
+}
+.brookActions:has(.confirmPair) .brookMove {
+  flex-direction: column;
+  gap: 0;
+  padding: 0.3em;
+  line-height: 1.04;
+}
+.brookMove img {
+  height: 1.48em;
+}
 .brookActions .escape {
   background: #ffe1c7;
   border-color: #bc643c;
@@ -414,11 +446,37 @@
   height: 44%;
   overflow: visible;
 }
+.jumpOut .leaf {
+  left: 17%;
+  width: 26%;
+  top: 5%;
+  height: 40%;
+  animation: leafLanding 1s both paused;
+  transform-origin: 50% 95%;
+}
+@keyframes leafLanding {
+  0%,
+  7% {
+    transform: translateY(18%) scale(0.44);
+    opacity: 0;
+  }
+  27% {
+    transform: translateY(-10%) rotate(-6deg);
+    opacity: 1;
+  }
+  43% {
+    transform: scale(1.05, 0.9);
+  }
+  56%,
+  100% {
+    transform: none;
+  }
+}
 .jumpOut .swimmer {
   width: 29%;
   height: 57%;
   top: 19%;
-  left: 38%;
+  left: 51%;
   animation: lungeIn 1s both paused;
   transform-origin: 50% 85%;
 }
@@ -466,7 +524,7 @@
     transform: rotate(-22deg);
   }
   100% {
-    transform: translate(65%, -17%) scale(0.85);
+    transform: translate(30%, -25%) scale(0.85);
   }
 }
 @keyframes brookBurst {
@@ -583,13 +641,12 @@
   height: 25%;
   filter: drop-shadow(0 0 8px #95ffff);
 }
-.reeds[data-phase="reply"] .pour,
-.healNumber {
+.reeds[data-phase="reply"] .pour {
   animation: pourStream 1s both paused;
 }
 @keyframes pourStream {
   0%,
-  44% {
+  51% {
     opacity: 0;
     clip-path: inset(-30% 110% -30% -30%);
   }
@@ -625,7 +682,8 @@
 }
 .splashBack b {
   top: 15%;
-  left: 77%;
+  left: 119%;
+  font-size: 1.62em;
 }
 .shoved {
   left: 53%;
@@ -643,20 +701,26 @@
 .foe.retreat .resident {
   animation: flee 1s both paused;
 }
-.drained {
-  animation: drain 1s steps(1, end) both paused;
+.reeds:not([data-impact="strike"]) .foe.retreat {
+  visibility: hidden;
 }
-.restored {
-  animation: drain 1s steps(1, end) reverse both paused;
+.brookHealth > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
 }
-@keyframes drain {
-  0% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
+/* Animation and reduced motion both reveal only the settled beat. */
+.reeds[data-impact="strike"]
+  :is(
+    .beforeSplash + .afterSplash,
+    .splashBack,
+    .shoved,
+    .brookActions:has(.impactText)
+  ),
+.reeds:not([data-impact="strike"]) .beforeSplash,
+.reeds:not([data-impact="heal"]) :is(.healText, .healNumber, .restored, .pour),
+.reeds[data-impact="heal"] :is(.drained, .impactText:has(+ .healText)) {
+  display: none;
 }
 @keyframes tookHit {
   0%,
@@ -675,11 +739,11 @@
 }
 @keyframes gotWet {
   0%,
-  34% {
+  31% {
     opacity: 0;
     transform: translate(90%, -83%) scale(0.16);
   }
-  51%,
+  39%,
   68% {
     opacity: 1;
     transform: none;
@@ -706,11 +770,10 @@
   12% {
     transform: none;
   }
-  24%,
-  37% {
+  21% {
     transform: rotate(-12deg) scale(0.9);
   }
-  95%,
+  38%,
   100% {
     opacity: 0;
     transform: translate(22%, 37%) scale(0.5);
@@ -768,23 +831,34 @@
   white-space: nowrap;
   padding: 0.28em 0.75em;
 }
-.reeds[data-phase="pool"] .boards,
+.reeds:is([data-phase="pool"], [data-phase="fixed"]) .boards,
 .homeView .boards {
   width: 44%;
   bottom: 4%;
   height: 40%;
 }
-.reeds[data-phase="pool"] .walkers,
+.reeds:is([data-phase="pool"], [data-phase="fixed"]) .walkers,
 .homeView .walkers {
   left: 42%;
 }
-.fitStone svg {
-  width: 2.6em;
-  height: 2em;
-  margin-right: -0.4em;
+.countStone small {
+  display: block;
+  font:
+    800 0.74em/1.1 Text,
+    sans-serif;
+  margin-top: 0.3em;
 }
-.fitStone svg:last-of-type {
-  margin-right: 0;
+.countStone {
+  text-align: center;
+}
+.looseStones {
+  display: grid;
+  grid-template-columns: repeat(3, 1.45em);
+  min-height: 2.35em;
+}
+.fitStone svg {
+  width: 1.45em;
+  height: 1.17em;
 }
 .waterThread {
   stroke-dasharray: 18 12 40 10;
@@ -1114,11 +1188,11 @@
     width: 81%;
   }
   .jumpOut .swimmer {
-    left: 40%;
+    left: 46%;
     width: 40%;
   }
   .jumpOut .leaf {
-    left: 62%;
+    left: 10%;
     width: 33%;
   }
   .jumpOut .spray {
@@ -1157,18 +1231,41 @@
   .brookActions button {
     font-size: 0.93em;
   }
+  .reeds .brookActions:has(.confirmPair) {
+    width: 94vw;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: min(10.2vh, 106px);
+    gap: 0.62em;
+  }
   .brookActions .brookMove {
-    flex-direction: column;
-    gap: 0;
-    min-width: 5.4em;
-    font-size: 0.89em;
+    font-size: 0.96em;
+  }
+  .brookActions .confirmPair {
+    grid-area: 2 / 2 / 3 / 4;
+  }
+  .brookActions .escape {
+    grid-column: 4;
+  }
+  .brookActions:has(.fitStone) {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    width: 94vw;
+  }
+  .pageTools {
+    flex-wrap: wrap;
+  }
+  .brookActions .fitStone {
+    min-width: 12em;
+  }
+  .effectPanel div {
+    flex-wrap: wrap;
   }
   .brookActions .escape,
   .brookActions [data-act="brook:go"] {
     padding-inline: 0.55em;
   }
   .splitAim {
-    bottom: 12%;
+    bottom: 15%;
   }
   .poolGroup {
     width: 98%;
@@ -1179,7 +1276,7 @@
   .poolGroup .resident {
     top: -1%;
   }
-  .reeds[data-phase="pool"] .boards,
+  .reeds:is([data-phase="pool"], [data-phase="fixed"]) .boards,
   .homeView .boards {
     width: 64%;
     left: -24%;
@@ -1187,15 +1284,16 @@
     bottom: 3%;
   }
   .homeView .poolGroup {
-    width: 68%;
-    height: 56%;
-    right: 37%;
-    top: 9%;
+    width: 50%;
+    height: auto;
+    aspect-ratio: 730 / 558;
+    right: 51%;
+    top: 11%;
   }
   .fieldPage {
-    width: 48%;
+    width: 47%;
     right: 0;
-    top: 57%;
+    top: 53%;
     font-size: 0.94em;
   }
   .fieldPage .diveView {
@@ -1247,7 +1345,26 @@
   }
   .brookActions .brookMove {
     padding: 0.25em;
-    min-width: 4.8em;
+    min-width: 0;
+  }
+  .reeds .brookActions:has(.confirmPair) {
+    font-size: 0.87em;
+  }
+  .brookMove img {
+    display: none;
+  }
+  .brookActions .fitStone {
+    min-width: 0;
+  }
+  .brookActions:has(.fitStone) {
+    font-size: 0.9em;
+  }
+  .looseStones {
+    grid-template-columns: repeat(3, 1.2em);
+  }
+  .brookHealth > span {
+    flex-direction: column;
+    gap: 0;
   }
   .reeds .foe {
     width: 43%;
@@ -1266,12 +1383,12 @@
     max-height: calc(100% - 3.3em);
   }
   .fieldPage {
-    width: 60%;
+    width: 55%;
     font-size: 0.93em;
   }
   .homeView .poolGroup {
-    right: 49%;
-    width: 58%;
+    right: 57%;
+    width: 43%;
   }
   .teamStrap {
     width: 91%;
@@ -1302,14 +1419,15 @@ body.still .reeds *::after {
 body.still .jumpOut .boards {
   transform: rotate(9deg);
 }
-body.still .drained {
-  display: none;
-}
 
 /* Leave the same floor under the feet through cuts between planning and impact. */
 .reeds:is(
     [data-phase="fight"],
     [data-phase="reply"],
+    [data-phase="pool"],
+    [data-phase="fixed"],
+    [data-phase="book"],
+    [data-phase="call"],
     [data-phase="fork"],
     [data-phase="walk"],
     [data-phase="crossing"],
@@ -1418,6 +1536,7 @@ body.still .drained {
 }
 .reeds .findPins {
   top: 2.25vh;
+  font-size: 0.89em;
 }
 .reeds .foe {
   height: 46%;
@@ -1442,6 +1561,27 @@ body.still .drained {
 .aimLines {
   z-index: 1;
 }
+.reeds[data-phase="call"] .diveView svg {
+  transform: translateY(-6%) rotate(-8deg);
+  filter: drop-shadow(0 3px 6px #feffd4);
+}
+.reeds .foeLabel {
+  font-size: 0.93em;
+}
+@media (min-aspect-ratio: 6/5) {
+  .reeds .brookActions:has(.confirmPair):not(:has([data-act="brook:shove"])) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr) minmax(
+        0,
+        0.65fr
+      );
+  }
+  .reeds .brookActions:has(.confirmPair):not(:has([data-act="brook:flame"])) {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr) minmax(
+        0,
+        0.65fr
+      );
+  }
+}
 @media (max-aspect-ratio: 6/5) {
   .reeds .creekWheel {
     right: 3%;
@@ -1465,6 +1605,10 @@ body.still .drained {
   .reeds .foe {
     height: 45%;
   }
+  .splashBack b {
+    left: 144%;
+    font-size: 1.47em;
+  }
   .reeds .foe.swimmer .healNumber {
     left: 60%;
     top: 38%;
@@ -1477,16 +1621,17 @@ body.still .drained {
   .reeds .footbridge {
     width: 100%;
   }
+  .reeds:is([data-phase="fight"], [data-phase="reply"]) .brookStage {
+    bottom: 33%;
+  }
+  .reeds:is([data-phase="pool"], [data-phase="fixed"]) .brookStage {
+    bottom: 26%;
+  }
   .reeds .foeLabel {
     margin-bottom: 1vh;
   }
   .reeds .brookHealth {
     font-size: 0.94em;
-  }
-  .homeView .poolGroup {
-    top: 6%;
-    width: 64%;
-    height: 53%;
   }
 }
 @media (max-width: 660px), (max-height: 610px) {

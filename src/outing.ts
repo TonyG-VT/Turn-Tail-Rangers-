@@ -39,7 +39,13 @@ function boards(mask: number, hot: boolean, i: number) {
 }
 export function creek(g: Millbrook, voice: string) {
   if (g.j.run.creek?.atPool && g.j.run.reeds)
-    return reedsScene(g.j.run, g.j.run.reeds, voice);
+    return reedsScene(
+      g.j.run,
+      g.j.run.reeds,
+      voice,
+      g.j.creekCue,
+      g.j.waitingForQuestion,
+    );
   const r = g.j.run,
     c = r.creek!,
     paths = reachable(c.tiles);

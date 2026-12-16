@@ -4,6 +4,9 @@ import {
   creekLine,
   duration,
   enterReeds,
+  followLine,
+  healBeat,
+  splashBeat,
   type Reeds,
 } from "./reeds";
 import { reachable, rotate, layout, suggestion, fixed } from "./creek";
@@ -386,6 +389,21 @@ export class Journey {
       g.setArea(data.area, data.avatar);
       g.pet = data.pet;
       g.moving = false;
+      this.animation = undefined;
+      this.queuedCreekLine = undefined;
+      if (
+        g.mode === "scene" &&
+        run.page === "creek" &&
+        run.creek?.atPool &&
+        run.reeds
+      ) {
+        // Old saves can have a targeting prompt on a completed turn. Rebuild
+        // the caption from the saved beat, never replay the paid action.
+        const first = creekLine(run.reeds);
+        const second = first && followLine(first);
+        this.showCreekLine(second && g.line === second ? second : first);
+        return;
+      }
       g.ui.render();
       sound.hush();
       if (run.expedition?.view) g.trail.restore();
@@ -496,24 +514,30 @@ export class Journey {
     this.g.show("scene", line ?? (p as Line));
   }
   first(id: Line) {
+    const creek =
+      this.run.page === "creek" &&
+      this.run.creek?.atPool &&
+      this.creekCue === id;
     if (
       id === "story" ||
       id === "wonBoss" ||
       !pref.voice ||
-      (this.run.heard.includes(id) &&
+      (!creek &&
+        this.run.heard.includes(id) &&
         !nextCue(id) &&
         !["meetNell", "nellGlove", "jacket"].includes(id)) ||
       this.g.paused ||
       !sound.activated ||
-      [
-        "again",
-        "after",
-        "go",
-        "settings",
-        "title",
-        "basicAny",
-        "moveAny",
-      ].includes(id)
+      (!creek &&
+        [
+          "again",
+          "after",
+          "go",
+          "settings",
+          "title",
+          "basicAny",
+          "moveAny",
+        ].includes(id))
     )
       return;
     // The quest comes first in DOM order, but the caption has its own
@@ -690,10 +714,20 @@ export class Journey {
       this.g.mode === "scene" &&
       r.page === "creek" &&
       r.creek?.atPool &&
-      r.reeds &&
-      duration(r.reeds)
+      r.reeds
     ) {
-      this.tickReeds(r.reeds, dt);
+      const queued = this.queuedCreekLine;
+      if (queued && !sound.speaking && (queued.wait -= dt) <= 0)
+        this.showCreekLine(queued.id);
+      if (
+        this.creekCue === "poolMore" &&
+        !sound.speaking &&
+        this.waitingForQuestion
+      ) {
+        this.waitingForQuestion = false;
+        this.g.ui.render();
+      }
+      if (duration(r.reeds)) this.tickReeds(r.reeds, dt);
       return;
     }
     const o = this.outing;
@@ -719,20 +753,47 @@ export class Journey {
     g.show("roam", r.met ? "hallMap" : "hall");
   }
   private animation?: { state: Reeds; elapsed: number };
+  creekCue?: Line;
+  waitingForQuestion = false;
+  private queuedCreekLine?: { id: Line; wait: number };
+  private showCreekLine(cue?: Line) {
+    this.run.page = "creek";
+    this.creekCue = cue;
+    this.waitingForQuestion = cue === "poolMore";
+    this.g.show("scene", cue);
+    const next = cue && followLine(cue);
+    this.queuedCreekLine = next
+      ? { id: next, wait: sound.speaking ? 0 : 3200 }
+      : undefined;
+  }
   private tickReeds(state: Reeds, dt: number) {
     if (this.animation?.state !== state) this.animation = { state, elapsed: 0 };
     const a = this.animation;
-    const length = pref.motion
-      ? duration(state)
-      : state.phase === "lunge"
-        ? 1200
-        : 450;
+    const length =
+      pref.motion || state.phase === "call" || state.phase === "fixed"
+        ? duration(state)
+        : state.phase === "lunge"
+          ? 1200
+          : 450;
     const previous = a.elapsed / length;
     a.elapsed += dt;
     const t = Math.min(1, a.elapsed / length);
+    const passed = (beat: number) => previous < beat && t >= beat;
+    if (state.phase === "reply" && state.reply) {
+      const hit = state.reply;
+      if (passed(0.21) && hit.bite) sound.fx("bite");
+      if (passed(splashBeat) && hit.splash) sound.fx("ripple");
+      if (passed(healBeat) && hit.healed) sound.fx("heal");
+      const cue = creekLine(state, t);
+      if (cue && this.creekCue !== cue) this.showCreekLine(cue);
+    }
     // Keep the page clock in charge of the paid actions, even across pauses.
     const stage = document.querySelector<HTMLElement>(".reeds");
     stage?.style.setProperty("--progress", String(t));
+    if (stage && (state.phase === "reply" || state.example)) {
+      stage.dataset.impact =
+        t >= healBeat ? "heal" : t >= splashBeat ? "splash" : "strike";
+    }
     if (
       stage &&
       pref.motion &&
@@ -741,15 +802,8 @@ export class Journey {
       const frame = Math.floor(a.elapsed / 134);
       stage.dataset.stride = String(frame % 4);
     }
-    const passed = (beat: number) => previous < beat && t >= beat;
-    if (state.phase === "reply" && state.reply) {
-      const hit = state.reply;
-      if (passed(0.21) && hit.bite) sound.fx("bite");
-      if (passed(0.39) && hit.splash) sound.fx("ripple");
-      if (passed(0.51) && hit.healed) sound.fx("heal");
-    }
     if (state.phase === "lunge" && passed(0.26)) sound.fx("ripple");
-    if (t < 1) return;
+    if (t < 1 || state.example || (this.creekCue && sound.speaking)) return;
     this.animation = undefined;
     if (state.phase === "crossing") {
       this.run.reeds = { ...state, phase: "wheel" };
@@ -764,28 +818,28 @@ export class Journey {
   }
   private presentReeds(state: Reeds) {
     const g = this.g;
+    const old = this.run.reeds;
     this.run.reeds = state;
     const cue = creekLine(state);
-    if (state.phase === "approach") {
-      this.run.page = "creek";
-      g.show("scene");
-    } else if (
-      (cue !== g.line || g.mode !== "scene" || this.run.page !== "creek") &&
-      state.phase !== "lunge"
-    )
-      this.page("creek", cue);
-    else {
+    if (
+      old &&
+      g.mode === "scene" &&
+      this.run.page === "creek" &&
+      creekLine(old) === cue &&
+      (old.phase === state.phase ||
+        (old.phase === "pool" && state.phase === "book"))
+    ) {
+      // Aiming or selecting a move must not restart the pair of prompts.
       g.ui.render();
       this.save();
-    }
+    } else
+      this.showCreekLine(
+        old?.phase === "call" && !state.invited ? undefined : cue,
+      );
   }
   private playReeds(action: string) {
     const r = this.run,
       state = r.reeds!;
-    if (action === "call" && state.phase === "book") {
-      sound.fx("paddle");
-      return;
-    }
     if (action === "back" && r.done && !duration(state)) {
       this.creek(r.creek?.roof);
       return;
@@ -798,7 +852,7 @@ export class Journey {
         ? "strike"
         : action === "guard"
           ? "guard"
-          : action === "invite"
+          : next.phase === "call"
             ? "paddle"
             : action === "wear"
               ? "equip"

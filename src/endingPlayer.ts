@@ -1,8 +1,10 @@
 import {
   endingFrame,
-  cliffRate,
   endingLines,
   bakeryVisible,
+  cliffUntil,
+  liftAt,
+  stationAt,
   trainAt,
   type EndingFrame,
 } from "./ending";
@@ -55,9 +57,9 @@ export const endingArt = [
 export const effects = [
   { at: 2.73, from: 6.08, length: 0.52 },
   { at: 3.6, from: 6.06, length: 0.87 },
-  { at: 20.44, from: 6.31, length: 0.35 },
-  { at: 22.59, from: 8.24, length: 0.84 },
-  { at: 23.69, from: 0.03, length: 0.65 },
+  { at: liftAt + 0.14, from: 6.31, length: 0.35 },
+  { at: stationAt + 0.34, from: 8.24, length: 0.84 },
+  { at: trainAt + 0.12, from: 0.03, length: 0.65 },
 ];
 
 export class EndingPlayer {
@@ -84,7 +86,7 @@ export class EndingPlayer {
     if (way.beat === "cliff") this.seconds = endingLines[1].at;
     else if (way.beat === "call") this.seconds = bakeryVisible;
     else if (way.beat === "trainOut") this.seconds = trainAt;
-    else if (way.beat) this.seconds = endingLines[2].until;
+    else if (way.beat) this.seconds = cliffUntil;
   }
 
   private get between() {
@@ -198,17 +200,17 @@ export class EndingPlayer {
       this.longWayTick(dt);
       return false;
     }
-    const atCliff = this.way.beat === "cliff";
-    const next = this.seconds + dt * (atCliff ? cliffRate : 1);
-    // A delayed start or replay must finish before the next caption.
-    if (atCliff && this.line && sound.speaking && next >= this.line.until)
+    // Keep the active caption, cut and next sound together if decoding
+    // was slow or the player asked to hear this line again.
+    if (this.line && sound.speaking && this.seconds + dt >= this.line.until) {
+      this.seconds = this.line.until - 0.001;
       return false;
-    this.seconds = next;
+    }
+    this.seconds += dt;
     if (!this.way.beat && this.seconds >= endingLines[1].at)
       this.way.checkpoint("cliff");
-    if (this.way.beat === "cliff" && this.seconds >= endingLines[2].until) {
-      this.seconds = endingLines[2].until;
-      if (sound.speaking) return false;
+    if (this.way.beat === "cliff" && this.seconds >= cliffUntil) {
+      this.seconds = cliffUntil;
       this.line = undefined;
       this.act("next");
       this.longWayTick(0);
@@ -246,6 +248,12 @@ export class EndingPlayer {
     const trainElapsed = this.seconds - trainAt;
     const departing =
       preferences.effects && trainElapsed >= 0 && trainElapsed < 3.3;
+    if (departing) {
+      // Leave room for the Guide above the whistle after Crumb's reply.
+      this.train.volume = preferences.voice
+        ? 1 - 0.74 * Math.min(1, Math.max(0, (trainElapsed - 0.72) / 0.35))
+        : 1;
+    }
     if (departing !== this.departing) {
       this.departing = departing;
       if (departing) {

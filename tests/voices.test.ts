@@ -93,7 +93,6 @@ const added = new Set([
   "bellSpill.mp3",
   "bellSpring.mp3",
   "bellMirror.mp3",
-  "nellHall.mp3",
   "liftWorking.mp3",
   "gloveWorking.mp3",
   "mirrorReady.mp3",
@@ -101,6 +100,9 @@ const added = new Set([
   "liftSparks.mp3",
   "nellCliff.mp3",
   "nellLongWay.mp3",
+  "nellHall.mp3",
+  "gateOpen.mp3",
+  "trainLeaves.mp3",
   "latchHint.mp3",
   "latchTry.mp3",
   "aimBeetle.mp3",
@@ -216,8 +218,6 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "f5e9e808309f0584ce0970a96ee3656210180796136a468e7003fa39dd4b6c44",
     lostBoss:
       "51ae81c07d00c6824dc3a4df8492c0a7ee981d38175cfe3963aa09a75a8521c2",
-    nellHall:
-      "5546a1466f5a1209ab58856b900b0a3cc9a3d52cd77342e95f231e2835b4bd63",
     liftWorking:
       "82fff2b50b540f047992ca35d79bc7578e437d1c6bf6e4767956a4f8dd80a818",
     gloveWorking:
@@ -309,11 +309,17 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     reedWheel:
       "e25d5ce1c82206f38cc5fc14b2005c286afd350541a66de5b1c5d9f8e33259cf",
     brack: "4b44b069497b64f7d84de73e5c4ddf8a996502fe5f8dbf955b3081d48ef64053",
-    wonBoss: "a6d7de16e121fee6674282cbe51207962ee26e71b2999ab865f2600f48e6ca20",
+    wonBoss: "d6d7f6470a9f537bfeca1c53bc5db639bd972c1c4b0bb38b58bae69e22792d8e",
     nellCliff:
-      "d680410bd975ccad6bf1bdf1b1ff1cf59240c0c80d5400ddd4b765c9fec795d7",
+      "0175eff0809130d6c084aded85597828ae908a72312b5a3b77ee746523d31edb",
+    nellHall:
+      "264fec1a1c4c28ecefc7e3e4e0dbdce95bddce2d8a7d8303a51315ba51bff89c",
     nellLongWay:
-      "4e9ba86bc6a115bf01c8328155b1e56b34db5c5c1e173f7a72aee8b84b10a6ee",
+      "c7f50342f4a925faf6a37a4a428129decd6b58ada73add2321b945b2caadb1e0",
+    gateOpen:
+      "169673ee734301482a7e936256a45dfb3be989a03969b58b5643e90b25a4d26f",
+    trainLeaves:
+      "36c51336f7ac9691b4cc00f9106189f72a0d81a6bf9639af05c0c065dca6e1aa",
     region1: "3f7f747459839638f6876c5d62d104867505b46a7730174a617fdae95f1d8f36",
   };
   const embedded = packedAudio(takes);

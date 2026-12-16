@@ -65,7 +65,10 @@
   "bell": "See that bell? While it's hanging there, your hits bounce right off Brack.",
   "wonBoss": "You stopped Brack!",
   "nellCliff": "Brack kicked the road up, and that cliff's much too steep to climb.",
-  "nellLongWay": "Come on, Crumb. We'll get you home the long way.",
+  "nellHall": "But if we get inside the Hall, we can lower the road from there.",
+  "nellLongWay": "Go on through, Crumb! Can you lift the latch for us?",
+  "gateOpen": "Crumb opened the gate! Now we can get on the train.",
+  "trainLeaves": "Crumb's mom is waiting across the river. Let's go get that bridge down for them!",
   "cross": "The bridge is down! Let's take our little friend across to his mom.",
   "home": "You got Crumb home! Let’s cross over to Eastbank. Otto needs help at the station.",
   "lodge": "You earned your first ranger badge! Where would you like to go next?",
@@ -828,7 +831,6 @@
   "bellSpill": "The bell's down! Look, it dropped some sparks for your glove.",
   "bellSpring": "Twelve sparks! Ten of them fill your glove, and the other two hit Brack.",
   "bellMirror": "Twelve sparks! Ten of them fill your glove, and the other two turn into shields.",
-  "nellHall": "But if we get inside the Hall, we can lower the road from there.",
   "liftWorking": "Now you can turn the wheel!",
   "gloveWorking": "You filled your glove! Now you can use your power up."
 }

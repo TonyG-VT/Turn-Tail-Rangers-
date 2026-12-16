@@ -1,14 +1,18 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import { rescueMarks } from "../src/rescue";
 import { aimBrack, flip, resolve, start } from "../src/battle";
 import {
   arrival,
   bakeryVisible,
-  cliffRate,
   endingFrame,
   endingLines,
   fenceAt,
+  gateAt,
+  latchAt,
+  liftAt,
   stationAt,
+  trainAt,
 } from "../src/ending";
 import { effects } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
@@ -238,6 +242,8 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
       "door",
     ].map((k) => "longway/" + k),
     "nellLongWay",
+    "gateOpen",
+    "trainLeaves",
   ]);
   expect(g.j.run).toMatchObject({ open: false, done: true });
   expect(g.trail.start).toHaveBeenCalledExactlyOnceWith("east");
@@ -251,42 +257,89 @@ it.each([true, false])(
     expect(endingFrame(1.45, motion).ramp).toBe(0);
     expect(endingFrame(3, motion)).toMatchObject({ ramp: 1, road: 0 });
     expect(endingFrame(6, motion)).toMatchObject({ ramp: 1, road: 1 });
-    expect(endingFrame(20.8, motion)).toMatchObject({ lift: 1, gate: 0 });
-    expect(endingFrame(22, motion).gate).toBe(1);
-    expect(endingFrame(22.5, motion).travel).toBe(0);
-    expect(endingFrame(24.7, motion).travel).toBeGreaterThan(0);
+    expect(endingFrame(liftAt + 0.5, motion)).toMatchObject({
+      lift: 1,
+      gate: 0,
+    });
+    expect(endingFrame(gateAt + 1, motion).gate).toBe(1);
+    expect(endingFrame(stationAt + 0.5, motion).travel).toBe(0);
+    expect(endingFrame(trainAt + 1, motion).travel).toBeGreaterThan(0);
   },
 );
 
-it("finishes the 1.875 s Guide take and caption before the ramp impact", () => {
-  const [wonBoss] = endingLines;
+it("keeps each new recording inside its own shot, clear of the impacts and barks", () => {
+  const [wonBoss, cliff, hall, call, gate, departure] = endingLines;
   expect(wonBoss.id).toBe("wonBoss");
-  expect(wonBoss.at + 1.875).toBeLessThanOrEqual(wonBoss.until);
   expect(wonBoss.until).toBeLessThan(effects[0].at);
-});
-
-it("keeps both of Nell's recordings in the cliff shot without moving the bakery", () => {
-  const [, cliff, hall] = endingLines;
+  expect(cliff.at).toBe(5.15);
   expect(cliff.until).toBe(hall.at);
-  for (const [cue, speech] of [
-    [cliff, 4.56],
-    [hall, 4.08],
-  ] as const) {
-    expect((cue.until - cue.at) / cliffRate).toBeGreaterThan(speech);
-    expect(endingFrame(cue.at).shot).toBe("cliff");
-    expect(endingFrame(cue.until - 0.01).line?.id).toBe(cue.id);
-  }
-  expect(bakeryVisible).toBe(13.52);
+  expect(endingFrame(hall.at - 0.001).line).toBe(cliff);
+  expect(endingFrame(hall.at).line).toBe(hall);
+  expect(endingFrame(hall.until - 0.01).shot).toBe("cliff");
+  expect(hall.until).toBeLessThan(call.at);
+  expect(gate.at).toBe(gateAt);
+  expect(stationAt - 0.21 - gate.until).toBeGreaterThanOrEqual(0.25);
+  expect(effects[2].at).toBeGreaterThan(liftAt);
+  expect(effects[2].at + effects[2].length).toBeLessThan(gateAt);
+  expect(effects[3].at).toBeGreaterThan(gate.until);
+  expect(effects[3].at + effects[3].length).toBeLessThan(effects[4].at);
+  expect(effects[4].at + effects[4].length).toBeLessThan(departure.at);
+  expect(arrival - 0.34 - departure.until).toBeGreaterThanOrEqual(0.25);
+  const lengths = [1.675, 4.48, 4.24, 3.72, 3.35, 5.15];
+  endingLines.forEach((line, i) => {
+    expect(line.until - line.at, line.id).toBeGreaterThan(lengths[i]);
+    expect(endingFrame(line.at + lengths[i]).line).toBe(line);
+  });
 });
 
-it("shows the bakery before Nell calls Crumb and keeps all 3.2 seconds in view", () => {
+it("shows the bakery before Nell calls Crumb and waits before he runs", () => {
   const call = endingLines[3];
   expect(endingFrame(bakeryVisible).shot).toBe("longWay");
   expect(endingFrame(bakeryVisible).line).toBeUndefined();
   expect(call.id).toBe("nellLongWay");
-  expect(call.at).toBeGreaterThan(bakeryVisible);
-  expect(call.at + 3.2).toBeLessThanOrEqual(call.until);
+  expect(call.at - bakeryVisible).toBeGreaterThanOrEqual(0.25);
   expect(call.until).toBeLessThan(fenceAt - 0.22);
+});
+
+it("holds the cliff for delayed speech, then plays the Hall line before the detour", () => {
+  const { g, canvas } = game();
+  Object.assign(g.j.run, {
+    safe: true,
+    page: "victory",
+    longWay: { beat: "cliff" },
+  });
+  g.mode = "scene";
+  g.ui.render();
+  const player = g.ending!;
+  const now = performance.now();
+  player.tick(now + 20);
+  expect(sound.readAloud).toHaveBeenLastCalledWith(
+    "nellCliff",
+    expect.anything(),
+  );
+  try {
+    sound.speaking = true;
+    player.tick(now + 5300);
+    expect(sound.readAloud).toHaveBeenLastCalledWith(
+      "nellCliff",
+      expect.anything(),
+    );
+    sound.speaking = false;
+    player.tick(now + 5500);
+    expect(sound.readAloud).toHaveBeenLastCalledWith(
+      "nellHall",
+      expect.anything(),
+    );
+    expect(canvas.dataset.shot).toBe("cliff");
+    sound.speaking = true;
+    player.tick(now + 10500);
+    expect(g.j.run.longWay?.beat).toBe("cliff");
+    sound.speaking = false;
+    player.tick(now + 10600);
+    expect(g.j.run.longWay?.beat).toBe("lever");
+  } finally {
+    sound.speaking = false;
+  }
 });
 
 it("uses the ledge, beetle and mill lift in the pre-beetle journal", () => {
@@ -308,10 +361,16 @@ async function drawing(width: number, height: number) {
       "../src/endingStage",
     );
   vi.stubGlobal("devicePixelRatio", 1);
-  const drawImage = vi.fn();
+  let origin: number[] = [];
+  const calls: { key: string; box: number[]; origin: number[] }[] = [];
   const context = new Proxy(
     {
-      drawImage,
+      drawImage(img: { key: string }, ...box: number[]) {
+        calls.push({ key: img.key, box, origin });
+      },
+      translate(x: number, y: number) {
+        origin = [x, y];
+      },
       createRadialGradient: () => ({ addColorStop() {} }),
     },
     { get: (target, key) => Reflect.get(target, key) ?? (() => {}) },
@@ -325,12 +384,9 @@ async function drawing(width: number, height: number) {
     (key) => ({ key, width: 100, height: 100 }) as unknown as HTMLImageElement,
   );
   return (time: number) => {
-    drawImage.mockClear();
+    calls.length = 0;
     stage.paint(endingFrame(time));
-    return drawImage.mock.calls.map(([img, ...box]) => ({
-      key: img.key as string,
-      box: box as number[],
-    }));
+    return calls.slice();
   };
 }
 
@@ -339,7 +395,9 @@ it.each([
   [768, 1024],
 ])("closes both runs of fencing at %i × %i", async (w, h) => {
   const paint = await drawing(w, h);
-  for (const t of [15, 18, 20]) {
+  for (const t of [bakeryVisible, fenceAt + 0.5, latchAt + 0.8]) {
+    const bars = paint(t).filter((p) => p.key === "ending/latch");
+    expect(bars.length).toBe(t < latchAt ? 0 : 1);
     const panels = paint(t).filter((p) =>
       ["ending/post", "ending/fence", "ending/passage"].includes(p.key),
     );
@@ -360,6 +418,48 @@ it.each([
   }
 });
 
+it("keeps the planks intact above an arch tall enough for Crumb", async () => {
+  const pixels = (key: string) =>
+    sharp(`public/ending/${key}.webp`).ensureAlpha().raw().toBuffer();
+  const [leaf, passage] = await Promise.all([
+    pixels("gate"),
+    pixels("passage"),
+  ]);
+  // The former splice shifted or rescaled all the planks at row 336.
+  for (const x of [44, 98, 169, 200]) {
+    for (const y of [285, 332, 348, 385, 420, 460, 505]) {
+      const i = 4 * (y * 514 + x);
+      expect(Math.abs(leaf[i] - passage[i])).toBeLessThan(12);
+    }
+  }
+  for (const y of [365, 403, 460, 530])
+    expect(passage[4 * (y * 514 + 347) + 3]).toBe(0);
+});
+
+it("keeps Crumb planted on his shadow while his paw reaches the latch", async () => {
+  const paint = await drawing(1280, 800);
+  for (const t of [liftAt - 0.1, liftAt + 0.2, liftAt + 0.4, gateAt]) {
+    const calls = paint(t);
+    const dog = calls.find((p) => p.key.startsWith("opening/"))!;
+    const bar = calls.find((p) => p.key === "ending/latch")!;
+    expect(dog.origin).toEqual([556, 854]);
+    const [boltX, boltY] = bar.origin;
+    expect(995 + boltX - 204).toBeCloseTo(dog.origin[0] - 54);
+    expect(845 + boltY).toBe(dog.origin[1] - 64);
+  }
+});
+
+it("leaves room for Crumb's tail beside the open gate in portrait", async () => {
+  const paint = await drawing(768, 1024);
+  const frame = paint(gateAt + 1.4);
+  const left = -frame.find((p) => p.key === "village")!.origin[0];
+  const dog = frame.find((p) => p.key === "opening/smile")!;
+  const { width, height } = await sharp("public/opening/smile.webp").metadata();
+  expect(dog.origin[0] - (dog.box[3] * width) / height / 2).toBeGreaterThan(
+    left,
+  );
+});
+
 it("draws Crumb at one height running in, lifting the latch and running out", async () => {
   const paint = await drawing(768, 1024);
   const heights = new Set<number>(),
@@ -376,7 +476,7 @@ it("draws Crumb at one height running in, lifting the latch and running out", as
   }
   expect(poses).toEqual(
     new Set(
-      ["contact", "pass", "coil", "extend", "offer", "paw"].map(
+      ["contact", "pass", "coil", "extend", "offer", "paw", "smile"].map(
         (k) => "opening/" + k,
       ),
     ),
@@ -384,20 +484,19 @@ it("draws Crumb at one height running in, lifting the latch and running out", as
   expect([...heights]).toEqual([150]);
 });
 
-it("fills the full train route using only rails before the first stall pixel", async () => {
-  const paint = await drawing(1280, 800);
+it.each([
+  [1280, 800],
+  [768, 1024],
+])("keeps clear rails at native proportions at %i × %i", async (w, h) => {
+  const paint = await drawing(w, h);
   for (let i = 0; stationAt + i / 30 < arrival; i++) {
     const calls = paint(stationAt + i / 30);
     expect(calls.some((p) => p.key === "ending/train")).toBe(true);
-    let edge = 0;
-    for (const { box } of calls.filter((p) => p.key === "ending/tracks")) {
-      const [sx, , sw, , dx, , dw] = box;
-      expect(sx + sw).toBeLessThan(1160);
-      expect(dx).toBe(edge);
-      edge += dw;
-    }
-    expect(edge).toBe(1536);
+    const tracks = calls.filter((p) => p.key === "ending/tracks");
+    expect(tracks).toHaveLength(1);
+    expect(tracks[0].box).toEqual([0, 0, 1152, 1024, 0, 0, 1152, 1024]);
   }
+  expect(452 + endingFrame(arrival - 0.34).travel).toBeGreaterThan(1152);
 });
 
 it.each(["brack", "victory", "cross", "home"] as const)(

@@ -7,8 +7,11 @@ import {
   bakeryCut,
   bakeryVisible,
   fenceAt,
+  gateAt,
   latchAt,
+  liftAt,
   stationAt,
+  trainAt,
   type EndingFrame,
 } from "./ending";
 
@@ -118,21 +121,23 @@ export class EndingStage {
     departure = false,
   ) {
     const { canvas, c } = this;
-    const zoom = Math.min(canvas.width / width, canvas.height / height);
+    // The bakery starts at x=1160. Fit the whole departure camera inside
+    // the clear part of the painting, with one scale for both axes.
+    const right = departure ? 1152 : 1536;
+    const fit = Math.min(canvas.width / width, canvas.height / height);
+    const zoom = departure
+      ? Math.max(fit, canvas.width / right, canvas.height / 1024)
+      : fit;
     const hw = canvas.width / zoom / 2,
       hh = canvas.height / zoom / 2;
     c.scale(zoom, zoom);
     c.translate(
-      hw - (hw < 768 ? clamp(x, hw, 1536 - hw) : 768),
+      hw - (hw < right / 2 ? clamp(x, hw, right - hw) : right / 2),
       hh - (hh < 512 ? clamp(y, hh, 1024 - hh) : 512),
     );
     const picture = this.art(bg);
     if (departure) {
-      // Keep the far bank under Mom at its original scale. Continue the
-      // straight rails to the right edge using only the open stretch of
-      // track before the bakery (the first sign hangs at x=1160).
-      c.drawImage(picture, 0, 0, 460, 1024, 0, 0, 460, 1024);
-      c.drawImage(picture, 460, 0, 692, 1024, 460, 0, 1076, 1024);
+      c.drawImage(picture, 0, 0, right, 1024, 0, 0, right, 1024);
     } else if (bg === "village") {
       // Frame the paved square without the creek and flowerbed below it.
       c.drawImage(picture, 290, 0, 1200, 800, 0, 0, 1536, 1024);
@@ -211,7 +216,7 @@ export class EndingStage {
 
   private bakery(f: EndingFrame) {
     const { t } = f;
-    const p = ease(t, bakeryCut, 17.04);
+    const p = ease(t, bakeryCut, fenceAt - 0.26);
     this.view(
       "ending/tracks",
       this.portrait ? 951 : 1054,
@@ -227,7 +232,7 @@ export class EndingStage {
     this.shade(1193, 826, 133, 21);
     this.actor("wave", 903, 796, 482, false, -0.016 * Math.sin(3.5 * t));
     this.actor(
-      "opening/" + (t < 14.55 ? "smile" : "offer"),
+      "opening/" + (t < bakeryVisible + 1.03 ? "smile" : "offer"),
       1193,
       822,
       185 + 4 * Math.sin(5 * t),
@@ -254,11 +259,14 @@ export class EndingStage {
     c.translate(995, 845);
     c.transform(Math.cos(angle), 0.28 * Math.sin(angle), 0, 1, 0, 0);
     c.drawImage(this.art("ending/passage"), -487, -520, 491, 523);
-    c.translate(-271, -100);
-    c.rotate(0.17 * lift);
-    // Bolt on the leaf, free end on the post. Crumb raises the free end.
-    c.scale(-1, 1);
-    c.drawImage(this.art("ending/latch"), -22, -22, 270, 45);
+    if (!reverse) {
+      // From Nell's side the wood hides the entire latch. On this side
+      // the grip rests on the post, just above Crumb's outstretched paw.
+      c.translate(-289, -55);
+      c.rotate(0.065 * lift);
+      c.scale(-1, 1);
+      c.drawImage(this.art("ending/latch"), -20, -20, 244, 41);
+    }
     c.restore();
   }
 
@@ -288,30 +296,31 @@ export class EndingStage {
         902,
       );
     } else {
-      // One eased pan, fixed focal length, no reversal when the gate opens.
-      const pan = ease(t, latchAt, stationAt);
-      // Put the puppy's run in the lower third so it doesn't fight the
-      // pan in the centre of the portrait frame.
+      // Make room for the puppy to turn back beside the open gate.
+      // Finish the portrait move as he plants his feet.
+      const pan = ease(t, latchAt, portrait ? gateAt + 1.03 : stationAt);
+      const open = ease(t, gateAt, gateAt + 1.03);
       this.view(
         "village",
-        716 - 161 * pan,
-        portrait ? 443 : 527,
-        portrait ? 660 : 1056,
+        716 - (portrait ? 82 : 161) * pan,
+        portrait ? 443 + 65 * open : 527,
+        portrait ? 660 + 100 * open : 1056,
         660,
       );
       c.translate(0, -104);
     }
 
-    if (t < 19.92) {
+    const stop = latchAt + 1.02;
+    if (t < stop) {
       // Across the threshold, the gate occludes the part of the dog
       // already on the far side. Reverse the shot halfway through.
       const arch = approach ? 1536 - door : door;
       const x = approach
         ? mix(201, arch, progress(t, fenceAt, latchAt))
-        : mix(arch, 556, progress(t, latchAt, 19.92));
+        : mix(arch, 556, progress(t, latchAt, stop));
       const y = approach
-        ? mix(941, 846, ease(t, 17.75, latchAt))
-        : mix(846, 854, ease(t, latchAt, 19.92));
+        ? mix(941, 846, ease(t, fenceAt + 0.45, latchAt))
+        : mix(846, 854, ease(t, latchAt, stop));
       if (Math.abs(x - arch) < 120) {
         c.save();
         c.beginPath();
@@ -331,50 +340,55 @@ export class EndingStage {
     }
 
     this.barrier(f, false);
-    if (t < 21.17) {
-      // A short spring brings his paw up to the existing brass knob.
-      const reach = ease(t, 20.08, 20.3) - ease(t, 20.62, 20.96);
+    const runAt = gateAt + 0.13;
+    const waitX = 372;
+    if (t < runAt) {
+      // Both cels share the same feet. Only the paw and the bar go up.
       this.shade(556, 858, 91, 17);
       this.actor(
         "opening/" + (lift < 0.45 ? "offer" : "paw"),
         556,
-        854 - reach * (51 + 28 * lift),
+        854,
         puppyHeight,
         true,
-        -0.06 * lift,
       );
-      this.sparks(499, 709, progress(t, 20.56, 20.97));
+      this.sparks(499, 776, progress(t, liftAt + 0.26, liftAt + 0.67));
+    } else if (t < runAt + 0.9) {
+      this.run(
+        mix(556, waitX, ease(t, runAt, runAt + 0.9)),
+        857,
+        t - runAt,
+        true,
+      );
     } else {
-      this.run(556 - 307 * ease(t, 21.17, 22.26), 857, t - 21.17, true);
+      this.shade(waitX, 858, 91, 17);
+      this.actor("opening/smile", waitX, 854, puppyHeight);
     }
   }
 
   private train(f: EndingFrame) {
     const { travel } = f;
-    // Retain the station choreography relative to the cut.
-    const t = f.t - stationAt + 21.95;
+    const t = f.t - stationAt;
     const c = this.c;
-    const reply = ease(t, 22.91, 23.72);
-    const close = reply - ease(t, 24.26, 25.98);
-    const pan = Math.min(265, travel * 0.71);
-    // Keep both dogs in the frame for the call and answer. Follow
-    // the carriage only after Crumb answers, then let it leave the shot.
-    const follow = ease(t, 23.94, 25.68);
-    const center = this.portrait ? 564 + follow * 336 : 571 + pan + close * 46;
+    const reply = ease(t, 0.96, 1.77);
+    const close = reply - ease(t, 2.31, 4.03);
+    // Leave Mom on the bank as the train moves away from her. Widen
+    // the upright frame instead of panning her off screen.
+    const follow = ease(f.t, trainAt + 0.9, arrival - 1);
     this.view(
       "ending/tracks",
-      center,
+      this.portrait ? 564 + follow * 44 : 571 + close * 46,
       375,
-      this.portrait ? 674 : 1142 - 176 * close + 186 * follow,
+      this.portrait ? 674 + follow * 94 : 1142 - 176 * close,
       673 - 104 * close,
       true,
     );
-    const call = t >= 22.51 && t < 22.89;
-    this.shade(339, 393, 90, 16);
+    const call = t >= 0.56 && t < 0.94;
+    this.shade(339, 402, 90, 16);
     this.actor(
-      "opening/" + (call ? "call" : t < 22.36 ? "watch" : "lean"),
+      "opening/" + (call ? "call" : t < 0.41 ? "watch" : "lean"),
       339,
-      392,
+      401,
       162,
       true,
     );
@@ -385,7 +399,7 @@ export class EndingStage {
     c.translate(0, -847);
     const train = this.art("ending/train");
     for (let i = 0; i < 5; i++) {
-      const age = ((t - 21.95) * 0.82 + i * 0.2) % 1;
+      const age = (t * 0.82 + i * 0.2) % 1;
       c.fillStyle = "rgba(255,252,225," + 0.8 * (1 - age) + ")";
       c.beginPath();
       c.arc(
@@ -402,8 +416,8 @@ export class EndingStage {
     for (const [x, y, r] of [
       [236, 772, 68],
       [567, 772, 68],
-      [939, 741, 85],
-      [1121, 741, 85],
+      [939, 741, 74],
+      [1121, 741, 74],
       [1299, 772, 60],
     ]) {
       c.save();
@@ -411,19 +425,44 @@ export class EndingStage {
       c.beginPath();
       c.arc(0, 0, r, 0, tau);
       c.clip();
-      c.rotate(travel / (0.62 * (r + 10)));
-      c.drawImage(train, -x, -y);
+      const driver = y === 741;
+      c.rotate(travel / (0.62 * (driver ? 95 : r + 10)));
+      if (driver) {
+        // The rod is painted across the lower spokes. Reflect the clear
+        // upper half of the first driver to turn a clean disc underneath.
+        for (const side of [1, -1]) {
+          c.scale(1, side);
+          c.drawImage(train, 939 - r, 741 - r, 2 * r, r, -r, -r, 2 * r, r);
+        }
+      } else c.drawImage(train, -x, -y);
       c.restore();
     }
+    // Keep the painted linkage and axle caps continuous in front.
+    c.save();
+    c.beginPath();
+    c.roundRect(953, 744, 154, 21, 10);
+    c.roundRect(1164, 716, 67, 25, 12);
+    for (const [x, y, radius] of [
+      [939, 741, 25],
+      [1121, 741, 25],
+      [970, 754, 17],
+      [1182, 728, 17],
+    ]) {
+      c.moveTo(x + radius, y);
+      c.arc(x, y, radius, 0, tau);
+    }
+    c.clip();
+    c.drawImage(train, 0, 0);
+    c.restore();
     c.save();
     c.beginPath();
     c.roundRect(280, 371, 264, 178, 19);
     c.clip();
-    const barking = t >= 23.56 && t < 23.9;
+    const barking = t >= 1.61 && t < 1.95;
     this.actor(
       "opening/" + (barking ? "woof" : reply ? "inhale" : "smile"),
       413,
-      612 - 10 * arc(t, 23.44, 24.05),
+      612 - 10 * arc(t, 1.49, 2.1),
       231,
       true,
     );

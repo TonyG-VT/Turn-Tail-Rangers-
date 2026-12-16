@@ -123,12 +123,52 @@ it("loses a seam under the heels, stretches on one fixed wrist and slips in burs
   expect(contacts(9.22)).toEqual([false, false, false, false]);
 });
 
+// The painted torso is the visible root. The drawing origin also moves
+// as the paws reach down and the body turns back toward level.
+function torso(t: number) {
+  const { crumb, lift } = openingFrame(t);
+  const offset = chestOffset(t, tilt(t, lift));
+  return { x: crumb.x + offset.x, y: crumb.y + offset.y };
+}
+
+it("never swings back after the last hind paw lets go", () => {
+  let last = torso(release);
+  for (let i = 1; i <= Math.round((impact - release) * 120); i++) {
+    const pt = torso(release + i / 120);
+    expect(pt.x).toBeLessThanOrEqual(last.x);
+    last = pt;
+  }
+  expect(last.x).toBeLessThan(torso(release).x);
+});
+
+it("accelerates on every film frame from clearance through touchdown", () => {
+  const frames = Math.round((impact - dropStart) * 30);
+  expect(frames).toBeGreaterThanOrEqual(8);
+  expect(frames).toBeLessThanOrEqual(12);
+  expect(dropStart + frames / 30).toBeCloseTo(impact, 8);
+  const start = torso(dropStart);
+  const dx = (torso(impact).x - start.x) / frames;
+  let last = start;
+  let dy = start.y - torso(dropStart - 1 / 30).y;
+  for (let i = 1; i <= frames; i++) {
+    const pt = torso(dropStart + i / 30);
+    expect(pt.x - last.x).toBeCloseTo(dx, 6);
+    expect(pt.y - last.y).toBeGreaterThan(dy);
+    dy = pt.y - last.y;
+    last = pt;
+  }
+});
+
+it("keeps the plant forceful when the camera samples just after impact", () => {
+  // The live movie can include the first few milliseconds of squash.
+  for (const delay of [0.004, 0.007, 0.01]) {
+    const at = impact + delay;
+    const before = torso(at - 1 / 30).y;
+    expect(torso(at).y - before).toBeGreaterThan(before - torso(at - 2 / 30).y);
+  }
+});
+
 it("rolls over the beam, falls on an accelerating arc and rights just before impact", () => {
-  const torso = (t: number) => {
-    const { crumb, lift } = openingFrame(t);
-    const offset = chestOffset(t, tilt(t, lift));
-    return { x: crumb.x + offset.x, y: crumb.y + offset.y };
-  };
   expect(tilt(release, 48)).toBeLessThan(0);
   expect(tilt(dropStart, 48)).toBeGreaterThan(25);
   expect(tilt(impact - 2 / 30, 48)).toBeGreaterThan(10);
@@ -173,6 +213,7 @@ it("keeps the same board across cuts and releases through the open section", () 
     slip,
     miss,
     release,
+    dropStart,
     impact,
     10.32,
     13,

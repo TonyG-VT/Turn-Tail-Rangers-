@@ -2,7 +2,7 @@ import type { Millbrook } from "./main";
 import { friends, resolve, rushing, intent } from "./battle";
 import { image, preferences } from "./sound";
 import { paintRescue, type RescueFrame } from "./rescueStage";
-import { pinArt } from "./pins";
+import { creekRewards, pinArt } from "./pins";
 import { rescueMarks } from "./rescue";
 import lines from "./lines.json";
 import "./rescue.css";
@@ -166,7 +166,7 @@ export function rampUI(
   const badge = (key: string, value: string) =>
     `<span>${pic(key)}${value}</span>`;
   const team = g.inFight
-    ? `<button data-act="bag">${pic("hab"[r.skin] + "0")}<b>♥ ${f.hp} / ${f.max}</b>${f.pin && !m?.shell ? pinArt(f.pin) : ""}${f.shield ? "◆ " + f.shield : ""}</button>`
+    ? `<button data-act="bag">${pic("hab"[r.skin] + "0")}<b>♥ ${f.hp} / ${f.max}</b>${f.pin && !m?.shell ? pinArt(f.pin) : ""}${f.shield ? "◆ " + f.shield : ""}${creekRewards(r.reeds, pic, "hud")}</button>`
     : r.recruit
       ? badge(r.starter, marks.starter + " ★") + badge("pup", marks.pup + " ★")
       : "";

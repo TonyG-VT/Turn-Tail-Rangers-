@@ -1009,6 +1009,10 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           tap("tilt", "stone", "stone", "stone");
           expect(g.line).toBe("poolSpurt");
           tap("stone");
+          expect(r.reeds!.mark).toBeUndefined();
+          tap("check");
+          expect(g.line).toBe("poolFixed");
+          finish();
           if (choice === "run") {
             expect(phase()).toBe("pins");
             tap("pool");
@@ -1016,7 +1020,11 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           expect(r.reeds!.mark).toBe(starter);
           expect(r.reeds!.pins).toBe(choice === "run" ? "repair" : "fight");
           const coins = g.trail.s.coins;
-          tap("book", "invite", "dive", "dive", "strap");
+          tap("book", "invite");
+          expect(phase()).toBe("call");
+          finish();
+          expect(g.line).toBe("poolDive");
+          tap("dive", "dive", "strap");
           expect(g.trail.s.coins).toBe(coins + 25);
           expect(g.j.active).toBe(starter);
           expect(g.line).toBe("pinShell");
@@ -1378,3 +1386,65 @@ it.each(["fox", "bat", "turtle"] as const)(
     });
   },
 );
+
+it("holds creek prompts through speech and starts the full heal on the stream beat", () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.run.starter = "turtle";
+  g.j.creek();
+  const speak = vi.mocked(sound.readAloud);
+  const tick = (ms: number) => g.j.tickOuting(ms);
+  const tap = (...actions: string[]) =>
+    actions.forEach((action) => g.act("brook:" + action));
+  expect(g.j.creekCue).toBe("reedMill");
+  tick(3200);
+  expect(g.j.creekCue).toBe("reedFork");
+  tap("planks");
+  tick(3000);
+  expect(g.j.creekCue).toBe("reedJump");
+  sound.speaking = true;
+  try {
+    tick(3000);
+    expect(g.j.creekCue).toBe("reedJump");
+  } finally {
+    sound.speaking = false;
+  }
+  tick(1);
+  expect(g.j.creekCue).toBe("reedLunge");
+  tick(3200);
+  expect(g.j.creekCue).toBe("reedRun");
+  tap("swimmer", "strike", "bite");
+  expect(g.j.creekCue).toBe("reedRun");
+  speak.mockClear();
+  tap("go");
+  expect(g.j.creekCue).toBeUndefined();
+  tick(1033);
+  expect(speak).not.toHaveBeenCalled();
+  tick(318);
+  expect(speak).not.toHaveBeenCalled();
+  tick(1);
+  expect(g.j.creekCue).toBe("reedHeal");
+  expect(speak).toHaveBeenCalledTimes(1);
+  tick(1500);
+  expect(g.j.creekCue).toBe("reedFirst");
+  tap("run", "tilt");
+  expect(g.j.creekCue).toBe("poolFit");
+  tick(3200);
+  expect(g.j.creekCue).toBe("poolMore");
+  tap("stone", "stone", "stone", "stone", "check");
+  expect(g.j.creekCue).toBe("poolFixed");
+  tick(3500);
+  expect(g.j.creekCue).toBe("reedPins");
+  tick(3200);
+  expect(g.j.creekCue).toBe("pinWear");
+  tap("pool");
+  expect(g.j.creekCue).toBe("poolInvite");
+  tap("book", "call");
+  tick(1100);
+  expect(g.j.creekCue).toBeUndefined();
+  tap("invite");
+  tick(1000);
+  expect(g.j.creekCue).toBeUndefined();
+  tick(100);
+  expect(g.j.creekCue).toBe("poolDive");
+});

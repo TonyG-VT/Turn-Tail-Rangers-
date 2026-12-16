@@ -194,6 +194,12 @@ export function takeJacket(f: Fight): Fight {
     throw Error("No jacket");
   return f.max === 10 ? f : { ...f, max: 10, hp: 10 };
 }
+
+// Shell, Mirror and Pebble share Brack's four shield slots.
+function addShields(f: Fight, count: number) {
+  return f.boss ? Math.min(4, f.shield + count) : f.shield + count;
+}
+
 export function flip(f: Fight, route: Route, bonus = f.boss ? 2 : 1): Fight {
   if (!needsRefill(f) || !Number.isInteger(bonus) || bonus < 1 || bonus > 8)
     throw Error("Invalid power");
@@ -208,8 +214,10 @@ export function flip(f: Fight, route: Route, bonus = f.boss ? 2 : 1): Fight {
     route,
     mirrorRound: f.round,
     enemy: Math.max(f.boss ? 1 : 0, f.enemy - damage),
-    shield:
-      f.shield + (route === "mirror" ? bonus : 0) + (f.pin === "shell" ? 2 : 0),
+    shield: addShields(
+      f,
+      (route === "mirror" ? bonus : 0) + (f.pin === "shell" ? 2 : 0),
+    ),
     earned: route,
     earnedBonus: bonus,
     ...(f.boss && f.pin === "shell" && { shellReady: true }),
@@ -309,7 +317,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   if (hero === "snack") n.snack = false;
   if (special || shoved) n.leap = false;
   n.hp += heal;
-  if (special === "turtle") n.shield += 3;
+  if (special === "turtle") n.shield = addShields(f, 3);
   const strike =
     hero !== "strike"
       ? 0

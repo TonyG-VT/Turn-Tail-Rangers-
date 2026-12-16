@@ -83,7 +83,19 @@ export const creekDefs =
 </defs></svg>`;
 
 export const animal = (kind: "leaf" | "swimmer", cls = "") =>
-  `<svg aria-hidden="true" class="resident ${kind} ${cls}" viewBox="0 0 244 215"><use href="#cr-${kind === "leaf" ? "helper" : kind}"/></svg>`;
+  `<svg aria-hidden="true" class="resident ${kind} ${cls}" viewBox="0 0 244 215">
+    ${
+      cls === "onPad"
+        ? `<g transform="translate(110 195)">
+      <ellipse rx="139" ry="32" fill="#28788988" stroke="#aefff6" stroke-width="3"/>
+      <ellipse rx="155" ry="40" fill="none" stroke="#c4ffff" stroke-dasharray="99 16 60 45" stroke-width="2"/>
+      <path d="M0 1L-57 23C-175 6 -96 -32 10 -26C150 -24 159 25 12 28Z" fill="url(#cr-leaf)" stroke="#346137" stroke-width="4"/>
+      <path d="M-53 21L0 0L96 -8M0 0L69 17M0 0L-74 -12" fill="none" stroke="#dcf494" stroke-width="3"/>
+      <ellipse cx="-3" rx="65" ry="14" fill="#33512780"/>
+    </g>`
+        : ""
+    }
+    <use href="#cr-${kind === "leaf" ? "helper" : kind}"/></svg>`;
 
 export function rushes() {
   return `<svg class="rushes" viewBox="0 0 210 185" aria-hidden="true">${Array.from(
@@ -145,27 +157,32 @@ function spill(spurt: boolean) {
   </g>`;
 }
 
-export function stoneRim(fitted: number, tilted: boolean) {
+export function stoneRim(fitted: number, tilted: boolean, sealed: boolean) {
   const stones = Array.from({ length: 6 + fitted }, (_, i) => {
-    const angle = 54 - i * 36,
+    // Keep the six original rocks still. Stage candidates along the two
+    // banks of the gap until Check seats them. No outline or stop at four.
+    const loose = i >= 6 && !sealed;
+    const angle = loose
+        ? (i % 2 ? 29 : 151) + (i % 2 ? -1 : 1) * Math.floor((i - 6) / 2) * 20
+        : -i * 36,
       a = (angle * Math.PI) / 180;
     const x = 365 + 248 * Math.cos(a),
       y = 236 + 164 * Math.sin(a);
     return {
       y,
-      art: `<g transform="translate(${x} ${y}) scale(1 .72) rotate(${angle + 90})"><g class="${i === 5 + fitted && fitted ? "setStone" : ""}">${stone(i >= 6, i)}</g></g>`,
+      art: `<g transform="translate(${x} ${y}) scale(${loose ? ".56 .45" : "1 .72"}) rotate(${angle + 90})"><g class="${i === 5 + fitted && fitted ? "setStone" : ""}">${stone(i >= 6, i)}</g></g>`,
     };
   }).sort((a, b) => a.y - b.y);
   return `<svg aria-hidden="true" class="stoneRim ${tilted ? "level" : "tipped"}" viewBox="0 0 730 558">
     <ellipse cx="365" cy="251" rx="301" ry="199" fill="#002937" opacity=".58"/>
-    <ellipse cx="365" cy="236" rx="258" ry="169" fill="url(#cr-water)" opacity="${fitted === 4 ? 0.74 : 0.38}"/>
+    <ellipse cx="365" cy="236" rx="258" ry="169" fill="url(#cr-water)" opacity="${sealed ? 0.74 : 0.38}"/>
     <g fill="none" stroke="#b8fff4" opacity=".54" stroke-width="3">
       <ellipse cx="365" cy="235" rx="191" ry="117"/>
       <ellipse cx="365" cy="235" rx="183" ry="109" stroke-dasharray="17 40 55 10"/>
       <path d="M251 173q16 9 32 0t34 0m55 96q33 10 50 0m19 -88q18 7 26 0"/>
     </g>
     ${stones.map((s) => s.art).join("")}
-    ${fitted < 4 ? spill(fitted === 3) : ""}
+    ${sealed ? "" : spill(fitted >= 3)}
   </svg>`;
 }
 

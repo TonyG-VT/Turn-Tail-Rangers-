@@ -1,4 +1,42 @@
-import type { Pin } from "./battle";
+import { friends, type Pin } from "./battle";
+import type { Reeds } from "./reeds";
+import { animal, creekDefs } from "./reedsArt";
+
+// The pack can sit over the battle. Keep both copies of the swimmer's
+// gradient IDs private to their image, using the creek's own portrait.
+const swimmer =
+  '<img alt="The swimmer" src="data:image/svg+xml,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 215">${creekDefs()}${animal("swimmer")}</svg>`,
+  ) +
+  '">';
+
+export function creekRewards(
+  r: Reeds | undefined,
+  pic: (id: string) => string,
+  view: "pack" | "hud",
+) {
+  if (!r) return "";
+  const mark = r.mark ? friends[r.mark][0] + " earned a mark for helping" : "";
+  if (view === "hud") {
+    // Brack already shows the equipped pin and moves it to the hit on impact.
+    return (
+      (r.invited ? swimmer : "") +
+      (r.mark
+        ? `<span class="brookMark" role="img" aria-label="${mark}">${pic(r.mark)}★</span>`
+        : "")
+    );
+  }
+  return (
+    (r.worn
+      ? `<div>${pinArt(r.worn)}<b>${r.worn === "shell" ? "Shell" : "Hook"} pin</b><small>You're wearing it ✓</small></div>`
+      : "") +
+    (r.invited
+      ? `<div>${swimmer}<b>The swimmer</b><small>Lives in Willow Creek and dives for coins</small></div>`
+      : "") +
+    (r.mark ? `<div>${pic(r.mark)}<b>★</b><small>${mark}</small></div>` : "")
+  );
+}
 
 // The case, preview and strap can all show the same piece of jewelry at once.
 let serial = 0;

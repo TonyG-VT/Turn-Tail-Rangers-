@@ -165,10 +165,42 @@ class Sound {
       return;
     }
     if (name === "paddle") {
-      // Two up-sliding chirps, then a lower answering note.
-      this.tone(81, .14, .065, 0, "sine", 1.52);
-      this.tone(84, .16, .06, .16, "sine", 1.4);
-      this.tone(89, .32, .055, .37, "sine", .74);
+      // A short wet peep and a longer, trilling answer. Shape the throat
+      // harmonics and breath together so they follow the pitch bend.
+      const c = this.ctx;
+      if (!c) return;
+      const clip = c.createBuffer(
+        1,
+        Math.ceil(c.sampleRate * 0.96),
+        c.sampleRate,
+      );
+      const samples = clip.getChannelData(0);
+      let phase = 0,
+        noise = 17;
+      for (let i = 0; i < samples.length; i++) {
+        const t = i / c.sampleRate;
+        const peep = t < 0.29;
+        const u = peep ? t / 0.23 : (t - 0.29) / 0.67;
+        if (u > 1) continue;
+        const arch = Math.sin(Math.PI * u);
+        const trill = Math.sin(2 * Math.PI * (8 * t + 2 * u * u));
+        const pitch = peep
+          ? 480 + 290 * arch
+          : 640 + 240 * arch - 245 * u + 28 * trill;
+        phase += (2 * Math.PI * pitch) / c.sampleRate;
+        noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+        const breath = noise / 2147483648 - 1;
+        const throat =
+          Math.sin(phase) +
+          0.38 * Math.sin(2 * phase) +
+          (0.21 + 0.12 * trill) * Math.sin(3 * phase) +
+          0.045 * breath;
+        samples[i] = 0.107 * arch * (1 + 0.19 * trill) * throat;
+      }
+      const call = c.createBufferSource();
+      call.buffer = clip;
+      call.connect(c.destination);
+      call.start();
       return;
     }
     if (name === "ripple") {

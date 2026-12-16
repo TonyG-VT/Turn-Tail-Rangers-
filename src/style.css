@@ -646,13 +646,30 @@ h2 {
   border-radius: 17px;
   padding: 12px 4px;
 }
-.inventory img {
+.inventory img,
+.inventory .brookPin {
   width: 80px;
   height: 76px;
   filter: drop-shadow(0 2px 3px #4d240e4a);
 }
 .inventory small {
   font-size: 14px;
+}
+.ramHud .brookMark {
+  display: flex;
+  align-items: center;
+  color: #ffda82;
+}
+@media (max-width: 910px) {
+  .ramHud > button[data-act="bag"]:has(.brookMark) {
+    gap: 4px;
+    font-size: clamp(15px, 2.5vw, 21px);
+    white-space: nowrap;
+  }
+  .ramHud > button[data-act="bag"]:has(.brookMark) :is(img, svg) {
+    width: 5vw;
+    height: 5vw;
+  }
 }
 .dim img {
   filter: grayscale(1);
@@ -1499,7 +1516,8 @@ h2 {
   .inventory {
     grid-template-columns: 1fr 1fr;
   }
-  .inventory img {
+  .inventory img,
+  .inventory .brookPin {
     width: 60px;
     height: 60px;
   }

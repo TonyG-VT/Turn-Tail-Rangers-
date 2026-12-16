@@ -4,6 +4,25 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 1:26 PM: fix the ending's problems (owner, in the Claude app)
+
+"Fix them"
+
+Claude's note: his button answer to "Should I fix the ending's problems, or does it pass as is?" Chapter one's new ending (build B4, branch `ch1-ending`) went to him at about 7:50 AM with its films, stills and its one check (`~/ai-runs/turntail/ch1-ending-check-2026-12-16/CHECK.md`); he answered after asking at 1:17 PM "Did you do any work over the last 5+ hours?" (nothing had run since 7:51 AM: the lead's mistake). "Them" is the ten problems in Claude's message, which his answer approved:
+
+1. The fence: no fence in the long-way shot, then a fence with a gap wide enough for a person, which Crumb runs through instead of the little dog door.
+2. Crumb nearly doubles in size at the latch, then shrinks back.
+3. The train drives into Nell's bread stall.
+4. The Hall road doesn't connect to the Hall (its hinge sits low on the cliff), and the ramp and road are flat boards with plain drawn circles for hinges.
+5. The ramp's crash covers part of "You drove Brack back!".
+6. Crumb's tail peeks out from behind Nell.
+7. "Come on, Crumb" starts while the screen is still dark between shots.
+8. The upright film's camera shakes at the latch.
+9. The journal still says "Crumb's stuck under the bridge".
+10. The train leaves with no train sound.
+
+Not in the round (the message said the check's other two points, Mom floating and the engine rod, couldn't be seen in the film): those, the latch bar, Crumb's face at the latch, "reach him" twice and the slow cliff line stay as they are. Under his one-round rule: one fix job (Codex, 1:27 PM, `~/ai-runs/turntail/ch1-ending-fix-2026-12-16/`), one check by a different AI (Gemini), then the ending goes back to him.
+
 ### 16 Dec 2026, about 6:57 AM: make the small fixes to the story (owner, in the Claude app)
 
 "Make the small fixes"

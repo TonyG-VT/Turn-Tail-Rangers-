@@ -219,8 +219,11 @@ export class Journey {
       // Before B4 the victory, lever and reunion saves were all at the
       // bridge. Replay the departure for those checkpoints only. Later
       // expeditions can still have the bridge as their underlying area.
-      if (data.area === "bridge" && !run.expedition?.view &&
-          (run.safe || run.open || run.page === "victory" || run.page === "home")) {
+      if (
+        data.area === "bridge" &&
+        !run.expedition?.view &&
+        (run.safe || run.open || run.page === "victory" || run.page === "home")
+      ) {
         run.page = "victory";
         run.safe = true;
         run.done = false;
@@ -493,7 +496,7 @@ export class Journey {
     this.page("victory", "wonBoss");
   }
   depart() {
-    // The train, not the bridge, unlocks Eastbank. Keep the Lodge as
+    // The train unlocks Eastbank. Keep the Lodge as
     // the return destination underneath the existing expedition screen.
     const g = this.g;
     this.run.done = true;

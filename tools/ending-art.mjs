@@ -4,8 +4,10 @@ import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
 mkdirSync("public/ending", { recursive: true });
-const save = (name, picture) => picture.webp({ quality: 93, alphaQuality: 100 })
-  .toFile("public/ending/" + name + ".webp");
+const save = (name, picture) =>
+  picture
+    .webp({ quality: 93, alphaQuality: 100 })
+    .toFile("public/ending/" + name + ".webp");
 
 for (const name of ["cliff", "tracks", "train"])
   await save(name, sharp("art/ending/" + name + ".png"));

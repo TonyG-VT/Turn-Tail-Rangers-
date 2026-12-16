@@ -15,14 +15,16 @@ export const endingBeats = [
   { shot: "longWay", at: endingLines[2].at, still: 14 },
   { shot: "fence", at: 17, still: 17.85 },
   { shot: "latch", at: 18.6, still: 20.45 },
-  { shot: "gate", at: 20.74, still: 21.49 },
+  { shot: "gate", at: 20.74, still: 21.67 },
   { shot: "mom", at: 21.95, still: 22.65 },
   { shot: "train", at: 23.27, still: 24.65 },
 ] as const;
 export const arrival = 26.8;
 
 export function endingFrame(seconds: number, motion = true) {
-  const beat = endingBeats.reduce((current, b) => b.at <= seconds ? b : current);
+  const beat = endingBeats.reduce((current, b) =>
+    b.at <= seconds ? b : current,
+  );
   const t = motion ? seconds : beat.still;
   return {
     t,

@@ -4,10 +4,24 @@ import { sound, preferences, url } from "./sound";
 import lines from "./lines.json";
 
 export const endingArt = [
-  ...["cliff", "tracks", "deck", "fence", "gate", "latch", "post", "train"]
-    .map(name => "ending/" + name),
-  ...["rear", "watch", "lean", "call", "paw", "offer", "inhale", "woof", "smile",
-    "contact", "pass", "coil", "extend", "slide"].map(name => "opening/" + name),
+  ...["cliff", "tracks", "deck", "fence", "gate", "latch", "post", "train"].map(
+    (name) => "ending/" + name,
+  ),
+  ...[
+    "rear",
+    "watch",
+    "lean",
+    "call",
+    "paw",
+    "offer",
+    "inhale",
+    "woof",
+    "smile",
+    "contact",
+    "pass",
+    "coil",
+    "extend",
+  ].map((name) => "opening/" + name),
 ];
 
 // Reuse the lever strike, timber clack, and both dogs' own calls from B3.
@@ -28,7 +42,7 @@ export class EndingPlayer {
   private caption!: HTMLOutputElement;
   private button!: HTMLButtonElement;
   private line?: EndingFrame["line"];
-  private effect?: typeof effects[number];
+  private effect?: (typeof effects)[number];
   private track = new Audio(url("opening/effects.mp3"));
 
   constructor(private art: (name: string) => HTMLImageElement) {}
@@ -71,7 +85,9 @@ export class EndingPlayer {
         sound.readAloud(this.line.id, this.button);
     }
     const effect = preferences.effects
-      ? effects.find(e => this.seconds >= e.at && this.seconds < e.at + e.length)
+      ? effects.find(
+          (e) => this.seconds >= e.at && this.seconds < e.at + e.length,
+        )
       : undefined;
     if (effect !== this.effect) {
       this.track.pause();

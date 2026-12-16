@@ -1,0 +1,272 @@
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { flip, resolve, start } from "../src/battle";
+import { arrival, endingFrame } from "../src/ending";
+import { createExpedition, stops } from "../src/expedition";
+import { Interface } from "../src/interface";
+import { story } from "../src/screens";
+import { sound } from "../src/sound";
+import lines from "../src/lines.json";
+import type { Millbrook } from "../src/main";
+
+// Leave the game, its save reader and the ending clock running. Substitute
+// only the browser, canvas and sound output.
+vi.mock("phaser", () => ({
+  default: {
+    Game: class {},
+    Scene: class {},
+    Math: { Clamp: vi.fn() },
+    Scale: {},
+  },
+}));
+vi.mock("../src/openingStage", () => ({ cels: [] }));
+vi.mock("../src/endingStage", () => ({
+  EndingStage: class {
+    paint() {}
+  },
+}));
+vi.mock("../src/sound", () => ({
+  image: (key: string) => key,
+  url: (key: string) => key,
+  preferences: { motion: true, voice: true, effects: false },
+  sound: { hush: vi.fn(), fx: vi.fn(), step: vi.fn(), readAloud: vi.fn() },
+}));
+let Scene: typeof Millbrook;
+beforeAll(async () => {
+  vi.stubGlobal("location", { search: "" });
+  vi.stubGlobal("innerWidth", 1280);
+  vi.stubGlobal("innerHeight", 800);
+  vi.stubGlobal(
+    "Audio",
+    class {
+      pause() {}
+    },
+  );
+  vi.stubGlobal("document", { hidden: false });
+  Scene = (await import("../src/main")).Millbrook;
+});
+afterAll(() => vi.unstubAllGlobals());
+
+function game() {
+  const g = new Scene();
+  const canvas = { dataset: {} as Record<string, string> };
+  const root = {
+    querySelector: (sel: string) => (sel === "canvas" ? canvas : {}),
+  };
+  const spoken: string[] = [];
+  Object.assign(g, {
+    trail: { start: vi.fn(), restore: vi.fn() },
+    ui: {
+      fade: vi.fn(),
+      announce: (id: string) => spoken.push(id),
+      render() {
+        if (g.j.run.page === "victory" && g.mode === "scene")
+          g.mountEnding(root as unknown as HTMLElement);
+        else if (g.ending) g.mountEnding(null);
+      },
+    },
+    bug: { body: { setAngle: vi.fn() } },
+    heroArt: { body: { setAngle: vi.fn() } },
+    sparks: vi.fn(),
+    setArea(area: Millbrook["area"]) {
+      g.area = area;
+    },
+  });
+  return { g, spoken, canvas };
+}
+
+it("Nell names the ledge and basket before giving her glove once", () => {
+  const { g, spoken } = game();
+  g.mode = "roam";
+  g.interact("nell");
+  expect(lines[g.line]).toBe(
+    "Crumb fell onto that ledge! The basket can reach him.",
+  );
+  g.talk();
+  expect(g.glove).toBe(false);
+  g.talk();
+  expect(g.glove).toBe(true);
+  expect(spoken).toEqual(["nell", "gate", "well"]);
+  expect(lines.well).toContain("take my ranger glove");
+});
+
+it("Pounce, Mirror and the last hit lead through the two hinges, Nell, the latch and train to Otto", () => {
+  const { g, spoken, canvas } = game();
+  g.j.run.recruit = true;
+  g.j.page("brack");
+  expect(story(g, "")).toContain("charging at Crumb");
+  g.act("face");
+  expect(g.fight).toMatchObject({ hp: 10, boss: true, bell: 3 });
+  const pounce = resolve(g.fight, "strike", "flame").next;
+  expect(pounce.bell).toBe(0);
+  g.fight = resolve(flip(pounce, "mirror", 2), "guard", "bite").next;
+  for (let i = 0; i < 4; i++) g.fight = resolve(g.fight, "strike", "bite").next;
+  expect(g.fight.outcome).toBe("won");
+  g.afterTurn();
+  expect(g.inFight).toBe(false);
+  expect(g.j.run).toMatchObject({
+    safe: true,
+    open: false,
+    done: false,
+    page: "victory",
+  });
+  expect(story(g, "")).toContain('class="ending"');
+  expect(g.j.act("lower")).toBe(false);
+  expect(g.j.world("family")).toBe(false);
+  const shots = new Set<string>();
+  vi.mocked(sound.readAloud).mockClear();
+  let now = 100;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    for (let i = 0; i < arrival * 30; i++) {
+      now = 100 + (i * 1000) / 30;
+      g.update(now, 1000 / 30);
+      shots.add(canvas.dataset.shot);
+      expect(g.j.run.open || g.j.run.done).toBe(false);
+    }
+    expect(g.trail.start).not.toHaveBeenCalled();
+    now += 40;
+    g.update(now, 40);
+  } finally {
+    vi.restoreAllMocks();
+  }
+  expect([...shots]).toEqual([
+    "retreat",
+    "ramp",
+    "road",
+    "cliff",
+    "longWay",
+    "fence",
+    "latch",
+    "gate",
+    "mom",
+    "train",
+  ]);
+  expect(spoken).toEqual(["brack", "bell", "wonBoss"]);
+  expect(vi.mocked(sound.readAloud).mock.calls.map(([key]) => key)).toEqual([
+    "wonBoss",
+    "nellCliff",
+    "nellLongWay",
+  ]);
+  expect(g.j.run).toMatchObject({ open: false, done: true });
+  expect(g.trail.start).toHaveBeenCalledExactlyOnceWith("east");
+  expect(stops[0].slice(0, 2)).toEqual(["east", "otto"]);
+  expect(stops[0][3]).toContain("cart");
+});
+
+it.each([true, false])(
+  "keeps both roads blocked until departure (motion %s)",
+  (motion) => {
+    expect(endingFrame(1.45, motion).ramp).toBe(0);
+    expect(endingFrame(3, motion)).toMatchObject({ ramp: 1, road: 0 });
+    expect(endingFrame(6, motion)).toMatchObject({ ramp: 1, road: 1 });
+    expect(endingFrame(20.5, motion)).toMatchObject({ lift: 1, gate: 0 });
+    expect(endingFrame(21.9, motion).gate).toBeGreaterThan(0.95);
+    expect(endingFrame(22.5, motion).travel).toBe(0);
+    expect(endingFrame(24.7, motion).travel).toBeGreaterThan(0);
+  },
+);
+
+it.each(["brack", "victory", "cross", "home"] as const)(
+  "continues a B3 %s checkpoint without offering the old lever or reunion",
+  (checkpoint) => {
+    const { g } = game();
+    const before = checkpoint === "brack";
+    const run = {
+      ...g.j.run,
+      session: "old-save",
+      name: "Biscuit",
+      starter: "bat",
+      page: checkpoint === "cross" ? "victory" : checkpoint,
+      recruit: true,
+      safe: !before,
+      open: checkpoint === "cross" || checkpoint === "home",
+      done: checkpoint === "home",
+    };
+    g.j.available.home = {
+      schema: 3,
+      id: "home",
+      run,
+      seen: ["mirror"],
+      data: {
+        area: "bridge",
+        mode: checkpoint === "cross" ? "roam" : "scene",
+        line: checkpoint,
+        inFight: checkpoint === "victory",
+        fight: start(true, 0, "pup", true),
+        avatar: { x: 658, z: 540 },
+        pet: { x: 586, z: 570 },
+      },
+    };
+    g.j.restore("home");
+    expect(g.j.run).toMatchObject({
+      session: "old-save",
+      name: "Biscuit",
+      starter: "bat",
+      open: false,
+      done: false,
+    });
+    expect(g.line).toBe(before ? "brack" : "wonBoss");
+    expect(g.j.run.page).toBe(before ? "brack" : "victory");
+    expect(g.inFight).toBe(false);
+    if (before) {
+      g.act("face");
+      expect(g.fight.boss).toBe(true);
+    } else expect(g.ending).toBeDefined();
+  },
+);
+
+it("does not restart an expedition saved over the old home card", () => {
+  const { g } = game();
+  const expedition = createExpedition("fox");
+  Object.assign(expedition, { view: "world", map: "east", step: 1 });
+  g.j.available.home = {
+    schema: 3,
+    seen: [],
+    run: {
+      ...g.j.run,
+      expedition,
+      page: "home",
+      safe: true,
+      open: true,
+      done: true,
+    },
+    data: { mode: "scene", area: "bridge", line: "home" },
+  };
+  g.j.restore("home");
+  expect(g.trail.restore).toHaveBeenCalledOnce();
+  expect(g.ending).toBeUndefined();
+  expect(g.j.run.expedition?.step).toBe(1);
+  expect(g.line).toBe("region1");
+});
+
+it("keeps the old home and cross recordings out of every journal stage and new caption", () => {
+  const { g } = game();
+  const ui = Object.assign(Object.create(Interface.prototype), {
+    g,
+  }) as Interface;
+  const keys = new Set<keyof typeof lines>([
+    "story",
+    "nell",
+    "gate",
+    "well",
+    "meet",
+    "brack",
+    "bell",
+    "region1",
+  ]);
+  for (const key of ["lifted", "recruit", "safe", "done"] as const) {
+    keys.add(ui.journalLine);
+    g.j.run[key] = true;
+  }
+  keys.add(ui.journalLine);
+  for (let i = 0; i < arrival * 30; i++) {
+    const line = endingFrame(i / 30).line;
+    if (line) keys.add(line.id);
+  }
+  for (const key of keys) {
+    expect(["home", "cross"]).not.toContain(key);
+    expect(lines[key]).not.toMatch(
+      /bridge is (open|down)|lower the bridge|got Crumb home|Crumb(?:’s|'s| is) home/i,
+    );
+  }
+});

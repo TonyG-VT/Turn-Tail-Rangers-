@@ -226,28 +226,32 @@ function paintFrame(t: number, ram = false) {
 // Three non-collinear points capture translation, scale, shear and rotation.
 // Round sub-pixel noise from platform trig before hashing each sequence.
 const gameTime = (frame: number) => (frame - 9) / 30;
+const digest = (first: number, last: number) => {
+  const hash = createHash("sha256");
+  for (let n = first; n <= last; n++) {
+    const t = gameTime(n);
+    const draws = paintFrame(t).map(({ src, left, rect, point, alpha }) => [
+      src,
+      left,
+      rect,
+      alpha,
+      point(0, 0),
+      point(1, 0),
+      point(0, 1),
+    ]);
+    hash.update(
+      JSON.stringify([openingFrame(t), draws], (_, v) =>
+        typeof v === "number" ? Math.round(v * 1e6) : v,
+      ),
+    );
+  }
+  return hash.digest("hex");
+};
+// Measured on B3 (54b33b6) before changing Millbrook. Include the drop.
+it("matches B3 state and Crumb draws at every opening film tick", () => {
+  expect(digest(9, 602)).toBe("d83395c803a8c18fdf0254a92650f4ef2f83c1c6b080bc5a18d098c51dc5b168");
+});
 it("matches B2's draws on every frame outside the drop", () => {
-  const digest = (first: number, last: number) => {
-    const hash = createHash("sha256");
-    for (let n = first; n <= last; n++) {
-      const t = gameTime(n);
-      const draws = paintFrame(t).map(({ src, left, rect, point, alpha }) => [
-        src,
-        left,
-        rect,
-        alpha,
-        point(0, 0),
-        point(1, 0),
-        point(0, 1),
-      ]);
-      hash.update(
-        JSON.stringify([openingFrame(t), draws], (_, v) =>
-          typeof v === "number" ? Math.round(v * 1e6) : v,
-        ),
-      );
-    }
-    return hash.digest("hex");
-  };
   expect([digest(9, 289), digest(309, 602)]).toEqual([
     "1a01b1e068e5547ff1b9ecc58c588366aa7cfe5d9a538aa4c06ef0bdfef8a21c",
     "03f876ec7e155fec1a9c39d88c94c8d0e5a1c6ffdc1b60ea9bd3e6645fdba162",

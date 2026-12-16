@@ -45,6 +45,7 @@ p.on("request", (r) => {
 p.setDefaultTimeout(18000);
 await p.exposeFunction("trackCue", (name, time) => audio.push({ name, time }));
 if (!film) await quiet(p);
+await p.addInitScript(() => { speechSynthesis.speak = () => {}; });
 await p.addInitScript(() => {
   const f = HTMLAudioElement.prototype.play;
   HTMLAudioElement.prototype.play = function () {
@@ -82,7 +83,6 @@ async function tap(id, pause = 550) {
         "powerLift",
         "toBridge",
         "face",
-        "lower",
         "lodge",
         "next",
         "explore",
@@ -256,7 +256,7 @@ try {
   if (!film) await tap("nickname:Biscuit");
   await tap("toBridge", 1500);
   await shot("bridge");
-  await quest("Defeat Brack");
+  await quest("Stop Brack");
   if (pad) {
     await p.setViewportSize({ width: 1180, height: 820 });
     await wait(400);
@@ -279,13 +279,11 @@ try {
     await turn("strike", "flame");
   }
   for (let i = 0; i < (spring ? 2 : 3); i++) await turn();
-  await sel("lower").waitFor();
+  await p.locator(".ending canvas").waitFor();
   await shot("victory");
-  await tap("lower", 1000);
-  await quest("home");
-  await sel("lodge").waitFor();
-  await shot("home");
-  await tap("lodge", 1700);
+  await p.locator('[data-x="guide"]:visible').first().waitFor({ timeout: 45000 });
+  await p.locator('[data-x="menu"]:visible').last().click();
+  await p.locator('[data-x="mill"]:visible').last().click();
   if (pad) {
     await p.setViewportSize({ width: 820, height: 1180 });
     await wait(400);

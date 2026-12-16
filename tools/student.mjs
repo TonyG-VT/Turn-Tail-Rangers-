@@ -45,6 +45,7 @@ p.on("request", (r) => {
 p.setDefaultTimeout(18000);
 await p.exposeFunction("trackCue", (name, time) => audio.push({ name, time }));
 if (!film) await quiet(p);
+await p.addInitScript(() => { speechSynthesis.speak = () => {}; });
 await p.addInitScript(() => {
   if (!localStorage.getItem("turntail-beyond-current"))
     localStorage.setItem("turntail-beyond-current", "home");
@@ -84,7 +85,6 @@ async function tap(id, pause = 550) {
         "powerLift",
         "toBridge",
         "face",
-        "lower",
         "lodge",
         "next",
         "explore",
@@ -265,7 +265,7 @@ try {
   if (!film) await tap("nickname:Biscuit");
   await tap("toBridge", 1500);
   await shot("bridge");
-  await quest("Defeat Brack");
+  await quest("Stop Brack");
   await p.locator('[data-x="check"]').first().waitFor();
   const q = (await inspect()).expedition.work.q;
   for (let i = 0; i < 10 - q.a; i++) await x("move:" + i);
@@ -296,13 +296,9 @@ try {
     await turn("strike", "flame");
   }
   for (let i = 0; i < (spring ? 2 : 3); i++) await turn();
-  await sel("lower").waitFor();
+  await p.locator(".ending canvas").waitFor();
   await shot("victory");
-  await tap("lower", 1000);
-  await quest("home");
-  await sel("lodge").waitFor();
-  await shot("home");
-  await tap("outpost");
+  await p.locator('[data-x="guide"]:visible').first().waitFor({ timeout: 45000 });
   await shot("atEast");
   await x("guide");
   await x("continue");

@@ -35,6 +35,7 @@ const screenshot = async (caption) =>
   p.screenshot({ path: "reports/verify-" + caption + ".png" });
 try {
   await quiet(p);
+  await p.addInitScript(() => { speechSynthesis.speak = () => {}; });
   await p.goto(
     process.env.URL ||
       pathToFileURL(resolve("release/Turntail Rangers.html")).href,
@@ -98,7 +99,7 @@ try {
   assert.equal((await snap()).run.millHp, 10);
   await tap("answer:14", "releasePower", "goal", "toBridge");
   await sel("goal").waitFor();
-  assert.match(await p.locator(".quest").innerText(), /Defeat Brack/);
+  assert.match(await p.locator(".quest").innerText(), /Stop Brack/);
   await tap("goal");
   await sel("face").waitFor();
   await screenshot("guardian");

@@ -167,24 +167,11 @@ function drawLever(c: Canvas, art: Art, lever: number) {
   c.restore();
 }
 
-// The charge starts off the left of even the widest shot. Ease the
-// shoulder to rest over the last two hoof plants.
-function approach(t: number) {
+// Every view clips the same run along the paving. The shoulder and hoof
+// plants share this path, including while Brack is crossing the left edge.
+export function brackApproach(t: number) {
   const brake = progress(t, 5.15, 5.43);
   return 751 + 475 * (Math.min(t, 5.43) - 5.29 - 0.14 * brake ** 2);
-}
-
-// In portrait the road to the left is outside the picture. Project the
-// same gallop down the road below the cottage, meeting the original
-// shoulder and ground line at the end of the brake.
-export function portraitApproach(t: number) {
-  const distance = 1 - ease(t, 4.24, 5.43);
-  return {
-    x: 751 - 127 * distance,
-    y: 470 - 136 * distance,
-    scale: 1 - 0.64 * distance,
-    alpha: ease(t, 4.24, 4.39),
-  };
 }
 
 // The far hooves follow the near pair by just under a frame. The
@@ -200,8 +187,8 @@ function step(t: number, front: boolean, near: boolean) {
     const cycle = Math.min(0, Math.floor((strideTime - first) / 0.445));
     const plant = first + cycle * 0.445;
     const land = cycle === 0 ? last : plant + 0.445;
-    const toe = approach(plant) + reach;
-    const next = cycle === 0 ? rest : approach(land) + reach;
+    const toe = brackApproach(plant) + reach;
+    const next = cycle === 0 ? rest : brackApproach(land) + reach;
     const u = progress(strideTime, plant + 0.092, land);
     return {
       x: toe + (next - toe) * ease(u, 0, 1),
@@ -411,7 +398,7 @@ function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   const release = ease(t, clack + 0.11, latch) * (1 - recoil);
   const contactX = ball.x - 40 * metal * knobScale(c) - (225 - 11) * size;
   const contactY = ball.y - (156 - 141) * size;
-  const rest = approach(t) + 8 * ease(t, 6.91, 7.35);
+  const rest = brackApproach(t) + 8 * ease(t, 6.91, 7.35);
   const x =
     rest * (1 - drive) +
     (contactX - 62) * drive -
@@ -590,17 +577,6 @@ export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
   linkage(c, art, t);
   drawLever(c, art, lever);
   c.restore();
-  if (c.canvas.width < c.canvas.height && t < 5.43) {
-    const entry = portraitApproach(t);
-    if (entry.alpha > 0) {
-      c.save();
-      c.translate(entry.x, entry.y);
-      c.scale(entry.scale, entry.scale);
-      c.translate(-approach(t), -470);
-      c.globalAlpha = entry.alpha;
-      drawRam(c, art, t, lever);
-      c.restore();
-    }
-  } else if (t >= 3.45) drawRam(c, art, t, lever);
+  if (t >= 3.45) drawRam(c, art, t, lever);
   impactLight(c, t, lever);
 }

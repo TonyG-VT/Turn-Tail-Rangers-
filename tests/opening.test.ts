@@ -34,7 +34,7 @@ import {
   span,
 } from "../src/opening";
 import { drawPup, faceChild, strugglePaw } from "../src/openingDogs";
-import { portraitApproach, drawBrack } from "../src/openingBrack";
+import { brackApproach, drawBrack } from "../src/openingBrack";
 import { Journey } from "../src/journey";
 import { story } from "../src/screens";
 import type { Millbrook } from "../src/main";
@@ -420,6 +420,32 @@ it("keeps six window shapes inside the painting at one scale, with room for the 
   }
 });
 
+it("runs Brack in fully opaque across the portrait left edge", () => {
+  let previous = -Infinity;
+  for (let frame = 120; frame <= 175; frame++) {
+    const t = (frame - 9) / 30;
+    const view = stageView(openingFrame(t), 768 / 1024);
+    const head = paintFrame(t, true).find((d) => d.src === "opening/drive")!;
+    expect(head.alpha).toBe(1);
+    const origin = head.point(225, 141),
+      nose = head.point(341, 291);
+    expect(Math.hypot(nose.x - origin.x, nose.y - origin.y)).toBeCloseTo(
+      Math.hypot(116, 150) * 0.39,
+      6,
+    );
+    const front = nose.x - view.x;
+    if (frame === 120) expect(front).toBeLessThan(-200);
+    else if (previous < 0) {
+      // Include the nod of the head on top of the 475 units/s gallop.
+      expect(front).toBeGreaterThan(previous);
+      expect(front - previous).toBeLessThan(19);
+      if (front >= 0) expect((front * 768) / view.width).toBeLessThan(14);
+    }
+    previous = front;
+  }
+  expect(previous).toBeGreaterThan(0);
+});
+
 it("eases into the portrait wide and holds both banks until the ledge cut", () => {
   const view = (t: number) => stageView(openingFrame(t), 0.75);
   expect(view(2)).toEqual(view(cuts[1]));
@@ -442,16 +468,11 @@ it("eases into the portrait wide and holds both banks until the ledge cut", () =
     const v = view(t);
     expect(v).toEqual(held);
     const { crumb, lift } = openingFrame(t);
-    const ram = portraitApproach(t);
+    const ram = brackApproach(t);
     // Painting bounds include Brack's trailing hoof and horn, Mom's
     // wagging tail, the whole lever swing, stone base and far bearing.
     const bounds = {
-      Brack: [
-        ram.x - 190 * ram.scale,
-        ram.y - 275 * ram.scale,
-        ram.x + 210 * ram.scale,
-        ram.y + 20 * ram.scale,
-      ],
+      Brack: [ram - 190, 195, ram + 210, 490],
       Mom: [1270, 390, 1500, 580],
       lever: [850, 330, 1010, 525],
       bridge: [935, boardPoint(lift, span, 94).y - 75, 1330, 650],
@@ -460,7 +481,7 @@ it("eases into the portrait wide and holds both banks until the ledge cut", () =
     };
     for (const [name, [left, top, right, bottom]] of Object.entries(bounds)) {
       expect(
-        left > v.x &&
+        (left > v.x || (name === "Brack" && frame < 168)) &&
           top > v.y &&
           right < v.x + v.width &&
           bottom < v.y + v.height,

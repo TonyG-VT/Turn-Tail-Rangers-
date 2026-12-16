@@ -1,4 +1,5 @@
 import type { RescueFrame } from "./rescueStage";
+import { LongWay } from "./longway";
 import { EndingPlayer, endingArt } from "./endingPlayer";
 import { OpeningPlayer } from "./openingPlayer";
 import { cels } from "./openingStage";
@@ -592,8 +593,13 @@ export class Millbrook extends Phaser.Scene {
       this.ending = undefined;
       return;
     }
+    if (this.ending && this.ending.way.run !== this.j.run) {
+      this.ending.pause();
+      this.ending = undefined;
+    }
     this.ending ??= new EndingPlayer(
       (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
+      new LongWay(this.j.run, this.jacket, () => this.j.save()),
     );
     this.ending.mount(root);
   }

@@ -1,9 +1,24 @@
-import { endingFrame, trainAt, type EndingFrame } from "./ending";
+import {
+  endingFrame,
+  endingLines,
+  bakeryVisible,
+  trainAt,
+  type EndingFrame,
+} from "./ending";
 import { EndingStage } from "./endingStage";
 import { sound, preferences, url } from "./sound";
 import lines from "./lines.json";
+import { LongWayStage } from "./longwayStage";
+import type { Input, LongWay } from "./longway";
+import dialogue from "./longwayLines.json";
 
 export const endingArt = [
+  "longway/turtle",
+  "longway/fox",
+  "longway/bat",
+  "green",
+  "longway-creek/stream",
+  "longway-creek/fittings",
   ...[
     "cliff",
     "tracks",
@@ -56,7 +71,57 @@ export class EndingPlayer {
   private train = new Audio(url("snd/trainOut.mp3"));
   private departing = false;
 
-  constructor(private art: (name: string) => HTMLImageElement) {}
+  private insert!: LongWayStage;
+  private elapsed = 0;
+  private announced = false;
+  constructor(
+    private art: (name: string) => HTMLImageElement,
+    readonly way: LongWay,
+  ) {
+    if (way.beat === "cliff") this.seconds = endingLines[1].at;
+    else if (way.beat === "call") this.seconds = bakeryVisible;
+    else if (way.beat === "trainOut") this.seconds = trainAt;
+    else if (way.beat) this.seconds = endingLines[1].until;
+  }
+
+  private get between() {
+    const beat = this.way.beat;
+    return beat && beat !== "cliff" && beat !== "call" && beat !== "trainOut";
+  }
+
+  private act(input: Input) {
+    if (!this.way.act(input)) return;
+    sound.hush();
+    this.elapsed = 0;
+    this.announced = false;
+    if (this.way.beat === "call") this.seconds = bakeryVisible;
+  }
+
+  private longWayTick(dt: number) {
+    const { cue, beat, starter, plank } = this.way;
+    if (!this.announced) {
+      this.announced = true;
+      this.caption.textContent = cue ? dialogue[cue].text : "";
+      if (cue && preferences.voice)
+        sound.readAloud(`longway/${cue}`, this.button);
+      if (beat === "grow") sound.fx(starter + "Call");
+      if (beat === "unfold") sound.fx("guard");
+    }
+    this.elapsed += dt;
+    this.insert.paint(this.elapsed, dt);
+    const duration = cue
+      ? dialogue[cue].ms / 1000 + (beat === "earned" ? 0.55 : 0.25)
+      : beat === "grow"
+        ? 2.12
+        : beat === "unfold"
+          ? 1.15
+          : beat === "walk"
+            ? plank
+              ? 5
+              : 7
+            : Infinity;
+    if (this.elapsed >= duration && !sound.speaking) this.act("next");
+  }
 
   mount(root: HTMLElement) {
     this.canvas = root.querySelector("canvas")!;
@@ -65,10 +130,23 @@ export class EndingPlayer {
     this.stage = new EndingStage(this.canvas, this.art);
     this.last = performance.now();
     this.paint();
+    this.insert = new LongWayStage(
+      root,
+      this.canvas,
+      this.stage,
+      this.art,
+      this.way,
+      (input) => this.act(input),
+    );
+    if (this.between) this.insert.paint(this.elapsed, 0);
   }
 
   pause() {
     this.last = undefined;
+    if (this.between && sound.speaking) {
+      this.announced = false;
+      this.elapsed = 0;
+    }
     this.track.pause();
     this.train.pause();
     this.departing = false;
@@ -83,14 +161,36 @@ export class EndingPlayer {
   }
 
   replay() {
+    if (this.way.cue) {
+      if (!sound.speaking) this.elapsed = 0;
+      sound.readAloud(`longway/${this.way.cue}`, this.button);
+      return;
+    }
     if (!this.line) return;
     if (!sound.speaking) this.seconds = this.line.at;
     sound.readAloud(this.line.id, this.button);
   }
 
   tick(now: number) {
-    this.seconds += Math.max(0, now - (this.last ?? now)) / 1000;
+    const dt = Math.max(0, now - (this.last ?? now)) / 1000;
     this.last = now;
+    if (this.between) {
+      this.longWayTick(dt);
+      return false;
+    }
+    this.seconds += dt;
+    if (!this.way.beat && this.seconds >= endingLines[1].at)
+      this.way.checkpoint("cliff");
+    if (this.way.beat === "cliff" && this.seconds >= endingLines[1].until) {
+      this.seconds = endingLines[1].until;
+      if (sound.speaking) return false;
+      this.line = undefined;
+      this.act("next");
+      this.longWayTick(0);
+      return false;
+    }
+    if (this.way.beat === "call" && this.seconds >= trainAt)
+      this.way.checkpoint("trainOut");
     const frame = this.paint();
     if (this.line !== frame.line) {
       sound.hush();
@@ -118,12 +218,13 @@ export class EndingPlayer {
     }
     // Independent of the bark excerpts. The soft opening of this mix
     // leaves room for Crumb's reply before the whistle sounds.
-    const dt = this.seconds - trainAt;
-    const departing = preferences.effects && dt >= 0 && dt < 3.3;
+    const trainElapsed = this.seconds - trainAt;
+    const departing =
+      preferences.effects && trainElapsed >= 0 && trainElapsed < 3.3;
     if (departing !== this.departing) {
       this.departing = departing;
       if (departing) {
-        this.train.currentTime = dt;
+        this.train.currentTime = trainElapsed;
         this.train.play().catch(() => {});
       } else this.train.pause();
     }

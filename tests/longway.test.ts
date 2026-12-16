@@ -1,0 +1,209 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { packedAudio } from "../tools/packed-audio.mjs";
+import {
+  LongWay,
+  type Starter,
+  type Way,
+  type Input,
+  type Beat,
+} from "../src/longway";
+import { traceMap, mapMarks, mapPoint } from "../src/longwayMap";
+import type { Run } from "../src/journey";
+import lines from "../src/longwayLines.json";
+import { crew } from "../src/valley";
+import { enterReeds } from "../src/reeds";
+
+function setup(
+  starter: Starter,
+  repair = true,
+  jacket = true,
+  checkpoint?: Way,
+) {
+  const run = {
+    starter,
+    reeds: { ...enterReeds(0), mark: repair ? starter : undefined },
+    safe: true,
+    recruit: true,
+    rows: [],
+    longWay: checkpoint,
+  } as unknown as Run;
+  const saves: Way[] = [];
+  const way = new LongWay(run, jacket, () =>
+    saves.push(structuredClone(run.longWay!)),
+  );
+  if (!checkpoint) way.checkpoint("cliff");
+  return { way, saves };
+}
+
+describe("Nell's road", () => {
+  it("waits for a finger, keeps the last point off-road, and accepts a continuous drag", () => {
+    let p = 0;
+    expect(
+      traceMap(0, ...([mapPoint(1).x, mapPoint(1).y] as const), true),
+    ).toBe(0);
+    for (let i = 0; i <= 250; i++) {
+      const { x, y } = mapPoint(i / 250);
+      p = traceMap(p, x, y, false);
+      if (i === 125) {
+        expect(p).toBeCloseTo(0.5, 2);
+        expect(traceMap(p, 712, 460, false)).toBe(p);
+        expect(traceMap(p, 60, 60, true)).toBe(p);
+      }
+    }
+    expect(p).toBe(1);
+  });
+  it("finishes one tap at a time and never goes backwards", () => {
+    let p = 0;
+    for (const [index, { x, y }] of mapMarks.entries()) {
+      p = traceMap(p, x, y, true);
+      expect(p).toBeCloseTo(index / (mapMarks.length - 1));
+      expect(traceMap(p, 205, 462, true)).toBe(p);
+    }
+    expect(p).toBe(1);
+  });
+});
+
+const path = [
+  "cliff",
+  "lever",
+  "blocked",
+  "river",
+  "map",
+  "road",
+  "trace",
+  "train",
+  "bakery",
+];
+const fence = ["walk", "tracks", "latch", "door", "call"];
+function play(way: LongWay, choice: Input) {
+  const beats: Beat[] = [];
+  for (let i = 0; i < 30; i++) {
+    const beat = way.beat!;
+    beats.push(beat);
+    if (beat === "call") break;
+    const input: Input =
+      beat === "trace"
+        ? "traced"
+        : beat === "choice"
+          ? choice
+          : beat === "tap"
+            ? "brace"
+            : beat === "ready" || beat === "bank"
+              ? "walk"
+              : "next";
+    if (input !== "next") expect(way.act("next")).toBe(false);
+    if (beat === "tap") expect(way.act("walk")).toBe(false);
+    expect(way.act(input)).toBe(true);
+  }
+  return beats;
+}
+for (const starter of ["turtle", "fox", "bat"] as const) {
+  const [small, big] = crew[starter];
+  it(
+    small + " can grow once at ten marks and reach Nell's call at the gate",
+    () => {
+      const { way, saves } = setup(starter);
+      expect(way.marks).toBe(10);
+      const route =
+        starter === "turtle" ? ["steady", "tap", "unfold", "ready"] : ["bank"];
+      const beats = play(way, "grow");
+      expect(beats).toEqual([
+        ...path,
+        "earned",
+        "choice",
+        "grow",
+        "grew",
+        ...route,
+        ...fence,
+      ]);
+      expect(saves.map((s) => s.beat)).toEqual(beats);
+      expect(way.grown).toBe(true);
+      expect(way.plank).toBe(starter === "turtle");
+      for (const point of [
+        "train",
+        "grow",
+        "walk",
+        "tracks",
+        "call",
+      ] as const) {
+        const save = saves.find((s) => s.beat === point)!;
+        const restored = setup(starter, true, true, save).way;
+        expect(restored.act("grow")).toBe(false);
+        expect(play(restored, "grow")).toEqual(
+          beats.slice(beats.indexOf(point)),
+        );
+      }
+      const grown = setup(starter, true, true, {
+        beat: "grew",
+        choice: "grow",
+      }).way;
+      expect(lines[grown.cue!].text).toBe(small + " grew into " + big + "!");
+    },
+  );
+  it(small + " may stay little and take the bank, even on reload", () => {
+    const { way, saves } = setup(starter);
+    expect(play(way, "stay")).toEqual([
+      ...path,
+      "earned",
+      "choice",
+      "stay",
+      "bank",
+      ...fence,
+    ]);
+    const restored = setup(
+      starter,
+      true,
+      true,
+      saves.find((s) => s.beat === "stay"),
+    ).way;
+    expect(restored.grown).toBe(false);
+    expect(restored.act("grow")).toBe(false);
+    expect(play(restored, "grow")).toEqual(["stay", "bank", ...fence]);
+  });
+  it(small + " takes the bank without a growth offer below ten marks", () => {
+    for (const jacket of [true, false]) {
+      const { way } = setup(starter, false, jacket);
+      expect(way.marks).toBe(jacket ? 9 : 5);
+      expect(play(way, "grow")).toEqual([
+        ...path,
+        jacket ? "one" : "few",
+        "bank",
+        ...fence,
+      ]);
+      expect(way.grown).toBe(false);
+    }
+  });
+}
+
+it("packs every new caption's recording with the standalone game", () => {
+  const audio = packedAudio({}, lines);
+  expect(Object.keys(lines)).toHaveLength(32);
+  for (const [cue, line] of Object.entries(lines)) {
+    expect(line.ms).toBeGreaterThan(500);
+    const path = "longway/" + cue + ".mp3";
+    expect(audio[path]).toBe(
+      "data:audio/mpeg;base64," + readFileSync("public/" + path, "base64"),
+    );
+    expect(["Nell", "Narrator"]).toContain(line.speaker);
+  }
+});
+
+import { openingFrame, end } from "../src/opening";
+it("keeps the opening's frames and captions unchanged through a full departure", () => {
+  const frames = () =>
+    Array.from({ length: Math.ceil(end * 30) }, (_, frame) =>
+      openingFrame(frame / 30),
+    );
+  const before = frames();
+  play(setup("turtle").way, "grow");
+  expect(frames()).toEqual(before);
+  expect(
+    before.filter((f, i) => f.shot !== before[i - 1]?.shot).map((f) => f.shot),
+  ).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  expect(
+    before.every(
+      (f) => !f.caption || !/Nell's map|marks|Stoneback/.test(f.caption),
+    ),
+  ).toBe(true);
+});

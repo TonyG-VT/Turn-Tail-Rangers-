@@ -113,7 +113,7 @@ export function story(g: Millbrook, voice: string) {
     case "brack":
       return rescue("ramcharge", "Brack’s rush", go("face", "Stop Brack"));
     case "victory":
-      return `<div class="ending"><div class="riverView"><canvas aria-hidden="true"></canvas><div class="riverCaption"><output></output>${voice}</div></div></div>`;
+      return `<div class="ending"><div class="riverView"><canvas aria-hidden="true"></canvas><div class="growthChoices" hidden></div><div class="riverCaption"><output></output>${voice}</div></div></div>`;
     case "home":
     case "lodge":
       return `<div class="atlas" style="--bg:url(${image("atlas")})"><section>

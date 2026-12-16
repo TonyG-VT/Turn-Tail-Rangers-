@@ -45,6 +45,7 @@ type Page =
   | "duel"
   | "crew";
 export type Run = {
+  longWay?: import("./longway").Way;
   expedition?: import("./expedition").Expedition;
   session: string;
   page: Page;
@@ -317,6 +318,13 @@ export class Journey {
         !run.expedition?.view &&
         (run.safe || run.open || run.page === "victory" || run.page === "home")
       ) {
+        // Old saves have no longWay field. Preserve an explicit departure
+        // cue if present, otherwise replay the original victory as before.
+        if (!run.longWay) {
+          if (data.line === "nellCliff") run.longWay = { beat: "cliff" };
+          if (data.line === "nellLongWay") run.longWay = { beat: "call" };
+          if (data.line === "trainOut") run.longWay = { beat: "trainOut" };
+        }
         run.page = "victory";
         run.safe = true;
         run.done = false;

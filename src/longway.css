@@ -1,0 +1,58 @@
+.ending canvas {
+  touch-action: none;
+}
+.ending
+  canvas:is(
+    [data-shot="trace"],
+    [data-shot="ready"],
+    [data-shot="bank"],
+    [data-shot="tap"]
+  ) {
+  cursor: pointer;
+}
+.ending .growthChoices:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  bottom: 25%;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: min(4vw, 5vh);
+}
+.ending .growthChoices button {
+  background: linear-gradient(#ffef9e, #ffc74b);
+  color: #412819;
+  min-width: min(41vw, 42vh);
+  font-size: clamp(16px, min(4vw, 4.3vh), 46px);
+  box-shadow: var(--border);
+  border-radius: min(3vw, 3vh);
+  padding: 0.2em 0.6em;
+  min-height: 50px;
+}
+.ending .growthChoices button + button {
+  background: linear-gradient(#fffcdf, #f2dfb6);
+}
+.ending .growthChoices img {
+  object-fit: contain;
+  height: 1.95em;
+  width: 2em;
+}
+@media (max-aspect-ratio: 1) {
+  .ending .growthChoices:not([hidden]) {
+    bottom: 29%;
+  }
+  .ending .growthChoices button {
+    flex-direction: column;
+  }
+}
+@media (max-height: 540px), (max-width: 520px) {
+  .ending .growthChoices:not([hidden]) {
+    bottom: 31%;
+  }
+  .ending .growthChoices img {
+    display: none;
+  }
+  .ending .riverView:has(.growthChoices:not([hidden])) .riverCaption {
+    font-size: clamp(12px, 3vh, 17px);
+  }
+}

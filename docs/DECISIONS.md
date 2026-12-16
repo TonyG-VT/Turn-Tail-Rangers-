@@ -4,6 +4,32 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 3:47 PM: his marks on the first five minutes' lines (owner, in the shared doc and the Claude app)
+
+In the chat: "There are changes and then note with things that need to be changed and thought about." His marks in the shared doc "Turntail story: the first lines, in plain speech" (https://claude.ai/artifact/TPeteuz22PY9QgbLcsowAp, rev 731), word for word. "Now" is what the game or the story said; "Wrong" is his "What's wrong" column; "His" is his "How a person would say it" column (or, for line 4, his edit of the line itself).
+
+The B5 film's spoken lines:
+- 3, now "Pebble protects you with a stone shell." His: "Pebble protects you with his stone shell."
+- 4, now "Tap the ground to walk over to Nell. She's by the bakery." His (written over the line): "Tap the ground to walk." then "You should speak with Nell, She's by the bakery." Wrong: "These are two different statements."
+- 5 (Nell), now "The basket can reach him. Here, take my glove." Wrong: "These are two differnt things/stament / Why am I taking the glove, why do I need it, what is it for, what can I do with it? / If the glove is an important part of the game shouldn't I know more about it? / What about the basket? What am I needing to do? What's the goal here?"
+- 6, now "I see a path behind those vines! Tap them so your friend can clear the way." Wrong: "(nothing wrong line more so with the fact  you say this is a secret path hidden behind vines, which is not the case. It's plain as day with a tiny little vine)" His: "I can see a path behind those vines! Tap them so your friend can clear the way."
+- 8, now "A shield charm! It'll save you one heart." His: "You found a shield charm! / It will protect one heart from an attack."
+- 10, now "Your hand won't fit through the fence." Wrong: "Why would your hand need to fit “Through” the fence? / Why am I going up to this fence now?"
+- 14, now "The charm broke! You saved a heart. Pick a power." His: "The charm protected you and saved a heart. Choose your power up!"
+- 18, now "Put on the jacket. It gives you two more hearts!" His: "You won a new Jacket! It give you two extra hearts! / Put it on,"
+- 19, now "You beat the beetle! Your new jacket gives you two more hearts." Wrong: "This is out of order" His: "You beat the beetle!"
+- Lines 1, 2, 7, 9, 11, 12, 13, 15, 16, 17 and 20 and the on-screen words: no marks.
+
+The story's first lines (story fix4, part 1):
+- 2, now "Get Crumb home to his mom." His: "Help get Crumb home to his mom."
+- 17, now "A beetle blocks the mill road." His: "A beetle is blocking the mill road."
+- 28, now "You win a jacket for beating him." His: "You won a jacket for beating him."
+- 29, now "Before, you could carry eight hearts." His: "You could carry eight hearts before."
+- 30, now "In this jacket you can carry ten, and all ten are full." His: "This jacket can carry ten, and all ten hearts are full!"
+- The other 25 rows: no marks.
+
+Claude's note: at about 3:56 PM the lead wrote back in the same doc (rev 732) the nine rules it takes from these marks, what it will change in the game (Nell says the goal, the basket and what the glove is for; the narrator says the glove holds sparks and ten make a power up; the vines drawn thick so the path really is hidden; "You beat the beetle!" before the jacket), the first five minutes rewritten with his lines and its own lines marked "Mine", and one question: take the fence out of the first five minutes (the lead's pick) or keep it with a reason. The rules went into the natural-lines skill (step 3 and a pitfall) and the slop detector (check 1); both self-tests pass.
+
 ### 16 Dec 2026, about 2:56 PM: scripted wording is AI slop; a shared doc to teach the plain way (owner, in the Claude app)
 
 > Scripting in verbiage is what I would consider AI slop. It does not use sentences how anyone would speak.

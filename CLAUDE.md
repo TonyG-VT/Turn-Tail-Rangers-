@@ -27,6 +27,8 @@ From `docs/source/Turntail-Claude-Takeover.md`:
 - Riverheart and WildSky are separate projects: keep their lore, code and art apart from this game.
 - ElevenLabs: check what's available and what it costs before proposing it; no credentials in files or chat.
 
+Netlify: since 15 Dec 2026 about 9:00 PM the owner's standing word is "Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version" (`docs/DECISIONS.md`): each finished, checked build goes up to https://turntail-rangers.netlify.app without asking first, the way `deploy/netlify/README.md` says, and the owner gets a short note after each one.
+
 The owner's GitHub repo for this game is TonyG-VT/Turn-Tail-Rangers- (private): remote `origin`, branch `main`, first pushed 15 Dec 2026. The studio guard allows pushes to it since the owner added it that day. Pushing still needs the owner's OK under the handoff's rule above, unless `docs/DECISIONS.md` records that they relaxed it. Only `main` goes up; work branches stay on this Mac.
 
 ## Where things are

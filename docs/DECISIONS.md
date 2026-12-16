@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 9:00 PM: send finished updates to Netlify (owner, typed in the Claude app)
+
+"Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version"
+
+Claude's note: this is a standing go-ahead for deploys to the game's Netlify site (https://turntail-rangers.netlify.app), so the handoff's rule to ask before each deploy no longer applies there. It covers deploys only: pushing to GitHub still needs the owner's OK, and nothing else on Netlify changes. The lead's reading of "finished": an update merged into `main`, frozen as a versioned build in `builds/`, with its tests and checks passed and, where a review applies (such as the opening's blind reviews), the review passed; then served tests in Chromium and WebKit, a draft, every file compared byte for byte, publish, a test of the live link, and a short note to the owner with what changed. Things still waiting for the owner's own choice (the narrator's voice, the creature plan) go up only once he has chosen.
+
 ### 15 Dec 2026, about 8:25 PM onward: the characters' voices, one at a time (owner, in the Claude app's question boxes)
 
 The owner wrote "Im ready to hear them" (the voices that had passed their checks). Each character's picture and listening file went first, then one question.

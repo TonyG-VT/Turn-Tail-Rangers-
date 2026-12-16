@@ -19,7 +19,7 @@ The game is one 55 MB file (about 40 MB to download, compressed). On a first vis
 1. Copy the new build into its own folder named after it (`b2/index.html`, and so on); never overwrite an old build's folder. The service worker serves any folder named like `b1c/`, `b2/`, `b2b/`.
 2. In `index.html`, set `BUILD` to the new folder and `SIZE` to the new file's exact size in bytes. The loading screen keeps only the newest build's saved copy on each device.
 3. Test it served the way Netlify serves it, headless and muted, in Chromium and WebKit: first visit (one download, progress), second visit (opens from the saved copy). The scripts used on 15 Dec are in `checks/`: `served-test.mjs FOLDER OUT BYTES_PER_SECOND chromium|webkit allow|block` serves the folder like Netlify at a set speed and visits it three times; `loading-pictures.mjs FOLDER OUT` takes the loading screen at five screen sizes; `live-test.mjs URL OUT chromium|webkit` plays the live link. Run them with Node 24 from this repo (`export PATH=/opt/homebrew/bin:$PATH`).
-4. Ask the owner, upload a draft, compare every served file with the folder byte for byte, then publish the checked draft (below).
+4. Upload a draft, compare every served file with the folder byte for byte, then publish the checked draft (below), test the live link, and add a row to Deploys here and in `docs/BUILDS.md`. Since 15 Dec 2026 about 9:00 PM the owner's standing word covers finished updates ("Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version", `docs/DECISIONS.md`): no ask first, but tell the owner after each deploy what changed.
 
 Commands (the studio guard allows Netlify only for this site and Riverheart's, and only when the command names the site):
 

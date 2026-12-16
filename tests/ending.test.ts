@@ -14,7 +14,7 @@ import {
   stationAt,
   trainAt,
 } from "../src/ending";
-import { effects } from "../src/endingPlayer";
+import { effects, trainVolume } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
 import { load, save } from "../src/saves";
@@ -276,7 +276,9 @@ it("keeps each new recording inside its own shot, clear of the impacts and barks
   expect(endingFrame(hall.at).line).toBe(hall);
   expect(endingFrame(hall.until - 0.01).shot).toBe("cliff");
   expect(hall.until).toBeLessThan(call.at);
-  expect(gate.at).toBe(gateAt);
+  expect(endingFrame(gateAt).line).toBeUndefined();
+  expect(endingFrame(gate.at).gate).toBeGreaterThan(0.2);
+  expect(endingFrame(gate.at).line).toBe(gate);
   expect(stationAt - 0.21 - gate.until).toBeGreaterThanOrEqual(0.25);
   expect(effects[2].at).toBeGreaterThan(liftAt);
   expect(effects[2].at + effects[2].length).toBeLessThan(gateAt);
@@ -289,6 +291,15 @@ it("keeps each new recording inside its own shot, clear of the impacts and barks
     expect(line.until - line.at, line.id).toBeGreaterThan(lengths[i]);
     expect(endingFrame(line.at + lengths[i]).line).toBe(line);
   });
+});
+
+it("keeps the chugs under the whole departure with room for the voice", () => {
+  expect(trainVolume(trainAt - 0.01, true)).toBe(0);
+  expect(trainVolume(trainAt + 0.85, true)).toBe(1);
+  expect(trainVolume(trainAt + 1.2, true)).toBeCloseTo(0.42);
+  expect(trainVolume(arrival - 0.3, true)).toBeCloseTo(0.42);
+  expect(trainVolume(arrival - 0.3, false)).toBe(1);
+  expect(trainVolume(arrival, false)).toBe(0);
 });
 
 it("shows the bakery before Nell calls Crumb and waits before he runs", () => {

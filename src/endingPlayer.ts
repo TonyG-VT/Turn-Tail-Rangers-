@@ -1,4 +1,5 @@
 import {
+  arrival,
   endingFrame,
   endingLines,
   bakeryVisible,
@@ -61,6 +62,14 @@ export const effects = [
   { at: stationAt + 0.34, from: 8.24, length: 0.84 },
   { at: trainAt + 0.12, from: 0.03, length: 0.65 },
 ];
+
+// The whistle emerges after Crumb's reply. Keep the wheel rhythm
+// under the narrator until the train finishes rolling.
+export function trainVolume(seconds: number, voice: boolean) {
+  if (seconds < trainAt || seconds >= arrival - 0.24) return 0;
+  const fade = Math.min(1, Math.max(0, (seconds - trainAt - 0.9) / 0.3));
+  return voice ? 1 - 0.58 * fade : 1;
+}
 
 export class EndingPlayer {
   private seconds = 0;
@@ -240,14 +249,9 @@ export class EndingPlayer {
     // Independent of the bark excerpts. The soft opening of this mix
     // leaves room for Crumb's reply before the whistle sounds.
     const trainElapsed = this.seconds - trainAt;
-    const departing =
-      preferences.effects && trainElapsed >= 0 && trainElapsed < 3.3;
-    if (departing) {
-      // Leave room for the Guide above the whistle after Crumb's reply.
-      this.train.volume = preferences.voice
-        ? 1 - 0.74 * Math.min(1, Math.max(0, (trainElapsed - 0.72) / 0.35))
-        : 1;
-    }
+    const volume = trainVolume(this.seconds, preferences.voice);
+    const departing = preferences.effects && volume > 0;
+    if (departing) this.train.volume = volume;
     if (departing !== this.departing) {
       this.departing = departing;
       if (departing) {

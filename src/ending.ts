@@ -9,7 +9,9 @@ export const fenceAt = bakeryVisible + 4.5;
 export const latchAt = fenceAt + 1.6;
 export const liftAt = latchAt + 1.4;
 export const gateAt = latchAt + 2.14;
-export const stationAt = gateAt + 4.08;
+// Wait for visible movement before announcing what Crumb did.
+const gateCaptionAt = gateAt + 0.3;
+export const stationAt = gateCaptionAt + 4.08;
 export const trainAt = stationAt + 1.32;
 export const arrival = trainAt + 6.88;
 
@@ -23,7 +25,7 @@ export const endingLines = [
   // Distinguish the new speaker from the previous card, and let the
   // clear picture settle between a caption disappearing and a fade.
   { id: "nellLongWay", at: bakeryVisible + 0.3, until: fenceAt - 0.3 },
-  { id: "gateOpen", at: gateAt, until: stationAt - 0.52 },
+  { id: "gateOpen", at: gateCaptionAt, until: stationAt - 0.52 },
   { id: "trainLeaves", at: trainAt + 0.93, until: arrival - 0.6 },
 ] as const;
 

@@ -1,3 +1,6 @@
+import type { Run } from "./journey";
+import type { Fight } from "./battle";
+import { paintRescue } from "./rescueStage";
 import { ease, progress } from "./opening";
 import {
   arrival,
@@ -34,6 +37,8 @@ export class EndingStage {
   constructor(
     private canvas: HTMLCanvasElement,
     private art: Art,
+    private rescue?: Run,
+    private fight?: Fight,
   ) {
     this.c = canvas.getContext("2d", { alpha: false })!;
   }
@@ -185,83 +190,23 @@ export class EndingStage {
     c.restore();
   }
 
-  // Both beams turn about the centre of the brass axle. Its foot stays
-  // bolted to the pier or to the bottom landing of the Hall stairs.
-  private deck(x: number, y: number, length: number, angle: number) {
-    const c = this.c;
-    c.save();
-    c.translate(x, y);
-    c.rotate(angle);
-    c.drawImage(this.art("ending/boards"), -length, -28, length + 16, 49);
-    c.restore();
-    c.drawImage(this.art("ending/bearing"), x - 20, y - 26, 80, 74);
-  }
-
-  private cliff({ t, ramp, road, retreat }: EndingFrame) {
-    const pan = ease(t, 0.3, 1.9);
-    const kick = ease(t, 2.8, 3.98);
-    const wide = ease(t, 4.12, 5.55);
-    const portrait = this.portrait;
-    const lookUp = ease(t, 5.55, 11.94);
-    const x =
-      mix(
-        mix(389, 665, pan) + kick * (portrait ? 237 : 173),
-        portrait ? 891 : 768,
-        wide,
-      ) +
-      lookUp * 32;
-    const y = mix(566 - 144 * pan, 434, wide) - lookUp * 42;
-    this.view(
-      "ending/cliff",
-      x,
-      y,
-      portrait ? 698 + 64 * kick : mix(1080, 1480, wide) - 118 * lookUp,
-      portrait ? 920 : mix(650, 902, wide) - 74 * lookUp,
+  private cliff(f: EndingFrame) {
+    // Continue the guard from the exact pose on the last battle frame.
+    // A resumed victory can lack a fight, but it always has the starter.
+    paintRescue(
+      this.canvas,
+      this.art,
+      {
+        beat: "guard",
+        u: 1,
+        t: f.t,
+        skin: this.rescue?.skin ?? 0,
+        starter: this.rescue?.starter ?? "fox",
+        active: this.fight?.boss ? this.fight.friend : "pup",
+        mirror: this.fight?.boss && this.fight.route === "mirror",
+      },
+      f,
     );
-    this.c.drawImage(this.art("ending/landing"), 1026, 186, 267, 444);
-    this.deck(555, 565, 378, mix(-0.55, Math.PI / 2, ramp));
-    this.deck(1080, 507, 251, mix(-0.24, 1.39, road));
-    this.actor("lever", 681, 512, 102);
-    if (t < 5.15) {
-      this.c.save();
-      this.c.globalAlpha = 1 - ease(t, 4.8, 5.15);
-      this.shade(126, 762, 87, 17);
-      this.actor("opening/" + (t < 0.59 ? "inhale" : "smile"), 126, 762, 96);
-      this.c.restore();
-    }
-    this.actor("bell", 211, 809, 61, false, -0.88);
-
-    const ground = mix(731, 555, Math.min(1, retreat * 1.21));
-    const hop = arc(t, 0, 0.81) * 94 + arc(t, 0.81, 1.37) * 43;
-    const turn = ease(t, 2.9, 3.48);
-    const brackX = mix(284, 690, 1 - (1 - retreat) ** 1.4) + 52 * turn;
-    const lift = arc(t, 2.9, 3.48) * 56;
-    const windup = (t >= 1.56 && t < 1.91) || (t >= 3.48 && t < 3.74);
-    const strike = (t >= 1.91 && t < 2.24) || (t >= 3.74 && t < 4.15);
-    const leaping = hop + lift > 10;
-    const pose = windup
-      ? "opening/rear"
-      : strike
-        ? "opening/strike"
-        : leaping
-          ? "opening/gallop"
-          : t < 1.48
-            ? "opening/drive"
-            : "ram";
-    this.shade(brackX, ground, 133 - hop * 0.4, 23);
-    this.actor(
-      pose,
-      brackX,
-      ground - hop - lift,
-      (leaping ? 164 : windup ? 241 : 207) + 2 * Math.sin(4 * t),
-      turn > 0.5,
-      (-0.16 * hop) / 135,
-    );
-    this.sparks(195, 672, progress(t, 0.04, 0.43));
-    this.sparks(567, 581, progress(t, 0.81, 1.1));
-    this.sparks(554, 546, progress(t, 1.91, 2.33));
-    this.sparks(856, 542, progress(t, 3.74, 4.27));
-    this.sparks(1035, 260, progress(t, 4.65, 5.03));
   }
 
   private bakery(f: EndingFrame) {

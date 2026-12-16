@@ -1,3 +1,4 @@
+import type { Line } from "./sound";
 import type { Run } from "./journey";
 
 // Each milestone pays once, even when the fight or save is replayed.
@@ -12,3 +13,15 @@ export function rescueMarks(run: Run, jacket: boolean) {
     pup: ramp,
   };
 }
+
+// These are successive captions on the same scene. Only liftIn leads
+// to a new board. Its question comes from the saved task, if any.
+const followUp: Partial<Record<Line, Line>> = {
+  liftIn: "liftSparks",
+  meet: "momBark",
+  momBark: "crumbTeam",
+  rampGoal: "brack",
+  bell: "bellPounce",
+  bellSpill: "chooseBoss",
+};
+export const rescueNext = (line: Line) => followUp[line];

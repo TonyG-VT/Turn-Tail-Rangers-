@@ -4,9 +4,13 @@ import { ease, progress } from "./opening";
 // Keep a whole sentence visible through its recording, even on a narrow screen.
 export const endingLines = [
   { id: "wonBoss", at: 0.6, until: 2.68 },
-  { id: "nellCliff", at: 5.15, until: 13.12 },
+  { id: "nellCliff", at: 5.15, until: 9.31 },
+  { id: "nellHall", at: 9.31, until: 13.12 },
   { id: "nellLongWay", at: 13.62, until: 17.05 },
 ] as const;
+// Only stretch the cliff shot. The long way, gate and train keep their
+// original time codes. 4.56 s and 4.08 s of speech fit with a breath.
+export const cliffRate = 0.82;
 export const bakeryCut = 13.32;
 export const bakeryVisible = 13.52;
 export const fenceAt = 17.3;

@@ -1,5 +1,6 @@
 import { ease, progress } from "./opening";
 import { pinArt } from "./pins";
+import type { EndingFrame } from "./ending";
 
 // Paint only. The journey supplies the clock in seconds and the current
 // gesture's progress. Backing out or loading never replays a game action.
@@ -36,6 +37,7 @@ export type RescueFrame = {
   aimBell?: boolean;
   friendBell?: boolean;
   snack?: boolean;
+  demo?: boolean;
 };
 
 type Art = (key: string) => HTMLImageElement;
@@ -47,6 +49,60 @@ const arc = (t: number, a: number, b: number) =>
 const pulse = (t: number, a: number, b: number, c: number, d: number) =>
   ease(t, a, b) - ease(t, c, d);
 let shell: HTMLImageElement | undefined;
+
+const hinge = { x: 812, y: -117 };
+const slope = -0.42;
+const roadHinge = { x: 1276, y: -149 };
+const roadLength = 211;
+const bellStand = 576;
+const bellDown = 548;
+const stamp = 4.96;
+export const guardOpen = (f: RescueFrame) =>
+  f.beat === "guard" && !f.demo ? ease(f.u, 0.8, 1) : 0;
+
+// Use the same camera, cast and clock across contact. The panel slides off
+// during the first 480 ms of the bounce. The cut to the full-size canvas
+// happens in mid-flight, with the camera still looking at the whole party.
+export function rampView(height: number, open: number, seconds: number) {
+  const battleHeight = height * (0.52 / (0.52 + 0.48 * open));
+  const k = Math.max(0.6, Math.min(battleHeight / 390, 1.15));
+  const upright = ease(height, 860, 1600) * open;
+  const follow = ease(seconds, 2.72, 4.52);
+  const zoom = mix(
+    1 - 0.1 * open + upright * 0.28,
+    1.02 + upright * 0.45,
+    follow,
+  );
+  const left = mix(48 * upright, mix(430, 727, upright), follow);
+  const floor =
+    height * mix(0.69 - upright * 0.04, 0.9 - upright * 0.25, follow);
+  return { k, zoom, left, floor };
+}
+
+// Feet and shadows follow the deck's actual line, including the change in
+// slope on a narrow screen. Keep the lowered horns on the far side of the
+// wall until the ranger has braced it.
+export function ramOnRamp(k: number, x: number, spread = 62 * k) {
+  // As Brack straddles the hinge, one hoof stands on the landing
+  // while the other is still on the ramp. Fit the pose to both.
+  const deck = (at: number) =>
+    hinge.y + Math.min(at - hinge.x, 0) * Math.tan(slope);
+  const front = deck(x - spread);
+  const rear = deck(x + spread);
+  const y = (front + rear) / 2;
+  const tilt = Math.atan((k * (rear - front)) / (2 * spread));
+  return { y, tilt };
+}
+
+export function rebound(k: number, seconds: number) {
+  const contact = 438 + k * 141;
+  const first = progress(seconds, 0, 1.13);
+  const second = progress(seconds, 1.13, 1.74);
+  const x = mix(contact, hinge.x, first * (1.3 - 0.3 * first)) + second * 101;
+  const height =
+    101 * Math.sin(first * Math.PI) + 39 * Math.sin(second * Math.PI);
+  return { x, height, contact };
+}
 
 function star(c: Brush, x: number, y: number, size: number, cyan = false) {
   if (size <= 0) return;
@@ -115,6 +171,7 @@ export function paintRescue(
   canvas: HTMLCanvasElement,
   art: Art,
   f: RescueFrame,
+  ending?: EndingFrame,
 ) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -125,15 +182,18 @@ export function paintRescue(
   if (canvas.height !== Math.round(h * ratio))
     canvas.height = Math.round(h * ratio);
   const c = canvas.getContext("2d", { alpha: false })!;
-  const height = (1200 * h) / w,
-    k = Math.max(0.6, Math.min(height / 390, 1.15));
   const { beat, u, t } = f,
     hero = "hab"[f.skin] || "h";
-  const breath = Math.sin(t * 3) * 1.6;
+  const height = (1200 * h) / w;
+  const atWall = beat === "guard";
+  const seconds = ending?.t ?? (atWall ? (u - 1) * 2.4 : -2.4);
+  const open = guardOpen(f);
+  const { k, zoom, left, floor } = rampView(height, open, seconds);
+  const breath = Math.sin((atWall ? seconds : t) * 3) * 1.6;
   c.save();
   c.scale(canvas.width / 1200, canvas.width / 1200);
-  c.translate(0, height * 0.69);
-  c.scale(1, k);
+  c.translate(-left * zoom, floor);
+  c.scale(zoom, zoom * k);
   c.imageSmoothingQuality = "high";
 
   // All poses stand on the point between their feet.
@@ -263,7 +323,7 @@ export function paintRescue(
       // Cut closer once he's safe, leaving the controls below the picture.
       c.translate(590, -78);
       c.scale(1.62, 1.62);
-      c.translate(-411, 65);
+      c.translate(-365, 65);
     }
     c.drawImage(art("mill"), 0, -551, 1730, 1070);
     c.drawImage(art("ending/post"), 112, 39, 64, 211);
@@ -304,7 +364,9 @@ export function paintRescue(
     if (reach && pull < 1)
       star(c, 471, -106 + pull * 45, 17 + breath * 2, true);
 
-    const hx = 335 + 63 * catchP,
+    // Step away from the grip as the basket comes up. The catch and
+    // close-up use the same mark, with room for the widest gauntlet.
+    const hx = 335 - 55 * catchP,
       hy = 32 + 8 * arc(lift, 0.83, 1),
       caught = lift > 0.82;
     shade(c, hx, 35, 104);
@@ -365,37 +427,78 @@ export function paintRescue(
     }
   }
 
+  // One wall, one sloping ramp to the landing and one level road from
+  // there to the Hall steps. Both timbers turn about their own brass axle.
+  function span(x: number, y: number, length: number, angle: number) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(1, 1 - 0.52 * ease(angle, 0.05, 1.42));
+    c.drawImage(art("ending/deck"), -length, -65, length + 15, 86);
+    c.drawImage(art("ending/boards"), -length - 4, -10, length + 25, 42);
+    c.restore();
+    c.drawImage(art("ending/bearing"), x - 34, y - 18, 80, 72);
+  }
+
   function approach() {
-    // The same round landing, axle and upper road as the first ending shot.
-    c.drawImage(art("ending/cliff"), 0, -652, 1970, 958);
-    c.drawImage(art("ending/landing"), 1316, -477, 342, 416);
-    const boards = art("ending/boards"),
-      deck = art("ending/deck");
-    // The high river bridge, beyond the lever.
-    c.save();
-    c.translate(1046, -118);
-    c.rotate(-1.19);
-    c.drawImage(deck, 0, -83, 300, 88);
-    c.drawImage(boards, -7, -86, 313, 15);
-    c.drawImage(boards, -7, -1, 313, 15);
-    c.restore();
-    c.drawImage(art("ending/bearing"), 1014, -140, 79, 71);
-    pose("lever", 967, -117, 76);
-    // The ramp down to the lift. Preserve clear space between the two spans.
-    c.save();
-    c.translate(836, -119);
-    c.rotate(-0.43);
-    c.drawImage(deck, -392, -63, 412, 90);
-    c.drawImage(boards, -400, -9, 424, 45);
-    c.restore();
-    c.drawImage(art("ending/bearing"), 811, -128, 95, 78);
-    c.save();
-    c.clip(
-      new Path2D("M0 -130 Q234 -154 445 -87 Q600 -25 592 45 L568 290 L0 290Z"),
+    // The wider stretch of river fits the lift between the mill and the
+    // pier. Keep the Hall, landing and stairs together in the right crop.
+    const cliff = art("ending/cliff");
+    const top = Math.min(-714, -floor / (zoom * k));
+    const bottom = Math.max(390, (height - floor) / (zoom * k));
+    const bank = (src: number, sw: number, x: number, width: number) => {
+      c.drawImage(cliff, src, 0, sw, 96, x, top, width, -610 - top);
+      c.drawImage(cliff, src, 96, sw, 780, x, -610, width, 841);
+      c.drawImage(cliff, src, 876, sw, 148, x, 231, width, bottom - 231);
+    };
+    bank(0, 512, 0, 775);
+    bank(512, 1024, 774, 902);
+    c.drawImage(art("ending/landing"), roadHinge.x - 49, -511, 235, 478);
+    if (seconds > 4.4) {
+      // The Keeper looks out only after the kick. The sill hides his paws.
+      const look = ease(seconds, 4.4, 4.78);
+      c.save();
+      c.translate(1477, -482);
+      c.globalAlpha = look;
+      c.beginPath();
+      c.roundRect(-33, -59, 66, 61, [30, 30, 3, 3]);
+      c.strokeStyle = "#90502a";
+      c.lineWidth = 8;
+      c.stroke();
+      c.strokeStyle = "#ffdb64";
+      c.lineWidth = 3;
+      c.stroke();
+      c.clip();
+      c.fillStyle = "#392145";
+      c.fill();
+      pose("f17", 7, 78 - 58 * look, 73);
+      c.restore();
+      burst(c, 1477, -511, progress(seconds, 4.4, 4.97), 65);
+    }
+    span(
+      roadHinge.x,
+      roadHinge.y,
+      roadLength,
+      mix(-0.15, 1.39, ending?.road ?? 0),
     );
-    c.drawImage(art("bridge"), 0, 382, 1000, 605, 0, -170, 599, 454);
+    pose("lever", 984, -146, 76);
+    c.save();
+    c.beginPath();
+    c.moveTo(0, -130);
+    c.quadraticCurveTo(234, -154, 445, -87);
+    // Carry the bank under both feet of the bell, even at tablet scale.
+    c.quadraticCurveTo(696, -24, 697, 58);
+    c.lineTo(682, 94);
+    c.lineTo(695, 158);
+    c.lineTo(661, bottom);
+    c.lineTo(0, bottom);
+    c.closePath();
+    c.clip();
+    c.drawImage(art("bridge"), 0, 382, 1000, 440, 0, -170, 703, 330);
+    c.drawImage(art("bridge"), 0, 822, 1000, 202, 0, 160, 703, bottom - 160);
     c.restore();
-    c.drawImage(deck, -100, -123, 429, 56);
+    span(hinge.x, hinge.y, 343, mix(slope, Math.PI / 2, ending?.ramp ?? 0));
+    c.drawImage(art("ending/deck"), -100, -123, 429, 56);
     hoist(112, -89, 0.56, 0.21, 1, 0);
   }
 
@@ -468,9 +571,10 @@ export function paintRescue(
     const bell = f.bell || dropping;
     const hit = attack ? pulse(u, 0.08, 0.48, 0.6, 0.98) : 0;
     const leap = attack ? arc(u, 0.05, 0.95) : 0;
-    const brace = guard ? ease(u, 0.12, 0.5) : 0;
+    const sinceHit = Math.max(0, seconds + 0.48);
+    const brace = guard ? ease(u, 0.12, 0.5) - ease(seconds, 0.12, 0.88) : 0;
     const crash = guard
-      ? ease(u, 0.32, 0.89)
+      ? ease(u, 0.32, 0.8)
       : rush
         ? pulse(u, 0.14, 0.49, 0.59, 1)
         : 0;
@@ -484,37 +588,87 @@ export function paintRescue(
 
     approach();
     wall(brace);
-    const brackX =
-      714 +
-      100 * threat +
-      react * 20 -
-      crash * (guard ? 254 : 335) -
-      blow * 167;
-    const brackY =
-      11 - (brackX - 583) * 0.39 + Math.sin(7 * Math.PI * crash) * 7;
-    const crouch = (scrape ? u > 0.4 : aiming) || blow > 0.21;
+
+    const bounce = rebound(k, f.demo ? 0 : sinceHit);
     const rake = scrape ? arc(u, 0.46, 0.94) : 0;
-    const stride = crash > 0.06 && crash < 0.74;
-    shade(c, brackX, brackY, 166);
+    const lungeStop = bounce.contact + 62;
+    const uphill = 724 + threat * 75 + 12 * rake + 20 * react;
+    const kick = ease(seconds, 2.88, 3.43);
+    const stampBack = ease(seconds, 4.42, stamp);
+    const turn = kick - stampBack;
+    const brackX = guard
+      ? mix(uphill, bounce.x, crash) + 36 * kick
+      : mix(uphill, lungeStop, Math.max(blow, crash));
+    const crouch = (scrape ? u > 0.4 : aiming) || blow > 0.21;
+    const { y: ground, tilt } = ramOnRamp(k, brackX, (crouch ? 95 : 62) * k);
+    const hop =
+      bounce.height +
+      arc(seconds, 2.88, 3.43) * 47 +
+      arc(seconds, 4.42, stamp) * 34;
+    const brackY = ground - hop;
+    const running = crash > 0.06 && crash < 0.76;
+    const windup =
+      (seconds >= 1.55 && seconds < 1.91) ||
+      (seconds >= 3.46 && seconds < 3.74);
+    const strike =
+      (seconds >= 1.91 && seconds < 2.23) ||
+      (seconds >= 3.74 && seconds < 4.15);
+    const lower = (crouch && seconds < 1.23) || seconds >= stamp;
+    const stride = running || hop > 12;
+    const sprite = windup
+      ? "opening/rear"
+      : strike
+        ? "opening/strike"
+        : stride
+          ? "opening/gallop"
+          : lower
+            ? "opening/drive"
+            : "ram";
+    const size = windup ? 194 : strike ? 175 : stride ? 159 : lower ? 167 : 193;
+    c.save();
+    c.translate(brackX, ground);
+    c.scale(k, 1);
+    c.rotate(tilt);
+    shade(c, 0, 0, 140 - hop * 0.5);
+    c.restore();
     pose(
-      stride ? "opening/gallop" : crouch ? "opening/drive" : "ram",
-      brackX + 12 * rake,
-      brackY - 4 * rake,
-      (crouch ? 167 : 199) + breath,
-      false,
-      0.08 * react - 0.07 * rake,
+      sprite,
+      brackX,
+      brackY,
+      Math.min(size + breath, Math.max(130, floor / (zoom * k) + brackY - 9)),
+      turn > 0.5,
+      tilt + 0.08 * react - 0.04 * rake - (0.13 * hop) / 101,
     );
+    if (ending) {
+      burst(c, hinge.x, hinge.y, progress(seconds, 0.65, 0.96), 76);
+      burst(c, hinge.x, hinge.y, progress(seconds, 1.91, 2.33), 94);
+      burst(
+        c,
+        roadHinge.x - roadLength,
+        -120,
+        progress(seconds, 3.74, 4.24),
+        102,
+      );
+      burst(c, roadHinge.x, roadHinge.y, progress(seconds, 4.61, 5.02), 75);
+      burst(
+        c,
+        brackX - 91 * k,
+        ground,
+        progress(seconds, stamp, stamp + 0.43),
+        58,
+      );
+    }
     if (scrape) {
       const p = progress(u, 0.48, 0.99);
       for (let i = 0; i < 11; i++) {
         const dx = ((i * 53) % 100) * p,
           dy = ((i * 37) % 40) * Math.sin(Math.PI * p);
         c.beginPath();
-        c.arc(brackX - 89 + dx, brackY + 2 - dy, 1 + 10 * rake, 0, tau);
+        c.arc(brackX - 89 + dx, brackY + 26 - dy, 1 + 10 * rake, 0, tau);
         c.fillStyle = "#ffdd9eac";
         c.fill();
       }
-      burst(c, brackX - 103, brackY, p, 63);
+      burst(c, brackX - 103, brackY + 32, p, 63);
     }
     if (aiming && !guard && !rush) {
       // A bright scrape under his hoof, pointed at Crumb.
@@ -524,9 +678,10 @@ export function paintRescue(
         c.lineJoin = "round";
         c.strokeStyle = "#a23917";
         c.beginPath();
-        c.moveTo(x + 21, brackY - 11);
-        c.lineTo(x, brackY + 12);
-        c.lineTo(x + 30, brackY + 17);
+        const hoof = ramOnRamp(k, x).y;
+        c.moveTo(x + 21, hoof - 11);
+        c.lineTo(x, hoof + 12);
+        c.lineTo(x + 30, hoof + 17);
         c.stroke();
         c.strokeStyle = "#ffcf32";
         c.lineWidth = 4;
@@ -565,12 +720,13 @@ export function paintRescue(
       if (locked > 0) pose("shield", 626, -40, 106 * locked);
     }
     if (guard) {
-      if (f.mirror) pose("mirror", 399, -13, 85, false, -0.4);
-      burst(c, 446, -55, progress(u, 0.88, 1.12), 153, true);
+      if (f.mirror && brace > 0)
+        pose("mirror", 399, -13, 85 * brace, false, -0.4);
+      burst(c, 446, -55, progress(sinceHit, 0, 0.47), 153, true);
     }
 
     const fall = dropping ? ease(u, 0.4, 0.88) : bell ? 0 : 1;
-    const bx = mix(558, 492, fall),
+    const bx = mix(bellStand, bellDown, fall),
       by = mix(53, 79, fall) - arc(fall, 0, 1) * 14;
     shade(c, bx, mix(54, 91, fall), 91);
     pose("bell", bx, by, 121 - 52 * fall, false, -fall * 0.87);
@@ -587,7 +743,10 @@ export function paintRescue(
       }
     }
     const pet = f.active || "pup";
-    const px = 370 + hit * (buddyBell ? 101 : 184) - crash * 28;
+    const px =
+      370 +
+      hit * (buddyBell ? 119 : 184) -
+      crash * 28 * (1 - ease(seconds, 0, 0.72));
     const py = 73 - (buddyBell ? 42 : 88) * leap;
     shade(c, px, 73, 76 - 24 * leap);
     const jumping = leap > 0.34;
@@ -606,8 +765,8 @@ export function paintRescue(
       jumping ? -0.2 + 0.35 * u : 0,
     );
     if (reply || rush) {
-      if (f.shell || f.blocking) protect(421, -39);
-      else burst(c, 402, -34, progress(u, 0.49, 0.84));
+      if (f.shell || f.blocking) protect(496, -47);
+      else burst(c, 497, -44, progress(u, 0.49, 0.84));
     }
     if (beat === "refill") {
       const count = f.bonus ?? 2;
@@ -616,7 +775,7 @@ export function paintRescue(
         const p = progress(u, 0.05 + offset, 0.64 + offset);
         star(
           c,
-          mix(492, f.mirror ? 335 : 633, p),
+          mix(bellDown, f.mirror ? 335 : 633, p),
           mix(31, -87, p) - 63 * Math.sin(p * Math.PI),
           22 * arc(p, 0, 1),
           f.mirror,

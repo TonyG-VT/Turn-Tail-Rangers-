@@ -98,20 +98,26 @@ export function story(g: Millbrook, voice: string) {
       return rescue(
         "wheel",
         "The rescue lift",
-        r.lifted && !r.recruit
-          ? go("pullHandle", "Pull the lift handle")
-          : go("powerLift", "Lower the basket"),
+        g.line === "liftIn"
+          ? ""
+          : r.lifted && !r.recruit
+            ? go("pullHandle", "Pull the handle")
+            : go("powerLift", "Lower the basket"),
       );
     case "meet":
       return rescue(
         "pup",
-        "Crumb joins your team!",
-        `<b>What will you call him?</b>
+        "Crumb joined your team!",
+        `<b>What do you want to call him?</b>
         <div class="rescueNames">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>
-        ${go("toBridge", "To the ramp")}`,
+        ${go("toBridge", "Go to the ramp")}`,
       );
     case "brack":
-      return rescue("ramcharge", "Brack’s rush", go("face", "Stop Brack"));
+      return rescue(
+        "ramcharge",
+        "Brack's blocking the ramp!",
+        go("face", "Stop Brack"),
+      );
     case "victory":
       return `<div class="ending"><div class="riverView"><canvas aria-hidden="true"></canvas><div class="growthChoices" hidden></div><div class="riverCaption"><output></output>${voice}</div></div></div>`;
     case "home":
@@ -209,7 +215,7 @@ export function board(g: Millbrook, voice: string) {
           : "Glove";
     const risk = lift
       ? ""
-      : `<small>♥ ${hp} · ${cost ? "A miss costs " + cost + (cost === 1 ? " heart." : " hearts.") : "Your shield blocks a miss."}</small>`;
+      : `<small>♥ ${hp} · ${cost ? "If you miss, you lose " + cost + (cost === 1 ? " heart." : " hearts.") : "If you miss, your shield will protect you."}</small>`;
     const last = t.responses.at(-1);
     const mistake = counting && last?.correct === false;
     const answer = done ? total : mistake ? last.answer : t.digits || "?";
@@ -223,16 +229,16 @@ export function board(g: Millbrook, voice: string) {
     const action = done
       ? `<div class="rescueSolved"><b>${eq}</b>${go("releasePower", lift ? "Turn the wheel" : "Use " + labels[t.move])}</div>`
       : counting
-        ? `<b class="rescueCount">Tap each spark outside.</b>`
+        ? `<b class="rescueCount">Tap each spark that's still outside.</b>`
         : keys;
     return `<section class="rescueMath"><article class="sparkCase">
       <div class="rescueHeading"><div><span>${labels[t.move]}</span>
-        <b>${base} + ${extra} ${mistake ? "≠" : "="} <output class="${mistake ? "missedTotal" : ""}">${answer}</output></b>
+        <b>${base} + ${extra} ${mistake ? "isn't" : "="} <output class="${mistake ? "missedTotal" : ""}">${answer}</output></b>
       </div><p aria-live="polite">${phrase}${!done && !counting ? risk : ""}</p>${voice}</div>
       <div class="toolsBoard ${lift ? "liftBoard" : "bellBoard"}">
         <div class="cluster"><b>${frameTitle}</b><div class="tenGrid" id="frame">${first}</div></div>
         <div class="transfer">${!done && !counting && !m ? btn("swap", "⇄<small>Swap</small>", "switchSide") : "<strong>+</strong>"}</div>
-        <div class="cluster"><b>${done ? (lift ? "Free the catch" : t.move === "mirror" ? "Shields" : "Hit Brack") : "Outside"}</b>
+        <div class="cluster"><b>${done ? (lift ? "Get the handle working" : t.move === "mirror" ? "Shields" : "Hit Brack") : "Outside"}</b>
           <div class="loose">${second}</div></div>
       </div>
       ${action}

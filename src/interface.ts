@@ -472,9 +472,7 @@ export class Interface {
   field() {
     const g = this.g;
     const mission =
-      g.goal === "finish" && g.j.run.lifted
-        ? "Pull the lift handle"
-        : names[g.goal];
+      g.goal === "finish" && g.j.run.lifted ? "Pull the handle" : names[g.goal];
     const quest = button(
       "goal",
       "quest",
@@ -714,7 +712,7 @@ export class Interface {
             ? gold("retry", "Try again", "RotateCcw") +
               (g.inFight && g.losses >= 2
                 ? g.fight.boss
-                  ? sub("assist", "Show me Guard")
+                  ? sub("assist", "Show me how to guard")
                   : sub("guardDemo", "Show me Guard")
                 : "") +
               sub("leave", "Leave battle")
@@ -778,6 +776,8 @@ export class Interface {
     this.rescueCanvas =
       get("ui").querySelector<HTMLCanvasElement>(".rescueScene canvas") ??
       undefined;
+    if (rescue && sound.speaking)
+      sound.rebindReader(get("ui").querySelector<HTMLButtonElement>(".voice"));
     if (cover) get("ui").querySelector(".prologue")?.append(cover);
     if (g.mode === "scene" && g.j.run.page === "ranger") {
       // Play can leave the pointer right over Fern. Wait for deliberate motion.

@@ -233,6 +233,10 @@ export function intent(f: Fight) {
 export const missCost = (step: number) => (step === 2 ? 2 : 0);
 export const brackMissCost = (f: Fight) =>
   Math.min(f.hp, Math.max(0, missCost(2) - f.shield));
+// No move has been committed yet. Don't assume Strike or spend a shield.
+export const brackRisk = (f: Fight) =>
+  Math.min(f.hp, Math.max(0, intent(f) - f.shield));
+export const snackHeal = (f: Fight) => Math.min(f.max - f.hp, f.berry ? 4 : 3);
 export function missedTurn(f: Fight): Fight {
   if (!needsRefill(f)) throw Error("No pending charge");
   const hp = f.hp - (f.boss ? brackMissCost(f) : 0);
@@ -254,16 +258,17 @@ type Arrow = Hit & { source: "ranger" | "friend" };
 export function pairHits(
   body: number,
   part: number,
-  ranger: Hit,
+  ranger: Hit | undefined,
   friend: Hit,
   covered = true,
   leaf = 0,
 ) {
-  const arrows: Arrow[] = [
-    { source: "ranger", ...ranger },
-    { source: "friend", ...friend },
-  ];
-  if (ranger.target === "body" && friend.target === "part") arrows.reverse();
+  // A Snack heals before the first arrow. A blocked Strike, by contrast,
+  // still needs its arrow even when it can't take any hearts.
+  const arrows: Arrow[] = [];
+  if (ranger) arrows.push({ source: "ranger", ...ranger });
+  arrows.push({ source: "friend", ...friend });
+  if (ranger?.target === "body" && friend.target === "part") arrows.reverse();
   for (const arrow of arrows) {
     if (arrow.target === "part") {
       arrow.damage = Math.min(arrow.damage, part);
@@ -305,7 +310,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   const n = { ...f },
     special = pet === "flame" ? f.friend : null;
   if (f.boss) n.switched = false;
-  const heal = hero === "snack" ? Math.min(f.max - f.hp, f.berry ? 4 : 3) : 0;
+  const heal = hero === "snack" ? snackHeal(f) : 0;
   if (hero === "snack") n.snack = false;
   if (special || shoved) n.leap = false;
   n.hp += heal;
@@ -318,7 +323,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
         : f.boss && f.route === "mirror"
           ? 3
           : 2;
-  const hitsBell = !guarding && f.aimBell && !!f.bell;
+  const hitsBell = hero === "strike" && f.aimBell && !!f.bell;
   const bitesBell = !guarding && !!f.friendBell && !!f.bell;
   // A heavy pair cannot skip the scrape. Even a low-heart B6 save has
   // to stop the rush, and ignoring it cannot end the fight by damage.
@@ -328,11 +333,13 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
     : pairHits(
         f.enemy - floor,
         f.bell,
-        {
-          target: hitsBell ? "part" : "body",
-          damage: strike,
-          ...(wild && { foe: f.target }),
-        },
+        f.boss && hero === "snack"
+          ? undefined
+          : {
+              target: hitsBell ? "part" : "body",
+              damage: strike,
+              ...(wild && { foe: f.target }),
+            },
         {
           target: bitesBell ? "part" : "body",
           damage: special === "fox" || (special === "pup" && bitesBell) ? 3 : 1,
@@ -433,11 +440,11 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
 
 // Before the ranger picks, show the companion's own hit if Snack is an
 // option. Once Strike is chosen, only the health it leaves can be taken.
-export function moveDamage(f: Fight, hero?: Hero) {
+export function moveDamage(f: Fight, hero?: Hero, pet: Pet = "bite") {
   const plan = hero ?? (f.boss && f.snack && f.hp < f.max ? "snack" : "strike");
   if (f.boss && !f.aimed) return { strike: 0, bite: 0, flame: 0 };
   return {
-    strike: resolve(f, "strike", "bite").hit,
+    strike: resolve(f, "strike", pet).hit,
     bite: resolve(f, plan, "bite").bite,
     flame:
       f.leap && (f.friend !== "pup" || f.friendBell)

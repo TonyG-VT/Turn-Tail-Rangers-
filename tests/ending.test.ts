@@ -4,6 +4,7 @@ import { aimBrack, flip, resolve, start } from "../src/battle";
 import {
   arrival,
   bakeryVisible,
+  cliffRate,
   endingFrame,
   endingLines,
   fenceAt,
@@ -64,6 +65,7 @@ vi.mock("../src/sound", () => ({
   sound: {
     activated: true,
     hush: vi.fn(),
+    momBark: vi.fn(),
     fx: vi.fn(),
     step: vi.fn(),
     readAloud: vi.fn(),
@@ -148,7 +150,7 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
   const { g, spoken, canvas } = game();
   g.j.run.recruit = true;
   g.j.page("brack");
-  expect(story(g, "")).toContain("rush at Crumb");
+  expect(story(g, "")).toContain("Brack's blocking the ramp!");
   g.act("face");
   expect(g.fight).toMatchObject({ hp: 10, boss: true, bell: 3 });
   const pounce = resolve(
@@ -219,6 +221,7 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
   expect(vi.mocked(sound.readAloud).mock.calls.map(([key]) => key)).toEqual([
     "wonBoss",
     "nellCliff",
+    "nellHall",
     ...[
       "lever",
       "blocked",
@@ -262,8 +265,22 @@ it("finishes the 1.875 s Guide take and caption before the ramp impact", () => {
   expect(wonBoss.until).toBeLessThan(effects[0].at);
 });
 
+it("keeps both of Nell's recordings in the cliff shot without moving the bakery", () => {
+  const [, cliff, hall] = endingLines;
+  expect(cliff.until).toBe(hall.at);
+  for (const [cue, speech] of [
+    [cliff, 4.56],
+    [hall, 4.08],
+  ] as const) {
+    expect((cue.until - cue.at) / cliffRate).toBeGreaterThan(speech);
+    expect(endingFrame(cue.at).shot).toBe("cliff");
+    expect(endingFrame(cue.until - 0.01).line?.id).toBe(cue.id);
+  }
+  expect(bakeryVisible).toBe(13.52);
+});
+
 it("shows the bakery before Nell calls Crumb and keeps all 3.2 seconds in view", () => {
-  const call = endingLines[2];
+  const call = endingLines[3];
   expect(endingFrame(bakeryVisible).shot).toBe("longWay");
   expect(endingFrame(bakeryVisible).line).toBeUndefined();
   expect(call.id).toBe("nellLongWay");
@@ -1035,7 +1052,12 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         const act = (...actions: string[]) => actions.forEach((a) => g.act(a));
         act("pullHandle");
         expect(r.recruit).toBe(false);
-        act("powerLift", "spark:0", "spark:1", "digit:1", "digit:5", "check");
+        act("powerLift");
+        expect(g.line).toBe("liftIn");
+        expect(r.task).toBeUndefined();
+        g.advanceCue();
+        expect(g.line).toBe("liftSparks");
+        act("spark:0", "spark:1", "digit:1", "digit:5", "check");
         expect(g.line).toBe("doubleTwo");
         expect(r.millHp).toBe(10);
         expect(r.task?.responses).toHaveLength(1);
@@ -1050,13 +1072,34 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         expect(r.recruit).toBe(true);
         const marks = choice === "high" ? 5 : 6;
         expect(rescueMarks(r, g.jacket)).toEqual({ starter: marks, pup: 0 });
-        act("nickname:Scout", "toBridge");
+        expect(g.line).toBe("meet");
+        preferences.effects = true;
+        vi.mocked(sound.momBark).mockClear();
+        g.advanceCue();
+        preferences.effects = false;
+        expect(sound.momBark).toHaveBeenCalledOnce();
+        g.advanceCue();
+        expect(g.line).toBe("momBark");
+        g.advanceCue();
+        expect(g.line).toBe("crumbTeam");
+        act("nickname:Scout");
+        expect(g.line).toBe("homeGoal");
+        act("toBridge");
+        expect(g.line).toBe("rampGoal");
+        g.advanceCue();
+        expect(g.line).toBe("brack");
         expect(r.name).toBe("Scout");
         expect(r.page).toBe("brack");
         act("face");
         expect(g.fight.pin).toBe(choice === "high" ? undefined : "shell");
         expect(g.fight).toMatchObject({ hp: 10, enemy: 24, friend: "pup" });
+        expect(g.line).toBe("bell");
+        g.advanceCue();
+        expect(g.line).toBe("bellPounce");
         act("target:boss", "strike", "flame", "go");
+        expect(g.line).toBe("bellSpill");
+        g.advanceCue();
+        expect(g.line).toBe("chooseBoss");
         expect(g.mode).toBe("choose");
         expect(g.fight).toMatchObject({ hp: 8, enemy: 22, bell: 0 });
         act("spring", "spark:0", "spark:1", "spark:2", "spark:3");
@@ -1131,6 +1174,7 @@ it.each(["creek", "lift"] as const)(
       expect(g.j.run.creek?.tiles[2]).toBe(10);
     } else {
       g.act("powerLift");
+      g.advanceCue();
       expect(g.j.run.task?.move).toBe("lift");
     }
   },
@@ -1271,8 +1315,9 @@ it("counts the two independent frame strategies in the combined report without d
   g.area = "mill";
   g.mode = "roam";
   g.interact("finish");
+  g.act("powerLift");
+  g.advanceCue();
   for (const id of [
-    "powerLift",
     "spark:0",
     "spark:1",
     "digit:1",
@@ -1378,3 +1423,130 @@ it.each(["fox", "bat", "turtle"] as const)(
     });
   },
 );
+
+it("keeps the creek picture up through the fade to Mill Gardens", () => {
+  const { g } = game();
+  g.j.run.page = "creek";
+  g.area = "village";
+  const render = vi.spyOn(g.ui, "render");
+  g.travel("mill");
+  expect(g.mode).toBe("busy");
+  expect(render).not.toHaveBeenCalled();
+  g.active!.tick(0.92);
+  expect(g.ui.fade).toHaveBeenCalledWith(0.92);
+  expect(render).not.toHaveBeenCalled();
+  g.active!.end();
+  expect(g.area).toBe("mill");
+  expect(render).toHaveBeenCalledOnce();
+});
+
+it("repeats the bell explanation after a blocked turn, then returns a defeated team to the goal", () => {
+  const g = plaza();
+  g.j.run.recruit = true;
+  g.j.boss();
+  g.advanceCue();
+  vi.mocked(sound.readAloud).mockClear();
+  g.act("target:boss");
+  g.act("strike");
+  g.act("bite");
+  g.act("go");
+  expect(g.fight.bell).toBe(3);
+  expect(g.line).toBe("bell");
+  g.advanceCue();
+  expect(vi.mocked(sound.readAloud).mock.calls.map(([id]) => id)).toEqual([
+    "bell",
+    "bellPounce",
+  ]);
+  g.fight.hp = 1;
+  g.act("strike");
+  g.act("bite");
+  g.act("go");
+  expect(g.line).toBe("lostBoss");
+  g.act("leave");
+  expect(g.j.run.page).toBe("meet");
+  expect(g.line).toBe("homeGoal");
+});
+
+it("shows earned hearts only on impact and gives the scrape no damage number", () => {
+  const g = plaza();
+  g.j.run.recruit = true;
+  g.j.boss();
+  g.fight.pin = "shell";
+  const beat = vi.spyOn(g, "rescueBeat");
+  for (const id of [
+    "target:boss",
+    "strike",
+    "flame",
+    "go",
+    "spring",
+    "digit:1",
+    "digit:2",
+    "check",
+    "releasePower",
+    "strike",
+    "bite",
+    "go",
+    "strike",
+    "bite",
+    "go",
+    "guard",
+  ])
+    g.act(id);
+  expect(
+    beat.mock.calls.map(([key, , , , extra]) => [key, extra?.detail]),
+  ).toEqual([
+    ["pounce", "The bell's down! Brack lost 2 ♥"],
+    ["reply", "Brack hit you. You lost 2 ♥"],
+    ["refill", "Your extra sparks hit Brack. He lost 2 ♥"],
+    ["pair", "You hit Brack. He lost 5 ♥"],
+    ["reply", "Your shell pin saved 2 ♥"],
+    ["pair", "You hit Brack. He lost 5 ♥"],
+    ["scrape", "Brack's getting ready to charge at Crumb!"],
+    ["guard", "You're holding the wall"],
+  ]);
+  expect(g.j.run.rows.at(-1)?.demonstratedSkills).toEqual([]);
+  expect(g.j.run.safe).toBe(true);
+});
+
+it("resumes between the basket landing and the lift question without replaying the drop", async () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.area = "mill";
+  g.j.page("lift");
+  g.act("powerLift");
+  const h = plaza();
+  h.j.available.home = await load("home");
+  h.j.restore("home");
+  expect(h.line).toBe("liftIn");
+  h.advanceCue();
+  expect(h.mode).toBe("math");
+  expect(h.line).toBe("liftSparks");
+  expect(h.j.run.task?.responses).toEqual([]);
+});
+
+it("separates a Snack from the friend's hit on the result banner", () => {
+  const g = plaza();
+  g.j.boss();
+  const beat = vi.spyOn(g, "rescueBeat");
+  for (const id of [
+    "target:boss",
+    "strike",
+    "flame",
+    "go",
+    "mirror",
+    "digit:1",
+    "digit:2",
+    "check",
+    "releasePower",
+    "snack",
+    "bite",
+    "go",
+  ])
+    g.act(id);
+  expect(
+    beat.mock.calls.find(([action]) => action === "pair")?.[4],
+  ).toMatchObject({
+    title: "Snack",
+    detail: "You got 2 ♥ back\nBrack lost 1 ♥",
+  });
+});

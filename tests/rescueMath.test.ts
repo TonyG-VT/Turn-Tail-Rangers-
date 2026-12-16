@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import {
   checkGlove,
@@ -53,6 +54,8 @@ it("calls out the two moved sparks only after Check and counts the three outside
   expect(t.stage).toBe("count");
   const hint = html(t);
   expect(hint).toContain(lines.doubleTwo);
+  expect(hint).toContain("8 + 5 isn't");
+  expect(hint).toContain("Tap each spark that's still outside.");
   expect(hint).toContain('class="missedTotal">15');
   expect(hint.match(/arrived emphasis/g)).toHaveLength(2);
   expect(hint).not.toContain("13");
@@ -194,9 +197,9 @@ it("hides running sums on the rescue keypad and reveals the Gate equation only a
 it("posts the exact cost of a bell miss and takes a fresh independent seven and five", () => {
   const t = bell();
   expect(t.pair).toEqual([7, 5]);
-  expect(html(t)).toContain("A miss costs 2 hearts.");
-  expect(html(t, 1)).toContain("A miss costs 1 heart.");
-  expect(html(t, 2)).toContain("Your shield blocks a miss.");
+  expect(html(t)).toContain("If you miss, you lose 2 hearts.");
+  expect(html(t, 1)).toContain("If you miss, you lose 1 heart.");
+  expect(html(t, 2)).toContain("If you miss, your shield will protect you.");
   for (const i of [1, 3, 4]) transfer(t, i);
   check(t, 12);
   expect(evidence(t, "home")).toMatchObject({
@@ -210,13 +213,38 @@ it("posts the exact cost of a bell miss and takes a fresh independent seven and 
   expect(html(t)).toContain("7 + 5 = 7 + 3 + 2 = 10 + 2 = 12");
 });
 
-it("holds the bell charge until the frame is filled, preserving a correct total", () => {
+it.each(["mirror", "spring"] as const)(
+  "accepts a direct bell answer with %s and records only what the child showed",
+  (power) => {
+    for (const moves of [0, 1, 2, 3]) {
+      const t = rescueTask(2, power, "home", 1);
+      for (let i = 0; i < moves; ++i) transfer(t, i);
+      expect(html(t)).not.toContain("Twelve");
+      check(t, 12);
+      expect(t.stage).toBe("done");
+      expect(t.prompt).toBe(power === "mirror" ? "bellMirror" : "bellSpring");
+      expect(html(t)).toContain("Twelve sparks!");
+      expect(evidence(t, "home")).toMatchObject({
+        strategy: moves === 3,
+        grouped: t.moved,
+        demonstratedSkills: moves === 3 ? ["P.11", "P.12"] : [],
+        independent: true,
+        total: 12,
+        outside: 2,
+      });
+      t.prompt = "success";
+      expect(resumeRescueTask(t).prompt).toBe(
+        power === "mirror" ? "bellMirror" : "bellSpring",
+      );
+    }
+  },
+);
+
+it("keeps a correct total that an earlier bell board had refused", () => {
   const t = bell();
-  check(t, 12);
-  expect(t.digits).toBe("12");
-  expect(t.stage).toBe("sum");
-  for (const i of [2, 0, 4]) transfer(t, i);
-  checkTotal(t);
+  t.prompt = "guideTen";
+  t.digits = "12";
+  checkTotal(resumeRescueTask(t));
   expect(t.stage).toBe("done");
   expect(evidence(t, "home").strategy).toBe(false);
 });
@@ -232,6 +260,11 @@ it("keeps a legacy lift's six sparks and distinguishes the basket and handle act
   transfer(t, 4);
   check(t, 14);
   expect(evidence(t, "old").outside).toBe(4);
+  expect(t.prompt).toBe("liftWorking");
+  const oldBell = bell();
+  oldBell.pair = [8, 6];
+  check(oldBell, 14);
+  expect(oldBell.prompt).toBe("gloveWorking");
   const show = (lifted: boolean) =>
     story(
       {
@@ -242,5 +275,30 @@ it("keeps a legacy lift's six sparks and distinguishes the basket and handle act
     );
   expect(show(false)).toContain("Lower the basket");
   expect(show(true)).toContain('data-act="pullHandle"');
-  expect(show(true)).toContain("Pull the lift handle");
+  expect(show(true)).toContain("Pull the handle");
+});
+
+it("lays out both tablet keypads as two groups of five and a separate group of actions", () => {
+  const styles = readFileSync(
+    new URL("../src/rescueMath.css", import.meta.url),
+    "utf8",
+  );
+  const tablet = styles.slice(
+    styles.indexOf("@media (min-width: 691px) and (max-width: 940px)"),
+    styles.indexOf("@media (max-width: 940px)"),
+  );
+  expect(tablet).toContain("--key: clamp(56px, 7.9vw, 64px)");
+  expect(tablet).toContain("repeat(6, var(--key))");
+  expect(tablet).toContain("grid-area: 1 / 6");
+  expect(tablet).toContain("grid-area: 1 / 7");
+  expect(tablet).toContain("grid-area: 2 / 6 / 3 / 8");
+  for (const task of [lift(), bell()]) {
+    const keys = html(task).split('class="rescueKeys"')[1];
+    expect([...keys.matchAll(/data-act="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => "digit:" + n),
+      "erase",
+      "tip",
+      "check",
+    ]);
+  }
 });

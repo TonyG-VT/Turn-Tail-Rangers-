@@ -123,9 +123,7 @@ const names: Record<string, string> = {
   spring: "Jump onto the rooftops",
   door: "Go through the garden gate",
   finish: "Find Crumb at the mill",
-  guardian: "Defeat Brack",
-  release: "Lower the bridge",
-  family: "Bring Crumb home",
+  guardian: "Stop Brack",
 };
 export class Interface {
   panel = "";
@@ -234,6 +232,10 @@ export class Interface {
             : "#ui .voice",
       );
     if (!control) return;
+    if (g.ending && !this.panel) {
+      g.ending.replay();
+      return;
+    }
     if (g.prologue && !this.panel) {
       g.prologue.replay();
       return;
@@ -256,11 +258,7 @@ export class Interface {
       };
       id =
         g.area === "bridge"
-          ? g.j.run.open
-            ? "cross"
-            : g.j.run.safe
-              ? "wonBoss"
-              : "brack"
+          ? "brack"
           : g.area === "mill" && g.j.run.lifted
             ? "lever"
             : goals[g.goal];
@@ -325,19 +323,11 @@ export class Interface {
   get journalLine(): Line {
     const g = this.g,
       r = g.j.run;
-    return r.done
-      ? "home"
-      : r.open
-        ? "cross"
-        : r.safe
-          ? "wonBoss"
-          : r.recruit
-            ? "follow"
-            : r.lifted
-              ? "lever"
-              : g.wins
-                ? "millJournal"
-                : "journal";
+    if (r.done) return "region1";
+    if (r.safe) return "wonBoss";
+    if (r.recruit) return "follow";
+    if (r.lifted) return "lever";
+    return g.wins ? "millJournal" : "journal";
   }
   get location() {
     if (this.g.area === "lodge") return "Ranger Lodge";
@@ -471,9 +461,7 @@ export class Interface {
     const mission =
       g.goal === "finish" && g.j.run.lifted
         ? "Pull the lever"
-        : g.goal === "family"
-          ? "Bring " + g.j.run.name + " home"
-          : names[g.goal];
+        : names[g.goal];
     const quest = button(
       "goal",
       "quest",
@@ -838,6 +826,8 @@ export class Interface {
     }
     if (g.prologue || (g.mode === "scene" && g.j.run.page === "story"))
       g.mountOpening(get("ui").querySelector(".prologue"));
+    if (g.ending || (g.mode === "scene" && g.j.run.page === "victory"))
+      g.mountEnding(get("ui").querySelector(".ending"));
     if (prev.size)
       get("ui")
         .querySelectorAll<HTMLElement>(".arrived")
@@ -1032,6 +1022,7 @@ export class Interface {
     this.panel = id;
     g.paused = true;
     g.prologue?.pause();
+    g.ending?.pause();
     g.keys.clear();
     sound.hush();
     sound.fx("tap");
@@ -1195,9 +1186,8 @@ export class Interface {
           [g.j.run.crossed, "Cross Willow Creek"],
           [g.j.run.bunny, "Meet Dandelion"],
           [g.j.run.recruit, "Rescue Crumb"],
-          [g.j.run.safe, "Defeat Brack"],
-          [g.j.run.open, "Lower the bridge"],
-          [g.j.run.done, "Bring Crumb home"],
+          [g.j.run.safe, "Stop Brack"],
+          [g.j.run.done, "Take the train to Eastbank"],
           [g.j.run.ribbon, "Win Pip’s gold star"],
         ]
           .map(

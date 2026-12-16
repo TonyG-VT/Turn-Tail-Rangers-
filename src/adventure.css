@@ -1387,3 +1387,20 @@ body.still *:before {
     margin: 4px auto;
   }
 }
+
+.ending {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  isolation: isolate;
+  background: #17363a;
+}
+.ending .riverView canvas {
+  position: absolute;
+  inset: 0;
+}
+.ending .riverCaption {
+  max-width: min(92%, 36em);
+  text-wrap: balance;
+}

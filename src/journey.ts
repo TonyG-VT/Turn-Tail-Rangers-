@@ -216,11 +216,22 @@ export class Journey {
             : "reflect"
           : "again";
       }
-      if (run.page === "victory" && data.mode === "scene" && data.inFight) {
+      // Before B4 the victory, lever and reunion saves were all at the
+      // bridge. Replay the departure for those checkpoints only. Later
+      // expeditions can still have the bridge as their underlying area.
+      if (data.area === "bridge" && !run.expedition?.view &&
+          (run.safe || run.open || run.page === "victory" || run.page === "home")) {
+        run.page = "victory";
+        run.safe = true;
+        run.done = false;
+        data.mode = "scene";
+        data.line = "wonBoss";
         data.inFight = false;
         data.avatar = pos(670, 540);
         data.pet = pos(589, 553);
       }
+      run.open = false;
+      if (data.line === "cross" || data.line === "home") data.line = "region1";
       if (
         run.page === "creek" &&
         (!Array.isArray(run.creek?.tiles) || run.creek.tiles.length !== 12)
@@ -229,7 +240,6 @@ export class Journey {
       if (run.page === "duel" && !run.duel) throw Error();
       this.run = run;
       this.hoist = +run.lifted;
-      this.lower = +run.open;
       this.rescuing = false;
       this.liftUp = 0;
       g.active = undefined;
@@ -256,7 +266,7 @@ export class Journey {
     const g = this.g;
     this.slot = slot;
     this.run = fresh();
-    this.hoist = this.lower = this.liftUp = 0;
+    this.hoist = this.liftUp = 0;
     this.rescuing = false;
     this.run.seed = slot === "home" ? this.run.seed : 8;
     g.active = undefined;
@@ -348,6 +358,7 @@ export class Journey {
   first(id: Line) {
     if (
       id === "story" ||
+      id === "wonBoss" ||
       !pref.voice ||
       this.run.heard.includes(id) ||
       this.g.paused ||
@@ -473,10 +484,25 @@ export class Journey {
   hoist = 0;
   rescuing = false;
   liftUp = 0;
-  lower = 0;
-  get goalBridge() {
-    const r = this.run;
-    return !r.safe ? "guardian" : !r.open ? "release" : "family";
+  driveBack() {
+    const g = this.g;
+    this.run.safe = true;
+    g.inFight = false;
+    g.setArea("bridge", pos(665, 540));
+    g.pet = pos(586, 567);
+    this.page("victory", "wonBoss");
+  }
+  depart() {
+    // The train, not the bridge, unlocks Eastbank. Keep the Lodge as
+    // the return destination underneath the existing expedition screen.
+    const g = this.g;
+    this.run.done = true;
+    this.run.page = "home";
+    g.setArea("lodge", pos(740, 805));
+    g.mode = "roam";
+    g.line = "region1";
+    g.ui.render();
+    g.trail.start("east");
   }
   goBridge() {
     const g = this.g;
@@ -837,46 +863,6 @@ export class Journey {
         }
         this.page("brack");
         break;
-      case "release":
-        if (!r.safe || r.open) return true;
-        sound.fx("flip");
-        g.animate(
-          1800,
-          (u) => {
-            this.lower = u;
-          },
-          () => {
-            r.open = true;
-            g.nav.open(true);
-            sound.fx("win");
-            g.show("roam", "cross");
-            g.ui.toast("cross", "badge");
-          },
-        );
-        break;
-      case "family":
-        if (!r.open) return true;
-        sound.fx("woof");
-        g.animate(
-          1350,
-          (u) => {
-            g.place(g.heroArt, g.avatar, "h15");
-            g.place(
-              g.fox,
-              pos(1265 + u * 124, 555),
-              "runfox",
-              false,
-              Math.sin(u * Math.PI) * 53,
-            );
-          },
-          () => {
-            r.done = true;
-            g.sparks(pos(1390, 520), 0xfce55f, 100);
-            sound.fx("win");
-            this.page("home");
-          },
-        );
-        break;
       default:
         return false;
     }
@@ -931,8 +917,7 @@ export class Journey {
       this.boss();
       return;
     }
-    r.safe = r.open = r.done = true;
-    g.setArea("bridge", pos(1340, 548));
+    r.safe = r.done = true;
     this.hall();
   }
   act(id: string) {
@@ -1043,11 +1028,6 @@ export class Journey {
         return true;
       case "face":
         this.boss();
-        return true;
-      case "lower":
-        if (!r.safe || r.open) return true;
-        g.show("roam");
-        g.visit("release");
         return true;
       case "lodge":
         this.hall();

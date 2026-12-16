@@ -1,3 +1,4 @@
+import { EndingPlayer, endingArt } from "./endingPlayer";
 import { OpeningPlayer } from "./openingPlayer";
 import { cels } from "./openingStage";
 import { Journey } from "./journey";
@@ -37,6 +38,7 @@ const arc = (t: number) => Math.sin(Math.PI * t);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 const preloadNames = [
+  ...endingArt,
   ...cels.map((name) => "opening/" + name),
   "lodge",
   "bun",
@@ -128,6 +130,7 @@ export class Millbrook extends Phaser.Scene {
   trail!: Trail;
   ui!: Interface;
   prologue?: OpeningPlayer;
+  ending?: EndingPlayer;
   private openingArt = new Map<string, HTMLCanvasElement>();
   mode: Mode = "scene";
   j = new Journey(this);
@@ -255,7 +258,10 @@ export class Millbrook extends Phaser.Scene {
     this.trail = new Trail(this);
     this.ui = new Interface(this);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.prologue?.pause();
+      if (document.hidden) {
+        this.prologue?.pause();
+        this.ending?.pause();
+      }
     });
     this.j.boot();
     this.ui.render();
@@ -386,7 +392,7 @@ export class Millbrook extends Phaser.Scene {
   }
   get goal() {
     if (this.area === "lodge") return this.j.run.met ? "atlas" : "rival";
-    if (this.area === "bridge") return this.j.goalBridge;
+    if (this.area === "bridge") return "guardian";
     if (this.area === "mill") return "finish";
     if (this.lastRoute) return this.lastRoute === "spring" ? "spring" : "door";
     if (!this.glove) return "nell";
@@ -416,15 +422,7 @@ export class Millbrook extends Phaser.Scene {
       return a;
     }
     if (this.area === "bridge") {
-      const k = this.j.goalBridge;
-      const [label, h, x, y] = (
-        {
-          guardian: ["Defeat Brack", 201, 608, 540],
-          release: ["Lower the bridge", 58, 855, 539],
-          family: ["Bring Crumb home", 112, 1307, 547],
-        } as const
-      )[k];
-      add(k, label, h, x, y);
+      if (!this.j.run.safe) add("guardian", "Stop Brack", 201, 608, 540);
       return a;
     }
     if (this.area === "mill") {
@@ -581,6 +579,17 @@ export class Millbrook extends Phaser.Scene {
           )[this.mode],
         );
     }
+  }
+  mountEnding(root: HTMLElement | null) {
+    if (!root) {
+      this.ending?.pause();
+      this.ending = undefined;
+      return;
+    }
+    this.ending ??= new EndingPlayer(
+      (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
+    );
+    this.ending.mount(root);
   }
   mountOpening(root: HTMLElement | null) {
     if (!root) {
@@ -746,7 +755,7 @@ export class Millbrook extends Phaser.Scene {
     this.nav = navigation(area);
     if (this.cleared) this.nav.clearVines();
     this.nav.open(
-      area === "bridge" ? this.j.run.open : this.lastRoute === "mirror",
+      area !== "bridge" && this.lastRoute === "mirror",
     );
     this.bg.setTexture(area).setDisplaySize(1536, 1024).setPosition(0, 0);
     this.avatar = { ...where };
@@ -1450,6 +1459,13 @@ export class Millbrook extends Phaser.Scene {
       this.jacket = true;
       this.sparks(this.avatar, 0xffd12f, 75);
     }
+    if (!lost && this.fight.boss) {
+      this.bug.body.setAngle(0);
+      this.heroArt.body.setAngle(0);
+      this.gatePan = 0;
+      this.j.driveBack();
+      return;
+    }
     this.animate(
       880,
       (t) => {
@@ -1476,14 +1492,6 @@ export class Millbrook extends Phaser.Scene {
         this.bug.body.setAngle(0);
         this.heroArt.body.setAngle(0);
         this.gatePan = 0;
-        if (!lost && this.fight.boss) {
-          this.j.run.safe = true;
-          this.inFight = false;
-          this.setArea("bridge", pos(665, 540));
-          this.pet = pos(586, 567);
-          this.j.page("victory", "wonBoss");
-          return;
-        }
         this.show(
           lost ? "lost" : "reward",
           lost
@@ -1988,13 +1996,11 @@ export class Millbrook extends Phaser.Scene {
       }
       return;
     }
-    const board = this.door,
-      lower = r.open ? 1 : j.lower;
-    const len = 324 * lower;
+    const board = this.door;
     for (let i = 0; i < 14; i++) {
-      const x = 973 + (len * i) / 14,
-        y = 486 - (1 - lower) * i * 14;
-      const w = len / 14 + 4;
+      const x = 973,
+        y = 486 - i * 14;
+      const w = 4;
       board
         .fillStyle(0x57311b)
         .fillRect(x - 3, y - 3, w + 5, 132)
@@ -2009,8 +2015,8 @@ export class Millbrook extends Phaser.Scene {
     }
     for (const y of [486, 605])
       for (let i = 0; i <= 4; i++) {
-        const x = 972 + (i * len) / 4,
-          v = y - (1 - lower) * i * 42;
+        const x = 972,
+          v = y - i * 42;
         board
           .fillStyle(0x533220)
           .fillRoundedRect(x - 9, v - 33, 18, 38, 4)
@@ -2018,15 +2024,7 @@ export class Millbrook extends Phaser.Scene {
           .fillCircle(x, v - 33, 10);
       }
     this.place(o.parent, pos(1449, 554), "parent", false, 2 * Math.sin(phase));
-    if (r.done)
-      this.place(
-        o.pup,
-        pos(1399, 584),
-        "pup",
-        false,
-        3 * Math.abs(Math.sin(phase * 2)),
-      );
-    if (!r.open) this.place(o.lever, pos(909, 510), "lever", false, 0, 1.3);
+    this.place(o.lever, pos(909, 510), "lever", false, 0, 1.3);
     if (!r.safe)
       this.place(
         this.bug,
@@ -2040,6 +2038,13 @@ export class Millbrook extends Phaser.Scene {
   update(_ts: number, dt: number) {
     if (this.trail?.active) return this.trail.tick(dt);
     if (!this.ui) return;
+    if (this.ending) {
+      if (!this.paused && !document.hidden) {
+        sound.step("bridge");
+        if (this.ending.tick(performance.now())) this.j.depart();
+      }
+      return;
+    }
     if (this.prologue) {
       if (!this.paused && !document.hidden) {
         const exit = this.prologue.tick(performance.now());

@@ -91,25 +91,16 @@ export function story(g: Millbrook, voice: string) {
     case "meet":
       return `<section class="befriend">${pic("pup")}${crest("You rescued Crumb!")}${lead("Crumb joins your team!")}<p>${say}</p><b>Pick a nickname</b><div class="foot">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>${go("toBridge", "Go to the bridge")}</section>`;
     case "brack":
-      return card(
-        "ram",
-        "Who’s guarding the bridge?",
-        go("face", "Battle Brack"),
-      );
+      return card("ramcharge", "Brack’s charging at Crumb!", go("face", "Stop Brack"));
     case "victory":
-      return card("lever", "You beat Brack!", go("lower", "Lower the bridge"));
+      return `<div class="ending"><div class="riverView"><canvas aria-hidden="true"></canvas><div class="riverCaption"><output></output>${voice}</div></div></div>`;
     case "home":
-      return card(
-        "badge",
-        "Millbrook Ranger",
-        go("outpost", "Explore Eastbank") + btn("lodge", "Ranger Lodge"),
-      );
     case "lodge":
       return `<div class="atlas" style="--bg:url(${image("atlas")})"><section>
  <div class="chart"><div class="seal">${pic("badge")}<div><b>Ranger Lodge</b><small>${j.slot === "preview" ? "Preview · 0" : g.trail.xp} XP · ${friends[r.starter][0]} Lv 2 · ${r.name} Lv 1</small></div></div>
  ${lesson.regions.map((name, i) => btn("region:" + i, "<small>" + (i || "K") + "</small>" + name, "place " + (i === r.region ? "here" : ""))).join("")}
  <div class="review">${btn("catalog", "K–5 curriculum", "chip")}${btn("demo", "Demo controls", "chip")}${btn("new", "Play again", "chip")}</div></div>
- <div class="atlasNav">${pic(r.region === 1 ? "pup" : "compass")}<div aria-live="polite"><b>${r.region === 1 ? "Millbrook restored! · Grade 1" : (r.region === 0 ? "Kindergarten" : "Grade " + r.region) + " preview"}</b><p>${regions[r.region]}</p></div>${voice}
+ <div class="atlasNav">${pic(r.region === 1 ? "pup" : "compass")}<div aria-live="polite"><b>${r.region === 1 ? "Millbrook · Grade 1" : (r.region === 0 ? "Kindergarten" : "Grade " + r.region) + " preview"}</b><p>${regions[r.region]}</p></div>${voice}
  <div class="atlasButtons">${go("outpost", "Eastbank")}${btn("insights", "Learning report")}${btn("lodge", "Back to Lodge", "quiet")}</div></div>
  </section></div>`;
   }

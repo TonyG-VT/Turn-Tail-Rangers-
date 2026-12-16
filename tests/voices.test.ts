@@ -60,20 +60,32 @@ const dialogue = {
   ],
 };
 
-// These four keys have new recordings. Keep checking their archived takes
+// Keep checking the archived takes of replaced recordings
 // against the original fingerprints alongside all the unchanged recordings.
-const archived = new Set([
-  "nell.mp3",
-  "brack.mp3",
-  "wonBoss.mp3",
-  "region1.mp3",
+const archived = new Map([
+  ["nell.mp3", "b3/"],
+  ["brack.mp3", "b3/"],
+  ["wonBoss.mp3", "b3/"],
+  ["region1.mp3", "b3/"],
+  ["chest.mp3", "b4/"],
 ]);
-const added = new Set(["nellCliff.mp3", "nellLongWay.mp3"]);
+const added = new Set([
+  "nellCliff.mp3",
+  "nellLongWay.mp3",
+  "latchHint.mp3",
+  "latchTry.mp3",
+  "aimBeetle.mp3",
+  "charmCrack.mp3",
+  "gateCheck.mp3",
+  "mirrorLock.mp3",
+  "gateRush.mp3",
+  "jacket.mp3",
+]);
 
 function originalFingerprint(files: string[]) {
   const hash = createHash("sha256");
   for (const file of files.sort()) {
-    const dir = archived.has(file) ? "public/snd/b3/" : "public/snd/";
+    const dir = "public/snd/" + (archived.get(file) ?? "");
     const bytes = readFileSync(dir + file);
     const digest = createHash("sha256").update(bytes).digest("hex");
     hash.update(`${file} ${digest}\n`);
@@ -109,9 +121,36 @@ it("preserves all other B1c recordings, including narration and creature cards",
 
 // Each digest covers the checked caption, a newline and its MP3. A change
 // to either half of a pair needs another word check.
+it("preserves Nell's B4 greeting", () => {
+  const digest = createHash("sha256")
+    .update("Crumb fell onto that ledge! The basket can reach him.\n")
+    .update(readFileSync("public/snd/b4/nell.mp3"))
+    .digest("hex");
+  expect(digest).toBe(
+    "a2a15c409f7917d52bae68a6dc22f66b5bf04807119a31636ee36873d7b32cb1",
+  );
+});
+
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
-    nell: "a2a15c409f7917d52bae68a6dc22f66b5bf04807119a31636ee36873d7b32cb1",
+    nell: "512918b7010c28a51913194abce376a679bc142ca5cb9c10e8b12f9d8c27552c",
+    chest: "43a12daa59cb32a6dd4e25a1e2e76d75c67647063d684e5c1b6817723d58ee76",
+    latchHint:
+      "bd2add04453d193be92dc2c8b054e95836bca5a6f9364d54e71c4534872f5716",
+    latchTry:
+      "810116c44a5956a619282606440858a345184fae913de996bca39a37c152658c",
+    aimBeetle:
+      "fba6756703fee964a7ad3da5aca90ea5381ab71c675febfa7fc14ed724498af6",
+    charmCrack:
+      "5c65fb47ff3fe9d57911d8d9213ee62eb7463ef9c8216c2d7e4e67141f4258a6",
+    gateCheck:
+      "5bc73ea8854ca0217850b8d93a842553578e5dde8f168b08ece210f19403ea1e",
+    mirrorLock:
+      "25d7c26f73923c3b77f58ae17ff54fbc74ea2055386aaa6fcdd205e09bf705db",
+    gateRush:
+      "1d7010a03d586cdece4bf5731108ebe74c54874adee8aeada4791ec86d1a8ea2",
+    jacket:
+      "3836e2fb4b8656b40f6813b41bf1c666c7a524c2f5229ca0c6cb76e2960bb112",
     brack: "7809f2afd46f57557612aeb9ec55ec6a508217b43ec22ddb8129b4d98e4b941b",
     wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
     nellCliff:

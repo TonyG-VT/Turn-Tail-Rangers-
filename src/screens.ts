@@ -124,7 +124,9 @@ export function board(g: Millbrook, voice: string) {
   const phrase = lines[t.prompt as Line],
     id = t.move === "lift" ? "wheel" : t.move;
   const hp = t.step === 1 ? g.j.run.millHp : g.fight.hp;
-  const warning = t.returning
+  const warning = t.step === 0
+    ? "Miss? The glove blocks the hit. You lose 0 hearts."
+    : t.returning
     ? "Let’s pick up where we left off."
     : guided
       ? "Let’s finish this one together."
@@ -173,6 +175,20 @@ export function board(g: Millbrook, voice: string) {
           counting ? "Count spark" : "Move spark",
         ),
   ).join("");
+  if (t.makeTen) {
+    return `<section class="mathShade"><article class="sparkCase makeTen">
+      <div class="mathHead">${pic(id)}<div>${crest("Charge the " + labels[t.move].toLowerCase())}
+        <h1>${base} + ${m || "?"} = ${m ? base + m : 10}</h1></div>${voice}</div>
+      <p class="mathPrompt" aria-live="polite">${phrase}</p>
+      <div class="toolsBoard gateBoard">
+        <div class="cluster"><b>Glove · ${base + m}</b><div class="tenGrid" id="frame">${first}</div></div>
+        <div class="transfer">${pic("glove")}</div>
+        <div class="cluster"><b>${remain} outside</b><div class="loose">${second}</div></div>
+      </div>
+      <div class="atRisk"><b>♥ ${hp}</b> ${warning}</div>
+      <div class="payout">${btn("tip","Help","tip")}${go(done ? "releasePower" : "check",done ? "Use " + labels[t.move] : "Check")}</div>
+    </article></section>`;
+  }
   const numbers = small ? [0, 1, 2] : options(t);
   // Keep the winning button where the child saw it before the second hint.
   const space = (cls: string, text = "") =>

@@ -2,7 +2,7 @@ import { reachable, rotate, layout, suggestion, fixed } from "./creek";
 import { intent, type Duel, spar, startDuel, warning } from "./rival";
 import type { Millbrook } from "./main";
 import { pos } from "./navigation";
-import { type Friend, start, reflecting, type Route } from "./battle";
+import { type Friend, start, reflecting, restoreFight, type Route } from "./battle";
 import * as learn from "./learning";
 import { readiness, signature, sumKey } from "./academy";
 import { ProblemSession } from "./problemSession";
@@ -99,6 +99,7 @@ const keys = [
   "glove",
   "store",
   "charm",
+  "triedLatch",
   "secret",
   "berry",
   "dock",
@@ -192,6 +193,23 @@ export class Journey {
       )
         throw Error();
       const { data, run, seen } = structuredClone(s);
+      // Saves before B5 have no latch flag. Do not send a ranger who
+      // already reached the fight or mill back to the bakery.
+      data.triedLatch ??= !!(data.inFight || data.lastRoute || data.jacket);
+      if (data.mode === "talk" && data.line !== "chest" && data.line !== "latchTry") {
+        data.line = "nell";
+      }
+      if (data.triedLatch && (data.jacket || data.fight.round >= 2))
+        data.charm = false;
+      if (data.inFight && !data.fight.boss) {
+        data.fight = restoreFight(
+          data.fight,
+          run.rows?.find((row: Evidence) => row.step === 0)?.outside,
+        );
+        if (data.mode === "opening" && !data.fight.aimed) data.line = "aimBeetle";
+        if (data.hero === "snack") data.hero = undefined;
+        if (data.buddy === "flame") data.buddy = undefined;
+      }
       // Keep old checkpoints playable after removing the bridge repair.
       run.millHp ??= 10;
       // Continue goes to the first choice if a new or legacy save was
@@ -207,7 +225,7 @@ export class Journey {
       if (data.line === "wood") data.line = "follow";
       if (
         data.mode === "plan" &&
-        (reflecting(data.fight) || data.hero === "guard")
+        ((data.fight.boss && reflecting(data.fight)) || data.hero === "guard")
       ) {
         data.hero = data.buddy = undefined;
         data.line = reflecting(data.fight)
@@ -281,6 +299,7 @@ export class Journey {
       glove: false,
       store: false,
       charm: false,
+      triedLatch: false,
       secret: false,
       berry: false,
       dock: false,
@@ -403,7 +422,7 @@ export class Journey {
       this.g.show("math", r.task.prompt as Line);
       return;
     }
-    r.task = learn.request(
+    r.task = step === 0 && move !== "lift" ? learn.gateRefill(move, r.session, r.seed) : learn.request(
       step,
       move,
       r.session,
@@ -450,13 +469,14 @@ export class Journey {
       if (t.stage === "count") learn.outside(t, n);
       else learn.transfer(t, n);
     } else if (cmd === "back") learn.transfer(t, n, true);
+    else if (cmd === "check" && t.makeTen) learn.checkGlove(t);
     else if (cmd === "answer") learn.submit(t, n);
     else if (cmd === "swap") learn.reverse(t);
     else if (cmd === "tip") learn.help(t);
     else return;
     sound.hush();
     if (
-      cmd === "answer" &&
+      (cmd === "answer" || cmd === "check") &&
       t.responses.length > submissions &&
       !t.responses.at(-1)!.correct
     ) {
@@ -468,12 +488,18 @@ export class Journey {
       if (!r.rows.some((e) => e.id === t.id)) {
         const e = learn.evidence(t, r.session);
         r.rows.push(e);
-        this.problems.remember(sumKey(...e.pair));
+        // Building ten is evidence of grouping, not of answering 7 + 4.
+        if (!t.makeTen) this.problems.remember(sumKey(...e.pair));
         const follow = g.trail.s;
         if (!e.strategy && !follow.review.includes(1)) follow.review.push(1);
         follow.reviewAt[1] = e.at + 86400000;
       }
       sound.fx("win");
+      if (t.makeTen) {
+        this.save();
+        this.moveSpark("releasePower");
+        return;
+      }
     } else sound.fx(cmd === "answer" ? "guard" : "equip");
     const reannounce = t.prompt !== before;
     g.line = t.prompt as Line;
@@ -884,7 +910,10 @@ export class Journey {
       return;
     }
     g.glove = true;
+    g.triedLatch = g.cleared = true;
+    g.nav.clearVines();
     if (step === "gate") {
+      g.charm = true;
       g.setArea("village", pos(975, 550));
       g.enterBattle(true);
       return;
@@ -894,7 +923,7 @@ export class Journey {
       g.active = undefined;
       g.avatar = pos(927, 550);
       g.pet = pos(1005, 586);
-      Object.assign(g.fight, { enemy: 12, round: 2, hp: 6 });
+      Object.assign(g.fight, { aimed: true, enemy: 12, round: 2, hp: 7 });
       this.ask(0, "mirror");
       return;
     }

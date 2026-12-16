@@ -7,7 +7,7 @@ export type Step = 0 | 1 | 2;
 export type Move = "mirror" | "spring" | "lift";
 export type Level = 1 | 2 | 3;
 export type Response = {
-  kind: "sum" | "remainder" | "warmup" | "overfill" | "short";
+  kind: "sum" | "remainder" | "warmup" | "overfill" | "short" | "makeTen";
   answer: number;
   moved: number[];
   reverse: boolean;
@@ -38,6 +38,7 @@ export type Evidence = {
   grouped: number[];
 };
 export type Task = {
+  makeTen?: boolean;
   id: string;
   step: Step;
   pair: Pair;
@@ -147,6 +148,24 @@ export function request(
     duration: 0,
   };
 }
+// B5 asks for the ten-frame itself. A saved older sum still uses its own
+// wording, pair, pieces and answer, even at the Gate.
+export function gateRefill(move: "spring" | "mirror", session: string, seed: number): Task {
+  return {
+    ...request(0, move, session, seed, [], false),
+    makeTen: true,
+    pair: [7, 4],
+    prompt: "pair",
+  };
+}
+export function checkGlove(t: Task) {
+  if (!t.makeTen || t.stage !== "sum") return;
+  const filled = shape(t).base + t.moved.length;
+  const correct = filled === 10;
+  record(t, "makeTen", filled, correct, correct ? undefined : "Incomplete group");
+  if (correct) t.stage = "done";
+  else hint(t, "gateCheck");
+}
 export function options(t: Task) {
   const { extra, total, left } = shape(t);
   const list = [
@@ -206,25 +225,27 @@ function totalPrompt(t: Task) {
 }
 export function transfer(t: Task, i: number, undo = false) {
   const { need, extra } = shape(t);
-  if (t.stage !== "sum" || i < 0 || i >= extra) return;
+  if (t.stage !== "sum" || !Number.isInteger(i) || i < 0 || i >= extra) return;
   if (undo) {
-    t.prompt = askTotal(t.step, t.pair);
+    t.prompt = t.makeTen ? "pair" : askTotal(t.step, t.pair);
     t.moved = t.moved.filter((n) => n !== i);
     t.moves.push("Returned spark #" + (i + 1));
     return;
   }
   if (t.moved.includes(i)) return;
   if (t.moved.length === need) {
+    if (t.makeTen) return hint(t, "extra");
     record(t, "overfill", need + 1, false, "Too many for ten");
     recover(t, "extra");
     return;
   }
   t.moved.push(i);
   t.moves.push("Moved spark #" + (i + 1));
-  if (t.moved.length === need) t.prompt = totalPrompt(t);
+  if (t.makeTen) t.prompt = "pair";
+  else if (t.moved.length === need) t.prompt = totalPrompt(t);
 }
 export function reverse(t: Task) {
-  if (t.stage !== "sum") return;
+  if (t.makeTen || t.stage !== "sum") return;
   t.reverse = !t.reverse;
   t.moved = [];
   t.touched = [];
@@ -250,6 +271,7 @@ export function outside(t: Task, i: number) {
 }
 export function help(t: Task) {
   if (t.stage === "done") return;
+  if (t.makeTen) return hint(t, "few");
   if (t.hints.length >= 2 || t.stage === "small") {
     show(t);
     return;
@@ -264,7 +286,7 @@ export function help(t: Task) {
   hint(t, "guideSplit");
 }
 export function submit(t: Task, n: number) {
-  if (t.stage === "done" || t.stage === "count") return;
+  if (t.makeTen || t.stage === "done" || t.stage === "count") return;
   if (t.stage === "small") {
     record(t, "warmup", n, n === 1);
     if (n !== 1) {

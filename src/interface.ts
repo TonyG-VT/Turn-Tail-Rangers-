@@ -1,3 +1,5 @@
+import { startArt } from "./startArt";
+import "./gate.css";
 import { catalog, bindCatalog } from "./catalog";
 import "./extra.css";
 import { board, story, controls, report } from "./screens";
@@ -41,7 +43,7 @@ import {
 import type { Millbrook } from "./main";
 import { image, sound, preferences as pref, type Line } from "./sound";
 import { type Point, pos } from "./navigation";
-import { intent, moveDamage, resolve } from "./battle";
+import { intent, moveDamage, resolve, rushing } from "./battle";
 import lines from "./lines.json";
 const icons = {
   Settings,
@@ -119,6 +121,9 @@ const names: Record<string, string> = {
   rival: "Meet Pip on the rug",
   atlas: "Explore the world map",
   nell: "Talk to Nell at the bakery",
+  thorns: "Clear the vines behind the bakery",
+  chest: "Open the hidden chest",
+  latch: "Try the latch by the tracks",
   battle: "Get past the Gate Beetle",
   spring: "Jump onto the rooftops",
   door: "Go through the garden gate",
@@ -251,6 +256,7 @@ export class Interface {
         rival: "hall",
         atlas: "hallMap",
         nell: "start",
+        thorns: "field", chest: "path", latch: "latchHint",
         battle: "ready",
         spring: "roof",
         door: "door",
@@ -438,8 +444,10 @@ export class Interface {
         : "") +
       round("settings", "Settings", icon("Settings", 30)) +
       "</div>";
+    const aiming = g.mode === "opening" && !f.aimed;
     const enemy =
-      '<div class="enemy"><div class="face">' +
+      (aiming ? '<button data-act="aim" aria-label="Aim at Gate Beetle" class="enemy">' : '<div class="enemy">') +
+      '<div class="face">' +
       pic(f.boss ? "ram" : "bug") +
       '</div><div class="stats"><b>' +
       (f.boss ? "Brack" : "Gate Beetle") +
@@ -447,7 +455,7 @@ export class Interface {
       f.enemy +
       ' / 18</small></b><div class="bar"><i style="width:' +
       (100 * f.enemy) / 18 +
-      '%"></i></div></div></div>';
+      '%"></i></div></div>' + (aiming ? '</button>' : '</div>');
     return (
       "<header>" +
       main +
@@ -489,6 +497,43 @@ export class Interface {
       icon("MousePointer2", 18, "white") +
       '<span>Tap to move</span><i></i><span class="keys">W A S D</span></div><div id="context"></div></div>'
     );
+  }
+  gatePlans() {
+    const g = this.g, f = g.fight;
+    const hit = resolve(f, "strike", "bite");
+    const [, move] = friends[f.friend];
+    const rush = rushing(f);
+    const action = (id: string, label: string, art: string, text: string, picked = false) =>
+      button(id, "gate-action" + (picked ? " picked" : ""), label,
+        pic(art) + `<span>${label}<small>${text}</small></span>`,
+        id === "guard" ? "" : `aria-pressed="${picked}"`);
+    const arrows = hit.arrows.map(({source}, i) => {
+      const isHero = source === "ranger", ready = isHero ? g.hero : g.buddy;
+      const path = isHero ? "M44 92 Q126 -4 238 70" : "M104 182 Q174 188 241 148";
+      const x = isHero ? 135 : 179, y = isHero ? 40 : 178;
+      return `<g class="${ready ? "lit" : "pending"}" style="--arrow:${isHero ? "#ffdb52" : "#62f6ee"}">
+        <path d="${path}" stroke="#492710" stroke-width="12"/>
+        <path d="${path}" stroke="var(--arrow)" stroke-width="7"/>
+        <path d="M-12 -11 L10 0 L-12 11Z" transform="translate(${isHero ? "238 70) rotate(31" : "241 148) rotate(-30"})" fill="var(--arrow)" stroke="#492710" stroke-width="3"/>
+        <circle cx="${x}" cy="${y}" r="15" fill="var(--arrow)" stroke="#492710" stroke-width="3"/>
+        <text x="${x}" y="${y+6}" fill="#3c271d" text-anchor="middle">${i+1}</text>
+        </g>`;
+    }).join("");
+    const cue = g.hero && g.buddy ? "go" : g.hero ? "moveAny" : g.buddy ? "basicAny" : g.line;
+    const guard = f.route === "mirror" ? "At the lock" : rush ? "Send 1 back" : "Block " + intent(f);
+    const reply = !hit.next.enemy ? "No hit back" :
+      `${rush ? "Rush" : "Hit"} → You · ${intent(f)}${hit.cracked ? " − 1 shield" : ""} · −${hit.hurt} ♥`;
+    return `<svg class="gate-arrows" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="1. Strike, then 2. ${move}">${arrows}</svg>
+      <div class="gate-intent ${rush ? 'rush' : ''}">${icon("AlertTriangle",22)} ${reply}</div>
+      <section class="gate-plans">
+        <div class="gate-coach">${voice()}<span>${lines[cue]}</span></div>
+        <div class="gate-actions">
+        ${action("strike","Strike","glove","1 · " + hit.hit + " damage",!!g.hero)}
+        ${action("bite",move,f.friend,"2 · " + hit.bite + " damage",!!g.buddy)}
+        ${button("go","gold","Go!",g.hero && g.buddy ? `Go! &nbsp; −${hit.hit + hit.bite}` : "Go!",g.hero && g.buddy ? "" : "disabled")}
+        ${action("guard","Guard",f.route === "mirror" ? "mirror" : "shield",guard)}
+        </div>
+      </section>`;
   }
   plans() {
     const g = this.g,
@@ -658,31 +703,22 @@ export class Interface {
         inner += this.field();
         break;
       case "talk": {
-        const line = (["nell", "gate", "well"] as const)[g.stage];
-        const subject = ["pup", "wheel", "glove"][g.stage];
-        inner +=
-          '<section class="talk"><div class="speaker">' +
-          pic("wave") +
-          '</div><div class="copy"><b>Nell</b><p>' +
-          lines[line] +
-          "</p></div>" +
-          pic(subject, "bigItem") +
-          '<div class="next">' +
-          voice() +
-          gold(
-            "next",
-            g.stage === 0
-              ? "I’ll help!"
-              : g.stage === 1
-                ? "Next"
-                : "Take the glove",
-          ) +
-          "</div></section>";
+        const beat = g.line === "chest" ? "charm" : g.line === "latchTry" ? "latch" : "nell";
+        const [speaker, action] = beat === "nell" ? ["Nell", "Take the glove"]
+          : beat === "charm" ? ["Shield charm", "Take the charm"] : ["Fence latch", "To the gate"];
+        inner += startArt(beat, g.j.active) +
+          `<section class="talk"><div class="copy"><b>${speaker}</b><p>${lines[g.line]}</p></div>
+          <div class="next">${voice()}${gold("next",action)}</div></section>`;
         break;
       }
       case "opening":
       case "source": {
         const s = g.mode === "source";
+        if (!s) {
+          inner += `<section class="talk gate-open"><div class="copy"><p>${lines[g.line]}</p></div>
+            <div class="next">${voice()}${g.fight.aimed ? gold("opening","Free Flip · −3","ArrowUp") : gold("aim","Aim at the beetle","MousePointer2")}</div></section>`;
+          break;
+        }
         inner +=
           '<div class="prompt">' +
           voice() +
@@ -695,7 +731,7 @@ export class Interface {
         break;
       }
       case "plan":
-        inner += this.plans();
+        inner += g.fight.boss ? this.plans() : this.gatePlans();
         break;
       case "choose":
         inner +=
@@ -727,6 +763,13 @@ export class Interface {
       case "reward":
       case "lost":
       case "end": {
+        if (g.mode === "reward" && g.wins === 1 && !g.fight.boss) {
+          const label = g.jacket ? (g.lastRoute === "mirror" ? "To the garden" : "To the roofs") : "Take the jacket";
+          inner += startArt("jacket",g.j.active,g.jacket) +
+            `<section class="talk"><div class="copy"><b>Ranger jacket &nbsp; 8 ♥ → 10 ♥</b><p>${lines[g.line]}</p></div>
+            <div class="next">${voice()}${gold("explore",label)}</div></section>`;
+          break;
+        }
         const lost = g.mode === "lost",
           end = g.mode === "end",
           which = g.lastRoute === "spring";
@@ -767,7 +810,7 @@ export class Interface {
           (lost
             ? gold("retry", "Try again", "RotateCcw") +
               (g.inFight && g.losses >= 2
-                ? sub("assist", "Retry with shield")
+                ? (g.fight.boss ? sub("assist", "Retry with shield") : sub("guardDemo","Show me Guard"))
                 : "") +
               sub("leave", "Leave battle")
             : end
@@ -871,6 +914,14 @@ export class Interface {
   }
   follow() {
     const g = this.g;
+    if (g.mode === "plan" && !g.fight.boss) {
+      const arrows = document.querySelector<SVGElement>(".gate-arrows");
+      const point = g.screen(pos(920, 340));
+      if (arrows) {
+        arrows.style.width = 380 * g.zoomNow + "px";
+        arrows.style.transform = "translate(" + point.x + "px," + point.y + "px)";
+      }
+    }
     if (
       this.toastEnd &&
       g.timeNow >= this.toastEnd &&
@@ -990,9 +1041,9 @@ export class Interface {
       );
     } else if (g.mode === "opening" || g.mode === "source") {
       markers.push({
-        id: g.mode,
+        id: g.mode === "opening" && !g.fight.aimed ? "aim" : g.mode,
         p: g.mode === "opening" ? pos(1235, 540) : pos(856, 395),
-        name: g.mode === "opening" ? "Flip the beetle!" : "Power up",
+        name: g.mode === "opening" ? (g.fight.aimed ? "Free Flip" : "Aim at the beetle") : "Power up",
         content: icon("Hand", 27),
         cl: "mainMark",
       });
@@ -1086,7 +1137,7 @@ export class Interface {
         [
           "glove",
           "Ranger glove",
-          g.glove ? "Ten sparks power one flip." : "Talk to Nell.",
+          g.glove ? "One free Flip. Make ten for a power." : "Talk to Nell.",
         ],
         [
           "crystal",
@@ -1103,11 +1154,11 @@ export class Interface {
             : "Check the picnic basket.",
         ],
         [
-          "medal",
-          "Lucky charm",
+          "shield",
+          "Shield charm",
           g.charm
-            ? "You start each fight with a shield."
-            : "Look behind the bakery.",
+            ? "Blocks one point, then breaks."
+            : g.triedLatch ? "Used up." : "Look behind the bakery.",
         ],
         [
           "jacket",

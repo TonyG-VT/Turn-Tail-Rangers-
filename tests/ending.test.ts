@@ -57,6 +57,7 @@ function game() {
     trail: { start: vi.fn(), restore: vi.fn() },
     ui: {
       fade: vi.fn(),
+      toast: vi.fn(), clearToast: vi.fn(),
       announce: (id: string) => spoken.push(id),
       render() {
         if (g.j.run.page === "victory" && g.mode === "scene")
@@ -74,19 +75,16 @@ function game() {
   return { g, spoken, canvas };
 }
 
-it("Nell names the ledge and basket before giving her glove once", () => {
+it("Nell gives her glove once when she points out the basket", () => {
   const { g, spoken } = game();
   g.mode = "roam";
   g.interact("nell");
-  expect(lines[g.line]).toBe(
-    "Crumb fell onto that ledge! The basket can reach him.",
-  );
-  g.talk();
+  expect(lines[g.line]).toBe("The basket can reach him. Here, take my glove.");
   expect(g.glove).toBe(false);
   g.talk();
+  g.talk();
   expect(g.glove).toBe(true);
-  expect(spoken).toEqual(["nell", "gate", "well"]);
-  expect(lines.well).toContain("take my ranger glove");
+  expect(spoken).toEqual(["nell", "field"]);
 });
 
 it("Pounce, Mirror and the last hit lead through the two hinges, Nell, the latch and train to Otto", () => {

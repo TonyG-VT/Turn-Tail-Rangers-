@@ -1,0 +1,135 @@
+.start-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #254739;
+  z-index: 1;
+}
+.start-art ~ :is(.talk, .result) {
+  z-index: 2;
+}
+.start-art > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(2px) brightness(0.82);
+  transform: scale(1.02);
+}
+.start-art.find-nell > img {
+  object-position: center 39%;
+}
+.start-art.find-charm > img {
+  transform: scale(1.7);
+  transform-origin: 9% 30%;
+  object-position: left;
+}
+.start-art.find-latch > img {
+  transform: scale(1.35);
+  transform-origin: top left;
+  object-position: left;
+}
+.start-art.find-jacket > img {
+  transform: scale(1.45);
+  transform-origin: 75% 38%;
+  object-position: right;
+}
+.start-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 76% 71% at 50% 44%,
+    transparent 55%,
+    #0d2c35bd
+  );
+}
+.start-art > svg {
+  position: absolute;
+  left: 0;
+  top: min(12vh, 98px);
+  width: 100%;
+  height: calc(100% - min(12vh, 98px) - min(23vh, 180px));
+  overflow: visible;
+  filter: drop-shadow(0 5px 3px #231b1970);
+}
+@media (max-width: 600px) {
+  .start-art > svg {
+    height: calc(100% - min(12vh, 98px) - 208px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) .start-art:not(.equipped) .find-item {
+    animation: prize-rise 0.62s cubic-bezier(0.25, 0.78, 0.36, 1.25) both;
+  }
+  body:not(.still) .find-charm .find-item {
+    animation-delay: 0.52s;
+  }
+  body:not(.still) .find-helper {
+    animation: nudge-vines 0.58s ease-in-out;
+  }
+  body:not(.still) .find-vines-left {
+    animation: part-vines 0.53s 0.21s ease-out both;
+  }
+  body:not(.still) .find-vines-right {
+    animation: part-vines 0.57s 0.24s ease-out both;
+    --bunch: -112px;
+  }
+  body:not(.still) .find-reach {
+    animation: try-latch 1.68s ease-in-out;
+  }
+  body:not(.still) .find-knock {
+    animation: stuck 1.68s linear;
+  }
+  body:not(.still) .find-snap {
+    animation: snap-heart 0.42s cubic-bezier(0.25, 0.78, 0.36, 1.34) both;
+  }
+  body:not(.still) .find-jacket g:last-child > .find-snap {
+    animation-delay: 0.23s;
+  }
+}
+@keyframes prize-rise {
+  from {
+    opacity: 0;
+    transform: translateY(85px) scale(0.58);
+  }
+}
+@keyframes nudge-vines {
+  42% {
+    transform: translate(108px, -40px);
+  }
+}
+@keyframes part-vines {
+  from {
+    transform: translate(var(--bunch, 192px), -69px);
+  }
+}
+@keyframes try-latch {
+  0% {
+    transform: translate(-87px, 218px);
+  }
+  39%,
+  75% {
+    transform: translate(0, -7px);
+  }
+  60% {
+    transform: translate(-13px, 43px);
+  }
+}
+@keyframes stuck {
+  0%,
+  35%,
+  57%,
+  71% {
+    opacity: 0;
+  }
+  38%,
+  47%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes snap-heart {
+  from {
+    transform: scale(0);
+  }
+}

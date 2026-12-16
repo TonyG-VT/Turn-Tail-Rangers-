@@ -22,11 +22,12 @@ import {
   type Task,
 } from "../src/learning";
 import {
+  aim,
   flip,
   opening,
   start,
   resolve,
-  intent,
+  rushing,
   type Friend,
   type Fight,
 } from "../src/battle";
@@ -192,7 +193,7 @@ it("allows two strategies with every starter and a guardian win with every spark
         for (let b = 1; b <= 8; b++) {
           let f = boss
             ? start(true, 0, "pup", true)
-            : opening(start(false, 0, pet));
+            : opening(aim(start(false, 0, pet)));
           f = resolve(f, "strike", boss ? "flame" : "bite").next;
           if (boss) {
             expect(f.bell).toBe(0);
@@ -203,12 +204,13 @@ it("allows two strategies with every starter and a guardian win with every spark
           f = flip(f, route, b);
           for (let i = 0; i < 12 && !f.outcome; i++) {
             const defense =
-              intent(f) === 5 &&
-              ((!f.reflected && route === "mirror") ||
+              rushing(f) &&
+              (!boss ||
+                (!f.reflected && route === "mirror") ||
                 (f.hp <= 5 && f.enemy > (route === "mirror" ? 3 : 5)));
             const action = defense
               ? "guard"
-              : f.hp <= 2 && f.snack && f.enemy > 5
+              : boss && f.hp <= 2 && f.snack && f.enemy > 5
                 ? "snack"
                 : "strike";
             f = resolve(f, action, "bite").next;

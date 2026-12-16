@@ -1,30 +1,40 @@
 import { ease, progress } from "./opening";
 
-// Seconds from the last hit. The captions share the same clock as the stage.
-// Keep a whole sentence visible through its recording, even on a narrow screen.
+// Seconds from the final hit, excluding the playable detour. The long way
+// returns to the fully lit bakery. These are also the existing save points.
+export const cliffUntil = 14.33;
+export const bakeryCut = cliffUntil + 0.2;
+export const bakeryVisible = bakeryCut + 0.2;
+export const fenceAt = bakeryVisible + 4.3;
+export const latchAt = fenceAt + 1.6;
+export const liftAt = latchAt + 1.4;
+export const gateAt = latchAt + 2.14;
+export const stationAt = gateAt + 3.88;
+export const trainAt = stationAt + 1.32;
+export const arrival = trainAt + 6.68;
+
+// Allow for MP3 padding and a quiet gap between the two parts of Nell's
+// explanation. The player also waits for delayed playback before advancing.
 export const endingLines = [
-  { id: "wonBoss", at: 0.6, until: 2.68 },
-  { id: "nellCliff", at: 5.15, until: 13.12 },
-  { id: "nellLongWay", at: 13.62, until: 17.05 },
+  { id: "wonBoss", at: 0.6, until: 2.47 },
+  { id: "nellCliff", at: 5.15, until: 9.77 },
+  { id: "nellHall", at: 9.9, until: cliffUntil },
+  { id: "nellLongWay", at: bakeryVisible + 0.1, until: fenceAt - 0.3 },
+  { id: "gateOpen", at: gateAt, until: stationAt - 0.32 },
+  { id: "trainLeaves", at: trainAt + 0.93, until: arrival - 0.4 },
 ] as const;
-export const bakeryCut = 13.32;
-export const bakeryVisible = 13.52;
-export const fenceAt = 17.3;
-export const latchAt = 18.9;
-export const stationAt = 22.25;
-export const trainAt = 23.57;
-export const arrival = 27.1;
+
 export const endingBeats = [
   { shot: "retreat", at: 0, still: 0.59 },
   { shot: "ramp", at: 1.6, still: 2.91 },
   { shot: "road", at: 3.18, still: 4.84 },
   { shot: "cliff", at: endingLines[1].at, still: 6 },
-  { shot: "longWay", at: bakeryCut, still: 14 },
-  { shot: "fence", at: fenceAt, still: 18.15 },
-  { shot: "latch", at: latchAt, still: 20.65 },
-  { shot: "gate", at: 21.04, still: 21.97 },
-  { shot: "mom", at: stationAt, still: 22.95 },
-  { shot: "train", at: trainAt, still: 24.95 },
+  { shot: "longWay", at: bakeryCut, still: bakeryVisible + 0.5 },
+  { shot: "fence", at: fenceAt, still: fenceAt + 0.85 },
+  { shot: "latch", at: latchAt, still: liftAt + 0.36 },
+  { shot: "gate", at: gateAt, still: gateAt + 1.45 },
+  { shot: "mom", at: stationAt, still: stationAt + 0.7 },
+  { shot: "train", at: trainAt, still: trainAt + 1.38 },
 ] as const;
 
 export function endingFrame(seconds: number, motion = true) {
@@ -39,9 +49,9 @@ export function endingFrame(seconds: number, motion = true) {
     retreat: progress(t, 0, 1.37),
     ramp: ease(t, 1.91, 2.86),
     road: ease(t, 3.74, 4.72),
-    lift: ease(t, 20.3, 20.65),
-    gate: ease(t, 21.04, 21.92),
-    travel: 1020 * progress(t, trainAt, 27.06) ** 2,
+    lift: ease(t, liftAt, liftAt + 0.35),
+    gate: ease(t, gateAt, gateAt + 0.88),
+    travel: 735 * progress(t, trainAt, arrival - 0.24) ** 1.8,
     eastbank: seconds >= arrival,
   };
 }

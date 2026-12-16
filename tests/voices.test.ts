@@ -84,6 +84,9 @@ const added = new Set([
   "liftSparks.mp3",
   "nellCliff.mp3",
   "nellLongWay.mp3",
+  "nellHall.mp3",
+  "gateOpen.mp3",
+  "trainLeaves.mp3",
   "latchHint.mp3",
   "latchTry.mp3",
   "aimBeetle.mp3",
@@ -229,11 +232,17 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     reedWheel:
       "3fa2a9c9a8c9790abacc10a08a86fc78fcdf2c91a256f1c1232d5fdd6e1b42f7",
     brack: "189726bfec99dd4546c6e92f1045075b9788580ba0a5745d62a2799fea754e2d",
-    wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
+    wonBoss: "d6d7f6470a9f537bfeca1c53bc5db639bd972c1c4b0bb38b58bae69e22792d8e",
     nellCliff:
-      "9a695cb9a69624ba1805c53a834abd070bdf86965c783ad86afc4d84be7fca20",
+      "0175eff0809130d6c084aded85597828ae908a72312b5a3b77ee746523d31edb",
+    nellHall:
+      "264fec1a1c4c28ecefc7e3e4e0dbdce95bddce2d8a7d8303a51315ba51bff89c",
     nellLongWay:
-      "4e9ba86bc6a115bf01c8328155b1e56b34db5c5c1e173f7a72aee8b84b10a6ee",
+      "c7f50342f4a925faf6a37a4a428129decd6b58ada73add2321b945b2caadb1e0",
+    gateOpen:
+      "169673ee734301482a7e936256a45dfb3be989a03969b58b5643e90b25a4d26f",
+    trainLeaves:
+      "36c51336f7ac9691b4cc00f9106189f72a0d81a6bf9639af05c0c065dca6e1aa",
     region1: "3f7f747459839638f6876c5d62d104867505b46a7730174a617fdae95f1d8f36",
   };
   for (const key of Object.keys(takes) as (keyof typeof takes)[]) {

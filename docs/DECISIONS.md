@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 4:57 AM: the whole game is Crumb's trip home, Brack the final boss (owner, in the Claude app)
+
+"Yes, change the story"
+
+Claude's note: his button answer to "Should the whole game be Crumb's trip home, with Brack as the final boss?", after his own words at about 4:31 AM: "So in the full game not the demo is the whole goal to get crumb home and at the very end, defeat Brack as the final, final big boss. During that time, from start to finish, go through all 20 places with the 30 creatures, going through 118 lessons covering all 357 first-grade skills. Is that my understanding?" So the story changes from the plan's (Crumb home and Brack beaten in Millbrook, then the families and the parade, the Heart Keeper last) to his: the whole game is getting Crumb home to his mom, and Brack is the final big boss at the very end. The 20 places, about 30 creatures, 118 lessons and 357 IXL skills stay. Under his one-round rule: one writer rewrites the story, one independent check reads it, then the actual story goes to him to pass or fix.
+
 ### 16 Dec 2026, about 4:32 AM: IXL for the taxonomy (owner, typed in the Claude app)
 
 "It should use IXL for the taxonomy as well, which has all been researched and listed somewhere here in the system for the other math games."

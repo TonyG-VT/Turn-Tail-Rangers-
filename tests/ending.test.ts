@@ -56,7 +56,6 @@ vi.mock("../src/longwayStage", () => ({
       this.canvas.dataset.shot = beat;
       if (elapsed < 5) return;
       if (beat === "trace") this.act("traced");
-      if (beat === "bank" || beat === "ready") this.act("walk");
       if (beat === "choice") this.act("grow");
       if (beat === "tap") this.act("brace");
     }
@@ -682,6 +681,31 @@ it("keeps the glove explanation playing when a short walk ends early", () => {
   g.move(16);
   expect(g.line).toBe("path");
 });
+
+it.each([
+  [1280, 800],
+  [768, 1024],
+])(
+  "frames the vines before the child hears where to tap at %i × %i",
+  (width, height) => {
+    const g = plaza();
+    const main = { width, height, setZoom: () => main, centerOn: vi.fn() };
+    Object.assign(g, { cameras: { main }, avatar: { x: 425, z: 515 } });
+    g.glove = true;
+    g.show("roam", "gloveSparks");
+    for (let i = 0; i < 90; i++) g.cameraFrame(16);
+    g.advanceCue();
+    expect(g.line).toBe("field");
+    const vines = g.spots().find((s) => s.id === "thorns")!;
+    const corner = g.screen({
+      x: vines.p.x - 57,
+      z: vines.p.z - vines.high - 60,
+    });
+    expect(corner.x).toBeGreaterThan(0);
+    expect(corner.y).toBeGreaterThan(100);
+    expect(g.screen(g.avatar).x).toBeLessThan(width - 44);
+  },
+);
 
 for (const starter of ["fox", "turtle", "bat"] as const) {
   for (const route of ["mirror", "spring"] as const) {

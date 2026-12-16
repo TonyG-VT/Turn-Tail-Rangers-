@@ -46,7 +46,16 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const arc = (t: number) => Math.sin(Math.PI * t);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+const startPictures = [
+  "nell",
+  "wave",
+  "glove",
+  "path",
+  "shield",
+  "treasure",
+].map((name) => "start/" + name);
 const preloadNames = [
+  ...startPictures,
   ...endingArt,
   "ending/deck",
   ...cels.map((name) => "opening/" + name),
@@ -136,7 +145,7 @@ type Cue = {
 };
 const entry = () => pos(512, 641);
 const arena = pos(1105, 506);
-const pathMouth = pos(94, 442);
+const pathMouth = pos(89, 386);
 import { Trail } from "./trail";
 export class Millbrook extends Phaser.Scene {
   trail!: Trail;
@@ -144,6 +153,7 @@ export class Millbrook extends Phaser.Scene {
   prologue?: OpeningPlayer;
   ending?: EndingPlayer;
   private openingArt = new Map<string, HTMLCanvasElement>();
+  private dialogueArt: HTMLImageElement[] = [];
   mode: Mode = "scene";
   j = new Journey(this);
   area: Area = "village";
@@ -226,6 +236,14 @@ export class Millbrook extends Phaser.Scene {
     for (const key of preloadNames) this.load.image(key, image(key));
   }
   create() {
+    // The SVG overlays use image() URLs. Warm those exact URLs too,
+    // even when Phaser made its own temporary URL for the same WebP.
+    this.dialogueArt = startPictures.map((key) => {
+      const pic = new Image();
+      pic.src = image(key);
+      void pic.decode().catch(() => {});
+      return pic;
+    });
     this.bg = this.add
       .image(0, 0, "village")
       .setOrigin(0, 0)
@@ -238,7 +256,7 @@ export class Millbrook extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDisplaySize(172, 202)
       .setVisible(false);
-    this.vines = this.actor("vineCurtain", 214, 0);
+    this.vines = this.actor("vineCurtain", 136, 0);
     this.graph = this.add.graphics().setDepth(4000);
     this.heroArt = this.actor("h0", 106, 51);
     this.fox = this.actor("fox", 66, 46);
@@ -463,7 +481,7 @@ export class Millbrook extends Phaser.Scene {
       if (this.goal === "chest")
         add("chest", "Open the hidden chest", 53, 95, 389);
       if (this.goal === "thorns")
-        add("thorns", "Clear the vines", 202, 149, 460, pathMouth);
+        add("thorns", "Clear the vines", 131, 149, 460, pathMouth);
       add("fountain", "Look in the fountain", 87, 396, 685);
       if (!this.dock) add("dock", "Pick up the pin", 52, 1295, 817);
       if (!this.store && this.jacket)
@@ -1911,6 +1929,16 @@ export class Millbrook extends Phaser.Scene {
       ? arena
       : pos(this.avatar.x + 29, this.avatar.z - Math.min(138, hh * 0.34));
     if (this.area === "lodge") target.z = 515;
+    // Move to the left edge while the glove is explained, so the whole
+    // arch and its marker are already in view when the vines are named.
+    // Keep following if the ranger walks back across the square.
+    if (
+      this.area === "village" &&
+      !this.cleared &&
+      !this.inFight &&
+      (this.line === "gloveSparks" || this.line === "field")
+    )
+      target.x = Math.min(target.x, Math.max(hw, this.avatar.x - hw + 54));
     // Keep the padlock (z 256–321) above the fighters and below the HUD,
     // including during the rush. Brack retains his original framing.
     if (this.inFight)

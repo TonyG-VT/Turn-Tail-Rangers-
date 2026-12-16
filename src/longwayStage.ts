@@ -2,7 +2,7 @@ import type { EndingStage } from "./endingStage";
 import { bakeryVisible, endingFrame, endingLines } from "./ending";
 import { ease, progress } from "./opening";
 import { drawMap, mapMarks, traceMap } from "./longwayMap";
-import { creekTargets, paintCreek } from "./longwayCreek";
+import { creekTargets, farTail, paintCreek } from "./longwayCreek";
 import { image, preferences, sound } from "./sound";
 import type { Input, LongWay } from "./longway";
 import labels from "./longwayScreen.json";
@@ -85,12 +85,14 @@ function growth(c: Ink, art: Art, way: LongWay, elapsed: number, time: number) {
   const { starter, beat } = way;
   const tall = w < h,
     span = Math.min(w, 1.55 * h);
-  const bg = art("green");
-  const cover = Math.max(w / bg.width, h / bg.height);
+  // Stay on the path home. Frame the grass below the creek first,
+  // then pull back to show the same bank and the crossing.
+  const bg = art("longway-creek/stream");
+  const cover = Math.max(w / bg.width, h / (bg.height * 0.43));
   c.drawImage(
     bg,
     (w - bg.width * cover) / 2,
-    (h - bg.height * cover) / 2,
+    h * (tall ? 0.555 : 0.58) - bg.height * cover * 0.805,
     bg.width * cover,
     bg.height * cover,
   );
@@ -126,7 +128,9 @@ function growth(c: Ink, art: Art, way: LongWay, elapsed: number, time: number) {
     c.beginPath();
     c.ellipse(0, 0, width * 0.45, height * 0.056, 0, 0, 2 * Math.PI);
     c.fill();
-    c.drawImage(pic, -width / 2, -height - air, width, height);
+    c.translate(0, -air);
+    if (name === "longway/fox") farTail(c, pic, width, height, time);
+    c.drawImage(pic, -width / 2, -height, width, height);
     c.restore();
   }
   actor(
@@ -206,6 +210,9 @@ export class LongWayStage {
   private last?: Point;
   private choices: HTMLElement;
   private sceneTime = 0;
+  private previous?: LongWay["beat"];
+  private outgoing?: HTMLCanvasElement;
+  idleTime = 0;
   constructor(
     root: HTMLElement,
     private canvas: HTMLCanvasElement,
@@ -223,7 +230,18 @@ export class LongWayStage {
       button.textContent = labels[id];
       const pic = document.createElement("img");
       pic.alt = "";
-      pic.src = image((id === "grow" ? "longway/" : "") + way.starter);
+      const key = (id === "grow" ? "longway/" : "") + way.starter;
+      if (key === "longway/fox") {
+        const fox = art(key);
+        const icon = document.createElement("canvas");
+        icon.width = 168;
+        icon.height = 128;
+        const c = icon.getContext("2d")!;
+        c.translate(98, 128);
+        farTail(c, fox, 136, 128, 0);
+        c.drawImage(fox, -68, -128, 136, 128);
+        pic.src = icon.toDataURL();
+      } else pic.src = image(key);
       button.prepend(pic);
       button.onclick = () => action(id);
       this.choices.append(button);
@@ -247,8 +265,6 @@ export class LongWayStage {
         );
         if (Math.hypot(p.x - friend.x, p.y - friend.y) <= range)
           action("brace");
-      } else if (way.beat === "ready" || way.beat === "bank") {
-        if (p.y > canvas.clientHeight * 0.15) action("walk");
       }
     };
     canvas.onpointermove = (e) => {
@@ -286,6 +302,33 @@ export class LongWayStage {
   }
 
   paint(elapsed: number, dt: number) {
+    const { canvas, way } = this;
+    const beat = way.beat!;
+    if (beat !== this.previous) {
+      if (
+        preferences.motion &&
+        this.previous &&
+        ["earned", "one", "few", "bank", "steady", "tracks"].includes(beat)
+      ) {
+        this.outgoing = canvas.cloneNode(false) as HTMLCanvasElement;
+        this.outgoing.getContext("2d")!.drawImage(canvas, 0, 0);
+      } else this.outgoing = undefined;
+      this.previous = beat;
+    }
+    this.draw(elapsed, dt);
+    if (!this.outgoing) return;
+    if (elapsed >= 0.42 || !preferences.motion) {
+      this.outgoing = undefined;
+      return;
+    }
+    const c = canvas.getContext("2d")!;
+    c.save();
+    c.globalAlpha = 1 - ease(elapsed, 0, 0.42);
+    c.drawImage(this.outgoing, 0, 0, canvas.width, canvas.height);
+    c.restore();
+  }
+
+  private draw(elapsed: number, dt: number) {
     const { canvas, way, art } = this;
     const beat = way.beat!;
     if (preferences.motion) this.sceneTime += dt;
@@ -294,7 +337,12 @@ export class LongWayStage {
     canvas.dataset.time = elapsed.toFixed(3);
     this.choices.hidden = beat !== "choice";
     if (["tracks", "latch", "door"].includes(beat)) {
-      this.stage.paint(endingFrame(bakeryVisible + 0.03, preferences.motion));
+      // Animate the two actors while the gate, lens and dialogue clock hold.
+      if (preferences.motion) this.idleTime += dt;
+      this.stage.paint(
+        endingFrame(bakeryVisible, preferences.motion),
+        bakeryVisible + this.idleTime,
+      );
       return;
     }
     if (["steady", "tap", "unfold", "ready", "bank", "walk"].includes(beat)) {
@@ -309,12 +357,7 @@ export class LongWayStage {
             ? ease(elapsed, 0, 1.15)
             : Number(beat === "ready" || beat === "walk"),
         walk: beat === "walk" ? progress(elapsed, 0, way.plank ? 5 : 7) : 0,
-        hint:
-          beat === "tap"
-            ? "friend"
-            : beat === "bank" || beat === "ready"
-              ? "walk"
-              : "",
+        hint: beat === "tap" ? "friend" : "",
         motion: preferences.motion,
       });
       return;

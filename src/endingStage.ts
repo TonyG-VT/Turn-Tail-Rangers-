@@ -46,7 +46,7 @@ export class EndingStage {
     this.c = canvas.getContext("2d", { alpha: false })!;
   }
 
-  paint(f: EndingFrame) {
+  paint(f: EndingFrame, idle = f.t) {
     const { canvas, c } = this;
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
@@ -81,7 +81,7 @@ export class EndingStage {
     if (f.shot === "fence" || f.shot === "gate" || f.shot === "latch")
       this.fence(f);
     else if (f.shot === "mom" || f.shot === "train") this.train(f);
-    else if (f.shot === "longWay") this.bakery(f);
+    else if (f.shot === "longWay") this.bakery(f, idle);
     else this.cliff(f);
     c.restore();
 
@@ -214,7 +214,7 @@ export class EndingStage {
     );
   }
 
-  private bakery(f: EndingFrame) {
+  private bakery(f: EndingFrame, idle: number) {
     const { t } = f;
     const p = ease(t, bakeryCut, fenceAt - 0.26);
     this.view(
@@ -230,12 +230,12 @@ export class EndingStage {
     this.c.restore();
     this.shade(903, 796, 155, 27);
     this.shade(1193, 826, 133, 21);
-    this.actor("wave", 903, 796, 482, false, -0.016 * Math.sin(3.5 * t));
+    this.actor("wave", 903, 796, 482, false, -0.016 * Math.sin(3.5 * idle));
     this.actor(
       "opening/" + (t < bakeryVisible + 1.03 ? "smile" : "offer"),
       1193,
       822,
-      185 + 4 * Math.sin(5 * t),
+      185 + 4 * Math.sin(5 * idle),
       true,
     );
   }

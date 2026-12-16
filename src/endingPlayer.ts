@@ -110,7 +110,7 @@ export class EndingPlayer {
       if (cue && preferences.voice)
         sound.readAloud(`longway/${cue}`, this.button);
       if (beat === "grow") sound.fx(starter + "Call");
-      if (beat === "unfold") sound.fx("guard");
+      if (beat === "unfold") sound.fx("plates");
     }
     this.elapsed += dt;
     this.insert.paint(this.elapsed, dt);
@@ -124,14 +124,8 @@ export class EndingPlayer {
             ? plank
               ? 5
               : 7
-            : Infinity;
-    if (
-      beat === "trace" ||
-      beat === "choice" ||
-      beat === "bank" ||
-      beat === "tap"
-    )
-      return;
+            : 0; // Resume a B8 "ready" save without a second tap.
+    if (beat === "trace" || beat === "choice" || beat === "tap") return;
     if (this.elapsed >= duration && !sound.speaking) this.act("next");
   }
 
@@ -270,7 +264,7 @@ export class EndingPlayer {
     this.canvas.dataset.shot = frame.shot;
     const words = frame.line ? lines[frame.line.id] : "";
     if (this.caption.textContent !== words) this.caption.textContent = words;
-    this.stage.paint(frame);
+    this.stage.paint(frame, frame.t + (this.insert?.idleTime ?? 0));
     return frame;
   }
 }

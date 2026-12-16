@@ -34,7 +34,7 @@ export type Beat =
   | "call"
   | "trainOut";
 export type Way = { beat: Beat; choice?: "grow" | "stay" };
-export type Input = "next" | "traced" | "grow" | "stay" | "brace" | "walk";
+export type Input = "next" | "traced" | "grow" | "stay" | "brace";
 export type Starter = "fox" | "turtle" | "bat";
 
 export function cueFor(beat: Beat, starter: Starter): Cue | undefined {
@@ -75,7 +75,9 @@ const next: Partial<Record<Beat, Beat>> = {
   one: "bank",
   few: "bank",
   steady: "tap",
-  unfold: "ready",
+  unfold: "walk",
+  ready: "walk", // B8 saved here, after unfolding the plates.
+  bank: "walk",
   walk: "tracks",
   tracks: "latch",
   latch: "door",
@@ -103,8 +105,6 @@ export function advanceWay(
     choice === "grow"
   )
     return { ...state, beat: "unfold" };
-  if ((beat === "ready" || beat === "bank") && input === "walk")
-    return { ...state, beat: "walk" };
   if (input !== "next") return state;
   if (beat === "bakery")
     return { beat: marks >= 10 ? "earned" : marks === 9 ? "one" : "few" };

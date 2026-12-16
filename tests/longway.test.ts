@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { paintCreek } from "../src/longwayCreek";
 import { readFileSync } from "node:fs";
 import { packedAudio } from "../tools/packed-audio.mjs";
 import {
@@ -89,11 +90,8 @@ function play(way: LongWay, choice: Input) {
           ? choice
           : beat === "tap"
             ? "brace"
-            : beat === "ready" || beat === "bank"
-              ? "walk"
-              : "next";
+            : "next";
     if (input !== "next") expect(way.act("next")).toBe(false);
-    if (beat === "tap") expect(way.act("walk")).toBe(false);
     expect(way.act(input)).toBe(true);
   }
   return beats;
@@ -106,7 +104,7 @@ for (const starter of ["turtle", "fox", "bat"] as const) {
       const { way, saves } = setup(starter);
       expect(way.marks).toBe(10);
       const route =
-        starter === "turtle" ? ["steady", "tap", "unfold", "ready"] : ["bank"];
+        starter === "turtle" ? ["steady", "tap", "unfold"] : ["bank"];
       const beats = play(way, "grow");
       expect(beats).toEqual([
         ...path,
@@ -176,6 +174,16 @@ for (const starter of ["turtle", "fox", "bat"] as const) {
   });
 }
 
+it.each(["ready", "unfold", "bank"] as const)(
+  "walks automatically from a saved %s beat and keeps the growth choice",
+  (beat) => {
+    const choice = beat === "bank" ? "stay" : "grow";
+    const { way, saves } = setup("turtle", true, true, { beat, choice });
+    expect(way.act("next")).toBe(true);
+    expect(saves).toEqual([{ beat: "walk", choice }]);
+  },
+);
+
 it("packs every new caption's recording with the standalone game", () => {
   const audio = packedAudio({}, lines);
   expect(Object.keys(lines)).toHaveLength(32);
@@ -188,6 +196,56 @@ it("packs every new caption's recording with the standalone game", () => {
     expect(["Nell", "Narrator"]).toContain(line.speaker);
   }
 });
+
+it.each([true, false])(
+  "hides both folded plates and draws the bank in depth order (motion %s)",
+  (motion) => {
+    vi.stubGlobal("devicePixelRatio", 1);
+    try {
+      const drawImage = vi.fn();
+      const context = new Proxy(
+        {
+          drawImage,
+          createRadialGradient: () => ({ addColorStop() {} }),
+        },
+        { get: (obj, key) => Reflect.get(obj, key) ?? (() => {}) },
+      );
+      const canvas = {
+        clientWidth: 1280,
+        clientHeight: 800,
+        getContext: () => context,
+      } as unknown as HTMLCanvasElement;
+      const art = (key: string) =>
+        ({ key, width: 728, height: 270 }) as unknown as HTMLImageElement;
+      const frame = {
+        skin: 0,
+        starter: "turtle",
+        grown: true,
+        t: 1,
+        walk: 0,
+        unfold: 0,
+        hint: "",
+        motion,
+      } as const;
+      const parts = () =>
+        drawImage.mock.calls.filter(
+          ([sprite]) => sprite.key === "longway-creek/fittings",
+        );
+      paintCreek(canvas, art, frame);
+      expect(parts()).toHaveLength(1);
+      drawImage.mockClear();
+      paintCreek(canvas, art, { ...frame, unfold: 1 });
+      expect(parts()).toHaveLength(3);
+      drawImage.mockClear();
+      paintCreek(canvas, art, { ...frame, grown: false });
+      expect(
+        drawImage.mock.calls.slice(-3).map(([sprite]) => sprite.key),
+      ).toEqual(["turtle", "opening/smile", "h4"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);
 
 import { openingFrame, end } from "../src/opening";
 it("keeps the opening's frames and captions unchanged through a full departure", () => {

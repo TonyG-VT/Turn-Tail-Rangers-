@@ -8,6 +8,56 @@
 .start-art ~ :is(.talk, .result) {
   z-index: 2;
 }
+.equipped-actions {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #154b49;
+  border: 3px solid #f6d996;
+  border-radius: 22px;
+  color: #fff0b7;
+  font-size: clamp(17px, 2.4vw, 26px);
+  box-shadow: 0 4px #38241c;
+}
+.glove-card {
+  display: flex;
+  align-items: center;
+}
+.glove-card img {
+  width: 44px;
+}
+.mark .edge-beetle,
+.mark:is(.east, .west) svg {
+  display: none;
+}
+.mark:is(.east, .west) .edge-beetle {
+  display: block;
+  width: 39px;
+  height: 39px;
+  object-fit: contain;
+}
+.mark.mainMark:is(.east, .west):after {
+  top: calc(50% - 10px);
+  border: 10px solid transparent;
+}
+.mark.mainMark.east:after {
+  left: calc(100% + 6px);
+  border-left-color: #fff7ce;
+}
+.mark.mainMark.west:after {
+  right: calc(100% + 6px);
+  border-right-color: #fff7ce;
+}
 .start-art:is(.find-glove, .find-nell) > .find-scene {
   filter: brightness(0.92);
 }

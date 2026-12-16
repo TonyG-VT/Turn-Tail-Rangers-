@@ -8,6 +8,7 @@
   pointer-events: auto;
 }
 .moreTown button {
+  white-space: nowrap;
   color: #fff6d7;
   background: #154b49;
   border: 2px solid #f6d996;
@@ -922,6 +923,19 @@
 /* Keep the village exits clear of the action prompt. */
 .fieldUI:has(.moreTown) .walkhint {
   display: none;
+}
+.fieldUI:has(.moreTown) {
+  gap: 12px;
+}
+@media (min-width: 621px) and (max-width: 800px) {
+  .fieldUI:has(.moreTown) .quest {
+    max-width: 34vw;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .fieldUI:has(.moreTown) .questGroup {
+    gap: 8px;
+  }
 }
 .moreTown {
   flex-direction: row;

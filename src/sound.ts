@@ -144,29 +144,10 @@ class Sound {
   }
   fx(name: string) {
     if (!preferences.effects) return;
-    // The starter MP3s are descriptions. Give each friend a wordless
-    // call with the same oscillators that voice the other field creatures.
-    if (name === "turtleCall") {
-      this.tone(55, .39, .092, 0, "triangle", 1.32);
-      this.tone(62, .58, .085, .27, "triangle", .62);
-      this.tone(50, .5, .045, .28, "sine", .76);
-      return;
-    }
-    if (name === "batCall") {
-      for (const offset of [0, .095, .19, .42])
-        this.tone(94, .16, .041, offset, "sine", .48);
-      return;
-    }
-    if (name === "foxCall") {
-      for (const offset of [0, .32]) {
-        this.tone(71, .14, .070, offset, "triangle", 1.5);
-        this.tone(78, .24, .064, offset+.10, "triangle", .56);
-      }
-      return;
-    }
-    if (name === "paddle") {
-      // A short wet peep and a longer, trilling answer. Shape the throat
-      // harmonics and breath together so they follow the pitch bend.
+    if (
+      ["turtleCall", "batCall", "foxCall", "plates", "paddle"].includes(name)
+    ) {
+      // Shape the throat harmonics and breath with each pitch bend.
       const c = this.ctx;
       if (!c) return;
       const clip = c.createBuffer(
@@ -175,27 +156,64 @@ class Sound {
         c.sampleRate,
       );
       const samples = clip.getChannelData(0);
+      const bat = name === "batCall";
+      const fox = name === "foxCall";
+      const turtle = name === "turtleCall";
+      const volume = bat ? 0.049 : turtle ? 0.092 : 0.107;
       let phase = 0,
         noise = 17;
       for (let i = 0; i < samples.length; i++) {
         const t = i / c.sampleRate;
-        const peep = t < 0.29;
-        const u = peep ? t / 0.23 : (t - 0.29) / 0.67;
+        noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+        const breath = noise / 2147483648 - 1;
+        if (name === "plates") {
+          // Each hinge catches, followed by the heavier board settling.
+          const hit = t < 0.19 ? t - 0.11 : t < 0.72 ? t - 0.19 : t - 0.72;
+          if (hit < 0) continue;
+          const pitch = t < 0.19 ? 351 : t < 0.72 ? 321 : 134;
+          const knock =
+            Math.sin(hit * 2 * Math.PI * pitch) +
+            0.48 * Math.sin(hit * 2 * Math.PI * pitch * 2.68);
+          samples[i] =
+            0.12 *
+            Math.min(1, hit * 800) *
+            (knock * Math.exp(-hit * 26) + breath * Math.exp(-hit * 80));
+          continue;
+        }
+        const peep = t < (fox ? 0.36 : 0.29);
+        const u = turtle
+          ? t / 0.93
+          : bat
+            ? (t % 0.2) / 0.154
+            : fox
+              ? peep
+                ? t / 0.26
+                : (t - 0.36) / 0.49
+              : peep
+                ? t / 0.23
+                : (t - 0.29) / 0.67;
         if (u > 1) continue;
         const arch = Math.sin(Math.PI * u);
         const trill = Math.sin(2 * Math.PI * (8 * t + 2 * u * u));
-        const pitch = peep
-          ? 480 + 290 * arch
-          : 640 + 240 * arch - 245 * u + 28 * trill;
+        // Low rolling croak, descending flutter and two breathy yips.
+        const pitch = turtle
+          ? 110 + 93 * arch - 33 * u + 13 * trill
+          : bat
+            ? 1860 - 990 * u + 155 * Math.sin(32 * t)
+            : fox
+              ? 440 + 380 * arch - 188 * u + 53 * trill
+              : peep
+                ? 480 + 290 * arch
+                : 640 + 240 * arch - 245 * u + 28 * trill;
         phase += (2 * Math.PI * pitch) / c.sampleRate;
-        noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
-        const breath = noise / 2147483648 - 1;
         const throat =
           Math.sin(phase) +
           0.38 * Math.sin(2 * phase) +
           (0.21 + 0.12 * trill) * Math.sin(3 * phase) +
-          0.045 * breath;
-        samples[i] = 0.107 * arch * (1 + 0.19 * trill) * throat;
+          (turtle ? 0.48 * Math.sin(5 * phase) : 0) +
+          (turtle || fox ? 0.18 : 0.045) * breath;
+        samples[i] =
+          volume * arch * (1 + (turtle ? 0.45 : 0.19) * trill) * throat;
       }
       const call = c.createBufferSource();
       call.buffer = clip;
@@ -204,8 +222,9 @@ class Sound {
       return;
     }
     if (name === "ripple") {
-      [65, 70, 62, 79, 67, 77, 73, 79].forEach((key,i) =>
-        this.tone(key, .145, .029, i*.048, "sine", 1.76));
+      [65, 70, 62, 79, 67, 77, 73, 79].forEach((key, i) =>
+        this.tone(key, 0.145, 0.029, i * 0.048, "sine", 1.76),
+      );
       return;
     }
     const heavy = ["hurt", "strike", "alarm"].includes(name),
@@ -324,7 +343,10 @@ class Sound {
     control.title = control.ariaLabel = "Stop reading";
   }
   /** The first encounter with a cue, or an explicit speaker or R request. */
-  readAloud(id: Line | import("./longway").CuePath, control: HTMLButtonElement) {
+  readAloud(
+    id: Line | import("./longway").CuePath,
+    control: HTMLButtonElement,
+  ) {
     const stop =
       this.speaking &&
       (this.reading === control || this.audio?.dataset.cue === id);

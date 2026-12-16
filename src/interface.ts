@@ -258,7 +258,7 @@ export class Interface {
         rival: "hall",
         atlas: "hallMap",
         nell: g.line === "start" ? "start" : "meetNell",
-        thorns: "field",
+        thorns: g.line === "gloveSparks" ? "gloveSparks" : "field",
         chest: "path",
         battle: "ready",
         spring: "roof",
@@ -474,17 +474,22 @@ export class Interface {
     const g = this.g;
     const mission =
       g.goal === "finish" && g.j.run.lifted ? "Pull the handle" : names[g.goal];
-    const quest = button(
-      "goal",
-      "quest",
-      mission,
-      '<span class="mission">' +
-        pic("compass") +
-        "</span><span><b>The Bridge That Barked</b><small>" +
-        mission +
-        "</small></span>" +
-        icon("ChevronRight", 24),
-    );
+    const quest =
+      g.line === "gloveSparks"
+        ? '<div class="quest glove-card">' +
+          pic("glove") +
+          "<b>Ranger glove</b></div>"
+        : button(
+            "goal",
+            "quest",
+            mission,
+            '<span class="mission">' +
+              pic("compass") +
+              "</span><span><b>The Bridge That Barked</b><small>" +
+              mission +
+              "</small></span>" +
+              icon("ChevronRight", 24),
+          );
     return (
       '<div class="fieldUI"><div class="questGroup">' +
       quest +
@@ -666,10 +671,13 @@ export class Interface {
               ? "To the garden"
               : "To the roofs"
             : "Put it on";
-          inner +=
-            startArt("jacket", g.j.active, g.jacket) +
-            `<section class="talk"><div class="copy"><b>Ranger jacket &nbsp; 8 ♥ → 10 ♥</b>${g.jacket ? "" : `<p>${lines.jacket}</p>`}</div>
-            <div class="next">${g.jacket ? "" : voice()}${gold("explore", label)}</div></section>`;
+          const hearts = "<b>Ranger jacket &nbsp; 8 ♥ → 10 ♥</b>";
+          const action = gold("explore", label);
+          inner += startArt("jacket", g.j.active, g.jacket);
+          inner += g.jacket
+            ? `<div class="equipped-actions">${hearts}${action}</div>`
+            : `<section class="talk"><div class="copy">${hearts}<p>${lines.jacket}</p></div>
+               <div class="next">${voice()}${action}</div></section>`;
           break;
         }
         const lost = g.mode === "lost",
@@ -889,6 +897,7 @@ export class Interface {
     }[] = [];
     if (g.mode === "roam") {
       for (const s of g.spots()) {
+        if (s.id === "thorns" && g.line === "gloveSparks") continue;
         const goal = s.id === g.goal;
         const explore = [
           "basket",
@@ -918,7 +927,9 @@ export class Interface {
               goal && s.id === "nell"
                 ? "<b>!</b>"
                 : goal
-                  ? icon(s.id === "battle" ? "Flame" : "ArrowUp", 26)
+                  ? s.id === "battle"
+                    ? pic("bug", "edge-beetle") + icon("Flame", 26)
+                    : icon("ArrowUp", 26)
                   : s.id === "nell"
                     ? "<b>…</b>"
                     : explore
@@ -991,6 +1002,13 @@ export class Interface {
     markers.forEach((m, i) => {
       const v = g.screen(m.p),
         b = get("markers").children[i] as HTMLElement;
+      // Keep the distant beetle tappable without panning away from the
+      // ranger. The pointer turns back down over the beetle on approach.
+      if (m.id === "visit:battle") {
+        b.classList.toggle("east", v.x > innerWidth - 44);
+        b.classList.toggle("west", v.x < 44);
+        v.x = Math.max(44, Math.min(innerWidth - 44, v.x));
+      }
       b.style.left = v.x + "px";
       b.style.top = v.y + "px";
       b.hidden = v.x < 0 || v.x > innerWidth || v.y < 0 || v.y > innerHeight;
@@ -1084,7 +1102,7 @@ export class Interface {
         ],
         [
           "shield",
-          g.charm ? "Shield charm." : "Shield charm",
+          "Shield charm",
           g.charm
             ? "It will protect one heart from an attack."
             : g.gateReady

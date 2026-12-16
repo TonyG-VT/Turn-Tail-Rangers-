@@ -10,10 +10,37 @@ type CreekFrame = {
   t: number;
   unfold: number;
   walk: number;
-  hint: "friend" | "walk" | "";
+  hint: "friend" | "";
   motion: boolean;
 };
 type Point = [number, number];
+
+// Use the painted flame as a second articulated tail. Clip away the legs
+// and face, then fan it out behind the nearer tail, pivoting at the hip.
+export function farTail(
+  c: Brush,
+  pic: HTMLImageElement,
+  width: number,
+  height: number,
+  t: number,
+) {
+  c.save();
+  c.translate(-width * 0.5, -height);
+  c.scale(width, height);
+  c.translate(0.414, 0.594);
+  c.rotate(-1.01 + 0.066 * Math.sin(4.4 * t));
+  c.scale(0.76, 0.86);
+  c.translate(-0.414, -0.594);
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(0.47, 0);
+  c.lineTo(0.47, 0.56);
+  c.lineTo(0.32, 0.745);
+  c.lineTo(0, 0.745);
+  c.clip();
+  c.drawImage(pic, 0, 0, 1, 1);
+  c.restore();
+}
 
 // The same 1248 × 780 action area in both shots. The tall shot opens up
 // the valley above and meadow below, with no sideways pan during a tap.
@@ -27,7 +54,6 @@ export function creekTargets(canvas: HTMLCanvasElement) {
   const { sx, sy, y } = framing(canvas.clientWidth, canvas.clientHeight);
   return {
     friend: { x: 633 * sx, y: y + 529 * sy },
-    walk: { x: 1098 * sx, y: y + 340 * sy },
   };
 }
 
@@ -40,10 +66,13 @@ const plank: Point[] = [
   [1098, 340],
 ];
 const bank: Point[] = [
-  [230, 418],
-  [142, 430],
-  [76, 483],
-  [87, 561],
+  // Friend and Crumb on the planks, Ranger already on the path.
+  // Detour left of the rope post before turning toward the bank.
+  [286, 405],
+  [168, 430],
+  [64, 438],
+  [62, 514],
+  [85, 572],
   [166, 613],
   [302, 661],
   [478, 699],
@@ -146,7 +175,8 @@ function bridge(c: Brush, art: Art, f: CreekFrame, brace: boolean) {
       const p = f.motion
         ? ease(f.unfold, left ? 0 : 0.07, 0.94)
         : Number(f.unfold > 0.5);
-      const angle = (1 - p) * 1.38;
+      if (p <= 0.01) continue;
+      const angle = ((1 - p) * Math.PI) / 2;
       c.save();
       c.translate(x, y);
       c.rotate((left ? -1 : 1) * (1 - p) * 0.48);
@@ -232,7 +262,6 @@ export function paintCreek(canvas: HTMLCanvasElement, art: Art, f: CreekFrame) {
   if (f.motion) pool(c, t);
   bridge(c, art, f, brace);
   if (f.hint === "friend") cue(c, 633, 529, 125, t);
-  if (f.hint === "walk") cue(c, 1098, 340, 41, t);
 
   function actor(
     id: string,
@@ -249,24 +278,26 @@ export function paintCreek(canvas: HTMLCanvasElement, art: Art, f: CreekFrame) {
     c.translate(p.x, p.y - bounce);
     c.rotate(lean);
     if (flip) c.scale(-1, 1);
+    if (id === "longway/fox") farTail(c, pic, width, height, t);
     c.drawImage(pic, -width / 2, -height, width, height);
     c.restore();
   }
 
-  const hero = path(f.walk, brace ? 1 : 2, 0);
+  const cast: Parameters<typeof actor>[] = [];
+  const hero = path(f.walk, brace ? 1 : 4, 0);
   const dog = path(f.walk, brace ? 0 : 1, 115);
   const stride = moving ? hero.distance / 139 : 0;
   const step = moving ? [1, 2, 3, 0][Math.floor(stride * 4) % 4] : 0;
   const dir = f.walk === 1 ? 8 : f.walk === 0 ? 4 : hero.facing;
   const size = 165 + progress(hero.y, 340, 710) * 48;
   const bob = f.motion ? Math.abs(Math.sin(stride * Math.PI * 2)) * 4 : 0;
-  actor(
+  cast.push([
     ("hab"[f.skin] || "h") + (dir + step),
     hero,
     size,
     bob,
     dir === 4 && hero.left && moving,
-  );
+  ]);
 
   const run = moving ? dog.distance / 136 : 0;
   const cel = ["contact", "pass", "coil", "extend"][Math.floor(run * 4) % 4];
@@ -278,13 +309,13 @@ export function paintCreek(canvas: HTMLCanvasElement, art: Art, f: CreekFrame) {
         ? 84
         : 80
     : 84;
-  actor(
+  cast.push([
     "opening/" + (moving ? cel : "smile"),
     dog,
     height,
     leap,
     moving && dog.left,
-  );
+  ]);
 
   if (!brace) {
     const pet = onBank(f.walk, 0, 236);
@@ -300,14 +331,16 @@ export function paintCreek(canvas: HTMLCanvasElement, art: Art, f: CreekFrame) {
             ? "run"
             : "";
     const bounce = fly ? 70 + Math.sin(t * 4) * 8 : Math.abs(gait) * 11;
-    actor(
+    cast.push([
       key + f.starter,
       pet,
       f.grown ? 127 : 91,
       bounce,
       moving && pet.left,
       gait * 0.055,
-    );
+    ]);
   }
+  cast.sort((a, b) => a[1].y - b[1].y);
+  for (const member of cast) actor(...member);
   c.restore();
 }

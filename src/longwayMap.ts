@@ -482,9 +482,9 @@ export function drawMap(
   if (phase === "bakery" || (phase === "train" && time > 2750)) {
     const shop = phase === "bakery";
     const x = shop ? 297 : 224,
-      y = shop ? 430 : 346;
+      y = shop ? 410 : 346;
     c.beginPath();
-    c.ellipse(x, y, shop ? 78 : 72, shop ? 65 : 43, -0.12, 0, Math.PI * 2);
+    c.ellipse(x, y, shop ? 78 : 72, shop ? 50 : 43, -0.12, 0, Math.PI * 2);
     c.lineWidth = 8;
     c.strokeStyle = "#78451a";
     c.stroke();

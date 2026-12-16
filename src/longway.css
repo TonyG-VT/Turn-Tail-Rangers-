@@ -4,8 +4,6 @@
 .ending
   canvas:is(
     [data-shot="trace"],
-    [data-shot="ready"],
-    [data-shot="bank"],
     [data-shot="tap"]
   ) {
   cursor: pointer;

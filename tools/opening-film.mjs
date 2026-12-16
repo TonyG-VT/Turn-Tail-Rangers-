@@ -308,9 +308,15 @@ async function record(page, play, size, viewport, withSound) {
     .sort((a, b) => a - b);
   const presentationMs = Math.round((presentation[1] + presentation[2]) / 2);
   assert(Math.abs(presentationMs) < 100, "Unstable presentation timing");
+  // A graph timestamp tells us when MediaRecorder was created. The first
+  // sample of the score can be earlier (media seek) or later (decoder
+  // startup). Register the entire disconnected mix once, before encoding.
+  const sync = withSound
+    ? registerMix(tracks, marks, start, presentationMs)
+    : null;
   const aligned = tracks.map((track) => ({
     ...track,
-    at: track.at + presentationMs,
+    at: track.at + presentationMs + sync.correctionMs,
   }));
   await encode(file, selected, aligned, start, marks);
   const stamps = selected.map((f) => Math.round(f.at - start));
@@ -320,6 +326,7 @@ async function record(page, play, size, viewport, withSound) {
     clickMs: clickAt - start,
     cutsMs: timeline,
     forcedKeyframes: marks,
+    sync,
     graphStartsMs: tracks.map((t) => t.at - start),
     presentation,
     presentationMs,
@@ -377,6 +384,74 @@ function keyframes(frames, timeline) {
   return marks.map((n, i) =>
     hardCuts.includes(timeline[i].shot) ? n : n + delay,
   );
+}
+
+// The score runs on the scene clock. Correlate only the unvoiced run
+// against the original music. No sound is replaced or timed separately.
+function registerMix(tracks, marks, start, presentationMs) {
+  assert.equal(tracks.length, 1, "Expected one stereo page mix");
+  const rate = 12000;
+  const samples = (file, input) => {
+    const bytes = execFileSync(
+      "ffmpeg",
+      [
+        "-v",
+        "error",
+        "-i",
+        file,
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        String(rate),
+        "-f",
+        "f32le",
+        "-",
+      ],
+      { input, maxBuffer: 8 * 1024 * 1024 },
+    );
+    return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
+  };
+  const score = samples("public/opening/music.mp3");
+  const mix = samples("pipe:0", Buffer.from(tracks[0].data, "base64"));
+  const from = 1.5 * rate,
+    to = 4.5 * rate;
+  assert(Math.min(score.length, mix.length) > to + rate / 10);
+  function correlation(lag, step) {
+    let aa = 0,
+      bb = 0,
+      ab = 0;
+    for (let i = from; i < to; i += step) {
+      const a = score[i],
+        b = mix[i + lag];
+      aa += a * a;
+      bb += b * b;
+      ab += a * b;
+    }
+    return ab / Math.sqrt(aa * bb);
+  }
+  let best = -Infinity,
+    lag = 0;
+  for (let j = -rate / 10; j <= rate / 10; j++) {
+    const value = correlation(j, 8);
+    if (value > best) {
+      lag = j;
+      best = value;
+    }
+  }
+  const match = correlation(lag, 1);
+  assert(match > 0.55, "No reliable game-clock reference in recorded music");
+  // Two whole-second shot starts give the frame grid of this recording.
+  // The other cuts can be rounded differently because they fall between ticks.
+  const origins = [marks[6] - 13 * fps, marks[7] - 16 * fps];
+  assert(Math.abs(origins[0] - origins[1]) <= 1);
+  const pictureMs = (1000 * (origins[0] + origins[1])) / (2 * fps);
+  const scoreMs = (1000 * lag) / rate;
+  const originalMs = tracks[0].at - start + presentationMs + scoreMs;
+  // Round toward the first complete millisecond inside the new frame.
+  const correctionMs = Math.ceil(pictureMs - originalMs);
+  assert(Math.abs(correctionMs) <= 50, "Page audio clock drift");
+  return { match, scoreMs, origins, pictureMs, originalMs, correctionMs };
 }
 
 // Pipe JPEGs and each browser track straight into one encoder.

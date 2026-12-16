@@ -82,6 +82,18 @@ const added = new Set([
   "gateRush.mp3",
   "trainOut.mp3",
   "jacket.mp3",
+  "reedFork.mp3",
+  "reedLunge.mp3",
+  "reedHeal.mp3",
+  "reedPins.mp3",
+  "poolTilt.mp3",
+  "poolFit.mp3",
+  "poolSpurt.mp3",
+  "poolInvite.mp3",
+  "poolDive.mp3",
+  "pinShell.mp3",
+  "pinHook.mp3",
+  "reedWheel.mp3",
 ]);
 
 function originalFingerprint(files: string[]) {
@@ -152,8 +164,29 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "25d7c26f73923c3b77f58ae17ff54fbc74ea2055386aaa6fcdd205e09bf705db",
     gateRush:
       "1d7010a03d586cdece4bf5731108ebe74c54874adee8aeada4791ec86d1a8ea2",
-    jacket:
-      "3836e2fb4b8656b40f6813b41bf1c666c7a524c2f5229ca0c6cb76e2960bb112",
+    jacket: "3836e2fb4b8656b40f6813b41bf1c666c7a524c2f5229ca0c6cb76e2960bb112",
+    reedFork:
+      "04db155b2bc79fd66692cd29902794d807d73ad27321804d024614ac70cf9a74",
+    reedLunge:
+      "aa4be1cd870e0ca1a7a502f5dece5a508120710654de7b650f53285970637e1a",
+    reedHeal:
+      "1a9efa346a359b3ececdf008e402dc7a86348ef9c17ceb65095312c2b365feff",
+    reedPins:
+      "f581360b8c46bf77ac74095b87ac051ee4c0e5bfa7be43e414855eaea24a08a2",
+    poolTilt:
+      "60305c56470aeda5ee457b164b9e1130c7cb97098a8b3a20854c53975949f40d",
+    poolFit: "a0fd424f5ba6123a92b55ffa5b5d849dddc7d7732d26671ac29f52e4bc8411d6",
+    poolSpurt:
+      "a44b406685c7971650dcb251eebbfd614b3fb34fb784e20946937d145bad9b2f",
+    poolInvite:
+      "1ba28174d50108868b1e573a776d98bbadb00fe4252ce69fdcee1d62a32c3e05",
+    poolDive:
+      "347c51550875ca91fdee6a5350e62df80b9028cad5ddaacc2d057025c9d0201f",
+    pinShell:
+      "207df098f98bb982603d02ccb867c9adc63f60266fdf4a86f7a4dda895e8d3bf",
+    pinHook: "5018072c3922d63c4076b98c7e7a9983c23f598007470c5448a50ea70b7c25c6",
+    reedWheel:
+      "3fa2a9c9a8c9790abacc10a08a86fc78fcdf2c91a256f1c1232d5fdd6e1b42f7",
     brack: "7809f2afd46f57557612aeb9ec55ec6a508217b43ec22ddb8129b4d98e4b941b",
     wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
     nellCliff:

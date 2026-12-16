@@ -1,5 +1,5 @@
 // Node 24, Homebrew ffmpeg and studio build-checks. Use fresh output names.
-// node tools/opening-film.mjs "builds/b2e-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
+// node tools/opening-film.mjs "builds/b2f-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -189,6 +189,7 @@ async function record(page, play, size, viewport, withSound) {
   await page.evaluate(() => {
     window.cuts = [];
     window.sceneTicks = [];
+    window.lens = [];
     window.addEventListener("click", () => (window.clickAt = Date.now()), {
       once: true,
       capture: true,
@@ -201,8 +202,14 @@ async function record(page, play, size, viewport, withSound) {
       if (shot && shot !== window.cuts.at(-1)?.shot) {
         window.cuts.push({ shot, at: Date.now(), time: canvas?.dataset.time });
       }
-      if (canvas)
-        window.sceneTicks.push([Date.now(), Number(canvas.dataset.time)]);
+      if (canvas) {
+        const time = Number(canvas.dataset.time);
+        window.sceneTicks.push([Date.now(), time]);
+        if (canvas.width === 768 && time >= 3.4 && time <= 6.7) {
+          const { a, e, f } = canvas.getContext("2d").getTransform();
+          window.lens.push({ time, a, e, f });
+        }
+      }
       if (shot !== "picker") requestAnimationFrame(poll);
     }
     requestAnimationFrame(poll);
@@ -229,10 +236,11 @@ async function record(page, play, size, viewport, withSound) {
   await session.send("Page.stopScreencast");
   const tracks = withSound ? await page.evaluate(() => window.finishMix()) : [];
   assert(!withSound || tracks.length);
-  const { cuts, clickAt, sceneTicks } = await page.evaluate(() => ({
+  const { cuts, clickAt, sceneTicks, lens } = await page.evaluate(() => ({
     cuts: window.cuts,
     clickAt: window.clickAt,
     sceneTicks: window.sceneTicks,
+    lens: window.lens,
   }));
   assert.deepEqual(
     cuts.map((c) => c.shot),
@@ -328,7 +336,8 @@ async function record(page, play, size, viewport, withSound) {
     lateFrames,
     lagMs,
     stampsMs: stamps,
-    ...measure(file, viewport, withSound, timeline),
+    lens,
+    ...measure(file, viewport, withSound, timeline, lens, marks[6] - 13 * fps),
   };
   save("film-" + size, report);
   console.log(size, report.sha256, report.shake, report.changes);
@@ -468,7 +477,84 @@ function luma(source, filter = "", input) {
   return [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) => Number(m[1]));
 }
 
-function measure(file, viewport, sound, timeline) {
+// During the portrait push and pull, the raw full-frame difference can
+// exceed the cut threshold. Check pixels against actual canvas matrices on
+// adjacent game ticks. No arbitrary registration, pan or fit is allowed.
+function portraitMotion(file, lens, origin) {
+  if (!lens.length) return [];
+  const w = 768,
+    h = 1024,
+    area = w * h;
+  const first = Math.floor(origin + fps * 3.5);
+  const last = Math.ceil(origin + fps * 6.6);
+  const planes = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-i",
+      file,
+      "-an",
+      "-vf",
+      `select='between(n,${first},${last})',extractplanes=y`,
+      "-f",
+      "rawvideo",
+      "-",
+    ],
+    { maxBuffer: (last - first + 2) * area },
+  );
+  assert.equal(planes.length, (last - first + 1) * area);
+  const report = [];
+  for (let frame = first + 1; frame <= last; frame++) {
+    const time = (frame - origin) / fps;
+    const base = (frame - first) * area;
+    function difference(prev, next, step) {
+      const scale = prev.a / next.a;
+      const dx = prev.e - next.e * scale,
+        dy = prev.f - next.f * scale;
+      let sum = 0,
+        n = 0;
+      for (let j = 0; j < h; j += step) {
+        const y = Math.floor((j + 0.5) * scale + dy);
+        if (y < 0 || y >= h) continue;
+        for (let i = 0; i < w; i += step) {
+          const x = Math.floor((i + 0.5) * scale + dx);
+          if (x < 0 || x >= w) continue;
+          sum += Math.abs(
+            planes[base + j * w + i] - planes[base - area + y * w + x],
+          );
+          n++;
+        }
+      }
+      return sum / n;
+    }
+    // A cut time is quantised to 30 Hz. Resolve that uncertainty by
+    // matching at low resolution, then test every pixel in the overlap.
+    let best = Infinity,
+      pair;
+    for (const next of lens.filter((k) => Math.abs(k.time - time) < 0.05))
+      for (const prev of lens) {
+        const dt = next.time - prev.time;
+        if (dt < 0.014 || dt > 0.052) continue;
+        const score = difference(prev, next, 8);
+        if (score < best) {
+          best = score;
+          pair = [prev, next];
+        }
+      }
+    assert(pair, "No matching camera samples at " + frame);
+    const [prev, next] = pair;
+    report.push({
+      frame,
+      from: prev.time,
+      to: next.time,
+      residual: difference(prev, next, 1),
+    });
+  }
+  return report;
+}
+
+function measure(file, viewport, sound, timeline, lens, origin) {
   const info = JSON.parse(
     execFileSync("ffprobe", [
       "-v",
@@ -523,9 +609,12 @@ function measure(file, viewport, sound, timeline) {
   );
   const values = luma(["-i", file]);
   assert.equal(values.length, Number(video.nb_frames));
+  const motion = portraitMotion(file, lens, origin);
   const changes = [];
   values.forEach((value, frame) => {
-    if (value <= 20) return;
+    const move = motion.find((m) => m.frame === frame);
+    if (move) move.raw = value;
+    if ((move?.residual ?? value) <= 20) return;
     const ms = Math.round((frame * 1000) / fps);
     // Only camera cuts qualify for an exception to the jump check.
     const shot =
@@ -538,6 +627,7 @@ function measure(file, viewport, sound, timeline) {
     streams: info.streams,
     keyframes,
     shake,
+    motion,
     changes,
     sampleFrames,
     sampleChanges,

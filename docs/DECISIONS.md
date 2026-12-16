@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 1:33 PM: fix the story, and the AI team's deeper pass (owner, in the Claude app)
+
+"Yes, fix it and have the AI team do one level of a deeper pass to find anything else that might be mistakes or need to have some revisions or tweaks since you keep finding them"
+
+Claude's note: typed in answer to "Does the story pass, or should I make these 8 small fixes?" The story (`~/ai-runs/turntail/story-fix3-2026-12-16/STORY.md`) and its check (`~/ai-runs/turntail/story-fix3check-2026-12-16/CHECK.md`) were re-sent with the question. The 8 small fixes, in Claude's words, which his answer approved: (1) tie the jacket, the Shell pin, Copperclaw, Whistle and the Climbing hooks to what you did to earn them; (2) Frostnip "holds the span", but there's no span; (3) say how Brack told the Heart Keeper his lie from below the cliff; (4) give the banner's purpose before you're told to make it, and drop "the power from the banner" powering Brack's first Strike; (5) the jammed hinge in Part 2 and in the chapter-one table; (6) "rush", not "charges", for Brack in Parts 2 and 3; (7) picture 24's wording; (8) the lines the writer shortened unasked that read choppy now.
+
+How Claude carries it out (working choices): three AIs that didn't write the story read it whole at the same time, each alone and from its own angle, from 1:36 PM: Claude Opus 5.5 on helper slot 4 (the logic and the continuity), Gemini (the game's facts and numbers) and Grok (a first-time reader: a parent's eyes and a six-year-old's). Claude checks every finding against the story's own lines before using it. Then one writer (Codex, which wrote the story) makes the 8 fixes plus the confirmed mistakes, revisions and tweaks; anything whose fix would change what happens in the story goes to him as a question instead. Then one check by a different AI, and the story goes back to him with a list of every change.
+
 ### 16 Dec 2026, about 1:26 PM: fix the ending's problems (owner, in the Claude app)
 
 "Fix them"

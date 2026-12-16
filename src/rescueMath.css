@@ -168,6 +168,26 @@
   color: #ffdf8b;
   gap: 2vw;
 }
+@media (min-width: 691px) and (max-width: 940px) {
+  .rescueMath {
+    --key: clamp(56px, 7.9vw, 64px);
+    --row-gap: 10px;
+  }
+  .rescueKeys {
+    display: grid;
+    grid-template-columns: repeat(6, var(--key)) minmax(106px, 16vw);
+    gap: 10px;
+  }
+  .rescueKeys [data-act="erase"] {
+    grid-area: 1 / 6;
+  }
+  .rescueKeys .tip {
+    grid-area: 1 / 7;
+  }
+  .rescueKeys .gold {
+    grid-area: 2 / 6 / 3 / 8;
+  }
+}
 @media (max-width: 940px) {
   .rescueMath .toolsBoard {
     gap: 1.6vw;

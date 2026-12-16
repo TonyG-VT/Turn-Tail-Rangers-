@@ -187,7 +187,9 @@ function question(t: Task) {
 // Keep a pre-rescue save's pair, pieces and help history. A former
 // multiple-choice demonstration returns to its actual sum on the keypad.
 export function resumeRescueTask(t: Task) {
-  if (t.step === 0 || t.digits !== undefined) return t;
+  if (t.step === 0) return t;
+  if (t.stage === "done") t.prompt = solvedRescue(t);
+  if (t.digits !== undefined) return t;
   t.digits = "";
   if (t.stage === "shown" || t.stage === "small") t.stage = "sum";
   if (t.stage === "sum") t.prompt = question(t);
@@ -365,6 +367,15 @@ export function help(t: Task) {
   t.stage = "count";
   hint(t, "guideSplit");
 }
+// A saved board from before chapter one may have a different sum.
+// Only use a numbered recording when it matches the actual pieces.
+function solvedRescue(t: Task) {
+  const { total } = shape(t);
+  if (t.step === 1) return total === 13 ? "liftPower" : "liftWorking";
+  if (total !== 12) return "gloveWorking";
+  return t.move === "mirror" ? "bellMirror" : "bellSpring";
+}
+
 export function submit(t: Task, n: number) {
   if (t.makeTen || t.stage === "done" || t.stage === "count") return;
   if (t.stage === "small") {
@@ -382,12 +393,8 @@ export function submit(t: Task, n: number) {
   const { need, extra, total, left } = shape(t);
   const full = t.moved.length === need;
   if (total === n) {
-    if (!full && t.step === 2) {
+    if (!full && t.step === 2 && t.digits === undefined) {
       record(t, "short", n, true, "Total without a full group");
-      if (t.digits !== undefined) {
-        t.digits = String(n);
-        return hint(t, "guideTen");
-      }
       if (t.responses.filter((r) => r.kind === "short").length >= 3) show(t);
       else if (t.responses.filter((r) => r.kind === "short").length === 2)
         hint(t, "guideTen");
@@ -396,7 +403,14 @@ export function submit(t: Task, n: number) {
     }
     record(t, "sum", n, true);
     t.stage = "done";
-    t.prompt = t.move === "lift" ? "liftPower" : !full ? "direct" : "success";
+    t.prompt =
+      t.digits !== undefined
+        ? solvedRescue(t)
+        : t.move === "lift"
+          ? "liftPower"
+          : !full
+            ? "direct"
+            : "success";
     return;
   }
   const double = n === 10 + extra && full;

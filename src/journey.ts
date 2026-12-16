@@ -12,6 +12,7 @@ import {
 import { reachable, rotate, layout, suggestion, fixed } from "./creek";
 import { intent, type Duel, spar, startDuel, warning } from "./rival";
 import type { Millbrook } from "./main";
+import { rescueNext } from "./rescue";
 import { nellLines, nextCue, startCues } from "./chapterStart";
 import { pos } from "./navigation";
 import {
@@ -409,6 +410,7 @@ export class Journey {
       if (run.expedition?.view) g.trail.restore();
       else if (
         g.mode === "talk" ||
+        rescueNext(g.line) ||
         (g.mode === "roam" && (nextCue(g.line) || g.line === "ready")) ||
         (g.mode === "reward" && !g.jacket && g.wins === 1)
       )
@@ -525,6 +527,15 @@ export class Journey {
       (!creek &&
         this.run.heard.includes(id) &&
         !nextCue(id) &&
+        !rescueNext(id) &&
+        ![
+          "bellPounce",
+          "homeGoal",
+          "momBark",
+          "crumbTeam",
+          "brack",
+          "chooseBoss",
+        ].includes(id) &&
         !["meetNell", "nellGlove", "jacket"].includes(id)) ||
       this.g.paused ||
       !sound.activated ||
@@ -616,7 +627,7 @@ export class Journey {
     else if (cmd === "swap") learn.reverse(t);
     else if (cmd === "tip") learn.help(t);
     else return;
-    sound.hush();
+    if (t.step === 0 || before !== t.prompt) sound.hush();
     if (
       (cmd === "answer" || cmd === "check") &&
       t.responses.length > submissions &&
@@ -680,7 +691,7 @@ export class Journey {
     g.cancelWalk();
     sound.fx("woof");
     g.setArea("bridge", pos(927, 550));
-    this.page("brack");
+    this.page("brack", "rampGoal");
   }
   boss() {
     const g = this.g;
@@ -1155,7 +1166,7 @@ export class Journey {
         this.page("lift", r.lifted ? "lever" : "lift");
         break;
       case "guardian":
-        if (r.recruit && !r.safe) this.page("brack");
+        if (r.recruit && !r.safe) this.page("brack", "rampGoal");
         break;
       default:
         return false;
@@ -1313,8 +1324,15 @@ export class Journey {
         g.show("roam", "start");
         return true;
       case "powerLift":
-        if (g.mode === "scene" && r.page === "lift" && !r.lifted)
-          g.rescueBeat("lower", 1950, "woof", () => this.ask(1, "lift"));
+        if (
+          g.mode === "scene" &&
+          r.page === "lift" &&
+          !r.lifted &&
+          g.line !== "liftIn"
+        )
+          g.rescueBeat("lower", 1950, "woof", () =>
+            this.page("lift", "liftIn"),
+          );
         return true;
       case "pullHandle":
         if (g.mode === "scene" && r.page === "lift" && r.lifted && !r.recruit)
@@ -1328,8 +1346,7 @@ export class Journey {
         if (r.page !== "meet" || !["Crumb", "Biscuit", "Scout"].includes(value))
           return true;
         r.name = value;
-        g.ui.render();
-        this.save();
+        this.page("meet", "homeGoal");
         return true;
       case "toBridge":
         this.goBridge();
@@ -1385,9 +1402,13 @@ export class Journey {
       r.millHp = 10;
       if (id === "leave") {
         g.inFight = false;
-        this.page("meet");
+        this.page("meet", "homeGoal");
       } else if (id === "assist" && g.losses >= 2) {
-        g.rescueBeat("guard", 2100, "guard", () => g.show("lost", "lostBoss"));
+        g.rescueBeat("guard", 2400, "guard", () => g.show("lost", "lostBoss"), {
+          title: "Guard",
+          detail: "You're holding the wall",
+          blocking: true,
+        });
       } else if (id === "retry") this.boss();
       return true;
     }

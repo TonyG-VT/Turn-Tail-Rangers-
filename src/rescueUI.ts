@@ -1,7 +1,15 @@
 import type { Millbrook } from "./main";
-import { friends, resolve, rushing, intent } from "./battle";
+import {
+  aimBrack,
+  brackRisk,
+  friends,
+  moveDamage,
+  resolve,
+  rushing,
+  snackHeal,
+} from "./battle";
 import { image, preferences } from "./sound";
-import { paintRescue, type RescueFrame } from "./rescueStage";
+import { guardOpen, paintRescue, type RescueFrame } from "./rescueStage";
 import { creekRewards, pinArt } from "./pins";
 import { rescueMarks } from "./rescue";
 import lines from "./lines.json";
@@ -28,7 +36,7 @@ export function drawRamp(g: Millbrook, canvas: HTMLCanvasElement) {
         ? "arms"
         : r.lifted
           ? "handle"
-          : g.mode === "math"
+          : g.mode === "math" || g.line === "liftIn"
             ? "basket"
             : "lift";
   const frame = {
@@ -40,12 +48,16 @@ export function drawRamp(g: Millbrook, canvas: HTMLCanvasElement) {
     beat,
     bell: g.inFight ? !!f.bell : true,
     rush: g.inFight && rushing(f),
+    demo: f.outcome === "lost",
     mirror: f.boss && f.route === "mirror",
     spring: f.boss && f.route === "spring",
     ...g.rescueMotion,
   };
   canvas.dataset.beat = frame.beat;
   canvas.dataset.progress = frame.u.toFixed(3);
+  // Let the action fill the screen as the wall sends Brack back. The
+  // replay on the loss card stays in the original panel.
+  canvas.parentElement?.style.setProperty("--open", String(guardOpen(frame)));
   paintRescue(
     canvas,
     (key) => g.textures.get(key).getSourceImage() as HTMLImageElement,
@@ -53,10 +65,13 @@ export function drawRamp(g: Millbrook, canvas: HTMLCanvasElement) {
   );
 }
 
+const loss = (bell: boolean, n: number) =>
+  `${bell ? "The bell" : "Brack"} loses ${n} ♥`;
+
 function plans(g: Millbrook, voice: string) {
   const f = g.fight,
     r = g.j.run;
-  const [name, basic, special, effect, symbol] = friends[f.friend];
+  const [name, basic, special, , symbol] = friends[f.friend];
   const pup = f.friend === "pup",
     friend = pup ? r.name : name;
   const bench = pup ? r.starter : "pup";
@@ -64,17 +79,27 @@ function plans(g: Millbrook, voice: string) {
     ? resolve(f, g.hero ?? "strike", g.buddy ?? "bite")
     : undefined;
   const rush = rushing(f);
-  const hit = preview?.next;
-  const warning =
-    hit && !rush && rushing(hit)
-      ? "Horns down!"
-      : (rush ? "Rush → " + r.name : "Hit → Team") +
-        " · " +
-        (rush
-          ? intent(f)
-          : preview
-            ? preview.hurt + preview.absorb
-            : intent(f));
+  // The arrows show possible targets. Until both moves are picked the
+  // threat is the current one, never a guess about Brack's next stance.
+  const risk = g.hero && g.buddy && preview ? preview.hurt : brackRisk(f);
+  const warning = rush
+    ? `He's about to charge!<br>His charge takes ${risk} ♥`
+    : `Brack's next hit: ${risk} ♥`;
+  const damage = moveDamage(f.aimed ? f : aimBrack(f, "boss"), g.hero, g.buddy);
+  const effect = (bell: boolean, n: number) =>
+    !bell && f.bell && !n ? "Bounces off Brack" : loss(bell, n);
+  const specialHint =
+    pup && !f.bell
+      ? "The bell's already down"
+      : !f.leap
+        ? "Already used"
+        : pup
+          ? "Knocks the bell down"
+          : (f.friend === "bat"
+              ? "Helps you dodge<br>"
+              : f.friend === "turtle"
+                ? "You get 3 shields<br>"
+                : "") + effect(!!f.friendBell, damage.flame);
   const action = (
     id: string,
     art: string,
@@ -100,11 +125,10 @@ function plans(g: Millbrook, voice: string) {
             const part = a.target === "part";
             const x = hero ? 23 : 31,
               y = hero ? 57 : 80,
-              dx = part ? 46 : 58,
-              dy = part ? 69 : 52;
+              dx = part ? 48 : rush ? 65 : 58,
+              dy = part ? 67 : rush ? 42 : 52;
             const color = hero ? "#ffdb59" : "#8affff";
             const path = `M${x} ${y} Q${(x + dx) / 2} ${hero ? y - 34 : y + 14} ${dx} ${dy}`;
-            if (hero && g.hero === "snack") return "";
             return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" stroke="#402410" stroke-width="9"/><path d="${path}" stroke="${color}" stroke-width="5"/></svg>
       <b style="left:${dx}%;top:${dy}%;color:${color}">➤</b>
       <i style="left:${hero ? 32 : 40}%;top:${hero ? 41 : 80}%;background:${color}">${i + 1}</i>`;
@@ -119,33 +143,33 @@ function plans(g: Millbrook, voice: string) {
       false,
       !!f.aimed && (only ? f.friendBell : f.aimBell) === part,
     );
-  const pick = !f.aimed
-    ? "Aim at a target"
+  const pick = !preview
+    ? f.bell
+      ? "Tap Brack or the bell to aim"
+      : "Tap Brack to aim"
     : !g.hero
       ? "Pick your move"
       : !g.buddy
-        ? "Pick a friend’s move"
-        : preview!.arrows
-            .map(
-              (a, i) =>
-                `${i + 1} → ${a.target === "part" ? "Bell" : "Brack"} ${a.damage ? "−" + a.damage : "· 0"}`,
-            )
+        ? "Now pick your friend's move"
+        : (preview.heal ? `Snack: You get ${preview.heal} ♥   ` : "") +
+          preview.arrows
+            .map((a, i) => `${i + 1}: ${loss(a.target === "part", a.damage)}`)
             .join("   ");
   return `<div class="ramAim">${arrows}
     <button data-act="target:boss" aria-label="Aim at Brack" class="ramTouch ${rush ? "high" : ""}"></button>
     ${f.bell ? '<button data-act="target:bell" aria-label="Aim at bell" class="ramTouch bell"></button>' : ""}
     ${rush ? '<button data-act="guard" class="wallGuard">Guard</button>' : ""}</div>
     <section class="ramPlan"><article>
-      <div class="ramCue">${voice}<span>${lines[g.line]}</span><b>${warning}</b></div>
+      <div class="ramCue">${voice}<span>${lines[g.line]}</span><b class="${!risk ? "protected" : ""}">${warning}</b></div>
       <div class="ramRow"><strong>Ranger</strong>
-        ${choice("strike", "glove", "Strike", f.route === "spring" ? "4 hearts" : f.route === "mirror" ? "3 hearts" : "2 hearts")}
-        ${choice("guard", "shield", "Guard", rush ? "Brace wall" : "Block hit")}
-        ${choice("snack", "berry", "Snack", !f.snack ? "Used" : f.hp === f.max ? "Full" : "+" + (f.berry ? 4 : 3) + " ♥", !f.snack || f.hp === f.max)}
+        ${choice("strike", "glove", "Strike", effect(f.aimBell, damage.strike))}
+        ${choice("guard", "shield", "Guard", rush ? "Hold the wall" : "Blocks his hit")}
+        ${choice("snack", "berry", "Snack", !f.snack ? "Already used" : f.hp === f.max ? "Your hearts are full" : `You get ${snackHeal(f)} ♥`, !f.snack || f.hp === f.max)}
         <div class="ramTargets">${aim("target:boss", false)}${f.bell ? aim("target:bell", true) : ""}</div>
       </div>
       <div class="ramRow"><strong>${friend}</strong>
-        ${choice("bite", f.friend, basic, "1 heart")}
-        ${choice("flame", symbol, special, !f.leap ? "Used" : pup ? (f.bell ? "Drop bell" : "Bell down") : effect, !f.leap || (pup && !f.bell))}
+        ${choice("bite", f.friend, basic, effect(!!f.friendBell, damage.bite))}
+        ${choice("flame", symbol, special, specialHint, !f.leap || (pup && !f.bell))}
         ${choice("switch", bench, f.switched ? "Undo" : "Switch", bench === "pup" ? r.name : friends[bench][0])}
         <div class="ramTargets">${aim("petTarget:boss", false, true)}${f.bell ? aim("petTarget:bell", true, true) : ""}</div>
       </div>
@@ -174,19 +198,19 @@ export function rampUI(
   if (g.mode === "plan") inner = plans(g, voice) + inner;
   if (g.mode === "choose")
     inner = `<section class="ramChoose"><article><div class="ramCue">${voice}${lines[g.line]}</div>
-    <button data-act="spring">${pic("spring")}<span>Springboard<small>Extra sparks hit Brack. Strike takes 4 hearts.</small></span></button>
-    <button data-act="mirror">${pic("mirror")}<span>Mirror<small>Extra sparks block hits. Strike takes 3 hearts.</small></span></button>
+    <button data-act="spring">${pic("spring")}<span>Springboard<small>Your extra sparks hit Brack. Strike hits him for 4 ♥.</small></span></button>
+    <button data-act="mirror">${pic("mirror")}<span>Mirror<small>Your extra sparks turn into shields. Strike hits him for 3 ♥.</small></span></button>
     </article></section>`;
   if (m) {
     const label =
       m.beat === "lower"
-        ? "The basket"
+        ? "The basket's going down"
         : m.beat === "hoist"
-          ? r.name + "!"
+          ? "Here comes Crumb!"
           : m.beat === "power"
-            ? "The wheel"
+            ? "The wheel's turning"
             : m.title;
-    inner = `<div class="ramAction"><strong>${label}</strong><b>${m.detail ?? ""}</b></div>`;
+    inner = `<div class="ramAction">${label ? `<strong>${label}</strong>` : ""}${m.detail ? `<b>${m.detail}</b>` : ""}</div>`;
   }
   return `<div class="rescueScene">
     <canvas aria-hidden="true"></canvas>

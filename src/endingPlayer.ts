@@ -1,10 +1,12 @@
 import {
   endingFrame,
+  cliffRate,
   endingLines,
   bakeryVisible,
   trainAt,
   type EndingFrame,
 } from "./ending";
+import type { Fight } from "./battle";
 import { EndingStage } from "./endingStage";
 import { sound, preferences, url } from "./sound";
 import lines from "./lines.json";
@@ -77,11 +79,12 @@ export class EndingPlayer {
   constructor(
     private art: (name: string) => HTMLImageElement,
     readonly way: LongWay,
+    private fight?: Fight,
   ) {
     if (way.beat === "cliff") this.seconds = endingLines[1].at;
     else if (way.beat === "call") this.seconds = bakeryVisible;
     else if (way.beat === "trainOut") this.seconds = trainAt;
-    else if (way.beat) this.seconds = endingLines[1].until;
+    else if (way.beat) this.seconds = endingLines[2].until;
   }
 
   private get between() {
@@ -134,7 +137,12 @@ export class EndingPlayer {
     this.canvas = root.querySelector("canvas")!;
     this.caption = root.querySelector("output")!;
     this.button = root.querySelector(".voice")!;
-    this.stage = new EndingStage(this.canvas, this.art);
+    this.stage = new EndingStage(
+      this.canvas,
+      this.art,
+      this.way.run,
+      this.fight,
+    );
     this.last = performance.now();
     this.paint();
     this.insert = new LongWayStage(
@@ -190,11 +198,16 @@ export class EndingPlayer {
       this.longWayTick(dt);
       return false;
     }
-    this.seconds += dt;
+    const atCliff = this.way.beat === "cliff";
+    const next = this.seconds + dt * (atCliff ? cliffRate : 1);
+    // A delayed start or replay must finish before the next caption.
+    if (atCliff && this.line && sound.speaking && next >= this.line.until)
+      return false;
+    this.seconds = next;
     if (!this.way.beat && this.seconds >= endingLines[1].at)
       this.way.checkpoint("cliff");
-    if (this.way.beat === "cliff" && this.seconds >= endingLines[1].until) {
-      this.seconds = endingLines[1].until;
+    if (this.way.beat === "cliff" && this.seconds >= endingLines[2].until) {
+      this.seconds = endingLines[2].until;
       if (sound.speaking) return false;
       this.line = undefined;
       this.act("next");

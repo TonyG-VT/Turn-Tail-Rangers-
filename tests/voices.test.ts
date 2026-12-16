@@ -64,6 +64,10 @@ const dialogue = {
 // Keep checking the archived takes of replaced recordings
 // against the original fingerprints alongside all the unchanged recordings.
 const archived = new Map([
+  ["meet.mp3", "b7/"],
+  ["bell.mp3", "b7/"],
+  ["chooseBoss.mp3", "b7/"],
+  ["lostBoss.mp3", "b7/"],
   ["heavyA.mp3", "b6/"],
   ["lever.mp3", "b6/"],
   ["liftPower.mp3", "b6/"],
@@ -80,6 +84,18 @@ const archived = new Map([
   ["won.mp3", "b5/"],
 ]);
 const added = new Set([
+  "liftIn.mp3",
+  "momBark.mp3",
+  "crumbTeam.mp3",
+  "homeGoal.mp3",
+  "rampGoal.mp3",
+  "bellPounce.mp3",
+  "bellSpill.mp3",
+  "bellSpring.mp3",
+  "bellMirror.mp3",
+  "nellHall.mp3",
+  "liftWorking.mp3",
+  "gloveWorking.mp3",
   "mirrorReady.mp3",
   "bellSparks.mp3",
   "liftSparks.mp3",
@@ -178,16 +194,44 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    liftIn: "5a6cce157e1f32a88f27b4b8c2d6725ff3057be5d4e4e5d25fd82714e0498608",
+    meet: "01e9c970412589cbdbe93a9eb31900ece5f875b81d15e16fecf2be5db16bc7e3",
+    momBark: "bc398d1aba763fbf31a36a3362705e7e1f171091439cc2d4a461966d8a3e256f",
+    crumbTeam:
+      "70966e9f94559cbf72b20a6fe428e6f595a7f61054a531071dc8ff8e2f7c6ebc",
+    homeGoal:
+      "7b6854d87ed2eb6518130a24bd7392e57e6e4ade1a4d31270e09dbedae0c26fb",
+    rampGoal:
+      "5d356e85f7b7cb823bd9e3138581d4967873210dd80c07c752d8f62acf2b24ef",
+    bell: "3135647aa3c66f8a04af02822b507e18909fa077cacdb7729a26c4528dffd629",
+    bellPounce:
+      "1bec5a2f02be1ed0135b2c13298d9ca25c8909e020bc3f3071d9b00e3f57caa3",
+    bellSpill:
+      "3e418900b43bdae6d65713e301d59710d71f6506be434e20d0f3826921caf95b",
+    chooseBoss:
+      "0f74ca65753ac44a87e8cf0fa2ff6dd5dc072fc1b04abf40c7e034ad089b369b",
+    bellSpring:
+      "bad8cb509783b9193db6fd92e902fbdad260c93e025698d01dc7117dd983169c",
+    bellMirror:
+      "f5e9e808309f0584ce0970a96ee3656210180796136a468e7003fa39dd4b6c44",
+    lostBoss:
+      "51ae81c07d00c6824dc3a4df8492c0a7ee981d38175cfe3963aa09a75a8521c2",
+    nellHall:
+      "5546a1466f5a1209ab58856b900b0a3cc9a3d52cd77342e95f231e2835b4bd63",
+    liftWorking:
+      "82fff2b50b540f047992ca35d79bc7578e437d1c6bf6e4767956a4f8dd80a818",
+    gloveWorking:
+      "9ca34288b225141fea60a6c1ec444d6f07a1f0ee6475b18f0a258010ae2e206a",
     mirrorReady:
-      "8307df34358256079cc0dc15c6e325e04c9a34fab5f2f3f280409d907eea3a3a",
-    heavyA: "d83ef49e9675e85db17b1bb6a8691399e93cf52140c3c5d69cf743819cc7cda3",
+      "e88fd1da153ee6b6b41242b99d3775c6d42cb0039af24f30be4f5a3b791447e5",
+    heavyA: "f29505a88c4fe4a572089f063de1ff3fe0317eacf4d0956b91772d83142da8d1",
     bellSparks:
-      "eed27b4e4fab929d971b82b2d85392c74af7b39136fb6ab68e586f6ea5d33024",
-    lever: "9eea9fb92e2e80f2cb83c7ff47b0d9bf9da360ecd5918123d7c36ac606164e8c",
+      "2acc61bfebf3ef8504cbd4a4c9801d6452c3e05ceda4877fe419624b14259ea5",
+    lever: "d818138b33a6b8d103a1c5b3a8fd2a055716d3ed8c50b000582327437d3879d6",
     liftPower:
-      "5edb4a7b191658cb9f3a36cd9d3b2a6ba003c39e581704e69499280a90f400d3",
+      "a7aee520463d4350163c235bf8e72a554af65e8092bcf9389c2fff28ae0079d7",
     liftSparks:
-      "f63b26fdc74533a1a4bd779b9d4cc6be1a1b1ff927ace49acbc63d429f68d021",
+      "9fc33b878530febaf71e6b7f480dcca0a76f419622fcc30222148cae2d0006d9",
     lift: "0c84a20f3caad087481a17ae001730d23a7150d4844c64b391e149da5e634a12",
     journal: "14ee34630829a3886264a934643e06d5cf79cada66e7ca8412ebd9db4ce620da",
     turtle: "5677bcd341fb9efbc01a73899b1bb04719e274a794f3f1c8030ccf9f86665c9f",
@@ -264,10 +308,10 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "5d0a99450d1e1dff6e08d72481e75b473bd9dd2deb7121051193f3521cf6cad9",
     reedWheel:
       "e25d5ce1c82206f38cc5fc14b2005c286afd350541a66de5b1c5d9f8e33259cf",
-    brack: "189726bfec99dd4546c6e92f1045075b9788580ba0a5745d62a2799fea754e2d",
-    wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
+    brack: "4b44b069497b64f7d84de73e5c4ddf8a996502fe5f8dbf955b3081d48ef64053",
+    wonBoss: "a6d7de16e121fee6674282cbe51207962ee26e71b2999ab865f2600f48e6ca20",
     nellCliff:
-      "9a695cb9a69624ba1805c53a834abd070bdf86965c783ad86afc4d84be7fca20",
+      "d680410bd975ccad6bf1bdf1b1ff1cf59240c0c80d5400ddd4b765c9fec795d7",
     nellLongWay:
       "4e9ba86bc6a115bf01c8328155b1e56b34db5c5c1e173f7a72aee8b84b10a6ee",
     region1: "3f7f747459839638f6876c5d62d104867505b46a7730174a617fdae95f1d8f36",

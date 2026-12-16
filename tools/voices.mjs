@@ -9,10 +9,12 @@ for (const [name, line] of Object.entries(
   JSON.parse(fs.readFileSync("src/lines.json")),
 )) {
   if (process.argv.includes("--only") && !process.argv.includes(name)) continue;
+  // The cliff conversation uses Nell's recorded voice, even on a fresh build.
+  if (name === "nellCliff" || name === "nellHall") continue;
   const target = "public/snd/" + name + ".mp3";
   if (fs.existsSync(target) && !process.argv.slice(2).includes(name)) continue;
   const audio = await tts.generate(line, {
-    voice: ["nell", "gate", "well", "meet", "home"].includes(name)
+    voice: ["nell", "gate", "well", "home"].includes(name)
       ? "bf_emma"
       : "af_heart",
     speed: 1,

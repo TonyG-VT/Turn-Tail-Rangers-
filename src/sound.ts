@@ -292,6 +292,37 @@ class Sound {
       this.reading = undefined;
     }
   }
+  // Between the rescue and the narrator's question, play just Mom's
+  // real call from the river. Hush/pause cancels it like a spoken cue.
+  momBark() {
+    this.hush();
+    const sequence = this.sequence;
+    const a = (this.audio ??= new Audio());
+    const done = () => {
+      if (this.sequence === sequence) this.hush();
+    };
+    a.onended = a.onerror = done;
+    a.dataset.cue = "mother";
+    a.src = url("opening/effects.mp3");
+    a.currentTime = 8.24;
+    a.volume = 0;
+    this.speaking = true;
+    const playExcerpt = () => {
+      if (this.sequence !== sequence) return;
+      const elapsed = a.currentTime - 8.24;
+      if (elapsed >= 0.84) return done();
+      a.volume = Math.max(0, Math.min(1, elapsed * 18, (0.84 - elapsed) * 14));
+      requestAnimationFrame(playExcerpt);
+    };
+    a.play().then(playExcerpt, done);
+  }
+  // A move pick or a digit redraws the card without changing its voice.
+  rebindReader(control: HTMLButtonElement | null) {
+    if (!this.reading || !control) return;
+    this.reading = control;
+    control.dataset.reading = "true";
+    control.title = control.ariaLabel = "Stop reading";
+  }
   /** The first encounter with a cue, or an explicit speaker or R request. */
   readAloud(id: Line | import("./longway").CuePath, control: HTMLButtonElement) {
     const stop =

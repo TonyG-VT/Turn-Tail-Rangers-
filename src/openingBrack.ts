@@ -10,6 +10,9 @@ const metal = 0.35;
 const pivotX = 939,
   pivotY = 402;
 const swing = Math.atan2(46, 111);
+// Cock the handle farther toward the road so the ram can drive it
+// through the first third of the arc without reaching the post.
+const stroke = swing + 0.82;
 const armLength = Math.hypot(46, 111) * metal;
 // A wider field of view in portrait needs a larger enamel target. Keep
 // the ball centered on the shaft, and aim the horn and spark at its rim.
@@ -17,7 +20,7 @@ function knobScale(c: Canvas) {
   return 1 + 0.4 * ease(1 - c.canvas.width / c.canvas.height, 0, 0.25);
 }
 function knob(lever: number) {
-  const theta = swing * (2 * lever - 1);
+  const theta = swing + stroke * (lever - 1);
   return {
     x: pivotX + Math.sin(theta) * armLength,
     y: pivotY - Math.cos(theta) * armLength,
@@ -92,14 +95,14 @@ function linkage(c: Canvas, art: Art, t: number) {
     c.restore();
   }
   if (p > 0 && p < 1) flare(c, 992, 431 + 80 * p, 16, Math.sin(p * Math.PI));
-  // Capstone and dressed blocks set into the same garden wall as the
-  // bridge support. Darken the recess so the red ball reads against stone.
+  // Set back the capstone and base behind the brass, leaving room for
+  // the horn above the plate and the beard below it.
   shade(c, pivotX - 4, 461, 81, 19);
   c.save();
   c.translate(pivotX, 0);
   c.save();
-  c.translate(-56, 319);
-  c.scale(112 / 420, 112 / 420);
+  c.translate(-26, 348);
+  c.scale(82 / 420, 82 / 420);
   c.clip(
     new Path2D(
       "M0 0 H420 V365 L376 368 L369 434 Q278 518 149 506 L33 501 L8 450 Z",
@@ -108,17 +111,12 @@ function linkage(c: Canvas, art: Art, t: number) {
   c.drawImage(art("opening/ledge"), 0, 0);
   c.restore();
   c.save();
-  c.translate(-52, 430);
-  c.scale(0.25, 0.25);
+  c.translate(-40, 433);
+  c.scale(0.218, 0.218);
   // Follow the lower lip of the cut stone rather than leaving a straight crop.
   c.clip(new Path2D("M0 0 H420 V104 L236 134 L0 132 Z"));
   c.drawImage(art("opening/ledge"), 0, 0);
   c.restore();
-  const g = c.createRadialGradient(0, 370, 9, 0, 370, 51);
-  g.addColorStop(0, "#1b2028ba");
-  g.addColorStop(1, "#24182c00");
-  c.fillStyle = g;
-  c.fillRect(-51, 319, 102, 102);
   c.restore();
 }
 
@@ -140,7 +138,7 @@ function drawLever(c: Canvas, art: Art, lever: number) {
   c.fillStyle = "#321910";
   c.fill(new Path2D("M85 133 Q103 133 114 137 L103 152 Q91 157 77 152 Z"));
   c.translate(91, 152);
-  c.rotate(2 * swing * (lever - 1));
+  c.rotate(stroke * (lever - 1));
   c.translate(-91, -152);
   // Some interior pixels of the source ball have 251/255 alpha.
   // Back the enamel with solid red before painting its original highlights.
@@ -214,6 +212,7 @@ function step(t: number, front: boolean, near: boolean) {
     move(latch, transfer, 765, 1.05);
     move(8.13, 8.52, 797, 1.48);
     move(8.52, 8.83, 748, 0);
+    move(13.68, 14.2, 774, 1.86);
   } else if (front) {
     move(5.95, 6.14, 852, 0.78);
     move(transfer, 6.91, 814, 1.05);
@@ -319,19 +318,19 @@ function flare(c: Canvas, x: number, y: number, r: number, amount: number) {
 }
 
 function impactLight(c: Canvas, t: number, lever: number) {
-  const p = progress(t, clack, clack + 0.32);
+  const p = progress(t, clack, clack + 0.26);
   if (t < clack || p >= 1) return;
   const ball = knob(lever);
   c.save();
-  c.translate(ball.x - 40 * metal * knobScale(c), ball.y);
-  flare(c, 0, 0, 20, 1 - p);
+  c.translate(ball.x - 40 * metal * knobScale(c), ball.y - 21 - 12 * p);
+  flare(c, 0, 0, 10, 1 - p);
   c.globalAlpha = 1 - p * p;
   for (let i = 0; i < 7; i++) {
     const length = 12 + 5 * (i % 3);
     const tip = 3 + length * (1.0 + p);
     const inner = p * tip;
     c.save();
-    c.rotate(i * 0.47 - 1.68);
+    c.rotate(Math.PI + (i - 3) * 0.43);
     c.fillStyle = "#fff9bd";
     c.strokeStyle = "#de751a";
     c.lineWidth = 0.8;
@@ -374,13 +373,15 @@ function puff(c: Canvas, t: number, x: number, y: number, breath = false) {
   c.restore();
 }
 
-function drawRam(c: Canvas, art: Art, t: number) {
+function drawRam(c: Canvas, art: Art, t: number, lever: number) {
   const dip = ease(t, 5.46, 5.93) - ease(t, latch, 6.89);
-  const lunge = progress(t, 5.94, clack) ** 1.72;
+  const lunge = progress(t, 5.94, clack - 0.025) ** 1.72;
   const load = ease(t, 5.34, 5.89) * (1 - lunge);
   const recoil = ease(t, latch, 6.89);
   const drive = lunge - recoil;
-  const toss = arc(t, 6.74, 7.45) + arc(t, 13.25, 14.22);
+  const toss = arc(t, 6.74, 7.45) + arc(t, 13.25, 14.04);
+  const stamp = ease(t, 13.92, 14.24) - ease(t, 14.24, 14.54);
+  const glare = ease(t, 13.78, 14.17) - ease(t, 14.64, 15.71);
   const push = ease(t, 5.95, clack) - recoil;
   const leap = arc(t, 5.95, 6.17);
   const catchWeight = arc(t, 6.13, 6.41);
@@ -391,10 +392,11 @@ function drawRam(c: Canvas, art: Art, t: number) {
   const sway = Math.sin((t - 7) * 2.8) * ease(t, 6.9, 7.5);
   const snort = arc(t, 7.48, 7.98);
   const lean = ease(t, 8.95, 10) - ease(t, 13.12, 13.85);
-  // Strike the resting knob with the outer horn (11,156 in drive.webp).
-  // The handle swings away on its own while Brack absorbs the hit.
-  const ball = knob(0);
-  const contactX = ball.x - 40.5 * metal * knobScale(c) - (225 - 11) * size;
+  // The outer horn (11,156 in drive.webp) stays on the enamel as the
+  // handle starts up. The handle then outruns the ram's neck.
+  const ball = knob(Math.min(lever, 0.32));
+  const release = ease(t, clack + 0.11, latch) * (1 - recoil);
+  const contactX = ball.x - 40 * metal * knobScale(c) - (225 - 11) * size;
   const contactY = ball.y - (156 - 141) * size;
   const rest = approach(t) + 8 * ease(t, 6.91, 7.35);
   const x =
@@ -404,7 +406,8 @@ function drawRam(c: Canvas, art: Art, t: number) {
     5 * sway -
     10 * strut +
     10 * lean -
-    6 * toss;
+    6 * toss +
+    7 * glare;
   // Fold the shoulders over the planted forehooves. The neck takes
   // up the difference during recoil.
   const y =
@@ -417,7 +420,8 @@ function drawRam(c: Canvas, art: Art, t: number) {
     13 * leap +
     16 * catchWeight ** 2 -
     6 * strut +
-    5 * lean;
+    5 * lean +
+    9 * stamp;
   shade(c, x - 21, 459, 134, 24);
   leg(c, art, t, false, false, x - 47, y - 9);
   leg(c, art, t, true, false, x + 46, y - 8);
@@ -429,7 +433,8 @@ function drawRam(c: Canvas, art: Art, t: number) {
     0.11 * leap +
     0.17 * catchWeight ** 2 -
     0.08 * strut +
-    0.06 * lean;
+    0.06 * lean +
+    0.09 * stamp;
   c.fillStyle = "#33201d";
   c.beginPath();
   c.ellipse(x - 23, y - 6, 49, 16, pitch, 0, 2 * Math.PI);
@@ -474,16 +479,18 @@ function drawRam(c: Canvas, art: Art, t: number) {
     0.24 * ease(t, 7.95, 8.95) -
     0.64 * ease(t, 9, 10.15) +
     0.46 * ease(t, 13.1, 14) -
-    0.23 * ease(t, 14.58, 15.68);
+    0.23 * ease(t, 14.58, 15.68) -
+    0.46 * glare;
   const headAngle =
     -(0.84 + 0.31 * toss + 0.095 * sway + watch - 0.29 * snort + 0.04 * plant) *
     (1 - dip);
   // The shoulder travels independently of the last few units of neck
   // extension. The leading brass tip overlaps the rim of the enamel.
-  const hx = x + 43 + 10 * dip + 11 * drive;
+  const hx = x + 43 + 10 * dip + 12 * drive - 5 * release;
   const hy =
     (y - 67 + 23 * dip - 8 * toss + 11 * snort + 7 * lean) * (1 - drive) +
-    contactY * drive;
+    contactY * drive -
+    5 * release;
   piece(
     c,
     art("opening/drive"),
@@ -499,7 +506,7 @@ function drawRam(c: Canvas, art: Art, t: number) {
     arc(t, 5.43, 5.65) +
     arc(t, 6.13, 6.29) +
     arc(t, 8.06, 8.23) +
-    arc(t, 13.96, 14.18) +
+    arc(t, 13.81, 13.96) +
     arc(t, 15.37, 15.52);
   c.save();
   c.translate(hx, hy);
@@ -521,6 +528,16 @@ function drawRam(c: Canvas, art: Art, t: number) {
   c.lineTo(115 + 23 * narrow, 264 + 17 * narrow);
   c.closePath();
   c.fill();
+  if (glare > 0) {
+    c.globalCompositeOperation = "screen";
+    const glint = c.createRadialGradient(148, 252, 1, 148, 252, 20);
+    glint.addColorStop(0, "#ecffff");
+    glint.addColorStop(0.45, "#23ffffc0");
+    glint.addColorStop(1, "#09bdff00");
+    c.fillStyle = glint;
+    c.globalAlpha = glare;
+    c.fillRect(128, 232, 40, 40);
+  }
   c.restore();
   // Keep the near pauldron on top of the mane, using its own gold
   // piping as the cut line. The shoulder follows the weight shift.
@@ -538,6 +555,7 @@ function drawRam(c: Canvas, art: Art, t: number) {
   puff(c, t - 6.05, 660, 468);
   puff(c, t - clack, 797, 467);
   puff(c, t - 8.52, 782, 471);
+  puff(c, t - 14.2, 787, 471);
   const muzzleX = 116 * size,
     muzzleY = 150 * size;
   const noseX =
@@ -546,18 +564,19 @@ function drawRam(c: Canvas, art: Art, t: number) {
     hy + muzzleX * Math.sin(headAngle) + muzzleY * Math.cos(headAngle);
   puff(c, t - clack, noseX, noseY, true);
   puff(c, t - 7.64, noseX, noseY, true);
+  puff(c, (t - 13.9) * 0.7, noseX, noseY, true);
 }
 
 export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
   // Rattle the post, never the camera or the planted hooves. Paint
   // the enamel first so the tip of the outer horn stays in front of it.
-  const ring = progress(t, clack, clack + 0.15);
+  const ring = progress(t, clack + 0.13, latch);
   const kick = 3.1 * Math.sin(ring * Math.PI * 3) * (1 - ring);
   c.save();
   c.translate(kick, Math.abs(kick) * 0.45);
   linkage(c, art, t);
   drawLever(c, art, lever);
   c.restore();
-  if (t >= 3.45) drawRam(c, art, t);
+  if (t >= 3.45) drawRam(c, art, t, lever);
   impactLight(c, t, lever);
 }

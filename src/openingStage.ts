@@ -1,5 +1,7 @@
 import {
   boardPoint,
+  ease,
+  latch,
   stageView,
   impact,
   hinge,
@@ -285,7 +287,7 @@ export class OpeningStage {
     }
     c.restore();
   }
-  private ratchet(lift: number) {
+  private ratchet(lift: number, t = 0) {
     // Sixteen teeth turn with the bearing. The spring catch pivots on
     // the pier below it, clearing each tooth and seating in the last gap.
     const c = this.c;
@@ -318,7 +320,11 @@ export class OpeningStage {
     c.beginPath();
     c.arc(0, 0, 14, 0, tau);
     c.clip();
+    // The drive spindle spins as the latch drops. The outer teeth stay
+    // indexed to the actual angle of the span and its spring catch.
+    c.rotate(-radians(105 * ease(t, latch - 0.02, latch + 0.36) + lift));
     c.drawImage(this.source("wheel"), 94, 97, 84, 84, -14, -14, 28, 28);
+    this.pin(9, 0, 3.3);
     c.restore();
     c.translate(-2, 40);
     c.rotate(0.25 * Math.sin((Math.PI * lift) / 22.5) ** 2);
@@ -471,7 +477,7 @@ export class OpeningStage {
     drawPup(c, this.source, frame);
     if (shot !== 0) {
       this.rail(lift, true);
-      this.ratchet(lift);
+      this.ratchet(lift, t);
     }
     this.dust(t);
   }

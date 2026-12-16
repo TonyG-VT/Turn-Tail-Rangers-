@@ -842,7 +842,8 @@ export class Millbrook extends Phaser.Scene {
       this.area === "village"
     ) {
       this.secret = true;
-      if (this.line !== "field") this.inform("field", true);
+      if (this.line !== "field" && this.line !== "gloveSparks")
+        this.inform("field", true);
       sound.fx("found");
       this.ui.render();
     }
@@ -858,7 +859,16 @@ export class Millbrook extends Phaser.Scene {
       this.interact("guardian");
       return;
     }
-    if (this.pending && !this.path.length) {
+    // Walking can finish before a two-part prompt does. Keep the selected
+    // destination until both lines have played. A fresh tap still works.
+    const explaining =
+      (this.pending === "nell" &&
+        (this.line === "start" ||
+          (this.line === "meetNell" && sound.speaking))) ||
+      (this.pending === "thorns" &&
+        (this.line === "gloveSparks" ||
+          (this.line === "field" && sound.speaking)));
+    if (this.pending && !this.path.length && !explaining) {
       const id = this.pending,
         o = this.spots().find((a) => a.id === id);
       this.pending = "";

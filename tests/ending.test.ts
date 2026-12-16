@@ -342,6 +342,34 @@ it("replays the first five minutes on a new home game without resetting opening 
   expect(g.j.run.heard).toEqual(keep);
 });
 
+it("keeps the walk prompts and Gate question after a successful optional warm-up", () => {
+  const g = plaza();
+  g.j.run.ready = true;
+  g.act("startTeam");
+  for (const answer of [3, 3, 14]) g.act("warm:" + answer);
+  expect(g.line).toBe("start");
+  g.advanceCue();
+  expect(g.line).toBe("meetNell");
+  vi.mocked(sound.readAloud).mockClear();
+  g.j.ask(0, "mirror");
+  expect(sound.readAloud).toHaveBeenCalledWith("pair", expect.anything());
+});
+
+it("keeps the glove explanation playing when a short walk ends early", () => {
+  const g = plaza();
+  g.glove = true;
+  g.show("roam", "gloveSparks");
+  g.avatar = { x: 149, z: 460 };
+  g.pending = "thorns";
+  g.move(16);
+  expect(g.line).toBe("gloveSparks");
+  expect(g.cleared).toBe(false);
+  g.advanceCue();
+  expect(g.line).toBe("field");
+  g.move(16);
+  expect(g.line).toBe("path");
+});
+
 for (const starter of ["fox", "turtle", "bat"] as const) {
   for (const route of ["mirror", "spring"] as const) {
     it(`walks the first chapter from ranger to creek with ${starter} and ${route}`, () => {

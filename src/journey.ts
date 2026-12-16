@@ -445,9 +445,11 @@ export class Journey {
       ].includes(id)
     )
       return;
-    const b = document.querySelector<HTMLButtonElement>(
-      "#float .voice, #ui .voice",
-    );
+    // The quest comes first in DOM order, but the caption has its own
+    // speaker and stays visible while that control is reading.
+    const b =
+      document.querySelector<HTMLButtonElement>("#float .voice") ??
+      document.querySelector<HTMLButtonElement>("#ui .voice");
     if (!b) return;
     if (!this.run.heard.includes(id)) this.run.heard.push(id);
     sound.readAloud(id, b);
@@ -483,6 +485,10 @@ export class Journey {
             r.level,
             this.problems.answered,
           );
+    // The optional warm-up uses the same question without the glove.
+    // Let the player hear it once on the Gate board too.
+    if (r.task.makeTen && r.warm.length)
+      r.heard = r.heard.filter((id) => id !== "pair");
     this.g.show("math", r.task.prompt as Line);
   }
   moveSpark(action: string) {
@@ -1088,7 +1094,7 @@ export class Journey {
           const n = r.warm.filter((x, j) => x === [3, 3, 14][j]).length;
           r.level = n === 3 ? 2 : 1;
           if (n < 2) this.page("pre", "warmEnd");
-          else g.show("roam", "readyCheck");
+          else g.show("roam", "start");
         } else this.page("pre", i === 0 ? "split" : "teen");
         return true;
       }

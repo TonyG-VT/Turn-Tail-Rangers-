@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 import { quiet } from "./quiet.mjs";
 
-const file = process.argv[2] ?? "builds/b2c-opening/Turntail Rangers.html";
+const file = process.argv[2] ?? "builds/b2d-opening/Turntail Rangers.html";
 const evidence = process.argv[3];
 const build = createHash("sha256").update(readFileSync(file)).digest("hex");
 const windows = [
@@ -365,6 +365,8 @@ async function checkHandoff(p, play) {
   assert(frames.at(-1).panel > 0.7);
   for (const frame of frames) {
     assert(frame.inert);
+    if (frame.time <= 18.24)
+      assert.equal(frame.caption, 1, "Question must hold through pause");
     if (frame.backdrop > 0) {
       assert.equal(frame.cards, 3);
       assert.equal(frame.caption, 0, "Caption still visible over lodge");

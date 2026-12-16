@@ -31,7 +31,10 @@ const shots = {
     8,
     8.58,
     9.2,
+    9.26,
+    9.38,
     9.46,
+    9.57,
     9.65,
     9.82,
     9.96,
@@ -51,12 +54,14 @@ const shots = {
     16.85,
     17.25,
     17.95,
+    18.02,
     18.25,
   ],
   Mom: [2.4, 3.3, 3.8, 6.3, 6.5, 6.9, 7.4, 8.65, 9.3, 10.05, 13.1, 14.5, 15.8],
   Brack: [
-    4.6, 4.7, 4.8, 4.91, 5.05, 5.15, 5.34, 5.54, 5.72, 5.95, 6.1, 6.2, 6.33,
-    6.47, 6.64, 6.88, 7.2, 7.84, 9.2, 10, 13.1, 14.6, 15.6,
+    4.25, 4.5, 4.6, 4.7, 4.8, 4.91, 5.05, 5.15, 5.34, 5.54, 5.72, 5.95, 6.1,
+    6.14, 6.2, 6.27, 6.4, 6.47, 6.64, 6.88, 7.2, 7.84, 8.34, 8.52, 8.83, 9.2,
+    10, 13.1, 13.77, 14.6, 15.6,
   ],
 };
 const sizes = ["1280x800", "2560x1080", "768x1024"];
@@ -88,16 +93,13 @@ for (const id of ["opening", "openingBrack", "openingDogs"]) {
         const [front,near] = args.slice(${ram ? 3 : 4});
         trace.current = (near ? 'near ' : 'far ') + (front ? 'front' : 'hind');
         trace.legs.push(trace.current);
-        if (!near && front) trace.farFront = args[3];
+
         originalLeg(...args);
         trace.current = undefined;
       };
       ${piece} = (...args) => {
         if (${isFoot}) {
-          // The final gesture paints the far paw in front of the cheek.
-          const foreground = !trace.current && trace.farFront?.x === args[3] &&
-            trace.farFront?.y === args[4];
-          const which = foreground ? 'far front' : trace.current;
+          const which = trace.current;
           trace.feet.push(which);
           if (which === trace.omit) return;
         }
@@ -112,7 +114,7 @@ for (const id of ["opening", "openingBrack", "openingDogs"]) {
     },
   }).outputText;
 }
-for (const id of ["pupRig", "familyRig", "gallop", "drive", "strike"]) {
+for (const id of ["pupRig", "turn", "familyRig", "gallop", "drive", "strike"]) {
   const key = "opening/" + id;
   assets[key] = read("public/" + key + ".webp").toString("base64");
 }
@@ -166,7 +168,7 @@ try {
       const world = {
         Crumb: [520, 100, 850, 680],
         Mom: [1230, 305, 350, 310],
-        Brack: [355, 115, 680, 435],
+        Brack: [-400, 115, 1435, 435],
       };
       const scratch = document.createElement("canvas");
       const c = scratch.getContext("2d", { willReadFrequently: true });
@@ -239,7 +241,7 @@ try {
             { shot } = openingFrame(t);
           if (
             actor !== "Crumb" &&
-            ([0, 5, 7].includes(shot) || (actor === "Brack" && t < 4.5))
+            ([0, 5, 7].includes(shot) || (actor === "Brack" && t < 3.45))
           ) {
             previous = undefined;
             continue;
@@ -345,11 +347,25 @@ try {
           visiblePixels,
         };
       };
-      return { positions, motion };
+      // In the plea every paw must contribute independently, even
+      // between key poses. Review the pictures for fur and scarf overlap.
+      const plea = [];
+      for (let frame = 16 * 30; frame <= Math.ceil(18.38 * 30); frame++) {
+        const t = frame / 30;
+        const base = measure("Crumb", t).pixels;
+        const visible = four.map((id) =>
+          contribution(base, measure("Crumb", t, id).pixels),
+        );
+        if (Math.min(...visible) < 25)
+          throw Error("Hidden paw at " + t + " " + visible);
+        plea.push({ frame, visible });
+      }
+      return { positions, motion, plea: { order: four, samples: plea } };
     },
     { modules, assets, sizes },
   );
   json("actor-motion.json", { hashes, motion: report.motion });
+  json("plea-paws.json", report.plea);
   console.log(report.motion);
   for (const [size, boxes] of Object.entries(report.positions))
     json("positions-" + size + ".json", boxes);

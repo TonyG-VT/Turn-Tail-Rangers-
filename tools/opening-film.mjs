@@ -1,5 +1,5 @@
 // Node 24, Homebrew ffmpeg and studio build-checks. Use fresh output names.
-// node tools/opening-film.mjs "builds/b2c-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
+// node tools/opening-film.mjs "builds/b2d-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,7 +15,7 @@ import { quiet } from "./quiet.mjs";
 
 const [, , game, output, mode = "all"] = process.argv;
 const sizes = ["1280x800", "2560x1080", "768x1024"];
-assert(game && output && ["all", "stills", ...sizes].includes(mode));
+assert(game && output && ["all", "stills", "zoom", ...sizes].includes(mode));
 const hash = (file) =>
   createHash("sha256").update(readFileSync(file)).digest("hex");
 const build = hash(game);
@@ -36,6 +36,8 @@ const shots = [
   [17.9, "One small paw"],
 ];
 const fps = 30;
+// The run, charge, lift and release now share one continuous view.
+const hardCuts = ["1", "5", "6", "7"];
 
 async function space() {
   for (;;) {
@@ -206,7 +208,14 @@ async function record(page, play, size, viewport, withSound) {
     maxWidth: viewport.width,
     maxHeight: viewport.height,
   });
-  await page.waitForTimeout(1200);
+  // Let Chromium finish starting its audio service on the disposable title
+  // page. The game still opens its own context at Play. No audio nodes are
+  // attached here, and no part of the click or the first shot is trimmed.
+  await page.evaluate(async () => {
+    const context = new AudioContext({ latencyHint: "interactive" });
+    await context.close();
+  });
+  await page.waitForTimeout(4000);
   await play.click();
   await page.getByRole("heading", { name: "Pick your ranger" }).waitFor();
   await page.waitForTimeout(2100); // Includes the entire 1.675 s picker prompt.
@@ -272,14 +281,16 @@ async function record(page, play, size, viewport, withSound) {
   );
   const file = join(output, "film-" + size + ".mp4");
   assert.equal(hash(game), build, "Packed file changed while recording");
-  await encode(file, selected, tracks, start);
   const timeline = cuts.map((c) => ({ ...c, at: c.at - start }));
+  const marks = keyframes(selected, timeline);
+  await encode(file, selected, tracks, start, marks);
   const stamps = selected.map((f) => Math.round(f.at - start));
   const report = {
     file,
     sha256: hash(file),
     clickMs: clickAt - start,
     cutsMs: timeline,
+    forcedKeyframes: marks,
     audioStartsMs: tracks.map((t) => t.at - start),
     sourceFrames: frames.length,
     selectedFrames: selected.length,
@@ -293,16 +304,50 @@ async function record(page, play, size, viewport, withSound) {
     lateFrames,
     lagMs,
     stampsMs: stamps,
-    ...measure(file, viewport, withSound, timeline),
+    ...measure(file, viewport, withSound, timeline, marks),
   };
   save("film-" + size, report);
   console.log(size, report.sha256, report.shake, report.changes);
   if (report.shake.verdict !== "PASS" || report.changes.some((c) => !c.shot))
     process.exitCode = 1;
+  assert.deepEqual(
+    report.changes.map((c) => c.shot),
+    hardCuts,
+  );
+  for (const frame of [...marks, ...report.changes.map((c) => c.frame)])
+    assert(report.keyframes.includes(frame), "Missing keyframe " + frame);
+}
+
+// A canvas draw can precede its presentation by one or two film frames.
+// Find the actual cut in the selected JPEGs before handing them to x264.
+// Also put seek points on the continuous beats and the two dissolves.
+function keyframes(frames, timeline) {
+  const marks = timeline.map(({ at }) => Math.round((at * fps) / 1000));
+  const windows = hardCuts.map((shot) => {
+    const first = marks[Number(shot)] - 4;
+    return frames.slice(first, first + 8).map((frame) => frame.jpeg);
+  });
+  const changes = luma(
+    ["-f", "image2pipe", "-c:v", "mjpeg", "-i", "pipe:0"],
+    "scale=in_range=full:out_range=limited,format=yuv420p,",
+    Buffer.concat(windows.flat()),
+  );
+  assert.equal(changes.length, windows.length * 8);
+  const offsets = hardCuts.map((shot, i) => {
+    // Ignore each window's first sample, which follows an unrelated picture.
+    const diffs = changes.slice(i * 8 + 1, i * 8 + 8);
+    const offset = diffs.indexOf(Math.max(...diffs)) - 3;
+    marks[Number(shot)] += offset;
+    return offset;
+  });
+  const delay = offsets.sort((a, b) => a - b)[Math.floor(offsets.length / 2)];
+  return marks.map((n, i) =>
+    hardCuts.includes(timeline[i].shot) ? n : n + delay,
+  );
 }
 
 // Pipe JPEGs and each browser track straight into one encoder.
-async function encode(file, frames, tracks, start) {
+async function encode(file, frames, tracks, start, marks) {
   const args = [
     "-nostdin",
     "-n",
@@ -349,6 +394,10 @@ async function encode(file, frames, tracks, start) {
     "tv",
     "-c:v",
     "libx264",
+    "-force_key_frames",
+    "expr:" + marks.map((n) => "eq(n," + n + ")").join("+"),
+    "-forced-idr",
+    "1",
     "-crf",
     "17",
     "-preset",
@@ -375,19 +424,125 @@ async function encode(file, frames, tracks, start) {
   assert.equal((await ended)[0], 0);
 }
 
-function measure(file, viewport, sound, timeline) {
+function luma(source, filter = "", input) {
+  const stats = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      ...source,
+      "-an",
+      "-vf",
+      filter +
+        "signalstats,metadata=mode=print:key=lavfi.signalstats.YDIF:file=-",
+      "-f",
+      "null",
+      "-",
+    ],
+    { encoding: "utf8", input },
+  );
+  return [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) => Number(m[1]));
+}
+
+// Match the portrait insert against the game's eased camera move. Decode
+// the original Y plane, so the residual uses the same units as YDIF.
+function portraitZoom(file, origin) {
+  const w = 768,
+    h = 1024;
+  const first = Math.floor(origin + fps * 5.27);
+  const last = Math.ceil(origin + fps * 7.65);
+  const y = execFileSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-threads",
+      "2",
+      "-i",
+      file,
+      "-an",
+      "-vf",
+      `select='between(n,${first},${last})',extractplanes=y`,
+      "-f",
+      "rawvideo",
+      "-",
+    ],
+    { maxBuffer: (last - first + 2) * w * h },
+  );
+  assert.equal(y.length, (last - first + 1) * w * h);
+  function width(t) {
+    function ease(a, b) {
+      const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    }
+    return 1 - 0.39 * (ease(5.27, 6.07) - ease(6.53, 7.65));
+  }
+  const result = [];
+  for (let frame = first + 1; frame <= last; frame++) {
+    const t = (frame - origin) / fps;
+    const expected = width(t) / width(t - 1 / fps);
+    if (expected === 1) continue;
+    const now = (frame - first) * w * h;
+    // Transform pixel centres around the bearing. Allow a scale fit, never
+    // a translation, when computing the full-resolution residual.
+    function error(scale, step, dx = 0, dy = 0) {
+      let delta = 0,
+        count = 0;
+      for (let j = 0; j < h; j += step) {
+        const v = Math.round((j - 608.268) * scale + 608.268 + dy);
+        if (v < 0 || v >= h) continue;
+        for (let i = 0; i < w; i += step) {
+          const u = Math.round((i - 347.404) * scale + 347.404 + dx);
+          if (u < 0 || u >= w) continue;
+          delta += Math.abs(y[now + j * w + i] - y[now - w * h + v * w + u]);
+          count++;
+        }
+      }
+      return delta / count;
+    }
+    let scale = expected,
+      best = Infinity;
+    for (let n = -15; n <= 15; n++) {
+      const trial = expected + n / 1000;
+      const score = error(trial, 12);
+      if (score < best) {
+        best = score;
+        scale = trial;
+      }
+    }
+    let drift = 0;
+    for (let u = -2; u <= 2; u++)
+      for (let v = -2; v <= 2; v++) {
+        const score = error(scale, 12, u, v);
+        if (score < best) {
+          best = score;
+          drift = Math.hypot(u, v);
+        }
+      }
+    const residual = error(scale, 1);
+    const pass =
+      residual <= 20 && drift <= 1 && Math.abs(scale - expected) < 0.01;
+    result.push({ frame, expected, scale, drift, residual, pass });
+  }
+  return result;
+}
+
+function measure(file, viewport, sound, timeline, marks) {
   const info = JSON.parse(
     execFileSync("ffprobe", [
       "-v",
       "error",
       "-show_entries",
-      "stream=codec_name,codec_type,width,height,avg_frame_rate,duration,nb_frames",
+      "stream=codec_name,codec_type,width,height,avg_frame_rate,duration,nb_frames:packet=pts_time,flags,codec_type",
       "-of",
       "json",
       file,
     ]),
   );
   const video = info.streams.find((s) => s.codec_type === "video");
+  const keyframes = info.packets
+    .filter((p) => p.codec_type === "video" && p.flags.includes("K"))
+    .map((p) => Math.round(Number(p.pts_time) * fps));
   assert.equal(video.width, viewport.width);
   assert.equal(video.height, viewport.height);
   assert.equal(video.avg_frame_rate, fps + "/1");
@@ -410,28 +565,6 @@ function measure(file, viewport, sound, timeline) {
     [shake] = JSON.parse(check.stdout);
     assert.equal(shake.frames, Number(video.nb_frames));
   }
-  // Independent jump candidates. Match large luma changes to the cuts observed
-  // in the running page, including the initial Play and final picker transition.
-  const luma = (filter = "") => {
-    const stats = execFileSync(
-      "ffmpeg",
-      [
-        "-v",
-        "error",
-        "-i",
-        file,
-        "-an",
-        "-vf",
-        filter +
-          "signalstats,metadata=mode=print:key=lavfi.signalstats.YDIF:file=-",
-        "-f",
-        "null",
-        "-",
-      ],
-      { encoding: "utf8" },
-    );
-    return [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) => Number(m[1]));
-  };
   // A frozen recording can have perfect shake numbers. Independently compare
   // the encoded title, each beat and the active picker against the prior view.
   const sampleFrames = [
@@ -439,6 +572,7 @@ function measure(file, viewport, sound, timeline) {
     ...timeline.map((c) => Math.round(((c.at + 450) * fps) / 1000)),
   ];
   const sampleChanges = luma(
+    ["-i", file],
     "select='" + sampleFrames.map((n) => "eq(n," + n + ")").join("+") + "',",
   );
   assert.equal(sampleChanges.length, sampleFrames.length);
@@ -446,22 +580,32 @@ function measure(file, viewport, sound, timeline) {
     sampleChanges.slice(1).every((d) => d > 1),
     "Frozen shot in encoded film " + sampleChanges,
   );
-  const values = luma();
+  const values = luma(["-i", file]);
   assert.equal(values.length, Number(video.nb_frames));
+  const zoom =
+    viewport.width === 768 ? portraitZoom(file, marks[6] - 13 * fps) : [];
+  for (const step of zoom) step.raw = values[step.frame];
   const changes = [];
   values.forEach((value, frame) => {
-    if (value <= 20) return;
+    const move = zoom.find((z) => z.frame === frame);
+    if (move ? move.pass : value <= 20) return;
     const ms = Math.round((frame * 1000) / fps);
-    // Shot 4 continues the tilt. Play and the picker use dissolves.
+    // Only camera cuts qualify for an exception to the jump check.
     const shot =
       timeline.find(
-        (c) =>
-          ["1", "2", "3", "5", "6", "7"].includes(c.shot) &&
-          Math.abs(c.at - ms) <= 100,
+        (c) => hardCuts.includes(c.shot) && Math.abs(c.at - ms) <= 100,
       )?.shot ?? null;
     changes.push({ frame, ms, value, shot });
   });
-  return { streams: info.streams, shake, changes, sampleFrames, sampleChanges };
+  return {
+    streams: info.streams,
+    keyframes,
+    shake,
+    changes,
+    zoom,
+    sampleFrames,
+    sampleChanges,
+  };
 }
 
 async function run(which) {
@@ -526,6 +670,10 @@ async function run(which) {
   }
 }
 
+if (mode === "zoom") {
+  console.log(JSON.stringify(portraitZoom(game, Number(output))));
+  process.exit(0);
+}
 mkdirSync(output, { recursive: true });
 for (const which of mode === "all" ? ["stills", ...sizes] : [mode])
   await run(which);

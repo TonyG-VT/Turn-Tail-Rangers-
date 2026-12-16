@@ -1,6 +1,6 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 16 Dec 2026, 2:26 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 16 Dec 2026, 2:32 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
@@ -44,6 +44,13 @@ Owner's words, as relayed: "What about putting in a stop to overengineering? As 
 3. no new measuring tools beyond what the deliverable needs: 'done when' names at most 5 checks, each an existing check or script, and a missing check goes under 'Missing checks' in PROGRESS.md;
 4. sessions of about 90 minutes at most, chained from PROGRESS.md;
 5. after 5 compactions, hand over and restart fresh.
+
+THE STUDIO'S JOB GUARD LANDED (the studio thread's ask, about 2:28 AM 16 Dec; `~/ai-runs/aetherwild-direction-2026-12-14/guardrails/ADOPT.md`). Turntail carries it from 2:32 AM:
+- New helper jobs start ONLY with `~/ai-runs/turntail/tools/guarded_start.py JOB_DIR codex ACCT --cwd DIR [--add-dir DIR] [--keep-apps]` or `... gemini --cwd DIR` (detached; writes pid = the starter's pid, .guard/job-start and session-start, ai.pid, start.log, ENDED; runs jobguard.py's watcher beside the job; a fresh session from PROGRESS.md when the guard leaves GUARD-RESTART and there's no done.json, at most 4). Proven with its stand-in AI at 2:31 AM (README in that folder). Waiters still wait on `pid` (now the starter, which ends after the last session).
+- Every job's words carry `~/ai-runs/turntail/tools/job-guard-words.md`, filled in: 'Where things are', the scope contract (one deliverable, at most 5 done-checks naming existing checks, first version in 90 minutes, the whole job in 180) and the six rules word for word, plus the lead's done.json line. HANDOVER.md is the first version's note.
+- Running when it landed (old starters, no HANDOVER.md rule in their words): fix round 9 and plan revision 1 got flag-only watchers at 2:31 AM. Fix round 9 was flagged at once for 25 new scripts (5 of them byte-identical copies of round 8's): the over-building the owner meant, though its first version (B2j films) came in about 14 minutes. Their 90-minute no-HANDOVER flag is expected; read it as 'late' only.
+- Turntail runs no Claude helper jobs now; one would also get `--settings ~/.claude/skills/studio-runs/scripts/helper-settings.json` and JOB_DIR (ADOPT.md part 3). team_round.py already carries the guard itself (flags only).
+- The lead check cron is now 14a023d4 (same :17, :37, :57; d272ae7a deleted at 2:32 AM): it adds `jobguard.py check DIR` on each running job and acting on GUARD-FLAG.
 
 How the Turntail lead applies it (Claude's working choices):
 - Every new job prompt carries those five lines and a short 'done when'. The opening's fix rounds stop asking for new proof tools (round 7 wrote masks.mjs, bounds.mjs, outline.mjs and more).

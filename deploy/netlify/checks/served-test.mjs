@@ -13,6 +13,8 @@ const DIR = path.resolve(dirArg);
 const OUT = path.resolve(outArg);
 const RATE = Number(rateArg || 3e6);
 fs.mkdirSync(OUT, { recursive: true });
+// The build folder the loading page opens, read from its own index.html (such as b2/).
+const BUILD = /var BUILD = "([^"]+)"/.exec(fs.readFileSync(path.join(DIR, "index.html"), "utf8"))[1];
 const TYPES = { ".html": "text/html; charset=UTF-8", ".js": "application/javascript; charset=UTF-8", ".webp": "image/webp" };
 const log = [];
 const tags = new Map();
@@ -89,7 +91,7 @@ async function visit(label, how) {
     result.shots.push(`${label}-${name} @${at()}s ${page.url().replace(base, "/")}`);
   };
   if (how === "reload-game") {
-    await page.goto(base + "b1c/", { waitUntil: "commit" });
+    await page.goto(base + BUILD, { waitUntil: "commit" });
   } else {
     await page.goto(base, { waitUntil: "commit" });
   }
@@ -102,7 +104,7 @@ async function visit(label, how) {
     v.note_4_5s = await page.evaluate(() => document.getElementById("note")?.textContent ?? "(gone)").catch(() => "(navigating)");
     await shot("4.5s");
   }
-  await page.waitForURL("**/b1c/", { timeout: 240000 });
+  await page.waitForURL("**/" + BUILD, { timeout: 240000 });
   v.to_game_s = at();
   const play = page.getByRole("button", { name: label === "first" ? /^Play/ : /^(Play|Continue)/ }).first();
   await play.waitFor({ timeout: 240000 });
@@ -132,9 +134,9 @@ result.requests = log;
 await browser.close();
 server.close();
 fs.writeFileSync(path.join(OUT, `${which}-${sw}-result.json`), JSON.stringify(result, null, 2));
-const game = log.filter((r) => r.path === "/b1c/index.html");
+const game = log.filter((r) => r.path === "/" + BUILD + "index.html");
 console.log(JSON.stringify({
   browser: which, sw, visits: result.visits, errors: result.errors, shots: result.shots,
   game_requests: game.map((r) => `${r.at}s ${r.status} dest=${r.dest} mode=${r.mode}${r.aborted ? " ABORTED" : ""}`),
-  other_requests: log.filter((r) => r.path !== "/b1c/index.html").map((r) => `${r.at}s ${r.path} ${r.status} dest=${r.dest}${r.sw_script ? " sw-script" : ""}`),
+  other_requests: log.filter((r) => r.path !== "/" + BUILD + "index.html").map((r) => `${r.at}s ${r.path} ${r.status} dest=${r.dest}${r.sw_script ? " sw-script" : ""}`),
 }, null, 1));

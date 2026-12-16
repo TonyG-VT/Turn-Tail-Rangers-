@@ -6,6 +6,9 @@ import { chromium, webkit } from "/Users/tony.guillaro/Code/nerdy-games/turntail
 import { quiet } from "/Users/tony.guillaro/Code/nerdy-games/turntail-rangers/tools/quiet.mjs";
 
 const [, , base, outArg, which = "chromium"] = process.argv;
+// The build folder the live loading page opens, read from the live index.html (such as b2/).
+const BUILD = /var BUILD = "([^"]+)"/.exec(await (await fetch(new URL("index.html", base))).text())[1];
+const BUILD_RE = new RegExp("/" + BUILD.replace("/", "\\/") + "$");
 const OUT = path.resolve(outArg);
 fs.mkdirSync(OUT, { recursive: true });
 const engine = which === "webkit" ? webkit : chromium;
@@ -15,7 +18,7 @@ const result = { browser: which, url: base, visits: {}, errors: [], game_request
 const t0 = Date.now();
 const secs = () => +((Date.now() - t0) / 1000).toFixed(1);
 ctx.on("requestfinished", async (req) => {
-  if (!/\/b1c\/$/.test(new URL(req.url()).pathname)) return;
+  if (!BUILD_RE.test(new URL(req.url()).pathname)) return;
   const res = await req.response();
   result.game_requests.push(`${secs()}s ${req.resourceType()} status=${res && res.status()} from_worker=${res ? res.fromServiceWorker() : "?"}`);
 });
@@ -35,7 +38,7 @@ async function visit(label) {
     v.bar_5s = await page.evaluate(() => document.getElementById("fill")?.style.width ?? "(gone)").catch(() => "(navigating)");
     await page.screenshot({ path: path.join(OUT, `${which}-first-loading-5s.png`) });
   }
-  await page.waitForURL("**/b1c/", { timeout: 300000 });
+  await page.waitForURL("**/" + BUILD, { timeout: 300000 });
   v.to_game_s = at();
   const play = page.getByRole("button", { name: label === "first" ? /^Play/ : /^(Play|Continue)/ }).first();
   await play.waitFor({ timeout: 300000 });

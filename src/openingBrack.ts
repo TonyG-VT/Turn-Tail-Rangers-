@@ -174,6 +174,19 @@ function approach(t: number) {
   return 751 + 475 * (Math.min(t, 5.43) - 5.29 - 0.14 * brake ** 2);
 }
 
+// In portrait the road to the left is outside the picture. Project the
+// same gallop down the road below the cottage, meeting the original
+// shoulder and ground line at the end of the brake.
+export function portraitApproach(t: number) {
+  const distance = 1 - ease(t, 4.24, 5.43);
+  return {
+    x: 751 - 127 * distance,
+    y: 470 - 136 * distance,
+    scale: 1 - 0.64 * distance,
+    alpha: ease(t, 4.24, 4.39),
+  };
+}
+
 // The far hooves follow the near pair by just under a frame. The
 // shoulder keeps moving after each contact, but the hoof stays on its stone.
 function step(t: number, front: boolean, near: boolean) {
@@ -577,6 +590,17 @@ export function drawBrack(c: Canvas, art: Art, t: number, lever: number) {
   linkage(c, art, t);
   drawLever(c, art, lever);
   c.restore();
-  if (t >= 3.45) drawRam(c, art, t, lever);
+  if (c.canvas.width < c.canvas.height && t < 5.43) {
+    const entry = portraitApproach(t);
+    if (entry.alpha > 0) {
+      c.save();
+      c.translate(entry.x, entry.y);
+      c.scale(entry.scale, entry.scale);
+      c.translate(-approach(t), -470);
+      c.globalAlpha = entry.alpha;
+      drawRam(c, art, t, lever);
+      c.restore();
+    }
+  } else if (t >= 3.45) drawRam(c, art, t, lever);
   impactLight(c, t, lever);
 }

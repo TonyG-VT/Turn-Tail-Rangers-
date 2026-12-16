@@ -34,6 +34,7 @@ import {
   span,
 } from "../src/opening";
 import { faceChild, strugglePaw } from "../src/openingDogs";
+import { portraitApproach } from "../src/openingBrack";
 import { Journey } from "../src/journey";
 import { story } from "../src/screens";
 import type { Millbrook } from "../src/main";
@@ -310,16 +311,14 @@ it("keeps six window shapes inside the painting at one scale, with room for the 
   }
 });
 
-it("establishes both banks, locks the portrait shove, then frames Mom, Crumb, gear and rock", () => {
+it("eases into the portrait wide and holds both banks until the ledge cut", () => {
   const view = (t: number) => stageView(openingFrame(t), 0.75);
-  expect(view(2)).toEqual(view(3.85));
+  expect(view(2)).toEqual(view(cuts[1]));
   expect(view(2).x).toBeLessThan(290);
   expect(view(2).x + view(2).width).toBeGreaterThan(1500);
-  const hit = view(clack);
-  for (const t of [5.8, 6.1, latch, 6.55, 6.6]) expect(view(t)).toEqual(hit);
-  expect(hit.width).toBeLessThan(800);
-  expect(hit.x).toBeLessThan(560);
-  expect(hit.x + hit.width).toBeGreaterThan(runStop + hopLength + 68);
+  const held = view(narration);
+  expect(view(3).width).toBeGreaterThan(held.width);
+  expect(view(3.4)).toEqual(held);
   let prev = view(2);
   for (let i = 61; i < 310; i++) {
     const v = view(i / 30);
@@ -328,11 +327,40 @@ it("establishes both banks, locks the portrait shove, then frames Mom, Crumb, ge
     expect(Math.abs(v.x - prev.x)).toBeLessThan(13);
     prev = v;
   }
-  const fall = view(8.45);
-  expect(fall).toEqual(view(10.29));
-  expect(fall.width).toBeLessThan(620);
-  expect(fall.x + fall.width).toBeGreaterThan(1490);
-  expect(fall.y + fall.height).toBeGreaterThan(746);
+  // Play precedes game time by nine film frames. Frame 319 is the cut.
+  for (let frame = 111; frame < 319; frame++) {
+    const t = (frame - 9) / 30;
+    const v = view(t);
+    expect(v).toEqual(held);
+    const { crumb, lift } = openingFrame(t);
+    const ram = portraitApproach(t);
+    // Painting bounds include Brack's trailing hoof and horn, Mom's
+    // wagging tail, the whole lever swing, stone base and far bearing.
+    const bounds = {
+      Brack: [
+        ram.x - 190 * ram.scale,
+        ram.y - 275 * ram.scale,
+        ram.x + 210 * ram.scale,
+        ram.y + 20 * ram.scale,
+      ],
+      Mom: [1270, 390, 1500, 580],
+      lever: [850, 330, 1010, 525],
+      bridge: [935, boardPoint(lift, span, 94).y - 75, 1330, 650],
+      Crumb: [crumb.x - 130, crumb.y - 160, crumb.x + 130, crumb.y + 130],
+      ledge: [934, 590, 1200, 760],
+    };
+    for (const [name, [left, top, right, bottom]] of Object.entries(bounds)) {
+      expect(
+        left > v.x &&
+          top > v.y &&
+          right < v.x + v.width &&
+          bottom < v.y + v.height,
+        `${name} on frame ${frame}`,
+      ).toBe(true);
+    }
+  }
+  expect(view(cuts[5] - 0.001)).toEqual(held);
+  expect(view(cuts[5])).not.toEqual(held);
   for (const t of [10.32, 12, 16, 18.9]) {
     expect(view(t).x).toBeLessThan(hinge.x - 28);
     expect(view(t).x + view(t).width).toBeGreaterThan(landing.x + 84);

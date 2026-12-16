@@ -87,12 +87,24 @@ export function stageView({ shot, view, t }: OpeningFrame, aspect: number) {
   const close = [0, 5, 7].includes(shot);
   const tight = close ? 0.25 * ease(1.6 - aspect, 0, 0.85) : 0;
   const portrait = ease(1.25 - aspect, 0, 0.5);
-  // Hold both banks first. Follow the charge into a locked composition
-  // for the shove, then move right to catch Mom's call and the ledge.
-  // Interpolate screen scale and offset so the picture eases at both ends.
+  // Settle into the two-bank narration view before Brack enters. Keep
+  // his charge, Mom's reaction and the drop in one portrait composition.
   if (portrait && shot >= 1 && shot <= 4) {
     const road = Math.max(0, Math.min(240, aspect * 2100 - view.width));
     const wideWidth = view.width + portrait * road;
+    if (aspect < 1) {
+      const held = camera(6, narration);
+      const move = ease(t, 2, 3.4);
+      const width = wideWidth + (held.width - wideWidth) * move;
+      const height = width / aspect;
+      const cx = 1520 - wideWidth / 2;
+      return {
+        x: cx + (held.cx - cx) * move - width / 2,
+        y: Math.max(-580, view.cy + (held.cy - view.cy) * move - height / 2),
+        width,
+        height,
+      };
+    }
     const charge = portrait * ease(t, 3.92, 5.77);
     const follow = portrait * ease(t, 6.61, 8.39);
     const scale =

@@ -9,5 +9,6 @@ The studio's `lead_resume.py` hook prints this file into the Turntail lead threa
    - Netlify gets only what he passed (steps in `deploy/netlify/README.md`). GitHub pushes need his OK.
    - Every long-running job gets an hourly status (a CronCreate check), and so does the owner.
    - Plain words, 12-hour times (run `date` first), Windows key names, one question per box.
+   - Pictures for the owner must be PNG, or JPEG at quality 94 or higher in full colour (check with `~/.claude/skills/build-checks/scripts/jpegq.py`). Films and pictures go at full size.
 3. **Helper jobs:** start them with `~/ai-runs/turntail/tools/guarded_start.py`, which runs the job guard and holds before each session for OWNER-REVIEW, PAUSE and SPEND-HOLD. Their words carry `~/ai-runs/turntail/tools/job-guard-words.md`, filled in.
 4. **Never:** the API key, printing secrets, killing any pid your own scripts didn't record, or deleting without the owner's OK.

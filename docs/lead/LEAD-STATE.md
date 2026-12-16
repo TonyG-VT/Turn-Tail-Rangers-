@@ -1,6 +1,6 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 16 Dec 2026, 4:58 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 16 Dec 2026, 5:15 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
@@ -63,6 +63,7 @@ THE STUDIO'S JOB GUARD LANDED (the studio thread's ask, about 2:28 AM 16 Dec; `~
 
 How the Turntail lead applies it (Claude's working choices):
 - Every new job prompt carries those five lines and a short 'done when'. The opening's fix rounds stop asking for new proof tools (round 7 wrote masks.mjs, bounds.mjs, outline.mjs and more).
+- PICTURE RULE (studio, 5:15 AM, from the Game Director): every picture that goes to the owner is PNG, or JPEG at quality 94 or more with full colour (4:4:4). Playwright and Blender JPEGs are half colour at any quality: use build-checks' `jpeg.mjs` (screenshotJpeg) or save PNG and convert with `ffmpeg -q:v 2 -pix_fmt yuvj444p`; check with `build-checks/scripts/jpegq.py FILE...` (exit 1 on a bad JPEG). Turntail: the pictures sent so far were PNG originals and mp4 films; the deploy checks save PNG; the lead's two sheet tools now write q~94 4:4:4 (jpegq OK).
 - STORY REWRITE RUNNING since 4:58 AM: `~/ai-runs/turntail/story-home-2026-12-16/` (Codex account 2 under guarded_start: starter 80753, AI 80793, guard 80792; waiter b9o8u44pl; time box 60 min; writes STORY.md in five parts and NOTES.md; changes nothing else). Then one Gemini check in `~/ai-runs/turntail/story-check-2026-12-16/`, then the owner. Check cron 67b6704e (:17, :37, :57).
 - STORY DECISION 4:57 AM: the owner chose "Yes, change the story": the whole game is Crumb's trip home, Brack the final big boss at the very end (DECISIONS.md). NEXT: one rewrite round (Codex writer, `~/ai-runs/turntail/story-home-2026-12-16/`), then one independent check (Gemini), then the actual story to the owner to pass or fix. Pictures only after he passes the story.
 - STUDIO GUARD CHANGES adopted 4:35 AM (the Studio thread's 4:17 and 4:30 AM changes): `guarded_start.py` now holds before every session for D/OWNER-REVIEW (unless ~/ai-runs/studio/OWNER-ASLEEP), ~/ai-runs/studio/PAUSE and D/SPEND-HOLD (`~/ai-runs/turntail/tools/README.md`); this thread is registered with the studio's reload hook (`lead_resume.py`, session 320640a0...), which prints `docs/lead/RESUME.md` (a short pointer file) after each compaction. To tell a running job something: write D/LEAD-NOTES.md.

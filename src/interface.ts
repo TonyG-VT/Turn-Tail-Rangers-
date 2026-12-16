@@ -234,6 +234,10 @@ export class Interface {
             : "#ui .voice",
       );
     if (!control) return;
+    if (g.prologue && !this.panel) {
+      g.prologue.replay();
+      return;
+    }
     let id = g.line;
     if (this.panel === "journal") id = this.journalLine;
     else if (this.panel && Object.hasOwn(lines, this.panel))
@@ -346,9 +350,9 @@ export class Interface {
         ? "Copper Rooftops"
         : "Mill Gardens";
   }
-  fade(t: number) {
+  fade(t: number, animate = true) {
     this.fadeEl.style.opacity = String(t ** 4);
-    if (t === 0)
+    if (t === 0 && animate)
       this.fadeEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
   }
   announce(id: Line, toast = false) {
@@ -816,7 +820,24 @@ export class Interface {
         .forEach((el) =>
           prev.set(el.dataset.act!.split(":")[1], el.getBoundingClientRect()),
         );
+    // Retain the exact title (including New game on a save) for the
+    // opening dissolve. It becomes an inert painting before the next frame.
+    const cover = g.mode === "scene" && g.j.run.page === "story"
+      ? get("ui").querySelector<HTMLElement>(".cover")
+      : null;
     get("ui").innerHTML = inner;
+    if (cover) get("ui").querySelector(".prologue")?.append(cover);
+    if (g.mode === "scene" && g.j.run.page === "ranger") {
+      // Play can leave the pointer right over Fern. Wait for deliberate motion.
+      const cards = get("ui").querySelector(".trio")!;
+      cards.addEventListener(
+        "pointermove",
+        () => cards.setAttribute("data-pointed", ""),
+        { once: true },
+      );
+    }
+    if (g.prologue || (g.mode === "scene" && g.j.run.page === "story"))
+      g.mountOpening(get("ui").querySelector(".prologue"));
     if (prev.size)
       get("ui")
         .querySelectorAll<HTMLElement>(".arrived")
@@ -1010,6 +1031,7 @@ export class Interface {
     if (!this.panel) this.focusBefore = document.activeElement as HTMLElement;
     this.panel = id;
     g.paused = true;
+    g.prologue?.pause();
     g.keys.clear();
     sound.hush();
     sound.fx("tap");

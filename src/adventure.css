@@ -9,10 +9,67 @@
   overflow: hidden;
 }
 .cover {
+  /* Keep the original 1672 × 941 painting below the 44px chips. The
+     forest at the far left fills any space beside the painted group. */
+  --safe-top: calc(var(--gap) + 57px);
+  --art-height: min(56.28vw, 100vh - var(--safe-top));
+  --art-top: max(var(--safe-top), 50vh - var(--art-height) / 2);
+  --shade: linear-gradient(90deg, #061d2ea3, transparent 57%);
+  --forest: linear-gradient(to right, transparent, black 22%);
+  --forest-width: 320vw;
   background:
-    linear-gradient(90deg, #061d2ea3, transparent 57%),
-    var(--bg) center/cover;
+    linear-gradient(0deg, #092838de, transparent 26%),
+    var(--shade),
+    var(--bg) left 45% / var(--forest-width) auto;
   color: #fff5d0;
+}
+.cover::before,
+.cover::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  height: var(--art-height);
+  aspect-ratio: 1672 / 941;
+  right: 0;
+}
+/* Extend only the canopy and sky behind the controls. */
+.cover::before {
+  top: calc(var(--art-top) - var(--art-height) * 0.948);
+  transform: scaleY(-1);
+  background:
+    var(--shade),
+    linear-gradient(0deg, #16374e 32%, #448cbd 80%, transparent 96%),
+    radial-gradient(ellipse 34% 30% at 15% -2%, transparent 27%, #519af3 93%),
+    var(--bg) center/contain;
+  mask-image:
+    var(--forest),
+    radial-gradient(ellipse 35% 18% at top left, transparent 65%, black 85%);
+  mask-composite: intersect;
+}
+.cover::after {
+  top: var(--art-top);
+  background:
+    var(--shade),
+    var(--bg) center/contain;
+  /* Feather the sky except across Brack's horns. His outer curl begins
+     two pixels from the top of the painting. */
+  mask-image:
+    var(--forest),
+    linear-gradient(black max(94%, 200% - 100vh + var(--art-top)), transparent),
+    linear-gradient(
+      to right,
+      transparent 74%,
+      black 80%,
+      black 92%,
+      transparent 95%
+    ),
+    linear-gradient(transparent, black 5%);
+  mask-composite: intersect, intersect, add;
+}
+@media (min-aspect-ratio: 8/5) {
+  .cover {
+    --forest-width: max(130vw, (100vw - var(--art-height) * 1.37) * 3.2);
+  }
 }
 .brand,
 .review,
@@ -167,7 +224,7 @@
   background: linear-gradient(#fffce7, #ffd98c);
   padding: 12px 4px 17px;
 }
-.pickCard:hover,
+.pickCard:not(.heroCard):hover,
 .picked,
 .current {
   background: linear-gradient(#2e7976, #134043);
@@ -185,12 +242,34 @@
   filter: drop-shadow(0 7px 4px #4e290942);
   animation: friend 2s ease-in-out infinite;
 }
-.heroCard img {
+.trio:has(.heroCard) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(7px, 3%, 22px);
+}
+.trio .heroCard {
+  min-width: 0;
+}
+.trio .heroCard img {
+  max-width: 100%;
   height: min(38vh, 300px);
 }
-.pickCard:hover img,
+.pickCard:not(.heroCard):hover img,
 .picked img {
   animation-duration: 0.62s;
+}
+.trio:not([data-pointed]) .heroCard:hover:enabled:not(:active, :focus-visible) {
+  translate: none;
+  filter: none;
+}
+.heroCard:focus-visible {
+  outline: 4px solid #164b70;
+  outline-offset: 4px;
+}
+.prologue .setup[inert] {
+  pointer-events: none;
+}
+.prologue .heroCard img {
+  animation-play-state: paused;
 }
 .pickCard b {
   font-size: clamp(24px, 3vw, 34px);
@@ -211,77 +290,66 @@
 }
 .prologue {
   display: grid;
-  grid-template: minmax(0, 1fr) auto / 100%;
-  padding-bottom: 5dvh;
-  background: var(--dark);
+  place-items: center;
+  background: radial-gradient(ellipse at center, #1a4649, #071d27);
 }
-.prologue .eventCard {
+.riverView {
   position: relative;
-  bottom: auto;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
 }
-.prologue .actions {
-  flex: none;
-  width: auto;
+.riverView canvas {
+  width: 100%;
+  height: 100%;
+  cursor: default;
 }
-.cutscene {
-  /* One 1536 × 1024 frame for the painting and all four cut-outs.
-     The action spans 22–71% of its height through the pan, so it can
-     fill nearly twice the space above the card. Keep the far bank
-     visible in portrait and leave room on the right for the pan. */
-  position: relative;
-  place-self: center;
-  top: 7%;
-  aspect-ratio: 3 / 2;
-  height: clamp(70vw, 114dvh, 92vw);
-  max-height: 198%;
-  translate: min(1vw, 53vw - 50%) 0;
-  background: var(--bg) center / cover;
-  animation: panRiver 7s ease both;
-}
-.cutscene img {
+.riverView::after {
+  content: "";
   position: absolute;
-  filter: drop-shadow(0 6px 3px #1f170c60);
-  object-fit: contain;
+  inset: 0;
+  background: radial-gradient(ellipse, transparent 50%, #12224033);
+  pointer-events: none;
 }
-.bigRam {
-  height: 31%;
-  left: 46%;
-  bottom: 47%;
+.riverCaption {
+  position: absolute;
+  z-index: 1;
+  bottom: 2.25%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: min(1vw, 1.6dvh);
+  padding: min(0.7vw, 1.12dvh) min(1vw, 1.6dvh) min(0.7vw, 1.12dvh)
+    min(2vw, 3.2dvh);
+  width: max-content;
+  max-width: 97%;
+  border-radius: min(2.3vw, 3.68dvh);
+  border: 2px solid #ffdf8a;
+  box-shadow: 0 4px 12px #15262e55;
+  color: #fff6dc;
+  background: #0b3039fa;
+  font:
+    normal clamp(14px, min(2.65vw, 4.24dvh), 64px)/1.13 Ranger,
+    sans-serif;
+  text-align: center;
 }
-.dogMom {
-  height: 13%;
-  left: 84%;
-  bottom: 44%;
+.riverCaption:has(output:empty) {
+  display: none;
 }
-.rise {
-  width: 22%;
-  bottom: 42%;
-  height: 12%;
-  left: 62%;
-  animation: raiseBridge 1.45s 0.3s ease-in-out both;
-  transform-origin: 90% 70%;
-  object-fit: fill !important;
-}
-.lilDog {
-  height: 11%;
-  width: 9%;
-  bottom: 46%;
-  left: 67%;
-  animation: pupJump 1.45s 0.3s ease-in-out both;
-}
-@keyframes raiseBridge {
-  to {
-    rotate: 48deg;
+@media (min-aspect-ratio: 2/1) {
+  .riverCaption {
+    bottom: 5%;
   }
 }
-@keyframes pupJump {
-  to {
-    transform: translate(30%, -72%) rotate(-13deg);
-  }
-}
-@keyframes panRiver {
-  to {
-    transform: scale(1.3) translate(-13%, 7%);
+@media (max-aspect-ratio: 1/1) {
+  .riverCaption {
+    max-width: 86%;
+    text-wrap: balance;
+    bottom: 5%;
+    font-size: clamp(18px, 3.6vw, 36px);
+    padding: 8px 10px;
+    border-radius: 22px;
   }
 }
 @keyframes friend {
@@ -821,9 +889,20 @@
 }
 @media (max-aspect-ratio: 1/1) {
   .cover {
+    /* On portrait the logo and Play stay below the whole party. */
+    --art-height: min(84vw, 100vh - 45vw - 135px);
+    --art-top: max(
+      var(--safe-top),
+      50vh - 22.5vw - 30px - var(--art-height) / 2
+    );
+    --shade: linear-gradient(transparent, transparent);
     background:
-      linear-gradient(0deg, #0d283de8 2%, transparent 58%),
-      var(--bg) 73% 18% / cover;
+      linear-gradient(0deg, #0d283d, #0d283db3 43%, transparent 71%),
+      var(--bg) left center / max(320vw, 178vh) auto;
+  }
+  .cover::before,
+  .cover::after {
+    right: min(0px, 50vw - var(--art-height) * 0.66);
   }
   .cover section {
     width: 100%;
@@ -838,9 +917,6 @@
   .cover h2 {
     margin: 1em 0 0.6em;
     font-size: 4.2vw;
-  }
-  .cutscene {
-    top: 0;
   }
   .aim {
     top: 16vh;
@@ -1004,12 +1080,6 @@ body.still *:after,
 body.still *:before {
   animation: none !important;
   transition: none !important;
-}
-body.still .rise {
-  rotate: 46deg;
-}
-body.still .lilDog {
-  transform: translate(30%, -72%);
 }
 
 .aim {

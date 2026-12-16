@@ -31,6 +31,13 @@ export function story(g: Millbrook, voice: string) {
     `<div class="setup" style="--bg:url(${image("village")})"><article>${body}</article>${corner()}</div>`;
   const lead = (title: string) =>
     `<div class="lead"><h1>${title}</h1>${voice}</div>`;
+  // The dissolve uses this same layout, without a default keyboard action.
+  const rangerPanel = (live: boolean) =>
+    panel(
+      crest("Millbrook Ranger Lodge") +
+        lead("Pick your ranger") +
+        `<div class="trio">${["Fern", "Iris", "Reed"].map((h, i) => btn("skin:" + i, pic("hab"[i] + "0") + "<b>" + h + "</b>", "pickCard heroCard", live && !i)).join("")}</div>`,
+    );
   const say = lines[g.line];
   const card = (art: string, title: string, controls: string) =>
     `<section class="eventCard"><div class="medal">${pic(art)}</div><div><h2>${title}</h2><p>${say}</p></div>${voice}<div class="actions">${controls}</div></section>`;
@@ -43,13 +50,9 @@ export function story(g: Millbrook, voice: string) {
  <div class="playRow">${!j.initialized ? "Packing your bag…" : save ? go("resume", "Continue") + btn("begin", "New game", "quiet") : go("begin", "Play")}</div>
  ${j.slot !== "home" ? crest(slotNames[j.slot]) : ""}</section>${corner()}</div>`;
     case "story":
-      return `<div class="prologue" style="--bg:url(${image("bridge")})"><div class="cutscene">${pic("parent", "dogMom")}${pic("ramup", "bigRam")}${pic("beam", "rise")}${pic("runpup", "lilDog")}</div>${card("pup", "A bark by the river", go("nextScene", "Help Crumb"))}</div>`;
+      return `<div class="prologue"><div class="riverView"><canvas width="1920" height="1200" aria-hidden="true"></canvas><div class="riverCaption"><output></output>${voice}</div></div><template>${rangerPanel(false)}</template></div>`;
     case "ranger":
-      return panel(
-        crest("Millbrook Ranger Lodge") +
-          lead("Pick your ranger") +
-          `<div class="trio">${["Fern", "Iris", "Reed"].map((h, i) => btn("skin:" + i, pic("hab"[i] + "0") + "<b>" + h + "</b>", "pickCard heroCard", !i)).join("")}</div>`,
-      );
+      return rangerPanel(true);
     case "starter":
       return panel(
         lead("Who’s coming with you?") +

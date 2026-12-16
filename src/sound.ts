@@ -1,4 +1,7 @@
+import { openingCues } from "./openingCues";
+import { ease, narration } from "./opening";
 import lines from "./lines.json";
+const openingVoice = 10 ** (-2.8 / 20);
 export type Line = keyof typeof lines;
 export const url = (name: string) =>
   (window as any).RANGER?.[name] || "./" + name;
@@ -88,6 +91,7 @@ const seq: Record<string, number[]> = {
   leap: [72, 76, 81, 86, 91],
 };
 class Sound {
+  pickerBed?: HTMLAudioElement;
   ctx?: AudioContext;
   audio?: HTMLAudioElement;
   next = 0;
@@ -119,6 +123,7 @@ class Sound {
     offset = 0,
     kind: OscillatorType = "sine",
     pitch = 1,
+    output?: AudioNode,
   ) {
     const c = this.ctx;
     if (!c) return;
@@ -133,7 +138,7 @@ class Sound {
     g.gain.exponentialRampToValueAtTime(v, at + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     o.connect(g);
-    g.connect(c.destination);
+    g.connect(output ?? c.destination);
     o.start(at);
     o.stop(at + duration + 0.02);
   }
@@ -163,6 +168,7 @@ class Sound {
       | "bridge"
       | "puzzle"
       | "lodge",
+    output?: AudioNode,
   ) {
     if (!this.activated || !preferences.music || !this.ctx || document.hidden)
       return;
@@ -192,18 +198,24 @@ class Sound {
     this.n++;
     const note = phrases[mode][i],
       bass = phrases[mode][Math.floor(i / 8) * 8] - 24;
+    const play = (
+      key: number,
+      length: number,
+      level: number,
+      wave?: OscillatorType,
+    ) => this.tone(key, beat * length, v * level, off, wave, 1, output);
     if (i % 2 === 0 || battle || this.n % 64 < 32) {
-      this.tone(note, beat * 2.3, v, off, "triangle");
-      this.tone(note + 12, beat * 0.8, v * 0.28, off);
+      play(note, 2.3, 1, "triangle");
+      play(note + 12, 0.8, 0.28);
     }
     if (i % 4 === 0) {
-      this.tone(bass + (i % 8 === 4 ? 7 : 0), beat * 3, v * 1.8, off);
-      this.tone(bass + 19, beat * 4, v * 0.6, off);
+      play(bass + (i % 8 === 4 ? 7 : 0), 3, 1.8);
+      play(bass + 19, 4, 0.6);
     }
     if (battle && i % 2 === 0) this.tone(46, 0.21, v * 2, off, "sine", 0.19);
     if (!battle && i === 21 && preferences.effects) {
       for (let j = 0; j < 3; j++)
-        this.tone(91 + j, 0.12, 0.012, off + j * 0.14, "sine", 1.35);
+        this.tone(91 + j, 0.12, 0.012, off + j * 0.14, "sine", 1.35, output);
     }
   }
   hush() {
@@ -225,8 +237,11 @@ class Sound {
     if (stop) return;
     this.unlock();
     this.reading = control;
-    control.dataset.reading = "true";
-    control.title = control.ariaLabel = "Stop reading";
+    const showReading = () => {
+      control.dataset.reading = "true";
+      control.title = control.ariaLabel = "Stop reading";
+    };
+    if (id !== "ranger") showReading();
     const sequence = this.sequence;
     const a = (this.audio ??= new Audio());
     const done = () => {
@@ -235,11 +250,25 @@ class Sound {
     a.onended = a.onerror = done;
     a.dataset.cue = id;
     a.src = url("snd/" + id + ".mp3");
+    a.volume = id === "ranger" ? openingVoice : 1;
     this.speaking = true;
     a.play().catch(done);
+    // The prompt has 340 ms of lead-in and 430 ms after the last syllable.
+    // Keep the queued cue cancellable, but light the button only for speech.
+    if (id === "ranger") {
+      const checkPrompt = () => {
+        if (sequence !== this.sequence) return;
+        if (a.currentTime >= 1.24) return done();
+        if (a.currentTime >= 0.34 && !control.hasAttribute("data-reading"))
+          showReading();
+        requestAnimationFrame(checkPrompt);
+      };
+      requestAnimationFrame(checkPrompt);
+    }
   }
   change(k: keyof typeof preferences) {
     preferences[k] = !preferences[k];
+    if (k === "music" && !preferences.music) this.pickerBed?.pause();
     try {
       localStorage.setItem(
         "turntail-adventure-settings",
@@ -252,6 +281,118 @@ export const sound = new Sound();
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     sound.hush();
+    sound.pickerBed?.pause();
     sound.ctx?.suspend();
   } else if (sound.activated) sound.ctx?.resume().catch(() => {});
 });
+
+// The opening is its own mix. Keep its guide separate from the ordinary
+// read/stop button so Settings can speak without losing the scene position.
+export class OpeningMix {
+  private picker?: GainNode;
+  private score?: GainNode;
+  private tracks = [
+    ...openingCues,
+    { at: narration, file: "snd/story.mp3", channel: "voice" } as const,
+  ].map((cue) => {
+    const { at, file, channel } = cue;
+    const audio = new Audio(url(file));
+    audio.dataset.cue = channel === "voice" ? "story" : channel;
+    if (channel === "voice") audio.volume = openingVoice;
+    const until = "until" in cue ? cue.until : Infinity;
+    return { audio, at, channel, until, playing: false };
+  });
+
+  get speaking() {
+    return this.tracks.some(
+      (track) =>
+        track.channel === "voice" &&
+        track.playing &&
+        !track.audio.ended &&
+        track.audio.currentTime < 4.83,
+    );
+  }
+  sync(seconds: number, voice: boolean, dissolve: number) {
+    // Opening tracks already fade out. Bring in the picker's field theme
+    // through its own gain and keep the beat running through the page change.
+    const ctx = sound.ctx;
+    if (dissolve > 0 && preferences.music && ctx) {
+      if (!this.picker) {
+        this.picker = ctx.createGain();
+        this.picker.gain.value = 0;
+        this.picker.connect(ctx.destination);
+      }
+      this.picker.gain.setTargetAtTime(
+        Math.sin((Math.PI * dissolve) / 2),
+        ctx.currentTime,
+        0.01,
+      );
+      sound.step("field", this.picker);
+    }
+    for (const track of this.tracks) {
+      const { audio, at, channel } = track;
+      const position = seconds - at;
+      const enabled = channel === "voice" ? voice : preferences[channel];
+      if (ctx && channel === "music" && enabled) {
+        if (!this.score) {
+          this.score = ctx.createGain();
+          ctx.createMediaElementSource(audio).connect(this.score);
+          this.score.connect(ctx.destination);
+        }
+        // The score already dips 12 dB under the guide. Restore 5 dB
+        // through both lines, let the whine breathe, then carry the chord
+        // under the picker. Scene time keeps these ramps in sync on replay.
+        const boost =
+          5 * (ease(seconds, 12.75, 13.2) - ease(seconds, 17.88, 18.33)) +
+          2.5 * ease(seconds, 18.93, 19.38);
+        this.score.gain.setTargetAtTime(
+          10 ** (boost / 20),
+          ctx.currentTime,
+          0.02,
+        );
+      }
+      if (
+        !enabled ||
+        position < 0 ||
+        seconds >= track.until ||
+        position >= audio.duration
+      ) {
+        if (track.playing) audio.pause();
+        track.playing = false;
+      } else if (!track.playing) {
+        // Compensate the measured MP3 startup latency on the action tracks.
+        // The guide, replay and resumed tracks keep their full in-points.
+        audio.currentTime = position + (at === 0 && seconds === 0 ? 0.042 : 0);
+        track.playing = true;
+        audio.play().catch(() => {}); // Autoplay restrictions must not stall the picker.
+      } else if (
+        audio.readyState >= 3 &&
+        Math.abs(audio.currentTime - position) > 0.15
+      ) {
+        audio.currentTime = position;
+      }
+    }
+  }
+  pause(finished: boolean) {
+    if (this.picker) {
+      // Let the last notes ring on into the picker, mute on pause or rewind.
+      this.picker.gain.setTargetAtTime(
+        finished ? 1 : 0,
+        this.picker.context.currentTime,
+        0.01,
+      );
+      this.picker = undefined;
+    }
+    for (const track of this.tracks) {
+      // Carry the last sustained chord under the live prompt. A second
+      // pause happens on unmount, so ownership is transferred only once.
+      if (finished && track.channel === "music" && !track.audio.paused) {
+        sound.pickerBed = track.audio;
+        track.audio.onended = () => {
+          if (sound.pickerBed === track.audio) sound.pickerBed = undefined;
+        };
+      } else track.audio.pause();
+      track.playing = false;
+    }
+  }
+}

@@ -1,20 +1,12 @@
 import fs from "node:fs";
-const assets = {};
+import { packedAudio } from "./packed-audio.mjs";
+
 const lines = JSON.parse(fs.readFileSync("src/lines.json"));
-// Package only this release’s script, including optional read-aloud cues.
+const assets = packedAudio(lines);
 for (const file of fs.readdirSync("public", { recursive: true })) {
-  if (file.endsWith(".mp3") && !Object.hasOwn(lines, file.slice(4, -4)))
-    continue;
-  if (!file.endsWith("webp") && !file.endsWith("mp3")) continue;
+  if (!file.endsWith(".webp")) continue;
   assets[file] =
-    "data:" +
-    (file.endsWith("webp") ? "image/webp" : "audio/mpeg") +
-    ";base64," +
-    fs.readFileSync("public/" + file).toString("base64");
-}
-for (const key of Object.keys(lines)) {
-  if (!assets["snd/" + key + ".mp3"])
-    throw new Error("Missing voice file " + key);
+    "data:image/webp;base64," + fs.readFileSync("public/" + file, "base64");
 }
 const html = fs
   .readFileSync("dist/index.html", "utf8")

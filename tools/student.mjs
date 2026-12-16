@@ -160,7 +160,8 @@ try {
   if (film) await wait(1500);
   await tap("begin", 4400);
   await shot("story");
-  await tap("nextScene", 1800);
+  await sel("skin:0").waitFor({ timeout: 30000 });
+  if (film) await wait(1800);
   await shot("ranger");
   await tap("skin:" + (pad ? 2 : spring ? 0 : 1), 1700);
   await shot("starter");

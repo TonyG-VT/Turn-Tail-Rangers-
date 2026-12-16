@@ -18,7 +18,7 @@ for (const mode of ["webgl", "canvas"]) {
   );
   await p.waitForSelector('[data-act="begin"]');
   const load = Date.now() - t;
-  for (const id of ["begin", "nextScene", "skin:0", "startTeam"])
+  for (const id of ["begin", "skin:0", "startTeam"])
     await p.locator('[data-act="' + id + '"]').click();
   await p.waitForSelector(".quest");
   await p.keyboard.down("d");

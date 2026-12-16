@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   aim,
+  aimBrack,
   start,
   opening,
   flip,
@@ -38,15 +39,20 @@ it("caps move labels at the health left after the preceding hit", () => {
   expect(moveDamage(ignored)).toEqual({ strike: 0, bite: 0, flame: 0 });
   expect(resolve(ignored, "guard", "bite").next.outcome).toBe("won");
 });
-it("updates previews when a hit finishes the bell and the next hit reaches Brack", () => {
-  const f = start(true, 0, "fox", true);
-  expect(moveDamage({ ...f, aimBell: true }, "strike").flame).toBe(1);
-  const spring = flip(resolve(f, "strike", "bite").next, "spring");
-  expect(moveDamage(spring, "strike").strike).toBe(4);
-  const bell = { ...spring, aimBell: true };
-  expect(moveDamage(bell, "strike")).toEqual({ strike: 3, bite: 1, flame: 3 });
+it("updates previews when Strike finishes the bell without redirecting a second bell hit", () => {
+  const f = aimBrack(start(true, 0, "fox", true), "bell");
+  expect(moveDamage(f, "strike").flame).toBe(1);
+  const bell = { ...f, bell: 1 };
+  expect(moveDamage(bell, "strike")).toEqual({ strike: 1, bite: 0, flame: 0 });
   expect(resolve(bell, "strike", "flame")).toMatchObject({
-    hit: 3,
+    hit: 1,
+    bite: 0,
+    bitesBell: true,
+    next: { enemy: 24 },
+  });
+  const split = aimBrack(bell, "boss", true);
+  expect(resolve(split, "strike", "flame")).toMatchObject({
+    hit: 1,
     hitsBell: true,
     bite: 3,
     bitesBell: false,
@@ -91,31 +97,40 @@ it("enumerates the reachable Gate fight for all initial armor and shield combina
       expect([...outcomes]).toContain("lost");
     }
 });
-it("keeps Brack’s missed-turn penalty and reflection unchanged", () => {
-  const boss = resolve(start(true, 0, "pup", true), "strike", "flame").next;
-  expect(missedTurn(boss).hp).toBe(boss.hp - 3);
+it("charges two for a bell miss and reserves Mirror for the actual rush", () => {
+  const boss = resolve(
+    aimBrack(start(true, 0, "pup", true), "bell", true),
+    "strike",
+    "flame",
+  ).next;
+  expect(missedTurn(boss).hp).toBe(boss.hp - 2);
   expect(
     resolve(flip(missedTurn(boss), "mirror", 2), "guard", "bite"),
-  ).toMatchObject({ bite: 0, reflect: true, next: { hp: 5, enemy: 10 } });
+  ).toMatchObject({
+    bite: 0,
+    reflect: false,
+    block: 2,
+    next: { hp: 6, enemy: 22, shield: 2 },
+  });
 });
-it("never counters a fatal blow from Brack", () => {
+it("protects Brack's last heart even at an old checkpoint", () => {
   const boss = {
-    ...start(true, 0, "pup", true),
+    ...aimBrack(start(true, 0, "pup", true), "boss"),
     round: 2,
     route: "spring" as const,
     hp: 2,
     enemy: 1,
     bell: 0,
   };
-  expect(resolve(boss, "guard", "bite")).toMatchObject({
+  expect(resolve(boss, "strike", "bite")).toMatchObject({
     bite: 0,
     hurt: 2,
     next: { outcome: "lost", enemy: 1 },
   });
-  expect(resolve({ ...boss, hp: 3 }, "guard", "bite")).toMatchObject({
-    bite: 1,
-    hurt: 2,
-    next: { outcome: "won", hp: 1 },
+  expect(resolve(boss, "guard", "bite")).toMatchObject({
+    bite: 0,
+    hurt: 0,
+    next: { outcome: "won", hp: 2, enemy: 1 },
   });
 });
 it("reaches all interactable locations on foot", () => {

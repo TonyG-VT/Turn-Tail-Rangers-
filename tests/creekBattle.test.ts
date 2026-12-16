@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  aimBrack,
   aimCreek,
   flip,
   intent,
@@ -197,7 +198,9 @@ it("Guard blocks the splash immediately, preserving shields and the friend's mov
     ).toThrow();
 });
 
-const atRefill = (pin: Pin) => strike(start(true, 0, "pup", true, pin)).next;
+const atRefill = (pin: Pin) =>
+  strike(aimBrack(start(true, 0, "pup", true, pin), "bell", true), "flame")
+    .next;
 
 for (const route of ["mirror", "spring"] as const) {
   it(`Shell adds two only on the first solved ${route} refill`, () => {
@@ -213,19 +216,25 @@ for (const route of ["mirror", "spring"] as const) {
       route === "mirror" ? resolve(charged, "guard", "bite").next : charged;
     expect(play.shield).toBe(charged.shield);
     const response = strike({ ...play, friend: "bat", switched: true });
-    expect(response.absorb).toBe(route === "mirror" ? 3 : 2);
+    expect(response.absorb).toBe(2);
     expect(response.next.shield).toBe(charged.shield - response.absorb);
   });
 
-  it(`Hook strips at most two from the bell on ${route}, never from the body`, () => {
+  it(`Hook strips at most two from an old mid-refill bell on ${route}, never from the body`, () => {
     const ready = atRefill("hook");
-    expect(ready.bell).toBe(3);
+    expect(ready.bell).toBe(0);
     for (const bell of [3, 2, 1, 0]) {
-      const charged = flip({ ...ready, bell, aimBell: !!bell }, route, 2);
+      const saved = reload({
+        ...ready,
+        aimed: undefined,
+        bell,
+        aimBell: !!bell,
+      });
+      const charged = flip(saved, route, 2);
       expect(charged).toMatchObject({
         bell: Math.max(0, bell - 2),
         aimBell: bell > 2,
-        enemy: ready.enemy - (route === "spring" ? 2 : 0),
+        enemy: ready.enemy - (route === "spring" && bell <= 2 ? 2 : 0),
       });
       expect(() => flip(reload(charged), route)).toThrow();
     }

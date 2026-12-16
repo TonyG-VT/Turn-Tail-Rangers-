@@ -27,6 +27,9 @@ export type Fight = {
   boss: boolean;
   bell: number;
   aimBell: boolean;
+  friendBell?: boolean;
+  benchLeap?: boolean;
+  legacyRefill?: boolean;
   friend: Friend;
   switched: boolean;
   reflected: boolean;
@@ -56,7 +59,7 @@ export function start(
   return {
     max,
     hp: max,
-    enemy: 18,
+    enemy: boss ? 24 : 18,
     shield,
     round: boss ? 1 : 0,
     snack: true,
@@ -68,7 +71,8 @@ export function start(
     switched: false,
     reflected: false,
     ...(pin && { pin }),
-    ...(!boss && { aimed: false, charm: shield > 0 }),
+    aimed: false,
+    ...(boss ? { friendBell: false, benchLeap: true } : { charm: shield > 0 }),
   };
 }
 
@@ -99,9 +103,61 @@ export function aimCreek(
   return { ...f, target: ranger, friendTarget: target, aimed: !!ranger };
 }
 
+export function aimBrack(
+  f: Fight,
+  target: "bell" | "boss",
+  friendOnly = false,
+): Fight {
+  const bell = target === "bell";
+  if (!f.boss || f.outcome || (bell && !f.bell)) throw Error("No mill target");
+  return {
+    ...f,
+    aimed: true,
+    aimBell: friendOnly ? f.aimBell : bell,
+    friendBell: bell,
+  };
+}
+
+// A second tap undoes the switch. The two special uses belong to the
+// friends, so switching back after Go cannot refresh a spent Pounce.
+export function switchBrack(f: Fight, starter: Friend): Fight {
+  if (!f.boss || f.outcome || starter === "pup") throw Error("No switch");
+  return {
+    ...f,
+    friend: f.friend === "pup" ? starter : "pup",
+    switched: !f.switched,
+    leap: f.benchLeap ?? true,
+    benchLeap: f.leap,
+  };
+}
+
+export function needsRefill(f: Fight) {
+  return (
+    f.leaf === undefined &&
+    !f.outcome &&
+    !f.route &&
+    f.round >= 2 &&
+    (!f.bell || !!f.legacyRefill)
+  );
+}
+
 // Restore the old implicit aim, without replaying even a single paid hit.
-export function restoreFight(f: Fight, bonus = 1): Fight {
-  if (f.boss || f.leaf !== undefined || f.aimed !== undefined) return f;
+export function restoreFight(f: Fight, bonus = f.boss ? 2 : 1): Fight {
+  if (f.leaf !== undefined || f.aimed !== undefined) return f;
+  if (f.boss) {
+    // Before B7, round two offered a refill even with the bell still up.
+    // Let a child finish that board without losing the turns already paid.
+    return {
+      ...f,
+      aimed: true,
+      friendBell: f.aimBell,
+      benchLeap: !f.switched,
+      switched: false,
+      earned: f.route,
+      earnedBonus: f.route ? bonus : undefined,
+      legacyRefill: !!f.bell && f.round >= 2 && !f.route,
+    };
+  }
   return {
     ...f,
     aimed: f.round > 0,
@@ -122,11 +178,11 @@ export function opening(f: Fight): Fight {
   return { ...f, enemy: f.enemy - 3, round: 1 };
 }
 export function retry(f: Fight): Fight {
-  if (f.boss || f.outcome !== "lost") throw Error("No defeat");
+  if (f.outcome !== "lost") throw Error("No defeat");
   if (f.leaf !== undefined)
     return { ...startCreek(f.friend), losses: f.losses };
   return {
-    ...start(f.max === 10, 0, f.friend),
+    ...start(f.max === 10, 0, f.boss ? "pup" : f.friend, f.boss, f.pin),
     berry: f.berry,
     earned: f.earned ?? f.route,
     earnedBonus: f.earnedBonus,
@@ -137,56 +193,55 @@ export function takeJacket(f: Fight): Fight {
     throw Error("No jacket");
   return f.max === 10 ? f : { ...f, max: 10, hp: 10 };
 }
-export function flip(f: Fight, route: Route, bonus = f.boss ? 3 : 1): Fight {
-  if (
-    f.leaf !== undefined ||
-    f.round < 2 ||
-    f.route ||
-    f.outcome ||
-    !Number.isInteger(bonus) ||
-    bonus < 1 ||
-    bonus > 8
-  )
+export function flip(f: Fight, route: Route, bonus = f.boss ? 2 : 1): Fight {
+  if (!needsRefill(f) || !Number.isInteger(bonus) || bonus < 1 || bonus > 8)
     throw Error("Invalid power");
   // The refill can only resolve once per attempt. Hook can't hit the body
   // through a thin plate or if the bell already dropped.
   const bell = f.pin === "hook" ? Math.max(0, f.bell - 2) : f.bell;
+  const damage = route === "spring" && !bell ? bonus : 0;
   return {
     ...f,
     bell,
     aimBell: !!bell && f.aimBell,
     route,
     mirrorRound: f.round,
-    enemy: f.enemy - (route === "spring" ? bonus : 0),
+    enemy: Math.max(f.boss ? 1 : 0, f.enemy - damage),
     shield:
       f.shield + (route === "mirror" ? bonus : 0) + (f.pin === "shell" ? 2 : 0),
-    ...(!f.boss && {
-      earned: route,
-      earnedBonus: bonus,
-      rush: route === "mirror",
-    }),
+    earned: route,
+    earnedBonus: bonus,
+    ...(f.boss
+      ? { friendBell: !!bell && !!f.friendBell, legacyRefill: false }
+      : { rush: route === "mirror" }),
   };
 }
-export const reflecting = (f: Fight) =>
-  f.route === "mirror" && !f.reflected && !f.outcome;
 export const rushing = (f: Fight) =>
-  f.boss
-    ? (reflecting(f) && f.round === (f.mirrorRound ?? f.round)) ||
-      f.round % 3 === 2
-    : !!f.rush;
+  f.boss ? !f.outcome && !!f.route && !f.bell && f.enemy <= 10 : !!f.rush;
+export const reflecting = (f: Fight) =>
+  f.route === "mirror" && !f.reflected && !f.outcome && (!f.boss || rushing(f));
 export function intent(f: Fight) {
   if (f.leaf !== undefined) return f.enemy ? 2 : 0;
   if (rushing(f)) return f.boss ? 5 : 3;
+  if (f.boss && f.bell) return 3;
   return !f.boss && f.round >= 2 && !f.route ? 0 : 2;
 }
 
 // A teaching guard catches every Gate refill miss, including after a reload.
-export const missCost = (step: number) => (step === 0 ? 0 : 3);
+export const missCost = (step: number) => (step === 2 ? 2 : 0);
+export const brackMissCost = (f: Fight) =>
+  Math.min(f.hp, Math.max(0, missCost(2) - f.shield));
 export function missedTurn(f: Fight): Fight {
-  if (f.leaf !== undefined || f.outcome || f.round < 2 || f.route)
-    throw Error("No pending charge");
-  const hp = Math.max(0, f.hp - missCost(f.boss ? 2 : 0));
-  return { ...f, hp, round: f.round + 1, outcome: hp ? undefined : "lost" };
+  if (!needsRefill(f)) throw Error("No pending charge");
+  const hp = f.hp - (f.boss ? brackMissCost(f) : 0);
+  const shield = f.boss ? Math.max(0, f.shield - missCost(2)) : f.shield;
+  return {
+    ...f,
+    hp,
+    shield,
+    round: f.round + 1,
+    outcome: hp ? undefined : "lost",
+  };
 }
 
 type Hit = { target: "part" | "body"; damage: number; foe?: CreekTarget };
@@ -229,7 +284,12 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   if (
     !f.round ||
     f.outcome ||
-    (!wild && f.round >= 2 && !f.route) ||
+    needsRefill(f) ||
+    (f.boss && !guarding && !f.aimed) ||
+    (f.boss &&
+      pet === "flame" &&
+      f.friend === "pup" &&
+      (!f.bell || !f.friendBell)) ||
     (!wild && !f.boss && (!f.aimed || hero === "snack" || pet === "flame")) ||
     (wild &&
       !guarding &&
@@ -242,17 +302,25 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
     throw Error("Move unavailable");
   const n = { ...f },
     special = pet === "flame" ? f.friend : null;
+  if (f.boss) n.switched = false;
   const heal = hero === "snack" ? Math.min(f.max - f.hp, f.berry ? 4 : 3) : 0;
   if (hero === "snack") n.snack = false;
   if (special || shoved) n.leap = false;
   n.hp += heal;
   if (special === "turtle") n.shield += 3;
-  const strike = hero === "strike" ? (f.route === "spring" ? 4 : 2) : 0;
-  const hitsBell = f.aimBell && !!f.bell;
-  // Brack keeps his existing follow-through when Strike alone drops the bell.
-  const bitesBell =
-    (f.aimBell || special === "pup") && f.bell > (hitsBell ? strike : 0);
-  const floor = !wild && !f.boss && !f.unlocked ? 1 : 0;
+  const strike =
+    hero !== "strike"
+      ? 0
+      : f.route === "spring"
+        ? 4
+        : f.boss && f.route === "mirror"
+          ? 3
+          : 2;
+  const hitsBell = !guarding && f.aimBell && !!f.bell;
+  const bitesBell = !guarding && !!f.friendBell && !!f.bell;
+  // A heavy pair cannot skip the scrape. Even a low-heart B6 save has
+  // to stop the rush, and ignoring it cannot end the fight by damage.
+  const floor = f.boss ? Math.min(10, f.enemy) : !wild && !f.unlocked ? 1 : 0;
   const arrows = guarding
     ? []
     : pairHits(
@@ -268,7 +336,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
           damage: special === "fox" || (special === "pup" && bitesBell) ? 3 : 1,
           ...(wild && { foe: f.friendTarget }),
         },
-        !f.boss,
+        true,
         f.leaf,
       );
   let hit = 0,
@@ -281,12 +349,21 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
     else bite = arrow.damage;
   }
 
+  if (f.boss && f.bell && !n.bell) {
+    // A surviving body aim holds for the next pair. If both arrows
+    // pointed at the fallen bell, the child needs to aim again.
+    n.aimed = !(f.aimBell && f.friendBell);
+    n.aimBell = n.friendBell = false;
+  }
   const reflect = guarding && reflecting(f) && rushing(f);
   const skip = special === "bat";
-  const posted = n.enemy && !shoved ? intent(f) + (n.bell ? 1 : 0) : 0;
+  // Dropping the bell softens this very reply. The scrape replaces it
+  // when Brack reaches ten, so the five is paid only on the next turn.
+  const scrape = f.boss && !rushing(f) && rushing(n);
+  const posted = !n.enemy || shoved || scrape ? 0 : intent(f.boss ? n : f);
   const splash = wild ? posted : 0;
-  const incoming = (reflect && f.boss) || skip ? 0 : posted;
-  const block = guarding ? Math.min(incoming, 3) : 0;
+  const incoming = skip ? 0 : posted;
+  const block = guarding ? incoming : 0;
   const absorb = Math.min(n.shield, incoming - block);
   const hurt = Math.min(n.hp, incoming - block - absorb);
   const cracked = !!f.charm && absorb > 0;
@@ -306,36 +383,29 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   }
 
   // The rush lands on Guard before either the return or the lock breaks.
-  if (reflect) {
-    n.reflected = true;
-    if (f.boss) n.enemy = Math.max(0, n.enemy - 6);
-    else {
-      n.unlocked = true;
-      n.rush = false;
-      n.shield = 0;
-      n.outcome = "reflected";
-    }
-  } else if (guarding && n.hp) {
-    if (f.boss || rushing(f)) {
-      bite = 1;
-      if (bitesBell) n.bell--;
-      else n.enemy--;
-      if (!f.boss) {
-        n.rush = false;
-        n.unlocked = true;
-      }
-    }
-  } else if (!f.boss && f.route === "spring" && !f.unlocked) {
+  if (f.boss && guarding && rushing(f)) {
+    n.reflected = reflect;
+    n.enemy = Math.max(1, n.enemy - (reflect ? 6 : 3));
+    n.outcome = "won";
+  } else if (reflect) {
+    n.reflected = n.unlocked = true;
+    n.rush = false;
+    n.shield = 0;
+    n.outcome = "reflected";
+  } else if (guarding && n.hp && rushing(f)) {
+    bite = 1;
+    n.enemy--;
+    n.rush = false;
+    n.unlocked = true;
+  } else if (!guarding && !f.boss && f.route === "spring" && !f.unlocked) {
     n.rush = true;
   }
   if (!n.bell) n.aimBell = false;
   if (!n.enemy && !n.leaf) n.outcome = "won";
   else if (!n.hp) n.outcome = "lost";
-  else if (!n.outcome && (wild || f.boss || !guarding || rushing(f))) n.round++;
+  else if (!n.outcome && (wild || !guarding || rushing(f))) n.round++;
   const next =
-    !wild && !f.boss && n.round === 2 && n.earned && !n.route && !n.outcome
-      ? flip(n, n.earned, n.earnedBonus)
-      : n;
+    needsRefill(n) && n.earned ? flip(n, n.earned, n.earnedBonus) : n;
   return {
     next,
     arrows,
@@ -360,9 +430,13 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
 // option. Once Strike is chosen, only the health it leaves can be taken.
 export function moveDamage(f: Fight, hero?: Hero) {
   const plan = hero ?? (f.boss && f.snack && f.hp < f.max ? "snack" : "strike");
+  if (f.boss && !f.aimed) return { strike: 0, bite: 0, flame: 0 };
   return {
     strike: resolve(f, "strike", "bite").hit,
     bite: resolve(f, plan, "bite").bite,
-    flame: f.leap ? resolve(f, plan, "flame").bite : 0,
+    flame:
+      f.leap && (f.friend !== "pup" || f.friendBell)
+        ? resolve(f, plan, "flame").bite
+        : 0,
   };
 }

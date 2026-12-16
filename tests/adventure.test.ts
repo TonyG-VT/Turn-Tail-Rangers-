@@ -23,11 +23,14 @@ import {
 } from "../src/learning";
 import {
   aim,
+  aimBrack,
   flip,
+  needsRefill,
   opening,
   start,
   resolve,
   rushing,
+  switchBrack,
   type Friend,
   type Fight,
 } from "../src/battle";
@@ -192,23 +195,16 @@ it("allows two strategies with every starter and a guardian win with every spark
       for (const boss of [true, false])
         for (let b = 1; b <= 8; b++) {
           let f = boss
-            ? start(true, 0, "pup", true)
+            ? aimBrack(start(true, 0, "pup", true), "bell", true)
             : opening(aim(start(false, 0, pet)));
           f = resolve(f, "strike", boss ? "flame" : "bite").next;
           if (boss) {
             expect(f.bell).toBe(0);
-            f.friend = pet;
-            f.leap = true;
-            f.switched = true;
+            f = switchBrack(f, pet);
           }
           f = flip(f, route, b);
           for (let i = 0; i < 12 && !f.outcome; i++) {
-            const defense =
-              rushing(f) &&
-              (!boss ||
-                (!f.reflected && route === "mirror") ||
-                (f.hp <= 5 && f.enemy > (route === "mirror" ? 3 : 5)));
-            const action = defense
+            const action = rushing(f)
               ? "guard"
               : boss && f.hp <= 2 && f.snack && f.enemy > 5
                 ? "snack"
@@ -230,32 +226,51 @@ it("checks the guardian tree through defeat or victory for all starters and both
         ends.add(f.route + " " + f.outcome);
         return;
       }
-      const key = JSON.stringify(f);
+      // Every visit below considers both targets. Round number and the
+      // turn on which Mirror lit no longer determine Brack's warning.
+      const key = JSON.stringify([
+        f.hp,
+        f.enemy,
+        f.bell,
+        f.shield,
+        f.snack,
+        f.route,
+        f.friend,
+        f.leap,
+        f.benchLeap,
+        f.switched,
+      ]);
       if (seen.has(key)) return;
       seen.add(key);
-      if (f.round === 2 && !f.route) {
+      if (needsRefill(f)) {
         go(flip(f, "mirror", 2));
         go(flip(f, "spring", 2));
         return;
       }
-      if (!f.switched) go({ ...f, switched: true, friend: pet, leap: true });
+      if (!f.switched) go(switchBrack(f, pet));
       for (const h of ["strike", "guard", "snack"] as const)
         for (const a of ["flame", "bite"] as const)
           for (const aimBell of f.bell ? [true, false] : [false]) {
             if (
-              (f.route === "mirror" && !f.reflected && h !== "guard") ||
               (h === "guard" && a !== "bite") ||
-              (a === "flame" && (!f.leap || (f.friend === "pup" && !f.bell))) ||
+              (a === "flame" &&
+                (!f.leap || (f.friend === "pup" && !aimBell))) ||
               (h === "snack" && (!f.snack || f.hp === f.max))
             )
               continue;
-            const { next: n } = resolve({ ...f, aimBell }, h, a);
+            const { next: n } = resolve(
+              aimBrack(f, aimBell ? "bell" : "boss"),
+              h,
+              a,
+            );
             if (
               n.hp < 0 ||
               n.hp > n.max ||
               n.enemy < 0 ||
               n.bell < 0 ||
-              (n.enemy + n.bell >= f.enemy + f.bell && n.outcome !== "lost") ||
+              (n.outcome === "won" &&
+                (!rushing(f) || h !== "guard" || !n.enemy)) ||
+              n.enemy + n.bell > f.enemy + f.bell ||
               n.shield < 0
             )
               throw Error(JSON.stringify(n));
@@ -264,7 +279,13 @@ it("checks the guardian tree through defeat or victory for all starters and both
     };
     go(start(true, 0, "pup", true));
     expect(ends).toEqual(
-      new Set(["mirror lost", "spring lost", "mirror won", "spring won"]),
+      new Set([
+        "undefined lost",
+        "mirror lost",
+        "spring lost",
+        "mirror won",
+        "spring won",
+      ]),
     );
   }
 });

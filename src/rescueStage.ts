@@ -1,0 +1,639 @@
+import { ease, progress } from "./opening";
+import { pinArt } from "./pins";
+
+// Paint only. The journey supplies the clock in seconds and the current
+// gesture's progress. Backing out or loading never replays a game action.
+export type RescueFrame = {
+  skin: number;
+  starter: string;
+  active?: string;
+  t: number;
+  u: number;
+  beat:
+    | "lift"
+    | "lower"
+    | "basket"
+    | "power"
+    | "handle"
+    | "hoist"
+    | "arms"
+    | "fight"
+    | "pounce"
+    | "pair"
+    | "refill"
+    | "reply"
+    | "guard"
+    | "rush"
+    | "scrape";
+  bell?: boolean;
+  shell?: boolean;
+  rush?: boolean;
+  spring?: boolean;
+  mirror?: boolean;
+  blocking?: boolean;
+  dropped?: boolean;
+  aimBell?: boolean;
+  friendBell?: boolean;
+  snack?: boolean;
+};
+
+type Art = (key: string) => HTMLImageElement;
+type Brush = CanvasRenderingContext2D;
+const tau = Math.PI * 2;
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const arc = (t: number, a: number, b: number) =>
+  Math.sin(Math.PI * progress(t, a, b));
+const pulse = (t: number, a: number, b: number, c: number, d: number) =>
+  ease(t, a, b) - ease(t, c, d);
+let shell: HTMLImageElement | undefined;
+
+function star(c: Brush, x: number, y: number, size: number, cyan = false) {
+  if (size <= 0) return;
+  c.save();
+  c.translate(x, y);
+  c.scale(size, size);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 2);
+  g.addColorStop(0, "#ffffc4");
+  g.addColorStop(0.4, cyan ? "#30fbff" : "#ffbd22");
+  g.addColorStop(1, cyan ? "#31cffa00" : "#ff852100");
+  c.fillStyle = g;
+  c.fillRect(-2, -2, 4, 4);
+  c.beginPath();
+  for (let i = 0; i < 4; i++) {
+    c.lineTo(0.25, 0.23);
+    c.lineTo(0, 1.2);
+    c.rotate(tau / 4);
+  }
+  c.fillStyle = "#ffffea";
+  c.fill();
+  c.restore();
+}
+
+function burst(
+  c: Brush,
+  x: number,
+  y: number,
+  p: number,
+  radius = 80,
+  cyan = false,
+) {
+  if (p <= 0 || p >= 1) return;
+  c.save();
+  c.translate(x, y);
+  c.globalAlpha = 1 - p * p;
+  for (let i = 0; i < 13; i++) {
+    c.rotate(tau / 13);
+    const d = radius * (i % 2 ? 0.9 : 0.7) * p;
+    c.beginPath();
+    c.moveTo(d, 0);
+    c.lineTo(d + radius * 0.24, 0);
+    c.strokeStyle = i % 2 ? "#fffcd5" : cyan ? "#39f8ff" : "#ffb525";
+    c.lineWidth = 6 - 4 * p;
+    c.lineCap = "round";
+    c.stroke();
+    if (i % 3 === 0) star(c, d + 32, 0, 8, cyan);
+  }
+  c.restore();
+}
+
+function shade(c: Brush, x: number, y: number, r: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(r, r * 0.2);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, "#3a1220bb");
+  g.addColorStop(1, "#3e1d1400");
+  c.fillStyle = g;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+
+// A level floor anchors both aspect ratios. Let the taller view show more
+// sky and the supports below the deck without moving a tap target sideways.
+export function paintRescue(
+  canvas: HTMLCanvasElement,
+  art: Art,
+  f: RescueFrame,
+) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  if (!w || !h) return;
+  const ratio = Math.min(devicePixelRatio, 2, 2048 / Math.max(w, h));
+  if (canvas.width !== Math.round(w * ratio))
+    canvas.width = Math.round(w * ratio);
+  if (canvas.height !== Math.round(h * ratio))
+    canvas.height = Math.round(h * ratio);
+  const c = canvas.getContext("2d", { alpha: false })!;
+  const height = (1200 * h) / w,
+    k = Math.max(0.6, Math.min(height / 390, 1.15));
+  const { beat, u, t } = f,
+    hero = "hab"[f.skin] || "h";
+  const breath = Math.sin(t * 3) * 1.6;
+  c.save();
+  c.scale(canvas.width / 1200, canvas.width / 1200);
+  c.translate(0, height * 0.69);
+  c.scale(1, k);
+  c.imageSmoothingQuality = "high";
+
+  // All poses stand on the point between their feet.
+  function pose(
+    id: string,
+    x: number,
+    y: number,
+    size: number,
+    flip = false,
+    tilt = 0,
+  ) {
+    const img = art(id),
+      width = (size * img.width) / img.height;
+    c.save();
+    c.translate(x, y);
+    c.scale(k, 1);
+    c.rotate(tilt);
+    if (flip) c.scale(-1, 1);
+    c.drawImage(img, -width / 2, -size, width, size);
+    c.restore();
+  }
+
+  function pulley(x: number, y: number, r: number, angle: number) {
+    c.save();
+    c.translate(x, y);
+    c.scale(k, 1);
+    c.rotate(angle);
+    c.drawImage(art("wheel"), -r, -r, 2 * r, 2 * r);
+    c.restore();
+  }
+
+  // A brass and teal T-grip slides straight down a guide. The red ball
+  // handle belongs to the bridge, high on the stone landing behind Brack.
+  function hoist(
+    x: number,
+    y: number,
+    scale: number,
+    turn: number,
+    pull: number,
+    drop: number,
+    passenger?: number,
+  ) {
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    const bar = art("ending/boards"),
+      basket = art("basketlift");
+    shade(c, 0, 0, 154);
+    c.drawImage(art("ending/post"), -96, -222, 62, 221);
+    c.drawImage(art("ending/post"), 58, -219, 62, 221);
+    c.drawImage(bar, -137, -212, 415, 35);
+    c.drawImage(art("ending/bearing"), -119, -49, 72, 56);
+    c.drawImage(art("ending/bearing"), 50, -49, 72, 56);
+    c.beginPath();
+    c.moveTo(-5, -85);
+    c.lineTo(86, -176);
+    c.lineTo(248, -202);
+    c.lineTo(248, drop - 151);
+    for (const [lineWidth, color] of [
+      [10, "#562315"],
+      [7, "#ffcf6b"],
+      [3, "#b2601a"],
+    ] as const) {
+      c.lineWidth = lineWidth;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+    pulley(248, -184, 25, turn * 3);
+    pulley(0, -96, 93, turn);
+    // Rear loop, puppy, woven lip. Lower the empty basket before Crumb moves.
+    c.drawImage(basket, 172, drop - 154, 152, 154);
+    if (passenger !== undefined) {
+      const jump = arc(passenger, 0, 1);
+      const px = mix(428, 248, passenger),
+        py = mix(104, drop - 40, passenger) - 111 * jump;
+      if (passenger <= 0.01) shade(c, 428, 104, 64);
+      pose(
+        jump > 0.18 ? "opening/contact" : "pup",
+        px,
+        py,
+        (jump > 0.18 ? 72 : 87) + breath,
+        true,
+        -jump * 0.1,
+      );
+      c.drawImage(basket, 0, 151, 269, 127, 172, drop - 70, 152, 70);
+    }
+    c.drawImage(art("ending/post"), -188, -114, 42, 113);
+    c.drawImage(art("ending/bearing"), -202, -50, 77, 58);
+    c.save();
+    c.translate(-167, -90 + pull * 45);
+    c.fillStyle = "#064652";
+    c.strokeStyle = "#482014";
+    c.lineWidth = 4;
+    c.beginPath();
+    c.roundRect(-55, -15, 110, 30, 12);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#19bfc7";
+    c.fillRect(-45, -11, 90, 8);
+    c.fillStyle = "#fff8c8";
+    c.fillRect(-40, -10, 80, 3);
+    for (const side of [-1, 1]) {
+      c.drawImage(art("wheel"), 94, 97, 84, 84, side * 46 - 18, -18, 36, 36);
+    }
+    c.restore();
+    c.restore();
+  }
+
+  function lift() {
+    const lowering =
+      beat === "lift" ? 0 : beat === "lower" ? ease(u, 0, 0.52) : 1;
+    const crank =
+      beat === "power"
+        ? ease(u, 0.08, 0.94)
+        : ["handle", "hoist", "arms"].includes(beat)
+          ? 1
+          : 0;
+    const lift = beat === "arms" ? 1 : beat === "hoist" ? u : 0;
+    const pull = ease(lift, 0, 0.19),
+      raise = ease(lift, 0.17, 0.55);
+    const catchP = ease(lift, 0.54, 0.88);
+    const boat = 88 * (lowering - raise);
+    const load =
+      beat === "lower" ? ease(u, 0.53, 0.94) : beat === "lift" ? 0 : 1;
+    const reach = beat === "handle" || beat === "hoist";
+    if (beat === "arms") {
+      // Cut closer once he's safe, leaving the controls below the picture.
+      c.translate(590, -78);
+      c.scale(1.62, 1.62);
+      c.translate(-411, 65);
+    }
+    c.drawImage(art("mill"), 0, -551, 1730, 1070);
+    c.drawImage(art("ending/post"), 112, 39, 64, 211);
+    c.drawImage(art("ending/post"), 703, 39, 64, 211);
+    c.drawImage(art("ending/deck"), -190, -55, 1000, 121);
+    c.drawImage(art("opening/ledge"), 912, 14, 253, 143);
+    hoist(
+      590,
+      0,
+      1,
+      -lowering * 2 + crank * tau + raise * 4,
+      pull,
+      boat,
+      lift <= 0.54 ? load : undefined,
+    );
+    if (crank > 0 && crank < 1) {
+      for (let i = 0; i < 10; i++) {
+        const a = (tau * i) / 10 + crank * tau;
+        star(
+          c,
+          590 + Math.cos(a) * 73,
+          -96 + Math.sin(a) * 73,
+          13 * arc(crank, 0, 1),
+        );
+      }
+      for (let i = 0; i < 3; i++) {
+        const p = progress(crank, 0.36 + i * 0.09, 0.86 + i * 0.07);
+        star(
+          c,
+          mix(655, 838, p),
+          mix(-105, -179, p) - 38 * Math.sin(p * Math.PI),
+          18 * arc(p, 0, 1),
+        );
+      }
+    }
+    if (reach && pull < 1)
+      star(c, 471, -106 + pull * 45, 17 + breath * 2, true);
+
+    const hx = 335 + 63 * catchP,
+      hy = 32 + 8 * arc(lift, 0.83, 1),
+      caught = lift > 0.82;
+    shade(c, hx, 35, 104);
+    shade(c, 161, 43, 78);
+    pose(f.starter, 161, 43, 110 - breath);
+    const tall = 191 + breath;
+    if (!caught) {
+      const pulling = beat === "hoist" && lift < 0.47;
+      pose(
+        hero + (pulling ? 7 : 4),
+        hx + 17 * (pulling ? 1 : 0),
+        hy,
+        tall,
+        false,
+        pulling ? -0.25 * (1 - pull) : 0,
+      );
+    }
+    if (lift > 0.54 && !caught) {
+      const a = arc(lift, 0.54, 0.86);
+      pose(
+        "opening/extend",
+        mix(838, hx + 23, catchP),
+        mix(-38, hy - 45, catchP) - a * 115,
+        77,
+        true,
+        a * 0.11,
+      );
+    }
+    if (caught) {
+      c.save();
+      c.translate(hx, hy);
+      c.scale(tall / 190, tall / 190);
+      const ranger = art(hero + "0");
+      const half = ranger.width / 2;
+      // Cut the two forearms from the front cel at the sleeves. Rotate
+      // each in the same space so the puppy rests against the tunic.
+      const body = new Path2D(
+        "M-70 -198 H70 V-82 L24 -81 L22 -43 H70 V0 H-70 V-43 H-22 L-19 -78 H-70 Z",
+      );
+      const bracer = new Path2D("M24 -82 L65 -84 V-42 H22 Z");
+      const hand = new Path2D("M-49 -78 H-19 L-20 -43 H-47 Z");
+      function part(mask: Path2D, pivot = 0, bend = 0) {
+        c.save();
+        c.scale(k, 1);
+        c.translate(pivot, -80);
+        c.rotate(bend);
+        c.translate(-pivot, 80);
+        c.clip(mask);
+        c.drawImage(ranger, -half, -190);
+        c.restore();
+      }
+      part(body);
+      pose("pup", 2, -30, 75, true, -0.08);
+      part(bracer, 30, 0.61);
+      part(hand, -24, -0.63);
+      c.restore();
+      burst(c, hx + 40, hy - 81, progress(lift, 0.82, 1), 141, true);
+    }
+  }
+
+  function approach() {
+    // The same round landing, axle and upper road as the first ending shot.
+    c.drawImage(art("ending/cliff"), 0, -652, 1970, 958);
+    c.drawImage(art("ending/landing"), 1316, -477, 342, 416);
+    const boards = art("ending/boards"),
+      deck = art("ending/deck");
+    // The high river bridge, beyond the lever.
+    c.save();
+    c.translate(1046, -118);
+    c.rotate(-1.19);
+    c.drawImage(deck, 0, -83, 300, 88);
+    c.drawImage(boards, -7, -86, 313, 15);
+    c.drawImage(boards, -7, -1, 313, 15);
+    c.restore();
+    c.drawImage(art("ending/bearing"), 1014, -140, 79, 71);
+    pose("lever", 967, -117, 76);
+    // The ramp down to the lift. Preserve clear space between the two spans.
+    c.save();
+    c.translate(836, -119);
+    c.rotate(-0.43);
+    c.drawImage(deck, -392, -63, 412, 90);
+    c.drawImage(boards, -400, -9, 424, 45);
+    c.restore();
+    c.drawImage(art("ending/bearing"), 811, -128, 95, 78);
+    c.save();
+    c.clip(
+      new Path2D("M0 -130 Q234 -154 445 -87 Q600 -25 592 45 L568 290 L0 290Z"),
+    );
+    c.drawImage(art("bridge"), 0, 382, 1000, 605, 0, -170, 599, 454);
+    c.restore();
+    c.drawImage(deck, -100, -123, 429, 56);
+    hoist(112, -89, 0.56, 0.21, 1, 0);
+  }
+
+  // A swinging section of timber with brass straps, hinged along the
+  // bottom edge. The top tips back into the ranger's braced glove.
+  function wall(brace: number) {
+    c.save();
+    c.translate(436, 22);
+    const tilt = -0.04 - 0.31 * brace;
+    c.rotate(tilt);
+    const half = 58 - 17 * brace,
+      high = 104 + 56 * brace;
+    c.drawImage(art("ramp"), -half, -high, half * 2, high);
+    c.drawImage(art("ending/boards"), -half - 5, -high, half * 2 + 10, 16);
+    c.drawImage(art("ending/boards"), -half - 5, -14, half * 2 + 10, 18);
+    c.restore();
+    c.drawImage(art("ending/bearing"), 395, -9, 69, 55);
+  }
+
+  function protect(x: number, y: number) {
+    const p = progress(u, 0.51, 0.91);
+    c.save();
+    c.translate(x, y);
+    c.globalAlpha = pulse(u, 0.18, 0.43, 0.72, 0.92);
+    if (f.shell && !f.blocking) {
+      // Use the same enamel as the pin case, even at the impact close-up.
+      if (!shell) {
+        shell = new Image();
+        const svg = pinArt("shell").replace(
+          "<svg ",
+          '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" ',
+        );
+        shell.src =
+          "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+      if (shell.complete && shell.naturalWidth)
+        c.drawImage(shell, -82, -48, 89, 89);
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(19 + p * 21, side * (35 + 28 * p));
+        c.rotate(0.48 * p * side);
+        pose("shield", 0, 27, 58);
+        if (p > 0) {
+          const crack = new Path2D("M-6 -27 L2 -7 L-5 -6 L6 20");
+          c.lineWidth = 5;
+          c.strokeStyle = "#29192b";
+          c.stroke(crack);
+          c.lineWidth = 2.5;
+          c.strokeStyle = "#fffde2";
+          c.stroke(crack);
+        }
+        c.restore();
+      }
+    } else pose(f.mirror ? "mirror" : "shield", 0, 53, 120);
+    c.restore();
+    burst(c, x + 29, y, p, 105, true);
+  }
+
+  function fight() {
+    const pounce = beat === "pounce";
+    const attack = beat === "pair" || pounce;
+    const guard = beat === "guard",
+      rush = beat === "rush",
+      scrape = beat === "scrape";
+    const reply = beat === "reply";
+    const aiming = !!f.rush || guard || rush || scrape;
+    const dropping = attack && f.dropped;
+    const rangerBell = f.aimBell,
+      buddyBell = f.friendBell;
+    const bell = f.bell || dropping;
+    const hit = attack ? pulse(u, 0.08, 0.48, 0.6, 0.98) : 0;
+    const leap = attack ? arc(u, 0.05, 0.95) : 0;
+    const brace = guard ? ease(u, 0.12, 0.5) : 0;
+    const crash = guard
+      ? ease(u, 0.32, 0.89)
+      : rush
+        ? pulse(u, 0.14, 0.49, 0.59, 1)
+        : 0;
+    const spring = attack && f.spring && !bell;
+    const threat = scrape ? ease(u, 0.04, 0.52) : aiming ? 1 : 0;
+    const blow = reply ? pulse(u, 0.09, 0.52, 0.6, 0.98) : 0;
+    const recoil =
+      reply && !f.shell && !f.blocking ? arc(u, 0.52, 0.91) * 21 : 0;
+    const react =
+      attack && (!f.bell || (dropping && !rangerBell)) ? arc(u, 0.55, 0.93) : 0;
+
+    approach();
+    wall(brace);
+    const brackX =
+      714 +
+      100 * threat +
+      react * 20 -
+      crash * (guard ? 254 : 335) -
+      blow * 167;
+    const brackY =
+      11 - (brackX - 583) * 0.39 + Math.sin(7 * Math.PI * crash) * 7;
+    const crouch = (scrape ? u > 0.4 : aiming) || blow > 0.21;
+    const rake = scrape ? arc(u, 0.46, 0.94) : 0;
+    const stride = crash > 0.06 && crash < 0.74;
+    shade(c, brackX, brackY, 166);
+    pose(
+      stride ? "opening/gallop" : crouch ? "opening/drive" : "ram",
+      brackX + 12 * rake,
+      brackY - 4 * rake,
+      (crouch ? 167 : 199) + breath,
+      false,
+      0.08 * react - 0.07 * rake,
+    );
+    if (scrape) {
+      const p = progress(u, 0.48, 0.99);
+      for (let i = 0; i < 11; i++) {
+        const dx = ((i * 53) % 100) * p,
+          dy = ((i * 37) % 40) * Math.sin(Math.PI * p);
+        c.beginPath();
+        c.arc(brackX - 89 + dx, brackY + 2 - dy, 1 + 10 * rake, 0, tau);
+        c.fillStyle = "#ffdd9eac";
+        c.fill();
+      }
+      burst(c, brackX - 103, brackY, p, 63);
+    }
+    if (aiming && !guard && !rush) {
+      // A bright scrape under his hoof, pointed at Crumb.
+      for (let i = 0; i < 3; i++) {
+        const x = brackX - 205 + 38 * i;
+        c.lineWidth = 7;
+        c.lineJoin = "round";
+        c.strokeStyle = "#a23917";
+        c.beginPath();
+        c.moveTo(x + 21, brackY - 11);
+        c.lineTo(x, brackY + 12);
+        c.lineTo(x + 30, brackY + 17);
+        c.stroke();
+        c.strokeStyle = "#ffcf32";
+        c.lineWidth = 4;
+        c.stroke();
+      }
+    }
+    if (spring) pose("spring", 389, 44, 72);
+    const hx =
+      288 +
+      hit * (f.snack ? 0 : rangerBell ? 160 : 284) +
+      brace * 36 -
+      blow * 13 -
+      recoil;
+    const hy =
+      33 -
+      hit * (f.snack ? 0 : 25) -
+      (spring && !f.snack ? leap * 63 : pounce ? leap * 47 : 0);
+    const waiting = f.active === "pup" || !f.active ? f.starter : "pup";
+    shade(c, 157, 55, 78);
+    pose(waiting, 157, 55, 109 - breath);
+    shade(c, hx, 33 - hit * 25, 98);
+    const reaching = (hit > 0.58 && !f.snack) || brace > 0.38;
+    pose(
+      hero + (reaching ? 7 : 12),
+      hx,
+      hy,
+      175 + breath,
+      false,
+      0.08 * hit - 0.06 * brace,
+    );
+    if (f.snack && hit > 0) pose("berry", 347, -47, hit * 75);
+    if (hit > 0.92 && !f.snack)
+      burst(c, hx + 69, hy - 72, progress(u, 0.47, 0.76), 64);
+    if (attack && bell && !dropping && (!rangerBell || !buddyBell)) {
+      const locked = pulse(u, 0.34, 0.46, 0.64, 0.82);
+      if (locked > 0) pose("shield", 626, -40, 106 * locked);
+    }
+    if (guard) {
+      if (f.mirror) pose("mirror", 399, -13, 85, false, -0.4);
+      burst(c, 446, -55, progress(u, 0.88, 1.12), 153, true);
+    }
+
+    const fall = dropping ? ease(u, 0.4, 0.88) : bell ? 0 : 1;
+    const bx = mix(558, 492, fall),
+      by = mix(53, 79, fall) - arc(fall, 0, 1) * 14;
+    shade(c, bx, mix(54, 91, fall), 91);
+    pose("bell", bx, by, 121 - 52 * fall, false, -fall * 0.87);
+    if (dropping) {
+      burst(c, 542, 2, progress(u, 0.42, 0.72), 73);
+      for (let i = 0; i < 5; i++) {
+        const p = progress(u, 0.44, 0.94 + i * 0.013);
+        star(
+          c,
+          556 + (i + 0.4) * 62 * p,
+          2 + p * 87 - (55 - i * 7) * Math.sin(p * Math.PI),
+          14 * arc(p, 0, 1),
+        );
+      }
+    }
+    const pet = f.active || "pup";
+    const px = 370 + hit * (buddyBell ? 101 : 184) - crash * 28;
+    const py = 73 - (buddyBell ? 42 : 88) * leap;
+    shade(c, px, 73, 76 - 24 * leap);
+    const jumping = leap > 0.34;
+    const poseId =
+      pet === "pup"
+        ? jumping
+          ? "opening/extend"
+          : "opening/smile"
+        : (jumping ? "run" : "") + pet;
+    pose(
+      poseId,
+      px,
+      py,
+      (jumping && pet === "pup" ? 70 : 93) - breath,
+      false,
+      jumping ? -0.2 + 0.35 * u : 0,
+    );
+    if (reply || rush) {
+      if (f.shell || f.blocking) protect(421, -39);
+      else burst(c, 402, -34, progress(u, 0.49, 0.84));
+    }
+    if (beat === "refill") {
+      for (let i = 0; i < 2; i++) {
+        const p = progress(u, 0.05 + i * 0.11, 0.64 + i * 0.11);
+        star(
+          c,
+          mix(492, f.mirror ? 335 : 633, p),
+          mix(31, -87, p) - 63 * Math.sin(p * Math.PI),
+          22 * arc(p, 0, 1),
+          f.mirror,
+        );
+        burst(
+          c,
+          f.mirror ? 335 : 633,
+          -87,
+          progress(u, 0.64 + i * 0.11, 0.88 + i * 0.11),
+          67,
+          f.mirror,
+        );
+      }
+    }
+  }
+
+  if (
+    ["lift", "lower", "basket", "power", "handle", "hoist", "arms"].includes(
+      beat,
+    )
+  )
+    lift();
+  else fight();
+  c.restore();
+}

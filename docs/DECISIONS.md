@@ -4,6 +4,27 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 4:55 PM: fix the waiting pieces now; a playable first 15 minutes live on Netlify by 9 AM (owner, in the Claude app)
+
+He was answering the lead's question box from about 4:47 PM: "Should I fix the ending, creek and rescue your way before you see them?" (options "Fix them first" and "Show me as is"). He pasted this message and typed "/ai-team" twice:
+
+> Yes—go ahead and fix those issues immediately.
+>
+> **Goal & Deadline**
+> - Deliver a complete, playable first 15 minutes of gameplay and deploy it live to Netlify.
+> - **Hard deadline:** Tomorrow at 9:00 AM (aim to finish ahead of schedule).
+>
+> **Execution Plan**
+> - Begin executing now without waiting for further sign-off unless you hit an actual blocker.
+> - Break the work into parallel workstreams and spin up agents to handle tasks concurrently.
+> - Resolve the previously identified issues, build and verify the full 15-minute gameplay flow end-to-end, then upload and verify the live Netlify deployment.
+>
+> **Model Delegation Rules**
+> - Use **Fable 5.2** or **Astra 6.3** for demanding visual tasks or complex reasoning/architecture problems.
+> - **Keep Fable tightly scoped:** Whenever delegating to Fable, give it specific, self-contained tasks along with *only* the exact context and files needed for that task. Do not pass unrelated history or broad codebase context so it conserves tokens and stays focused on execution.
+
+Claude's note: "those issues" are the ones the lead's message just before named for the three waiting pieces: the end of chapter one (B4b), the creek and the rescue. That means their lines by his nine rules, plus what each piece's check found. His words start a fresh set of rounds for `turntail/ch1-ending`, `turntail/ch1-creek` and `turntail/ch1-rescue` (rounds.py owner). The deliverable is the whole first chapter joined into one build: the opening, the first five minutes, the reeds and the pool, the lift, Brack's fight and his rush, the long way, and the dog door, latch and train. It is verified end to end and deployed live to Netlify (turntail-rangers.netlify.app) by 9:00 AM on 17 Dec. "Astra 6.3" is Codex's GPT-6.3 Astra. This deploy is his direct go-ahead ("deploy it live to Netlify"); it answers the handoff's "Get my approval before ... deploying" for this build.
+
 ### 16 Dec 2026, about 4:33 PM: delete the leftover music files (owner, in the Claude app)
 
 He asked first (about 4:32 PM): "Why did we move those files for the old music? Are they needed in the future for some reason?"

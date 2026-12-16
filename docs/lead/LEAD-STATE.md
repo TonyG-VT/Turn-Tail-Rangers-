@@ -29,6 +29,20 @@ RESUME LOG: 10:50 PM the final resumed in its own Codex thread (`codex exec resu
 3. TESS KEPT (owner "Yes, keep it" in the question box after 9:22 PM): Voice Design `Tc0NAbqvVE1MoYbywcKO` (Penny), 17 lines in `~/ai-runs/turntail/voice-recast4-2026-12-15/lines/Tess/`. RESUME: wire Nell, Pip (Esha), Otto (Walter) and Tess (Penny) into the next build, each line checked in place; the narrator's voice stays the owner's choice; the other people (Mara, Gus, Reed, Tilly, Juniper) one at a time after checking own-lines-only and echo.
 4. After the switch: a new recurring lead check (CronCreate), then carry on from 1-3. Local commits are not pushed (pushing needs the owner's OK).
 
+## Standing rule: no over-engineering, never lose the place (owner, about 1:40 AM 16 Dec, relayed by the WildSky Director)
+
+Owner's words, as relayed: "What about putting in a stop to overengineering? As well as figuring out a solution to keep it from losing its place constantly. I'm sure this can be applied across the board." The studio is building a guard for every job (`~/ai-runs/aetherwild-direction-2026-12-14/guardrails/BRIEF.md`; it names the Turntail lead). Until it lands, the Director asked that the jobs we start follow:
+1. one deliverable per job, with a first version handed over within 90 minutes;
+2. PROGRESS.md as its memory, updated after each step (goal, plan checklist, done with paths, decisions, what failed, current and next step);
+3. no new measuring tools beyond what the deliverable needs: 'done when' names at most 5 checks, each an existing check or script, and a missing check goes under 'Missing checks' in PROGRESS.md;
+4. sessions of about 90 minutes at most, chained from PROGRESS.md;
+5. after 5 compactions, hand over and restart fresh.
+
+How the Turntail lead applies it (Claude's working choices):
+- Every new job prompt carries those five lines and a short 'done when'. The opening's fix rounds stop asking for new proof tools (round 7 wrote masks.mjs, bounds.mjs, outline.mjs and more).
+- The opening counts as finished when fresh blind reviews leave no must-fix that the lead confirms on the frames. Confirmed should and small points go on a follow-up list in this file, not into another full round.
+- This file is the lead's memory: read it first after every compaction (this thread had 12 by 1:45 AM 16 Dec), and update it after each step.
+
 ## Standing rule: Netlify (owner, about 9:00 PM)
 "Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version" (DECISIONS.md). So each finished update goes to https://turntail-rangers.netlify.app WITHOUT asking first: merged into main, frozen as a versioned build in `builds/` with a BUILDS row, tests and checks passed, any blind reviews passed; then `deploy/netlify/README.md` (own folder like `b2/`, the loading screen's BUILD and SIZE, served tests in Chromium and WebKit, draft, byte compare, publish, live test, Deploys row), then a short note to the owner saying what changed. Things waiting for the owner's own choice (the narrator's voice, the creature plan) go up only after he chooses. GitHub pushes still need his OK. Nothing new on main since B1c (e37d405, live since 5:52 PM), so nothing to deploy at 9:00 PM. QUEUE for the next deploys: (1) the opening, once fix round 4's build passes both blind reviews and my frame checks, merged into main as B2 (the owner gets the film in the same message as the deploy note); (2) the kept voices (Nell, Pip = Esha, Otto = Walter) wired into the game, in the next build after that, with each line checked in place.
 

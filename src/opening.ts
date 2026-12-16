@@ -9,7 +9,8 @@ export const latch = 6.47;
 export const skidEnd = 9.2;
 export const yelp = 9.37;
 export const impact = 10;
-export const release = impact - 9 / 30;
+// The yelp is 3 ms into the first airborne frame.
+export const release = Math.floor(yelp * 30) / 30;
 export const levelAt = 10.15;
 export const narration = 13;
 export const end = 19.8;
@@ -185,15 +186,16 @@ export function deckPosition(t: number) {
   return { along: 203 + hop - slide, depth };
 }
 
-// The back legs swing out and down while the wrists take the weight.
-// Keep the hips below the shoulders until the feet take his weight.
-// The last 50 degrees unwind into the squash, with the toes planted.
+// Keep the slide up to the yelp. Turn about the chest as the legs
+// drop beneath it, meeting the original landing angle and squash.
 export function tilt(t: number, lift: number) {
-  return (
+  const slide =
     -lift -
     48 * ease(t, miss, 9.32) +
-    10 * ease(t, 9.32, release) +
-    36 * progress(t, release, impact) +
+    10 * ease(Math.min(t, release), 9.32, 9.7);
+  return (
+    slide +
+    (-50 - slide) * ease(t, release, 9.8) +
     50 * ease(t, impact, levelAt)
   );
 }
@@ -291,40 +293,37 @@ export function crossing(t: number, lift: number) {
   const offset = chestOffset(t, tilt(t, lift));
   const finish = chestOffset(impact);
   const x = landing.x + finish.x;
-  const hangY = 571;
-  const catchTime = 9.34;
-  const sag = 6;
+  const edgeY = 565;
+  const slideEnd = 9.34;
+  const slipDistance = 6 * progress(Math.min(t, release), slideEnd, 9.7) ** 2;
   if (t < release) {
     // Continue downhill from the last skid, ending directly over the shelf.
-    // The hips swing under the wrists without steering the torso.
     const start = deckPosition(miss);
     const angle = bridgeAngle(miss);
     const lip = boardPoint(angle, start.along, start.depth);
     const centre = chestOffset(miss, -angle);
-    const swing = progress(t, miss, catchTime);
+    const swing = progress(t, miss, slideEnd);
     return {
       x: x + (lip.x + centre.x - x) * (1 - swing) ** 3 - offset.x,
       y:
-        hangY -
-        sag -
-        (hangY - sag - lip.y - centre.y) *
-          (1 - swing) ** 2 *
-          (1 + 1.4 * swing) +
-        sag * progress(t, catchTime, release) ** 2 -
+        edgeY -
+        (edgeY - lip.y - centre.y) * (1 - swing) ** 2 * (1 + 1.4 * swing) +
+        slipDistance -
         offset.y,
     };
   }
 
-  // Gravity takes over on the same tick as the last slip. Keep the
-  // existing final reach so the first squash sample still reads as impact.
+  // Continue at the slide's exit speed, then accelerate under gravity.
+  // Keep the final extension into contact on the same three frames.
   const fall = progress(t, release, impact);
   const plunge = progress(t, impact - 0.1, impact);
-  const height = landing.y + finish.y - hangY;
-  const carry = (2 * sag * (impact - release)) / (release - catchTime);
+  const startY = edgeY + slipDistance;
+  const carry = (2 * slipDistance * (impact - release)) / (release - slideEnd);
+  const height = landing.y + finish.y - startY;
   return {
     x: x - offset.x,
     y:
-      hangY +
+      startY +
       carry * fall +
       (height - extension - carry) * fall ** 2 +
       extension * plunge ** 4 -

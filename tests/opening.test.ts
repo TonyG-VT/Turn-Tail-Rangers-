@@ -93,7 +93,7 @@ it("pushes the lever, takes up immediately and brakes only at the top", () => {
   expect(speeds.at(-1)).toBeLessThan(0.01);
 });
 
-it("loses a seam under the heels, stretches on one fixed wrist and slips in bursts", () => {
+it("loses a seam under the heels and slips down the deck in bursts", () => {
   const foot = (t: number, front: boolean) =>
     deckPosition(t).along + strugglePaw(openingFrame(t), front, true).x;
   expect(openingFrame(slip).lift).toBeGreaterThan(20);
@@ -121,10 +121,9 @@ it("loses a seam under the heels, stretches on one fixed wrist and slips in burs
       ),
     );
   expect(contacts(9.1)).toEqual([true, true, false, false]);
-  expect(contacts(yelp)).toEqual([true, true, false, false]);
-  expect(contacts(yelp + 1 / 30)).toEqual([true, true, false, false]);
-  expect(contacts(release)).toEqual([true, true, false, false]);
-  expect(contacts(release + 0.001)).toEqual([false, false, false, false]);
+  expect(contacts(gameTime(289))).toEqual([true, true, false, false]);
+  expect(contacts(gameTime(290))).toEqual([false, false, false, false]);
+  expect(contacts(yelp)).toEqual([false, false, false, false]);
 });
 
 // The painted torso is the visible root. The drawing origin also moves
@@ -141,8 +140,13 @@ function paintFrame(t: number, ram = false) {
   type MapPoint = (x: number, y: number) => { x: number; y: number };
   let point: MapPoint = (x, y) => ({ x, y });
   const stack: { point: MapPoint; alpha: number }[] = [];
-  const draws: { src: string; left: number; point: MapPoint; alpha: number }[] =
-    [];
+  const draws: {
+    src: string;
+    left: number;
+    point: MapPoint;
+    alpha: number;
+    rect: number[];
+  }[] = [];
   const gradient = () => ({ addColorStop() {} });
   const handler = {
     get: (target: object, key: PropertyKey) =>
@@ -176,8 +180,25 @@ function paintFrame(t: number, ram = false) {
           s = Math.sin(angle);
         point = (x, y) => old(c * x - s * y, s * x + c * y);
       },
-      drawImage(image: HTMLImageElement, left: number) {
-        draws.push({ src: image.src, left, point, alpha: this.globalAlpha });
+      transform(
+        a: number,
+        b: number,
+        c: number,
+        d: number,
+        e: number,
+        f: number,
+      ) {
+        const old = point;
+        point = (x, y) => old(a * x + c * y + e, b * x + d * y + f);
+      },
+      drawImage(image: HTMLImageElement, left: number, ...rect: number[]) {
+        draws.push({
+          src: image.src,
+          left,
+          rect,
+          point,
+          alpha: this.globalAlpha,
+        });
       },
     },
     handler,
@@ -200,69 +221,55 @@ function paintFrame(t: number, ram = false) {
   return draws;
 }
 
+const gameTime = (frame: number) => (frame - 9) / 30;
+
 function pupParts(t: number) {
   const draws = paintFrame(t);
   const rig = draws.filter((d) => d.src === "opening/pupRig");
-  const paws = rig.filter((d) => d.left === 894).map((d) => d.point(0, 0));
-  const head = draws
+  // The first sleeve draw for each paw starts at the hip or shoulder.
+  // A bent leg also draws a second sleeve from the elbow.
+  let start = 0;
+  const legs = rig.flatMap((draw, i) => {
+    if (draw.left !== 894) return [];
+    const joint = rig
+      .slice(start, i)
+      .find((d) => d.left === 424)!
+      .point(0, 0);
+    start = i + 1;
+    return [{ joint, pad: draw.point(0, 0), top: draw.point(0, -10) }];
+  });
+  const nose = draws
     .find((d) => d.src === "opening/turn" && d.left === 0)!
-    .point(224, 287);
-  const scarf = rig.find((d) => d.left === 833)!;
-  const body = rig.find((d) => d.left === 6)!.point;
-  const centre = body(0, 0),
-    nose = body(10, 0);
-  const angle =
-    (Math.atan2(nose.y - centre.y, nose.x - centre.x) * 180) / Math.PI;
-  return { paws, head, scarf, centre, angle };
+    .point(383, 192);
+  const centre = rig.find((d) => d.left === 6)!.point(0, 0);
+  return { legs, nose, centre };
 }
 
-it("hooks both forepaws over the beam and shows the blue bib below the chin throughout the hang", () => {
-  for (let i = 0; i <= 14; i++) {
-    const t = release - i / 30;
-    const { paws, scarf, head, centre } = pupParts(t);
-    expect(paws).toHaveLength(4);
-    for (const near of [true, false]) {
-      const frame = openingFrame(t);
-      const grip = strugglePaw(frame, true, near);
-      expect(grip.onWood).toBe(true);
-      expect(Math.abs(grip.bend)).toBeGreaterThan(1);
-      const foot = paws[near ? 3 : 1];
-      const along = (foot.x - hinge.x) / Math.cos((frame.lift * Math.PI) / 180);
-      expect(foot.y).toBeCloseTo(boardPoint(frame.lift, along).y, 6);
-      if (t >= 9.26) expect(along).toBeCloseTo(near ? 93 : 121, 6);
-    }
-    expect(scarf.alpha).toBe(1);
-    // The cream sprig occupies the lower triangle of the blue cloth.
-    const sprig = scarf.point(8, 9);
-    expect(sprig.y).toBeGreaterThan(head.y + 10);
-    expect(Math.abs(sprig.y - centre.y)).toBeLessThan(10);
-    expect(Math.abs(sprig.x - centre.x)).toBeLessThan(20);
-    expect(scarf.point(8, 18).y).toBeGreaterThan(sprig.y + 8);
-    expect(Math.abs(paws[0].x - paws[2].x)).toBeGreaterThan(16);
-  }
-});
-
-it("keeps the rump down, turns one way by at most five degrees per picture and releases clear of the head", () => {
-  let previous = pupParts(release).angle;
-  for (let i = 0; i <= 36; i++) {
-    const t = release + i / 120;
-    const { paws, head, angle } = pupParts(t);
-    expect(angle).toBeGreaterThanOrEqual(previous - 1e-6);
-    expect(angle - previous).toBeLessThanOrEqual(5 / 4);
-    expect(angle).toBeLessThan(-45);
-    previous = angle;
-    expect(paws).toHaveLength(4);
-    for (const paw of paws) {
-      // Allow the paw's width on the ear side or its depth below the jaw.
-      expect(
-        paw.x + 10 < head.x - 30 || paw.y - 10 > head.y + 8,
-        "clear at " + t,
-      ).toBe(true);
-      if (i < 36) expect(paw.y).toBeLessThan(landing.y);
-    }
-    if (i === 36) {
-      expect(paws[3].y).toBeCloseTo(landing.y, 6);
-      expect(paws[2].y).toBeCloseTo(landing.y, 6);
+it("draws four paws down under Crumb from the yelp through the landing", () => {
+  // Check the film frames and three intermediate game samples per frame.
+  for (let tick = 290 * 4; tick <= 309 * 4; tick++) {
+    const t = gameTime(tick / 4);
+    const { legs, nose, centre } = pupParts(t);
+    expect(legs).toHaveLength(4);
+    const shoulder = legs[1].joint;
+    for (const [i, { joint, pad, top }] of legs.entries()) {
+      const front = i % 2 === 1;
+      const near = i >= 2;
+      expect(strugglePaw(openingFrame(t), front, near).onWood).toBe(false);
+      expect(top.y).toBeGreaterThan(centre.y);
+      expect(top.y).toBeGreaterThan(shoulder.y);
+      expect(pad.x).toBeLessThan(nose.x);
+      expect(pad.y).toBeGreaterThan(joint.y);
+      const ground = landing.y - (near ? 0 : 4);
+      if (t < impact) {
+        expect(pad.y).toBeLessThan(ground);
+        // The legs slope slightly outward, with more drop than reach.
+        const reach = (pad.x - joint.x) * (front ? 1 : -1);
+        expect(reach).toBeGreaterThan(0);
+        expect(reach).toBeLessThan(pad.y - joint.y);
+      } else {
+        expect(pad.y).toBeCloseTo(ground, 6);
+      }
     }
   }
 });
@@ -277,21 +284,16 @@ it("never swings back from the first swing of the hips to touchdown", () => {
   expect(last.x).toBeLessThan(torso(miss).x);
 });
 
-it("accelerates straight down on every frame from last paw slip through touchdown", () => {
-  const frames = Math.round((impact - release) * 30);
-  expect(frames).toBeGreaterThanOrEqual(7);
-  expect(frames).toBeLessThanOrEqual(10);
-  expect(release + frames / 30).toBeCloseTo(impact, 8);
-  const start = torso(release);
-  expect(strugglePaw(openingFrame(release), true, true).onWood).toBe(true);
+it("leaves on yelp frame 290 and accelerates straight down to thump frame 309", () => {
+  expect(Math.floor(yelp * 30) + 9).toBe(290);
+  expect(release).toBe(gameTime(290));
+  expect(impact).toBe(gameTime(309));
+  const start = pupParts(release).centre;
   let last = start;
-  let dy = start.y - torso(release - 1 / 30).y;
-  for (let i = 1; i <= frames; i++) {
-    const pt = torso(release + i / 30);
-    const frame = openingFrame(release + i / 30);
-    for (const near of [true, false])
-      for (const front of [true, false])
-        expect(strugglePaw(frame, front, near).onWood).toBe(false);
+  let dy = start.y - pupParts(gameTime(289)).centre.y;
+  expect(dy).toBeGreaterThan(0);
+  for (let n = 291; n <= 309; n++) {
+    const pt = pupParts(gameTime(n)).centre;
     expect(pt.x).toBeCloseTo(start.x, 6);
     expect(pt.y - last.y).toBeGreaterThan(dy);
     dy = pt.y - last.y;
@@ -309,24 +311,7 @@ it("keeps the plant forceful when the camera samples just after impact", () => {
   }
 });
 
-it("sags through the hang and keeps accelerating to the original landing", () => {
-  expect(tilt(release, 48)).toBeLessThan(-80);
-  let last = torso(miss);
-  for (let i = 1; i <= 60; i++) {
-    const pos = torso(miss + ((release - miss) * i) / 60);
-    expect(pos.y).toBeGreaterThan(last.y);
-    last = pos;
-  }
-  let dy = 0;
-  const start = torso(release),
-    end = torso(impact);
-  for (let i = 1; i <= 40; i++) {
-    const pt = torso(release + ((impact - release) * i) / 40);
-    expect(pt.x).toBeCloseTo(start.x + ((end.x - start.x) * i) / 40, 6);
-    expect(pt.y - last.y).toBeGreaterThan(dy);
-    dy = pt.y - last.y;
-    last = pt;
-  }
+it("plants his feet and settles on the original landing mark", () => {
   expect(fallPose(impact).extend).toBe(1);
   expect(fallPose(impact + 0.1).extend).toBe(0);
   for (let i = 0; i <= 8; i++) {

@@ -13,6 +13,10 @@ import { pos } from "./navigation";
 import {
   type Friend,
   start,
+  aimBrack,
+  switchBrack,
+  retry,
+  rushing,
   reflecting,
   restoreFight,
   type Route,
@@ -233,6 +237,57 @@ export class Journey {
         if (data.hero === "snack") data.hero = undefined;
         if (data.buddy === "flame") data.buddy = undefined;
       }
+      if (data.inFight && data.fight.boss) {
+        data.fight = restoreFight(
+          data.fight,
+          run.rows?.find((row: Evidence) => row.step === 2)?.outside,
+        );
+        if (data.mode === "plan") {
+          if (
+            data.buddy === "flame" &&
+            data.fight.friend === "pup" &&
+            data.fight.bell
+          )
+            data.fight = aimBrack(data.fight, "bell", true);
+          data.line = rushing(data.fight)
+            ? "heavyA"
+            : data.fight.bell
+              ? "bell"
+              : data.fight.route === "mirror"
+                ? "mirrorReady"
+                : "spring";
+        }
+      }
+      if (run.task?.step === 1 || run.task?.step === 2) {
+        learn.resumeRescueTask(run.task);
+        if (data.mode === "math") data.line = run.task.prompt;
+        if (run.task.step === 1 && data.mode === "lost") {
+          data.mode = "math";
+          data.line = run.task.prompt;
+        }
+      }
+      // A legacy wheel could be powered with Crumb waiting below.
+      if (
+        data.area === "mill" &&
+        run.lifted &&
+        !run.recruit &&
+        data.mode === "roam"
+      ) {
+        data.mode = "scene";
+        data.line = "lever";
+        run.page = "lift";
+      }
+      if (
+        data.area === "bridge" &&
+        run.recruit &&
+        !run.safe &&
+        data.mode === "roam" &&
+        !run.expedition?.view
+      ) {
+        run.page = "brack";
+        data.mode = "scene";
+        data.line = "brack";
+      }
       // Keep old checkpoints playable after removing the bridge repair.
       run.millHp ??= 10;
       // Continue goes to the first choice if a new or legacy save was
@@ -246,10 +301,7 @@ export class Journey {
         data.line = "brack";
       }
       if (data.line === "wood") data.line = "follow";
-      if (
-        data.mode === "plan" &&
-        ((data.fight.boss && reflecting(data.fight)) || data.hero === "guard")
-      ) {
+      if (data.mode === "plan" && data.hero === "guard") {
         data.hero = data.buddy = undefined;
         data.line = reflecting(data.fight)
           ? data.fight.boss
@@ -286,6 +338,7 @@ export class Journey {
       this.hoist = +run.lifted;
       this.rescuing = false;
       this.liftUp = 0;
+      g.rescueMotion = undefined;
       g.active = undefined;
       g.cancelWalk();
       g.keys.clear();
@@ -313,6 +366,7 @@ export class Journey {
     this.hoist = this.liftUp = 0;
     this.rescuing = false;
     this.run.seed = slot === "home" ? this.run.seed : 8;
+    g.rescueMotion = undefined;
     g.active = undefined;
     g.cancelWalk();
     g.keys.clear();
@@ -432,7 +486,8 @@ export class Journey {
     const earned = r.rows.find((row) => row.step === step);
     if (earned) {
       if (move === "lift") {
-        this.g.show("roam", "lever");
+        r.lifted = true;
+        this.page("lift", "lever");
         return;
       }
       this.g.power(move, earned.outside);
@@ -446,18 +501,9 @@ export class Journey {
       return;
     }
     r.task =
-      step === 0 && move !== "lift"
-        ? learn.gateRefill(move, r.session, r.seed)
-        : learn.request(
-            step,
-            move,
-            r.session,
-            r.seed,
-            this.history,
-            this.slot === "home",
-            r.level,
-            this.problems.answered,
-          );
+      step === 0
+        ? learn.gateRefill(move as Route, r.session, r.seed)
+        : learn.rescueTask(step, move, r.session, r.seed);
     this.g.show("math", r.task.prompt as Line);
   }
   moveSpark(action: string) {
@@ -469,21 +515,10 @@ export class Journey {
       const { move } = t;
       r.task = undefined;
       if (move === "lift") {
-        sound.hush();
-        r.lifted = true;
-        sound.fx("flip");
-        g.animate(
-          1650,
-          (u) => {
-            this.hoist = u;
-            if (u > 0.6 && u < 0.8) g.sparks(pos(800, 210), 0x54e4ff, 1);
-          },
-          () => {
-            this.hoist = 1;
-            g.show("roam", "lever");
-            g.ui.toast("lever", "lever");
-          },
-        );
+        g.rescueBeat("power", 1550, "flip", () => {
+          r.lifted = true;
+          this.page("lift", "lever");
+        });
       } else g.power(move, learn.shape(t).left);
       return;
     }
@@ -496,6 +531,9 @@ export class Journey {
       else learn.transfer(t, n);
     } else if (cmd === "back") learn.transfer(t, n, true);
     else if (cmd === "check" && t.makeTen) learn.checkGlove(t);
+    else if (cmd === "digit") learn.enterDigit(t, n);
+    else if (cmd === "erase") learn.eraseDigit(t);
+    else if (cmd === "check") learn.checkTotal(t);
     else if (cmd === "answer") learn.submit(t, n);
     else if (cmd === "swap") learn.reverse(t);
     else if (cmd === "tip") learn.help(t);
@@ -563,24 +601,19 @@ export class Journey {
     const g = this.g;
     g.cancelWalk();
     sound.fx("woof");
-    g.setArea("bridge", pos(215, 574));
-    g.pet = pos(315, 582);
-    g.show("roam", "follow");
-    g.ui.toast("follow", "pup");
+    g.setArea("bridge", pos(927, 550));
+    this.page("brack");
   }
   boss() {
     const g = this.g;
     g.setArea("bridge", pos(927, 550));
     g.pet = pos(1005, 586);
-    g.fight = start(
-      true,
-      (g.charm ? 1 : 0) + (g.store ? 1 : 0) + (g.assisted ? 3 : 0),
-      "pup",
-      true,
-      this.run.reeds?.worn,
-    );
-    g.fight.hp = this.run.millHp;
+    g.fight =
+      g.fight.boss && g.fight.outcome === "lost"
+        ? retry(g.fight)
+        : start(true, 0, "pup", true, this.run.reeds?.worn);
     g.fight.berry = g.berry;
+    this.run.millHp = g.fight.max;
     g.inFight = true;
     g.mirrored = false;
     g.hero = undefined;
@@ -1010,34 +1043,10 @@ export class Journey {
       case "finish":
         g.seen.add(g.lastRoute!);
         sound.fx("woof");
-        if (!r.lifted) this.page("lift");
-        else {
-          sound.fx("leap");
-          this.rescuing = true;
-          g.animate(
-            2500,
-            (u) => {
-              this.liftUp = u;
-            },
-            () => {
-              this.rescuing = false;
-              this.liftUp = 0;
-              r.recruit = true;
-              g.sparks(pos(790, 262), 0xf7cd50, 48);
-              sound.fx("win");
-              this.page("meet");
-            },
-          );
-        }
+        this.page("lift", r.lifted ? "lever" : "lift");
         break;
       case "guardian":
-        if (!r.recruit || r.safe) return true;
-        if (this.slot === "home" && !g.trail.s.earned.includes("dockOrder")) {
-          g.trail.s.earned.push("dockOrder");
-          g.trail.bridgePractice(1);
-          return true;
-        }
-        this.page("brack");
+        if (r.recruit && !r.safe) this.page("brack");
         break;
       default:
         return false;
@@ -1195,7 +1204,16 @@ export class Journey {
         g.show("roam", "start");
         return true;
       case "powerLift":
-        this.ask(1, "lift");
+        if (g.mode === "scene" && r.page === "lift" && !r.lifted)
+          g.rescueBeat("lower", 1950, "woof", () => this.ask(1, "lift"));
+        return true;
+      case "pullHandle":
+        if (g.mode === "scene" && r.page === "lift" && r.lifted && !r.recruit)
+          g.rescueBeat("hoist", 2750, "leap", () => {
+            r.recruit = true;
+            sound.fx("win");
+            this.page("meet");
+          });
         return true;
       case "nickname":
         r.name = value;
@@ -1221,23 +1239,22 @@ export class Journey {
         this.save();
         return true;
       case "target":
-        if (g.mode === "plan") {
-          g.fight.aimBell = value === "bell" && !!g.fight.bell;
-          g.ui.render();
-          this.save();
-        }
-        return true;
+      case "petTarget":
       case "switch":
-        if (
-          g.mode === "plan" &&
-          !reflecting(g.fight) &&
-          g.fight.boss &&
-          !g.fight.switched
-        ) {
-          g.fight.friend = g.fight.friend === "pup" ? r.starter : "pup";
-          g.fight.switched = g.fight.leap = true;
-          g.buddy = undefined;
-          sound.fx("found");
+        if (g.mode === "plan" && g.fight.boss) {
+          if (cmd === "switch") {
+            g.fight = switchBrack(g.fight, r.starter);
+            g.buddy = undefined;
+          } else if (value === "boss" || (value === "bell" && g.fight.bell)) {
+            g.fight = aimBrack(g.fight, value, cmd === "petTarget");
+            if (
+              !g.fight.friendBell &&
+              g.fight.friend === "pup" &&
+              g.buddy === "flame"
+            )
+              g.buddy = undefined;
+          }
+          sound.fx(cmd === "switch" ? "found" : "tap");
           g.ui.render();
           this.save();
         }
@@ -1257,12 +1274,10 @@ export class Journey {
       r.millHp = 10;
       if (id === "leave") {
         g.inFight = false;
-        g.setArea("bridge", pos(519, 562));
-        g.show("roam", "brack");
-      } else {
-        g.assisted = id === "assist";
-        this.boss();
-      }
+        this.page("meet");
+      } else if (id === "assist" && g.losses >= 2) {
+        g.rescueBeat("guard", 2100, "guard", () => g.show("lost", "lostBoss"));
+      } else if (id === "retry") this.boss();
       return true;
     }
     return false;

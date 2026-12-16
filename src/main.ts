@@ -1,3 +1,4 @@
+import type { RescueFrame } from "./rescueStage";
 import { EndingPlayer, endingArt } from "./endingPlayer";
 import { OpeningPlayer } from "./openingPlayer";
 import { cels } from "./openingStage";
@@ -14,7 +15,8 @@ import {
   takeJacket,
   opening,
   missedTurn,
-  missCost,
+  aimBrack,
+  needsRefill,
   reflecting,
   flip,
   friends,
@@ -43,6 +45,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 
 const preloadNames = [
   ...endingArt,
+  "ending/deck",
   ...cels.map((name) => "opening/" + name),
   "lodge",
   "bun",
@@ -439,7 +442,7 @@ export class Millbrook extends Phaser.Scene {
     if (this.area === "mill") {
       add(
         "finish",
-        this.j.run.lifted ? "Pull the lever" : "Look for Crumb",
+        this.j.run.lifted ? "Pull the lift handle" : "Look for Crumb",
         56,
         this.lastRoute === "spring" ? 698 : 875,
         276,
@@ -1089,8 +1092,15 @@ export class Millbrook extends Phaser.Scene {
       if (id === "guard") return this.turn("guard", "bite");
       if (!this.fight.boss && (id === "flame" || id === "snack")) return;
 
-      if (id === "go" && this.hero && this.buddy)
+      if (id === "go" && this.hero && this.buddy && this.fight.aimed)
         return this.turn(this.hero, this.buddy);
+      if (
+        id === "flame" &&
+        this.fight.friend === "pup" &&
+        this.fight.bell &&
+        this.fight.leap
+      )
+        this.fight = aimBrack(this.fight, "bell", true);
       if (
         id === "strike" ||
         (id === "snack" && this.fight.snack && this.fight.hp < this.fight.max)
@@ -1125,8 +1135,25 @@ export class Millbrook extends Phaser.Scene {
     const spring = id === "spring",
       item = this.objects[spring ? "boost" : "reflect"],
       base = spring ? this.pad : this.mirror;
-    sound.fx("flip");
     this.fight = flip(this.fight, id, bonus);
+    if (this.fight.boss) {
+      this.rescueBeat(
+        "refill",
+        1550,
+        "flip",
+        () =>
+          this.show(
+            "plan",
+            rushing(this.fight) ? "heavyA" : spring ? "spring" : "mirrorReady",
+          ),
+        {
+          title: spring ? "Springboard" : "Mirror",
+          detail: spring ? "−" + bonus + " ♥ Brack" : "+" + bonus + " shield",
+        },
+      );
+      return;
+    }
+    sound.fx("flip");
     this.animate(
       980,
       (t) => {
@@ -1174,80 +1201,159 @@ export class Millbrook extends Phaser.Scene {
     this.ui.number(p, (move ? move + " " : "") + "−" + n, "#fff4a4");
     if (pref.motion && this.fight.boss) this.cameras.main.shake(100, 0.004);
   }
-  missedAnswer() {
-    const r = this.j.run,
-      task = r.task!,
-      mill = task.step === 1;
-    const a = { ...this.avatar },
-      b = { ...this.pet },
-      origin = mill ? pos(742, 183) : pos(1235, 523);
-    const before = mill ? r.millHp : this.fight.hp;
-    const damage = Math.min(before, missCost(task.step));
-    const next = mill ? this.fight : missedTurn(this.fight);
-    const lost = before === damage;
-    // Checkpoint the response and its consequence together, even during the lunge.
-    if (!mill && !this.fight.boss) {
-      // A protected miss spends the posted response without clearing the board.
-      this.fight = next;
-      sound.fx("guard");
-      this.line = task.prompt as Line;
-      this.ui.render();
-      this.ui.announce(this.line);
-      this.j.first(this.line);
-      this.j.save();
-      return;
-    }
-    const old = this.fight;
-    this.fight = next;
-    if (mill) r.millHp -= damage;
-    this.mode = lost ? "lost" : "math";
-    this.line = lost
-      ? mill
-        ? "lostLift"
-        : "lostCharge"
-      : (task.prompt as Line);
-    this.j.save();
-    this.fight = old;
-    if (mill) r.millHp = before;
-    let hit = false;
-    sound.fx("alarm");
+  // The game clock owns each motion. Only the action that started it
+  // can advance the rules once the last pose is reached.
+  rescueMotion?: Partial<RescueFrame> & { title?: string; detail?: string };
+  rescueBeat(
+    beat: RescueFrame["beat"],
+    ms: number,
+    effect: string,
+    end: () => void,
+    extra: Partial<RescueFrame> & { title?: string; detail?: string } = {},
+  ) {
+    const shot = (this.rescueMotion = { ...extra, beat, u: 0 });
+    sound.fx(effect);
+    let contact = false;
     this.animate(
-      1710,
-      (t) => {
-        const u = clamp((t - 0.09) / 0.72, 0, 1);
-        const dash = arc(u) ** 3;
-        this.place(
-          this.heroArt,
-          pos(a.x - 14 * dash, a.z),
-          "h12",
-          false,
-          dash * 13,
-        );
-        this.place(this.fox, b, "fox", false, dash * 7);
-        this.place(
-          this.bug,
-          pos(mix(origin.x, a.x + 36, dash), mix(origin.z, a.z, dash)),
-          mill ? "wings" : "charge",
-          false,
-          arc(u) * 6,
-          mill ? 0.75 : 1.2,
-        );
-        if (!hit && u >= 0.47) {
-          hit = true;
-          this.fight = next;
-          if (mill) r.millHp -= damage;
-          this.ui.render();
-          this.impact(pos(a.x, a.z - 38), damage);
-          this.ui.number(pos(a.x, a.z + 37), "You lost your turn!", "#ffecd0");
+      ms,
+      (u) => {
+        shot.u = u;
+        if (!contact && u >= (beat === "guard" ? 0.91 : 0.5)) {
+          contact = true;
+          if (beat === "pounce" || (beat === "pair" && extra.dropped))
+            sound.fx("found");
+          if (beat === "guard" || extra.shell) sound.fx("guard");
+          if (beat === "hoist" || beat === "lower") sound.fx("woof");
         }
       },
       () => {
-        if (!lost) this.show("math", task.prompt as Line);
-        else if (!mill) this.finishBattle(true);
-        else {
-          sound.fx("lose");
-          this.show("lost", "lostLift");
-        }
+        this.rescueMotion = undefined;
+        end();
+      },
+    );
+  }
+  missedAnswer() {
+    const task = this.j.run.task!;
+    const boss = task.step === 2;
+    const before = this.fight.hp;
+    if (task.step !== 1) this.fight = missedTurn(this.fight);
+    const lost = boss && !this.fight.hp;
+    this.line = lost ? "lostCharge" : (task.prompt as Line);
+    if (lost) this.mode = "lost";
+    // Persist one response with its cost before playing the reply.
+    this.j.save();
+    if (boss) {
+      const cost = before - this.fight.hp;
+      this.rescueBeat(
+        "reply",
+        1100,
+        cost ? "hurt" : "guard",
+        () =>
+          lost
+            ? this.finishBattle(true)
+            : this.show("math", task.prompt as Line),
+        {
+          blocking: !cost,
+          title: "Brack",
+          detail: cost ? "−" + cost + " ♥" : "Blocked",
+        },
+      );
+      return;
+    }
+    sound.fx("guard");
+    this.ui.render();
+    this.ui.announce(this.line);
+    this.j.first(this.line);
+  }
+  private brackTurn(hero: Hero, pet: Pet, hit: ReturnType<typeof resolve>) {
+    const f = this.fight,
+      next = hit.next,
+      rush = rushing(f);
+    const guarding = hero === "guard",
+      dropped = !!f.bell && !next.bell;
+    const pounce = pet === "flame" && f.friend === "pup";
+    const scrape = !rush && rushing(next);
+    const finish = () => {
+      this.fight = next;
+      this.afterTurn();
+    };
+    const reply = () => {
+      // Keep the before/after hearts and the pin in sync with the blows.
+      this.fight = {
+        ...f,
+        enemy: next.enemy,
+        bell: next.bell,
+        hp: f.hp + hit.heal,
+      };
+      if (scrape)
+        return this.rescueBeat("scrape", 1700, "alarm", finish, {
+          rush: true,
+          title: "Brack",
+          detail: "Rush → Crumb   −5 ♥",
+        });
+      const shell = !!hit.absorb && f.pin === "shell" && !!f.route;
+      this.rescueBeat(
+        rush ? "rush" : "reply",
+        1560,
+        hit.hurt ? "hurt" : "guard",
+        finish,
+        {
+          shell,
+          blocking: guarding || hit.skip || (!!hit.absorb && !shell),
+          title: shell
+            ? "Shell pin"
+            : guarding
+              ? "Guard"
+              : rush
+                ? "Rush"
+                : "Brack",
+          detail: hit.skip
+            ? "Dodged!"
+            : hit.hurt
+              ? "−" + hit.hurt + " ♥"
+              : "Blocked " + (hit.block || hit.absorb),
+        },
+      );
+    };
+    if (guarding && rush) {
+      // The unchanged retreat shot begins on the other side of contact.
+      return this.rescueBeat("guard", 2130, "guard", finish, {
+        title: "Guard",
+        detail: "Swinging wall",
+        blocking: true,
+      });
+    }
+    if (guarding) return reply();
+    const damage = hit.arrows
+      .filter((a) => a.target === "body")
+      .reduce((n, a) => n + a.damage, 0);
+    this.rescueBeat(
+      pounce ? "pounce" : "pair",
+      1590,
+      pounce ? "leap" : hero === "snack" ? "heal" : "strike",
+      reply,
+      {
+        dropped,
+        aimBell: f.aimBell,
+        friendBell: f.friendBell,
+        snack: hero === "snack",
+        title: pounce
+          ? "Pounce!"
+          : hero === "snack"
+            ? "Snack"
+            : f.route === "spring"
+              ? "Springboard"
+              : "Strike",
+        detail: [
+          dropped
+            ? "Bell down!"
+            : f.bell
+              ? next.bell < f.bell
+                ? "Bell −" + (f.bell - next.bell)
+                : "Blocked"
+              : "",
+          damage ? "Brack −" + damage + " ♥" : "",
+        ].join(" "),
       },
     );
   }
@@ -1256,6 +1362,10 @@ export class Millbrook extends Phaser.Scene {
       hit = resolve(f, hero, pet),
       leap = pet === "flame",
       power = hero === "strike" && f.route === "spring";
+    if (f.boss) {
+      this.hero = this.buddy = undefined;
+      return this.brackTurn(hero, pet, hit);
+    }
     const target = pos(1214, 455),
       bellAim = pos(1352, 444),
       a = { ...this.avatar },
@@ -1575,7 +1685,7 @@ export class Millbrook extends Phaser.Scene {
   }
   afterTurn(cracked = false) {
     if (this.fight.outcome) this.finishBattle();
-    else if (this.fight.round === 2 && !this.fight.route)
+    else if (needsRefill(this.fight))
       this.show(
         "choose",
         this.fight.boss ? "chooseBoss" : cracked ? "charmCrack" : "choosePower",
@@ -1598,7 +1708,9 @@ export class Millbrook extends Phaser.Scene {
           ? reflecting(this.fight)
             ? "heavyB"
             : "heavyA"
-          : "again",
+          : this.fight.bell
+            ? "bell"
+            : "again",
       );
   }
   barrier(p: Point) {
@@ -1618,6 +1730,10 @@ export class Millbrook extends Phaser.Scene {
       if (!this.fight.boss) this.wins++;
       this.losses = 0;
       this.sparks(this.avatar, 0xffd12f, 75);
+    }
+    if (lost && this.fight.boss) {
+      this.show("lost", missed ? "lostCharge" : "lostBoss");
+      return;
     }
     if (!lost && this.fight.boss) {
       this.bug.body.setAngle(0);
@@ -2278,10 +2394,12 @@ export class Millbrook extends Phaser.Scene {
       if (this.mode === "roam") this.move(delta);
       this.nav.grid.warm(this.avatar.x, this.avatar.z, 350);
     }
-    this.cameraFrame(delta);
-    this.floor.clear();
-    this.graph.clear();
-    this.drawWorld();
+    if (!this.ui.rescueCanvas) {
+      this.cameraFrame(delta);
+      this.floor.clear();
+      this.graph.clear();
+      this.drawWorld();
+    }
     const seq = this.active;
     if (seq) {
       const u = clamp((this.timeNow - seq.at) / seq.duration, 0, 1);

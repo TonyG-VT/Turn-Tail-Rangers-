@@ -63,6 +63,10 @@ const dialogue = {
 // Keep checking the archived takes of replaced recordings
 // against the original fingerprints alongside all the unchanged recordings.
 const archived = new Map([
+  ["heavyA.mp3", "b6/"],
+  ["lever.mp3", "b6/"],
+  ["liftPower.mp3", "b6/"],
+  ["lift.mp3", "b6/"],
   ["nell.mp3", "b3/"],
   ["brack.mp3", "b3/"],
   ["wonBoss.mp3", "b3/"],
@@ -71,6 +75,9 @@ const archived = new Map([
   ["chest.mp3", "b4/"],
 ]);
 const added = new Set([
+  "mirrorReady.mp3",
+  "bellSparks.mp3",
+  "liftSparks.mp3",
   "nellCliff.mp3",
   "nellLongWay.mp3",
   "latchHint.mp3",
@@ -147,6 +154,17 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    mirrorReady:
+      "8307df34358256079cc0dc15c6e325e04c9a34fab5f2f3f280409d907eea3a3a",
+    heavyA: "d83ef49e9675e85db17b1bb6a8691399e93cf52140c3c5d69cf743819cc7cda3",
+    bellSparks:
+      "eed27b4e4fab929d971b82b2d85392c74af7b39136fb6ab68e586f6ea5d33024",
+    lever: "9eea9fb92e2e80f2cb83c7ff47b0d9bf9da360ecd5918123d7c36ac606164e8c",
+    liftPower:
+      "5edb4a7b191658cb9f3a36cd9d3b2a6ba003c39e581704e69499280a90f400d3",
+    liftSparks:
+      "f63b26fdc74533a1a4bd779b9d4cc6be1a1b1ff927ace49acbc63d429f68d021",
+    lift: "0c84a20f3caad087481a17ae001730d23a7150d4844c64b391e149da5e634a12",
     journal: "14ee34630829a3886264a934643e06d5cf79cada66e7ca8412ebd9db4ce620da",
     nell: "512918b7010c28a51913194abce376a679bc142ca5cb9c10e8b12f9d8c27552c",
     chest: "43a12daa59cb32a6dd4e25a1e2e76d75c67647063d684e5c1b6817723d58ee76",
@@ -187,7 +205,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     pinHook: "5018072c3922d63c4076b98c7e7a9983c23f598007470c5448a50ea70b7c25c6",
     reedWheel:
       "3fa2a9c9a8c9790abacc10a08a86fc78fcdf2c91a256f1c1232d5fdd6e1b42f7",
-    brack: "7809f2afd46f57557612aeb9ec55ec6a508217b43ec22ddb8129b4d98e4b941b",
+    brack: "189726bfec99dd4546c6e92f1045075b9788580ba0a5745d62a2799fea754e2d",
     wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
     nellCliff:
       "9a695cb9a69624ba1805c53a834abd070bdf86965c783ad86afc4d84be7fca20",

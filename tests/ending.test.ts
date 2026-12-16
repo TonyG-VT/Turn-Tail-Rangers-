@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { flip, resolve, start } from "../src/battle";
+import { rescueMarks } from "../src/rescue";
+import { aimBrack, flip, resolve, start } from "../src/battle";
 import {
   arrival,
   bakeryVisible,
@@ -98,17 +99,22 @@ it("Nell gives her glove once when she points out the basket", () => {
   expect(spoken).toEqual(["nell", "field"]);
 });
 
-it("Pounce, Mirror and the last hit lead through the two hinges, Nell, the latch and train to Otto", () => {
+it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the latch and train to Otto", () => {
   const { g, spoken, canvas } = game();
   g.j.run.recruit = true;
   g.j.page("brack");
-  expect(story(g, "")).toContain("charging at Crumb");
+  expect(story(g, "")).toContain("rush at Crumb");
   g.act("face");
   expect(g.fight).toMatchObject({ hp: 10, boss: true, bell: 3 });
-  const pounce = resolve(g.fight, "strike", "flame").next;
+  const pounce = resolve(
+    aimBrack(g.fight, "bell", true),
+    "strike",
+    "flame",
+  ).next;
   expect(pounce.bell).toBe(0);
-  g.fight = resolve(flip(pounce, "mirror", 2), "guard", "bite").next;
-  for (let i = 0; i < 4; i++) g.fight = resolve(g.fight, "strike", "bite").next;
+  g.fight = flip(pounce, "mirror", 2);
+  for (let i = 0; i < 3; i++) g.fight = resolve(g.fight, "strike", "bite").next;
+  g.fight = resolve(g.fight, "guard", "bite").next;
   expect(g.fight.outcome).toBe("won");
   g.afterTurn();
   expect(g.inFight).toBe(false);
@@ -712,8 +718,65 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         expect(g.j.active).toBe(starter);
         g.interact("finish");
         expect(r.page).toBe("lift");
-        g.j.boss();
+        const act = (...actions: string[]) => actions.forEach((a) => g.act(a));
+        act("pullHandle");
+        expect(r.recruit).toBe(false);
+        act("powerLift", "spark:0", "spark:1", "digit:1", "digit:5", "check");
+        expect(g.line).toBe("doubleTwo");
+        expect(r.millHp).toBe(10);
+        expect(r.task?.responses).toHaveLength(1);
+        act("spark:2", "spark:3", "spark:4", "digit:1", "digit:3", "check");
+        expect(r.task?.stage).toBe("done");
+        act("releasePower");
+        expect(g.line).toBe("lever");
+        expect(r.lifted).toBe(true);
+        expect(r.recruit).toBe(false);
+        act("pullHandle");
+        expect(r.page).toBe("meet");
+        expect(r.recruit).toBe(true);
+        const marks = choice === "high" ? 5 : 6;
+        expect(rescueMarks(r, g.jacket)).toEqual({ starter: marks, pup: 0 });
+        act("nickname:Scout", "toBridge");
+        expect(r.name).toBe("Scout");
+        expect(r.page).toBe("brack");
+        act("face");
         expect(g.fight.pin).toBe(choice === "high" ? undefined : "shell");
+        expect(g.fight).toMatchObject({ hp: 10, enemy: 24, friend: "pup" });
+        act("target:boss", "strike", "flame", "go");
+        expect(g.mode).toBe("choose");
+        expect(g.fight).toMatchObject({ hp: 8, enemy: 22, bell: 0 });
+        act(
+          "spring",
+          "spark:0",
+          "spark:1",
+          "spark:2",
+          "digit:1",
+          "digit:2",
+          "check",
+          "releasePower",
+        );
+        expect(g.fight.enemy).toBe(20);
+        expect(rescueMarks(r, g.jacket)).toEqual({
+          starter: marks + 1,
+          pup: 1,
+        });
+        act("strike", "bite", "go");
+        expect(g.fight).toMatchObject({
+          hp: choice === "high" ? 6 : 8,
+          enemy: 15,
+          shield: 0,
+        });
+        act("strike", "bite", "go");
+        expect(g.line).toBe("heavyA");
+        expect(g.fight.enemy).toBe(10);
+        act("guard");
+        expect(g.fight).toMatchObject({ enemy: 7, outcome: "won" });
+        expect(g.line).toBe("wonBoss");
+        expect(r.page).toBe("victory");
+        expect(rescueMarks(r, g.jacket)).toEqual({
+          starter: marks + 4,
+          pup: 4,
+        });
       },
     );
   }

@@ -1,9 +1,11 @@
+import { onRamp, drawRamp, rampUI } from "./rescueUI";
+import { rescueMarks } from "./rescue";
 import { startArt } from "./startArt";
 import "./gate.css";
 import { catalog, bindCatalog } from "./catalog";
 import "./extra.css";
 import { board, story, controls, report } from "./screens";
-import { friends, strikeName } from "./battle";
+import { friends } from "./battle";
 import { slotNames } from "./journey";
 import {
   createElement,
@@ -43,7 +45,7 @@ import {
 import type { Millbrook } from "./main";
 import { image, sound, preferences as pref, type Line } from "./sound";
 import { type Point, pos } from "./navigation";
-import { intent, moveDamage, resolve, rushing } from "./battle";
+import { intent, resolve, rushing } from "./battle";
 import lines from "./lines.json";
 const icons = {
   Settings,
@@ -270,7 +272,7 @@ export class Interface {
           : g.area === "mill" && g.j.run.lifted
             ? "lever"
             : goals[g.goal];
-    } else if (g.mode === "plan") {
+    } else if (g.mode === "plan" && !g.fight.boss) {
       id =
         g.hero && g.buddy
           ? "go"
@@ -472,7 +474,9 @@ export class Interface {
   field() {
     const g = this.g;
     const mission =
-      g.goal === "finish" && g.j.run.lifted ? "Pull the lever" : names[g.goal];
+      g.goal === "finish" && g.j.run.lifted
+        ? "Pull the lift handle"
+        : names[g.goal];
     const quest = button(
       "goal",
       "quest",
@@ -568,162 +572,13 @@ export class Interface {
         </div>
       </section>`;
   }
-  plans() {
-    const g = this.g,
-      f = g.fight,
-      heavy = intent(f) === 5,
-      mirror = f.route === "mirror" && !f.reflected,
-      damage = moveDamage(f, g.hero);
-    const move = (
-      act: string,
-      name: string,
-      art: string,
-      sub: string,
-      off = false,
-    ) =>
-      button(
-        act,
-        "move " + (act === g.hero || act === g.buddy ? "selected" : ""),
-        name,
-        pic(art) +
-          "<b>" +
-          name +
-          "</b><small>" +
-          sub +
-          "</small><i>" +
-          icon("Check", 16) +
-          "</i>",
-        off
-          ? "disabled"
-          : 'aria-pressed="' + (act === g.hero || act === g.buddy) + '"',
-      );
-    const h =
-      move("strike", strikeName, "glove", damage.strike + " damage") +
-      move(
-        "guard",
-        "Guard",
-        "shield",
-        heavy && mirror ? "Reflect!" : "Block up to 3",
-      ) +
-      move(
-        "snack",
-        "Snack",
-        "berry",
-        !f.snack
-          ? "Used"
-          : f.hp === f.max
-            ? "Full"
-            : f.berry
-              ? "Heal 4"
-              : "Heal 3",
-        !f.snack || f.max === f.hp,
-      );
-    const [name, basic, special, sub, iconKey] = friends[f.friend];
-    const friend = f.friend === "pup" ? g.j.run.name : name;
-    let effect = sub;
-    if (!f.leap) effect = "Used";
-    else if (f.friend === "pup" && !f.bell) effect = "Bell down";
-    else if (f.friend === "fox") effect = damage.flame + " damage";
-    else if (f.friend === "turtle" && !damage.flame) effect = "3 shield";
-    const b =
-      move("bite", basic, f.friend, damage.bite + " damage") +
-      move(
-        "flame",
-        special,
-        iconKey,
-        effect,
-        !f.leap || (f.friend === "pup" && !f.bell),
-      );
-    const boss = f.boss
-      ? '<div class="aim">' +
-        (f.bell && f.friend === "pup" && !g.hero && !g.buddy
-          ? '<div class="bellHelp">' + lines.bell + "</div>"
-          : "") +
-        button(
-          "target:boss",
-          "target " + (!f.aimBell ? "on" : ""),
-          "Aim at Brack",
-          pic("ram") + "Brack",
-        ) +
-        (f.bell
-          ? button(
-              "target:bell",
-              "target " + (f.aimBell ? "on" : ""),
-              "Aim at bell",
-              pic("bell") + "Bell · " + f.bell,
-            )
-          : "<b>Bell down</b>") +
-        (!f.switched
-          ? button(
-              "switch",
-              "target",
-              "Switch companion",
-              pic(g.j.run.starter) + "Switch",
-            )
-          : "") +
-        "</div>"
-      : "";
-    let preview = !g.hero
-      ? "Pick your move"
-      : !g.buddy
-        ? "Pick " + friend + "’s move"
-        : "";
-    if (g.hero && g.buddy) {
-      const r = resolve(f, g.hero, g.buddy);
-      preview = !r.next.enemy
-        ? "This wins the fight!"
-        : !r.next.hp
-          ? "You’ll run out of hearts!"
-          : r.hit +
-            r.bite +
-            " damage • " +
-            (r.hurt
-              ? "Lose " + r.hurt + (r.hurt === 1 ? " heart" : " hearts")
-              : "No hearts lost");
-    }
-    return (
-      boss +
-      '<div class="intent ' +
-      (heavy ? "danger" : "") +
-      '">' +
-      icon(heavy ? "AlertTriangle" : "Flame", 21) +
-      "<span>" +
-      (heavy && mirror
-        ? lines[f.boss ? "heavyB" : "reflect"]
-        : heavy
-          ? f.boss
-            ? "Brack’s about to charge!"
-            : "The beetle’s about to charge!"
-          : (f.boss ? "Brack" : "The beetle") + " is about to headbutt you!") +
-      " <b>−" +
-      (intent(f) + (f.bell ? 1 : 0)) +
-      "</b></span>" +
-      voice() +
-      "</div>" +
-      '<div class="battleBar"><div class="moves"><strong>Ranger</strong>' +
-      h +
-      '</div><div class="moves pet"><strong>' +
-      friend +
-      "</strong>" +
-      b +
-      '</div><div class="confirm"><span>' +
-      preview +
-      "</span>" +
-      button(
-        "go",
-        "gold go",
-        "Go!",
-        "Go!" + icon("ChevronsUp", 27),
-        g.hero && g.buddy ? "" : "disabled",
-      ) +
-      "</div></div>"
-    );
-  }
+  rescueCanvas?: HTMLCanvasElement;
   render() {
     const g = this.g;
     const was = document.activeElement as HTMLElement;
     const focus = was?.dataset.act;
-    let inner = this.hud();
+    const rescue = onRamp(g);
+    let inner = rescue ? "" : this.hud();
     if (g.mode !== "roam") this.clearToast();
     switch (g.mode) {
       case "scene":
@@ -770,7 +625,7 @@ export class Interface {
         break;
       }
       case "plan":
-        inner += g.fight.boss ? this.plans() : this.gatePlans();
+        if (!g.fight.boss) inner += this.gatePlans();
         break;
       case "choose":
         inner +=
@@ -855,7 +710,7 @@ export class Interface {
             ? gold("retry", "Try again", "RotateCcw") +
               (g.inFight && g.losses >= 2
                 ? g.fight.boss
-                  ? sub("assist", "Retry with shield")
+                  ? sub("assist", "Show me Guard")
                   : sub("guardDemo", "Show me Guard")
                 : "") +
               sub("leave", "Leave battle")
@@ -882,12 +737,24 @@ export class Interface {
         '<button data-act="bunHeal" aria-label="Dandelion restores three hearts" class="sub bunHeal">' +
         pic("bun") +
         " +3 ♥</button>";
-    if (g.mode !== "scene" && g.mode !== "busy" && g.j.slot !== "demo")
+    if (
+      !rescue &&
+      g.mode !== "scene" &&
+      g.mode !== "busy" &&
+      g.j.slot !== "demo"
+    )
       inner +=
         '<button data-act="demo" class="profileStamp">' +
         slotNames[g.j.slot] +
         "</button>";
-    if (g.mode === "math")
+    if (rescue)
+      inner = rampUI(
+        g,
+        inner,
+        voice(),
+        round("settings", "Settings", icon("Settings", 28)),
+      );
+    else if (g.mode === "math")
       inner +=
         '<div class="floatInsights"><button class="chip" data-act="settings">Settings</button><button class="chip" data-act="insights">Insights</button></div>';
     const prev = new globalThis.Map<string, DOMRect>();
@@ -904,6 +771,9 @@ export class Interface {
         ? get("ui").querySelector<HTMLElement>(".cover")
         : null;
     get("ui").innerHTML = inner;
+    this.rescueCanvas =
+      get("ui").querySelector<HTMLCanvasElement>(".rescueScene canvas") ??
+      undefined;
     if (cover) get("ui").querySelector(".prologue")?.append(cover);
     if (g.mode === "scene" && g.j.run.page === "ranger") {
       // Play can leave the pointer right over Fern. Wait for deliberate motion.
@@ -961,6 +831,7 @@ export class Interface {
   }
   follow() {
     const g = this.g;
+    if (this.rescueCanvas) drawRamp(g, this.rescueCanvas);
     if (g.mode === "plan" && !g.fight.boss) {
       const arrows = document.querySelector<SVGElement>(".gate-arrows");
       const point = g.screen(pos(920, 340));
@@ -1251,7 +1122,15 @@ export class Interface {
             pic("pup") +
             "<b>" +
             g.j.run.name +
-            "</b><small>Use Pounce to knock down Brack’s bell.</small></div>"
+            "</b><small>Use Pounce to knock down Brack’s bell.</small><small>" +
+            friends[g.j.run.starter][0] +
+            " ★ " +
+            rescueMarks(g.j.run, g.jacket).starter +
+            " · " +
+            g.j.run.name +
+            " ★ " +
+            rescueMarks(g.j.run, g.jacket).pup +
+            "</small></div>"
           : "") +
         (g.j.run.bunny
           ? "<div>" +

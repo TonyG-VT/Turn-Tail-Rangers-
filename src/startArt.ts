@@ -103,7 +103,7 @@ export function startArt(beat: Beat, friend: Friend, equipped = false) {
   // Frame the scenery and props in the same coordinates on either screen.
   const scene =
     beat === "charm"
-      ? prop("start/path", -318, -1047, 2310, 2002)
+      ? prop("start/path", -318, -1047, 2310, 2310)
       : beat === "jacket"
         ? prop("mill", -870, -334, 2214, 1476)
         : riverbank();

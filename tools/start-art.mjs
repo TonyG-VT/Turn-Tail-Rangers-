@@ -57,4 +57,4 @@ await save(
 
 // Match the stepping stones behind the bakery without scaling a copy of
 // the entire village up to conversation size at runtime.
-await save(cell("village", 0, 240, 300, 260), "start/path");
+await save(cell("village", 0, 240, 300, 300), "start/path");

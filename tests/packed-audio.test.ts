@@ -11,6 +11,7 @@ it("embeds every opening track and only requested dialogue in the one-file game"
 
   expect(openingCues.map((cue) => cue.channel).sort()).toEqual([
     "effects",
+    "effects",
     "music",
   ]);
   expect(Object.keys(audio).sort()).toEqual(

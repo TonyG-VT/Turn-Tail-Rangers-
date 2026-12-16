@@ -1,6 +1,7 @@
 import { openingCues } from "./openingCues";
-import { narration } from "./opening";
+import { ease, narration } from "./opening";
 import lines from "./lines.json";
+const openingVoice = 10 ** (-2.8 / 20);
 export type Line = keyof typeof lines;
 export const url = (name: string) =>
   (window as any).RANGER?.[name] || "./" + name;
@@ -246,8 +247,19 @@ class Sound {
     a.onended = a.onerror = done;
     a.dataset.cue = id;
     a.src = url("snd/" + id + ".mp3");
+    a.volume = id === "ranger" ? openingVoice : 1;
     this.speaking = true;
     a.play().catch(done);
+    // The prompt file has 430 ms of silence after the last syllable.
+    // Follow the media clock, including stalls and early stops.
+    if (id === "ranger") {
+      const checkPrompt = () => {
+        if (sequence !== this.sequence) return;
+        if (a.currentTime >= 1.24) done();
+        else requestAnimationFrame(checkPrompt);
+      };
+      requestAnimationFrame(checkPrompt);
+    }
   }
   change(k: keyof typeof preferences) {
     preferences[k] = !preferences[k];
@@ -273,19 +285,26 @@ document.addEventListener("visibilitychange", () => {
 // read/stop button so Settings can speak without losing the scene position.
 export class OpeningMix {
   private picker?: GainNode;
+  private score?: GainNode;
   private tracks = [
     ...openingCues,
     { at: narration, file: "snd/story.mp3", channel: "voice" } as const,
-  ].map(({ at, file, channel }) => {
+  ].map((cue) => {
+    const { at, file, channel } = cue;
     const audio = new Audio(url(file));
     audio.dataset.cue = channel === "voice" ? "story" : channel;
-    return { audio, at, channel, playing: false };
+    if (channel === "voice") audio.volume = openingVoice;
+    const until = "until" in cue ? cue.until : Infinity;
+    return { audio, at, channel, until, playing: false };
   });
 
   get speaking() {
     return this.tracks.some(
       (track) =>
-        track.channel === "voice" && track.playing && !track.audio.ended,
+        track.channel === "voice" &&
+        track.playing &&
+        !track.audio.ended &&
+        track.audio.currentTime < 4.83,
     );
   }
   sync(seconds: number, voice: boolean, dissolve: number) {
@@ -309,7 +328,30 @@ export class OpeningMix {
       const { audio, at, channel } = track;
       const position = seconds - at;
       const enabled = channel === "voice" ? voice : preferences[channel];
-      if (!enabled || position < 0 || position >= audio.duration) {
+      if (ctx && channel === "music" && enabled) {
+        if (!this.score) {
+          this.score = ctx.createGain();
+          ctx.createMediaElementSource(audio).connect(this.score);
+          this.score.connect(ctx.destination);
+        }
+        // The score already dips 12 dB under the guide. Restore 5 dB
+        // through both lines, let the whine breathe, then carry the chord
+        // under the picker. Scene time keeps these ramps in sync on replay.
+        const boost =
+          5 * (ease(seconds, 12.75, 13.2) - ease(seconds, 17.88, 18.33)) +
+          2.5 * ease(seconds, 18.93, 19.38);
+        this.score.gain.setTargetAtTime(
+          10 ** (boost / 20),
+          ctx.currentTime,
+          0.02,
+        );
+      }
+      if (
+        !enabled ||
+        position < 0 ||
+        seconds >= track.until ||
+        position >= audio.duration
+      ) {
         if (track.playing) audio.pause();
         track.playing = false;
       } else if (!track.playing) {

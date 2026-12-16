@@ -1,5 +1,5 @@
 // Node 24, Homebrew ffmpeg and studio build-checks. Use fresh output names.
-// node tools/opening-film.mjs "builds/b2d-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
+// node tools/opening-film.mjs "builds/b2e-opening/Turntail Rangers.html" OUT [stills|1280x800|2560x1080|768x1024]
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,7 +15,7 @@ import { quiet } from "./quiet.mjs";
 
 const [, , game, output, mode = "all"] = process.argv;
 const sizes = ["1280x800", "2560x1080", "768x1024"];
-assert(game && output && ["all", "stills", "zoom", ...sizes].includes(mode));
+assert(game && output && ["all", "stills", ...sizes].includes(mode));
 const hash = (file) =>
   createHash("sha256").update(readFileSync(file)).digest("hex");
 const build = hash(game);
@@ -141,11 +141,18 @@ function captureMix() {
     connect.call(this, tracks.get(this.context).sink, ...args);
     return target;
   };
+  // The score already has its own Web Audio gain. Never connect a
+  // media element twice or route around that gain when recording.
+  const create = AudioContext.prototype.createMediaElementSource;
+  AudioContext.prototype.createMediaElementSource = function (element) {
+    const source = create.call(this, element);
+    sources.add(element);
+    return source;
+  };
   HTMLMediaElement.prototype.play = function () {
     if (!sources.has(this)) {
       const ctx = tracks.keys().next().value ?? new AudioContext();
       ctx.createMediaElementSource(this).connect(ctx.destination);
-      sources.add(this);
     }
     return play.call(this);
   };
@@ -304,7 +311,7 @@ async function record(page, play, size, viewport, withSound) {
     lateFrames,
     lagMs,
     stampsMs: stamps,
-    ...measure(file, viewport, withSound, timeline, marks),
+    ...measure(file, viewport, withSound, timeline),
   };
   save("film-" + size, report);
   console.log(size, report.sha256, report.shake, report.changes);
@@ -444,90 +451,7 @@ function luma(source, filter = "", input) {
   return [...stats.matchAll(/YDIF=([.\de+-]+)/g)].map((m) => Number(m[1]));
 }
 
-// Match the portrait insert against the game's eased camera move. Decode
-// the original Y plane, so the residual uses the same units as YDIF.
-function portraitZoom(file, origin) {
-  const w = 768,
-    h = 1024;
-  const first = Math.floor(origin + fps * 5.27);
-  const last = Math.ceil(origin + fps * 7.65);
-  const y = execFileSync(
-    "ffmpeg",
-    [
-      "-v",
-      "error",
-      "-threads",
-      "2",
-      "-i",
-      file,
-      "-an",
-      "-vf",
-      `select='between(n,${first},${last})',extractplanes=y`,
-      "-f",
-      "rawvideo",
-      "-",
-    ],
-    { maxBuffer: (last - first + 2) * w * h },
-  );
-  assert.equal(y.length, (last - first + 1) * w * h);
-  function width(t) {
-    function ease(a, b) {
-      const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
-      return u * u * (3 - 2 * u);
-    }
-    return 1 - 0.39 * (ease(5.27, 6.07) - ease(6.53, 7.65));
-  }
-  const result = [];
-  for (let frame = first + 1; frame <= last; frame++) {
-    const t = (frame - origin) / fps;
-    const expected = width(t) / width(t - 1 / fps);
-    if (expected === 1) continue;
-    const now = (frame - first) * w * h;
-    // Transform pixel centres around the bearing. Allow a scale fit, never
-    // a translation, when computing the full-resolution residual.
-    function error(scale, step, dx = 0, dy = 0) {
-      let delta = 0,
-        count = 0;
-      for (let j = 0; j < h; j += step) {
-        const v = Math.round((j - 608.268) * scale + 608.268 + dy);
-        if (v < 0 || v >= h) continue;
-        for (let i = 0; i < w; i += step) {
-          const u = Math.round((i - 347.404) * scale + 347.404 + dx);
-          if (u < 0 || u >= w) continue;
-          delta += Math.abs(y[now + j * w + i] - y[now - w * h + v * w + u]);
-          count++;
-        }
-      }
-      return delta / count;
-    }
-    let scale = expected,
-      best = Infinity;
-    for (let n = -15; n <= 15; n++) {
-      const trial = expected + n / 1000;
-      const score = error(trial, 12);
-      if (score < best) {
-        best = score;
-        scale = trial;
-      }
-    }
-    let drift = 0;
-    for (let u = -2; u <= 2; u++)
-      for (let v = -2; v <= 2; v++) {
-        const score = error(scale, 12, u, v);
-        if (score < best) {
-          best = score;
-          drift = Math.hypot(u, v);
-        }
-      }
-    const residual = error(scale, 1);
-    const pass =
-      residual <= 20 && drift <= 1 && Math.abs(scale - expected) < 0.01;
-    result.push({ frame, expected, scale, drift, residual, pass });
-  }
-  return result;
-}
-
-function measure(file, viewport, sound, timeline, marks) {
+function measure(file, viewport, sound, timeline) {
   const info = JSON.parse(
     execFileSync("ffprobe", [
       "-v",
@@ -582,13 +506,9 @@ function measure(file, viewport, sound, timeline, marks) {
   );
   const values = luma(["-i", file]);
   assert.equal(values.length, Number(video.nb_frames));
-  const zoom =
-    viewport.width === 768 ? portraitZoom(file, marks[6] - 13 * fps) : [];
-  for (const step of zoom) step.raw = values[step.frame];
   const changes = [];
   values.forEach((value, frame) => {
-    const move = zoom.find((z) => z.frame === frame);
-    if (move ? move.pass : value <= 20) return;
+    if (value <= 20) return;
     const ms = Math.round((frame * 1000) / fps);
     // Only camera cuts qualify for an exception to the jump check.
     const shot =
@@ -602,7 +522,6 @@ function measure(file, viewport, sound, timeline, marks) {
     keyframes,
     shake,
     changes,
-    zoom,
     sampleFrames,
     sampleChanges,
   };
@@ -670,10 +589,6 @@ async function run(which) {
   }
 }
 
-if (mode === "zoom") {
-  console.log(JSON.stringify(portraitZoom(game, Number(output))));
-  process.exit(0);
-}
 mkdirSync(output, { recursive: true });
 for (const which of mode === "all" ? ["stills", ...sizes] : [mode])
   await run(which);

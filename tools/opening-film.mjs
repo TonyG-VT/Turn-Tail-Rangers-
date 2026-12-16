@@ -290,7 +290,21 @@ async function record(page, play, size, viewport, withSound) {
   assert.equal(hash(game), build, "Packed file changed while recording");
   const timeline = cuts.map((c) => ({ ...c, at: c.at - start }));
   const marks = keyframes(selected, timeline);
-  await encode(file, selected, tracks, start, marks);
+  // The audio graph is timestamped in-page. CDP timestamps the video
+  // later, at presentation. Measure that queue from the four visible
+  // cuts against their page-clock events, independently of the sound.
+  const presentation = timeline
+    .flatMap(({ shot, at }, i) =>
+      hardCuts.includes(shot) ? [(marks[i] * 1000) / fps - at] : [],
+    )
+    .sort((a, b) => a - b);
+  const presentationMs = Math.round((presentation[1] + presentation[2]) / 2);
+  assert(Math.abs(presentationMs) < 100, "Unstable presentation timing");
+  const aligned = tracks.map((track) => ({
+    ...track,
+    at: track.at + presentationMs,
+  }));
+  await encode(file, selected, aligned, start, marks);
   const stamps = selected.map((f) => Math.round(f.at - start));
   const report = {
     file,
@@ -298,7 +312,10 @@ async function record(page, play, size, viewport, withSound) {
     clickMs: clickAt - start,
     cutsMs: timeline,
     forcedKeyframes: marks,
-    audioStartsMs: tracks.map((t) => t.at - start),
+    graphStartsMs: tracks.map((t) => t.at - start),
+    presentation,
+    presentationMs,
+    audioStartsMs: aligned.map((t) => t.at - start),
     sourceFrames: frames.length,
     selectedFrames: selected.length,
     sourceDuplicates: selected.flatMap((f, n) =>

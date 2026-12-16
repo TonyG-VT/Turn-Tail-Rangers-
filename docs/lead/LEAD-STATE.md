@@ -1,9 +1,12 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 15 Dec 2026, 8:45 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 15 Dec 2026, 9:03 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
+
+## Standing rule: Netlify (owner, about 9:00 PM)
+"Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version" (DECISIONS.md). So each finished update goes to https://turntail-rangers.netlify.app WITHOUT asking first: merged into main, frozen as a versioned build in `builds/` with a BUILDS row, tests and checks passed, any blind reviews passed; then `deploy/netlify/README.md` (own folder like `b2/`, the loading screen's BUILD and SIZE, served tests in Chromium and WebKit, draft, byte compare, publish, live test, Deploys row), then a short note to the owner saying what changed. Things waiting for the owner's own choice (the narrator's voice, the creature plan) go up only after he chooses. GitHub pushes still need his OK. Nothing new on main since B1c (e37d405, live since 5:52 PM), so nothing to deploy at 9:00 PM. QUEUE for the next deploys: (1) the opening, once fix round 4's build passes both blind reviews and my frame checks, merged into main as B2 (the owner gets the film in the same message as the deploy note); (2) the kept voices (Nell, Pip = Esha, Otto = Walter) wired into the game, in the next build after that, with each line checked in place.
 
 ## Done
 - Home `~/Code/nerdy-games/turntail-rangers/`, git main, baseline commit `1d2807a`; B0 frozen in `builds/b0-codex-handoff/` (sha256 56abf246…); 54/54 tests; byte-for-byte rebuild with Node 24.22.

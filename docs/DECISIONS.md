@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 3:39 AM: the opening should have taken 2-3 hours (owner, typed in the Claude app)
+
+"So something that should have taken 2-3 hours max"
+
+Claude's note: about the opening scene (his 3:12 AM message). It took about 12 hours, from his "Build it, with Brack" at 3:44 PM on 15 Dec to about 3:45 AM on 16 Dec. The lead takes his words as the size of a piece like this: about 2-3 hours from his go-ahead to live.
+
 ### 16 Dec 2026, about 3:12 AM: too much time on the opening (owner, typed in the Claude app)
 
 "You have spent entirely too much time on a simple fucking task that just loads into the game. What the fuck is the issue?"

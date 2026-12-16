@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 10:44 PM: resume (owner, relayed to this thread by the WildSky Director thread)
+
+"resume"
+
+Claude's note: relayed with the news that the account switch was done and the app is on a new account with room. Turntail picked up from the "PAUSED" notes in `docs/lead/LEAD-STATE.md`, starting with the team's final write-up.
+
 ### 15 Dec 2026, a little before 9:39 PM: pause everything (owner, relayed to this thread by the WildSky Director thread)
 
 "Pause everything at a good stopping point and make sure to not lose any progress / We will be switching to a new account shortly with more room."

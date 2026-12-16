@@ -15,12 +15,11 @@ const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(n, max));
 const tau = Math.PI * 2;
-// Ease into the fade, but keep moving right up to the dark cut. A sine
-// capped at the midpoint held two nearly identical pictures at 30 fps.
-const dissolve = (t: number, cut: number, half: number) => {
-  const p = progress(half - Math.abs(t - cut), 0, half - 0.01);
-  return p * (1.4 - 0.4 * p);
-};
+const transitions = [
+  [bakeryCut, bakeryVisible - bakeryCut],
+  [fenceAt, 0.22],
+  [stationAt, 0.21],
+] as const;
 const door = 840; // centre of the painted opening in the reverse view
 const puppyHeight = 150;
 type Art = (key: string) => HTMLImageElement;
@@ -30,6 +29,8 @@ type Art = (key: string) => HTMLImageElement;
 export class EndingStage {
   private c: CanvasRenderingContext2D;
   private portrait = false;
+  private previous?: number;
+  private outgoing?: HTMLCanvasElement;
   constructor(
     private canvas: HTMLCanvasElement,
     private art: Art,
@@ -48,6 +49,23 @@ export class EndingStage {
     if (canvas.height !== Math.round(h * scale))
       canvas.height = Math.round(h * scale);
     this.portrait = w < h;
+    // Keep the outgoing picture just long enough for a short dissolve
+    // under the dark teal. No pause on two identical blank frames.
+    const transition = transitions.find(
+      ([at, half]) => Math.abs(f.t - at) < half,
+    );
+    const since = transition ? f.t - transition[0] : Infinity;
+    if (
+      since >= 0 &&
+      since < 0.1 &&
+      transition &&
+      this.previous !== undefined &&
+      this.previous < transition[0]
+    ) {
+      this.outgoing = canvas.cloneNode(false) as HTMLCanvasElement;
+      this.outgoing.getContext("2d")!.drawImage(canvas, 0, 0);
+    } else if (since < 0 || since >= 0.1) this.outgoing = undefined;
+    this.previous = f.t;
     c.save();
     c.imageSmoothingQuality = "high";
     c.fillStyle = "#10353d";
@@ -70,17 +88,18 @@ export class EndingStage {
       this.actor("nell", x, canvas.height + height * 0.14, height);
       c.restore();
     }
-    const fade = Math.max(
-      dissolve(f.t, bakeryCut, bakeryVisible - bakeryCut),
-      dissolve(f.t, fenceAt, 0.22),
-      dissolve(f.t, stationAt, 0.21),
-      dissolve(f.t, arrival, 0.34),
-    );
+    const fade = transition
+      ? 0.83 * (1 - Math.abs(since) / transition[1])
+      : progress(f.t, arrival - 0.34, arrival);
     if (fade > 0) {
       c.save();
       c.fillStyle = "#10353d";
       c.globalAlpha = fade;
       c.fillRect(0, 0, canvas.width, canvas.height);
+      if (this.outgoing) {
+        c.globalAlpha = 0.66 * (1 - since / 0.1);
+        c.drawImage(this.outgoing, 0, 0);
+      }
       c.restore();
     }
   }
@@ -109,6 +128,9 @@ export class EndingStage {
       // track before the bakery (the first sign hangs at x=1160).
       c.drawImage(picture, 0, 0, 460, 1024, 0, 0, 460, 1024);
       c.drawImage(picture, 460, 0, 692, 1024, 460, 0, 1076, 1024);
+    } else if (bg === "village") {
+      // Frame the paved square without the creek and flowerbed below it.
+      c.drawImage(picture, 290, 0, 1200, 800, 0, 0, 1536, 1024);
     } else c.drawImage(picture, 0, 0, 1536, 1024);
   }
 
@@ -323,9 +345,16 @@ export class EndingStage {
     } else {
       // One eased pan, fixed focal length, no reversal when the gate opens.
       const pan = ease(t, latchAt, stationAt);
-      this.view("village", 986 - 161 * pan, 356, portrait ? 660 : 1056, 660);
-      // Land the arch and the paw on the paved square above the flowerbed.
-      c.translate(270, -275);
+      // Put the puppy's run in the lower third so it doesn't fight the
+      // pan in the centre of the portrait frame.
+      this.view(
+        "village",
+        716 - 161 * pan,
+        portrait ? 443 : 527,
+        portrait ? 660 : 1056,
+        660,
+      );
+      c.translate(0, -104);
     }
 
     if (t < 19.92) {

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import lines from "../src/lines.json";
+import { packedAudio } from "../tools/packed-audio.mjs";
 
 // Only spoken dialogue belongs here. A portrait on a mission or reward
 // card does not make its subject the speaker.
@@ -93,17 +94,30 @@ const added = new Set([
   "gateRush.mp3",
   "trainOut.mp3",
   "jacket.mp3",
+  "reedMill.mp3",
   "reedFork.mp3",
+  "reedJump.mp3",
   "reedLunge.mp3",
+  "reedRun.mp3",
   "reedHeal.mp3",
+  "reedFirst.mp3",
+  "reedLost.mp3",
+  "reedShow1.mp3",
+  "reedShow2.mp3",
+  "reedShow3.mp3",
+  "reedWon.mp3",
   "reedPins.mp3",
-  "poolTilt.mp3",
-  "poolFit.mp3",
-  "poolSpurt.mp3",
-  "poolInvite.mp3",
-  "poolDive.mp3",
+  "pinWear.mp3",
   "pinShell.mp3",
   "pinHook.mp3",
+  "poolTilt.mp3",
+  "poolTip.mp3",
+  "poolFit.mp3",
+  "poolMore.mp3",
+  "poolSpurt.mp3",
+  "poolFixed.mp3",
+  "poolInvite.mp3",
+  "poolDive.mp3",
   "reedWheel.mp3",
   "meetNell.mp3",
   "nellBasket.mp3",
@@ -206,28 +220,50 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "25d7c26f73923c3b77f58ae17ff54fbc74ea2055386aaa6fcdd205e09bf705db",
     gateRush:
       "1d7010a03d586cdece4bf5731108ebe74c54874adee8aeada4791ec86d1a8ea2",
+    reedMill:
+      "fdb875e0ab90fc0fd8587fa77008d22a2e6cccf5380e9a0ba2c7d84a919c36b1",
     reedFork:
-      "04db155b2bc79fd66692cd29902794d807d73ad27321804d024614ac70cf9a74",
+      "eca270a2119d901d4143cc4655bbbe015600d33495a2eabb8d7f0ef823782154",
+    reedJump:
+      "8bbbc07a96eabf5e04f46a657e8a44193a686e9af6c6b550c3e2efaaf11662e9",
     reedLunge:
-      "aa4be1cd870e0ca1a7a502f5dece5a508120710654de7b650f53285970637e1a",
+      "a983e9f3ccdedfce15fef9875ec836d4372c442cef09dfa008803aa190a386ca",
+    reedRun: "8a5208bde59e6b3594fc0729627ec3e842f3a4b6d921fab2ac20606ee1d76e10",
     reedHeal:
       "1a9efa346a359b3ececdf008e402dc7a86348ef9c17ceb65095312c2b365feff",
+    reedFirst:
+      "ec8d80dbcec3f4fba3146e21a17921094386b0f438d665ed6e8eba1d45d089d2",
+    reedLost:
+      "487208f04998c41ca70d421488f93b432b41fe008dbccc24b7a304eb9c512715",
+    reedShow1:
+      "241f962ad478addde90d8cf62ca3f1aebfc5b2591d240e86f82ce700da233326",
+    reedShow2:
+      "1665afb17d9bf87589a941df29bcfd59f68b60ea8d7793f8dc6f8272d5a186f5",
+    reedShow3:
+      "5f91ae750dc65bd77f82ff63ac34e3b3cd985c1ef749b5c12ef28f2715902b0c",
+    reedWon: "2821d457e305e8785cf3b3cac28c086b346fd1cef2970d77bf1b03e9e02adbbc",
     reedPins:
-      "f581360b8c46bf77ac74095b87ac051ee4c0e5bfa7be43e414855eaea24a08a2",
-    poolTilt:
-      "60305c56470aeda5ee457b164b9e1130c7cb97098a8b3a20854c53975949f40d",
-    poolFit: "a0fd424f5ba6123a92b55ffa5b5d849dddc7d7732d26671ac29f52e4bc8411d6",
-    poolSpurt:
-      "a44b406685c7971650dcb251eebbfd614b3fb34fb784e20946937d145bad9b2f",
-    poolInvite:
-      "1ba28174d50108868b1e573a776d98bbadb00fe4252ce69fdcee1d62a32c3e05",
-    poolDive:
-      "347c51550875ca91fdee6a5350e62df80b9028cad5ddaacc2d057025c9d0201f",
+      "8ac21df48b40c4c9ebf4b940987873190017c6de44e5cd435df1cad16498d2e7",
+    pinWear: "2b11245cad425dc5dc23e941431ced070935c00b1652de186869608aed44c3ac",
     pinShell:
-      "207df098f98bb982603d02ccb867c9adc63f60266fdf4a86f7a4dda895e8d3bf",
-    pinHook: "5018072c3922d63c4076b98c7e7a9983c23f598007470c5448a50ea70b7c25c6",
+      "a7452fb52aeaa074ecdb28c28877b1e857de4244d472f06080d92b61f8b2d223",
+    pinHook: "f40208fd81fe65d370c686970ffcff9fc6f50f464275904ee8410fc54ed1bbae",
+    poolTilt:
+      "b75096a63ce40fdb379a79cd8f5cca733438e3a5b4d82d3dff62f7683c6c0e63",
+    poolTip: "5e43d6bcf37369a4d60286ebd080bac35a0001eacdc5239792771d485e18caf1",
+    poolFit: "546f3f2dc5f791f897422928067b52190799fa6894967a9ff8bd4b0ad9606bf4",
+    poolMore:
+      "2caebbec1106af68ac0380270c2508f04967bc737c8dceb5722b620c61d27f1b",
+    poolSpurt:
+      "b001dff56583fc25b03d813fad4b02ad418a114e5075d7b37c1611d5869937c1",
+    poolFixed:
+      "9551e298230bd3adcda974290dd24f0efd5876eb9437c8c7c110f61bd34b8c13",
+    poolInvite:
+      "7b64ad649507e5cdaa91177156da792289e0e06b0e6b9bd9add1633763eadf28",
+    poolDive:
+      "5d0a99450d1e1dff6e08d72481e75b473bd9dd2deb7121051193f3521cf6cad9",
     reedWheel:
-      "3fa2a9c9a8c9790abacc10a08a86fc78fcdf2c91a256f1c1232d5fdd6e1b42f7",
+      "e25d5ce1c82206f38cc5fc14b2005c286afd350541a66de5b1c5d9f8e33259cf",
     brack: "189726bfec99dd4546c6e92f1045075b9788580ba0a5745d62a2799fea754e2d",
     wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
     nellCliff:
@@ -236,10 +272,17 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "4e9ba86bc6a115bf01c8328155b1e56b34db5c5c1e173f7a72aee8b84b10a6ee",
     region1: "3f7f747459839638f6876c5d62d104867505b46a7730174a617fdae95f1d8f36",
   };
+  const embedded = packedAudio(takes);
   for (const key of Object.keys(takes) as (keyof typeof takes)[]) {
+    const path = `snd/${key}.mp3`;
+    const bytes = readFileSync("public/" + path);
+    expect(
+      embedded[path] === "data:audio/mpeg;base64," + bytes.toString("base64"),
+      key,
+    ).toBe(true);
     const digest = createHash("sha256")
       .update(lines[key] + "\n")
-      .update(readFileSync(`public/snd/${key}.mp3`))
+      .update(bytes)
       .digest("hex");
     expect(digest, key).toBe(takes[key]);
   }

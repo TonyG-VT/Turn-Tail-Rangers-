@@ -4,6 +4,20 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 2:56 PM: scripted wording is AI slop; a shared doc to teach the plain way (owner, in the Claude app)
+
+> Scripting in verbiage is what I would consider AI slop. It does not use sentences how anyone would speak.
+>
+> Since you're not going to understand and I'm just going to go round and round with you trying to understand, provide me a document in your built-in browser that is editable between both of us and that you can see, with some of the first lines in the story (so I can give you my opinions on where they're wrong and examples of what a normal statement would be or sound like).
+>
+> So you can understand.
+>
+> because we need to continuously update the AI slop detector for writing in natural human language. I don't get why, in these games, or when telling a story or giving directions, it turns into slop. When you're talking to me at other points in a thread, just you and me with nothing else to do, it's clear and understandable.
+>
+> Then we can move on to the other issues you spotted and ones I did.
+
+Claude's note: the doc is the Claude Doc "Turntail story: the first lines, in plain speech" (https://claude.ai/artifact/TPeteuz22PY9QgbLcsowAp), made at about 2:58 PM with the story's first 30 sentences (story-fix4 part 1, lines 5–19), one per row, with empty columns for what's wrong and how a person would say it. This session wasn't open on any screen, so the built-in browser pane (not signed in to claude.ai) couldn't show it to him; he got the link. His notes go into the slop-detector and natural-lines skills, then the story's lines are rewritten his way.
+
 ### 16 Dec 2026, about 2:02 PM: the disk cleanups need no ask (owner, in the Claude app)
 
 "You need to be in sync with the cleanups that are necessary to keep both builds running. There's no need to ask me."

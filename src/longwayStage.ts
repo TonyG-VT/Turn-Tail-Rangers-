@@ -131,15 +131,25 @@ function growth(c: Ink, art: Art, way: LongWay, elapsed: number, time: number) {
   }
   actor(
     "hab"[way.run.skin] + "4",
-    w / 2 - span * 0.305,
+    w / 2 - span * (tall ? 0.35 : 0.305),
     floor - unit * 0.025,
     unit * 0.9,
   );
-  actor("opening/smile", w / 2 + span * 0.3, floor, unit * 0.49, true);
+  actor(
+    "opening/smile",
+    w / 2 + span * (tall ? 0.35 : 0.3),
+    floor,
+    unit * 0.49,
+    true,
+  );
   const p =
-    beat === "grow" ? ease(elapsed, 0.28, 1.65) : Number(beat === "grew");
+    beat === "grow"
+      ? preferences.motion
+        ? ease(elapsed, 0.28, 1.65)
+        : Number(elapsed >= 0.85)
+      : Number(beat === "grew");
   const transformed = p > 0.45;
-  const pulse = Math.sin(Math.PI * p);
+  const pulse = p < 1 ? Math.sin(Math.PI * p) : 0;
   const bob =
     starter === "bat" ? unit * (0.12 + 0.035 * Math.sin(time * 4)) : 0;
   const size =
@@ -196,7 +206,6 @@ export class LongWayStage {
   private last?: Point;
   private choices: HTMLElement;
   private sceneTime = 0;
-  private traced = 0;
   constructor(
     root: HTMLElement,
     private canvas: HTMLCanvasElement,
@@ -259,19 +268,19 @@ export class LongWayStage {
       dy = to.y - from.y;
     const dist = Math.hypot(dx, dy);
     const steps = dist < 125 ? Math.max(1, Math.ceil(dist / 9)) : 1;
-    const before = this.traced;
+    const before = this.way.trace;
     for (let i = 1; i <= steps; i++)
-      this.traced = traceMap(
-        this.traced,
+      this.way.trace = traceMap(
+        this.way.trace,
         from.x + (dx * i) / steps,
         from.y + (dy * i) / steps,
         tap,
       );
     this.last = to;
-    if (this.traced === 1) this.action("traced");
+    if (this.way.trace === 1) this.action("traced");
     else if (
       Math.floor(before * (mapMarks.length - 1)) !==
-      Math.floor(this.traced * (mapMarks.length - 1))
+      Math.floor(this.way.trace * (mapMarks.length - 1))
     )
       sound.fx("move");
   }
@@ -319,7 +328,14 @@ export class LongWayStage {
       "grew",
       "stay",
     ].includes(beat);
-    if (!growthScene)
+    // The cliff painter also fits the backing canvas to the window.
+    // Refit on rotation even while the meadow fills the whole frame.
+    if (
+      !growthScene ||
+      Math.abs(
+        canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight,
+      ) > 0.005
+    )
       this.stage.paint(endingFrame(endingLines[1].until, preferences.motion));
     const c = canvas.getContext("2d")!;
     const { width: w, height: h } = canvas;
@@ -347,13 +363,17 @@ export class LongWayStage {
         c.translate(-400, -300);
         drawMap(
           c,
-          this.traced,
-          beat === "map" ? 0 : elapsed * 1000,
+          this.way.trace,
+          beat === "map" || (!preferences.motion && beat === "trace")
+            ? 0
+            : elapsed * 1000,
           beat === "map" || beat === "road"
             ? "road"
             : beat === "trace"
               ? "trace"
-              : "done",
+              : beat === "train"
+                ? "train"
+                : "bakery",
           art,
         );
       }

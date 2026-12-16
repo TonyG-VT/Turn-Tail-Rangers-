@@ -37,16 +37,22 @@ vi.mock("../src/endingStage", () => ({
 }));
 vi.mock("../src/longwayStage", () => ({
   LongWayStage: class {
-    constructor(_root: unknown, private canvas: HTMLCanvasElement, _stage: unknown, _art: unknown,
-      private way: import("../src/longway").LongWay, private act: (key: import("../src/longway").Input)=>void) {}
-    paint(elapsed:number) {
-      const beat=this.way.beat;
-      this.canvas.dataset.shot=beat;
-      if(elapsed<5)return;
-      if(beat==="trace")this.act("traced");
-      if(beat==="bank"||beat==="ready")this.act("walk");
-      if(beat==="choice")this.act("grow");
-      if(beat==="tap")this.act("brace");
+    constructor(
+      _root: unknown,
+      private canvas: HTMLCanvasElement,
+      _stage: unknown,
+      _art: unknown,
+      private way: import("../src/longway").LongWay,
+      private act: (key: import("../src/longway").Input) => void,
+    ) {}
+    paint(elapsed: number) {
+      const beat = this.way.beat;
+      this.canvas.dataset.shot = beat;
+      if (elapsed < 5) return;
+      if (beat === "trace") this.act("traced");
+      if (beat === "bank" || beat === "ready") this.act("walk");
+      if (beat === "choice") this.act("grow");
+      if (beat === "tap") this.act("brace");
     }
   },
 }));
@@ -150,8 +156,8 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
     for (let i = 0; i < 160 * 30 && g.ending; i++) {
       now = 100 + (i * 1000) / 30;
       g.update(now, 1000 / 30);
-      if (shots.at(-1)!==canvas.dataset.shot) shots.push(canvas.dataset.shot);
-      if(g.ending) {
+      if (shots.at(-1) !== canvas.dataset.shot) shots.push(canvas.dataset.shot);
+      if (g.ending) {
         expect(g.j.run.open || g.j.run.done).toBe(false);
         expect(g.trail.start).not.toHaveBeenCalled();
       }
@@ -164,8 +170,20 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
     "ramp",
     "road",
     "cliff",
-    "lever", "blocked", "river", "map", "road", "trace", "train",
-    "bakery", "few", "bank", "walk", "tracks", "latch", "door",
+    "lever",
+    "blocked",
+    "river",
+    "map",
+    "road",
+    "trace",
+    "train",
+    "bakery",
+    "few",
+    "bank",
+    "walk",
+    "tracks",
+    "latch",
+    "door",
     "longWay",
     "fence",
     "latch",
@@ -177,7 +195,21 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
   expect(vi.mocked(sound.readAloud).mock.calls.map(([key]) => key)).toEqual([
     "wonBoss",
     "nellCliff",
-    ...["lever","blocked","river","map","road","trace","train","bakery","fewSizzle","bank","tracks","latch","door"].map(k=>"longway/"+k),
+    ...[
+      "lever",
+      "blocked",
+      "river",
+      "map",
+      "road",
+      "trace",
+      "train",
+      "bakery",
+      "fewSizzle",
+      "bank",
+      "tracks",
+      "latch",
+      "door",
+    ].map((k) => "longway/" + k),
     "nellLongWay",
   ]);
   expect(g.j.run).toMatchObject({ open: false, done: true });
@@ -998,36 +1030,61 @@ it("counts the two independent frame strategies in the combined report without d
   expect(overview.verifiedRefs).toEqual(["P.11", "P.12"]);
 });
 
-
-it.each([["nellCliff","cliff"],["nellLongWay","longWay"],["trainOut","train"]])(
-  "loads an old %s scene in its original shot", (line,shot)=>{
-    const {g,canvas}=game();
-    g.j.available.home={schema:3,id:"home",seen:[],run:{...g.j.run,page:"victory",safe:true},
-      data:{area:"bridge",mode:"scene",line,avatar:{x:670,z:540},pet:{x:589,z:553},fight:start(true,0,"pup",true)}};
-    g.j.restore("home");
-    expect(canvas.dataset.shot).toBe(shot);
-  }
-);
-
-it.each(["fox","bat","turtle"] as const)("saves %s at the gate and on the departing train", (starter)=>{
-  const {g,canvas}=game();
-  g.j.initialized=true;
-  Object.assign(g.j.run,{starter,safe:true,recruit:true,page:"victory",reeds:{mark:starter}});
-  g.jacket=true;
-  g.mode="scene";
-  g.area="bridge";
-  g.ui.render();
-  const beats=new Set<string>();
-  let now=performance.now();
-  while(g.ending && beats.size<40 && now-performance.now()<180000) {
-    g.ending.tick(now+=250);
-    beats.add(canvas.dataset.shot);
-    if(g.j.available.home?.run.longWay?.beat==="trainOut")break;
-  }
-  expect(beats.has("unfold")).toBe(starter==="turtle");
-  expect(beats.has("bank")).toBe(starter!=="turtle");
-  expect(beats.has("door")).toBe(true);
-  expect(beats.has("longWay")).toBe(true);
-  expect(canvas.dataset.shot).toBe("train");
-  expect(g.j.available.home.run.longWay).toEqual({beat:"trainOut",choice:"grow"});
+it.each([
+  ["nellCliff", "cliff"],
+  ["nellLongWay", "longWay"],
+  ["trainOut", "train"],
+])("loads an old %s scene in its original shot", (line, shot) => {
+  const { g, canvas } = game();
+  g.j.available.home = {
+    schema: 3,
+    id: "home",
+    seen: [],
+    run: { ...g.j.run, page: "victory", safe: true },
+    data: {
+      area: "bridge",
+      mode: "scene",
+      line,
+      avatar: { x: 670, z: 540 },
+      pet: { x: 589, z: 553 },
+      fight: start(true, 0, "pup", true),
+    },
+  };
+  g.j.restore("home");
+  expect(canvas.dataset.shot).toBe(shot);
 });
+
+it.each(["fox", "bat", "turtle"] as const)(
+  "saves %s at the gate and on the departing train",
+  (starter) => {
+    const { g, canvas } = game();
+    g.j.initialized = true;
+    Object.assign(g.j.run, {
+      starter,
+      safe: true,
+      recruit: true,
+      page: "victory",
+      reeds: { mark: starter },
+    });
+    g.jacket = true;
+    g.mode = "scene";
+    g.area = "bridge";
+    g.ui.render();
+    const beats = new Set<string>();
+    let now = performance.now();
+    for (let step = 0; g.ending && step < 720; step++) {
+      g.ending.tick((now += 250));
+      beats.add(canvas.dataset.shot);
+      if (g.j.available.home?.run.longWay?.beat === "trainOut") break;
+    }
+    expect(beats.has("unfold")).toBe(starter === "turtle");
+    expect(beats.has("bank")).toBe(starter !== "turtle");
+    expect(beats.has("door")).toBe(true);
+    expect(beats.has("longWay")).toBe(true);
+    expect(canvas.dataset.shot).toBe("train");
+    expect(g.j.available.home.run.longWay).toEqual({
+      beat: "trainOut",
+      choice: "grow",
+    });
+  },
+);

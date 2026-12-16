@@ -120,6 +120,13 @@ export class EndingPlayer {
               ? 5
               : 7
             : Infinity;
+    if (
+      beat === "trace" ||
+      beat === "choice" ||
+      beat === "bank" ||
+      beat === "tap"
+    )
+      return;
     if (this.elapsed >= duration && !sound.speaking) this.act("next");
   }
 
@@ -138,7 +145,12 @@ export class EndingPlayer {
       this.way,
       (input) => this.act(input),
     );
-    if (this.between) this.insert.paint(this.elapsed, 0);
+    if (this.between) {
+      this.caption.textContent = this.way.cue
+        ? dialogue[this.way.cue].text
+        : "";
+      this.insert.paint(this.elapsed, 0);
+    }
   }
 
   pause() {

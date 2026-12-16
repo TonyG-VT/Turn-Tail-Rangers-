@@ -155,7 +155,11 @@ function pine(c: Ink, x: number, y: number, size: number) {
     "#31755b",
     "#355937",
   );
-  shape(c, "M0 -46 L-10 -30 L-4 -33 L-13 -18 L-6 -21 L-16 -7 L-2 -11 L1 -21 L-3 -21 L3 -34 Z", "#8ab943");
+  shape(
+    c,
+    "M0 -46 L-10 -30 L-4 -33 L-13 -18 L-6 -21 L-16 -7 L-2 -11 L1 -21 L-3 -21 L3 -34 Z",
+    "#8ab943",
+  );
   shape(c, "M-1 -43 L-8 -32 L-2 -34 L-10 -21 L-4 -26 L1 -36 Z", "#dbd958");
   c.restore();
 }
@@ -189,7 +193,9 @@ function landscape(c: Ink, art: Art) {
     if (i % 3 === 0) oval(c, -5, -6, 2.5, 2.5, i % 2 ? "#fffce3" : "#e77749");
     c.restore();
   }
-  const river = new Path2D("M562 -40 C521 116 667 114 618 260 C582 400 679 398 603 512 Q572 554 594 640");
+  const river = new Path2D(
+    "M562 -40 C521 116 667 114 618 260 C582 400 679 398 603 512 Q572 554 594 640",
+  );
   stroke(c, river, "#828542", 109);
   stroke(c, river, "#fff0bc", 103);
   stroke(c, river, "#237e83", 90);
@@ -231,7 +237,11 @@ function landscape(c: Ink, art: Art) {
     "M210 230 L251 230 L232 278 L246 300 L182 278 Z M264 219 L333 218 L305 283 L312 305 L259 292Z M360 222 L404 235 L399 288 L323 312 L348 284Z",
     "#cfab63",
   );
-  shape(c, "M222 237 L204 269 L229 282 M273 246 L270 279 L289 289 M395 266 L367 296 L380 268", "#f4cf82");
+  shape(
+    c,
+    "M222 237 L204 269 L229 282 M273 246 L270 279 L289 289 M395 266 L367 296 L380 268",
+    "#f4cf82",
+  );
   shape(c, "M192 223 Q262 207 384 213 L383 234 Q322 226 251 241 L197 238Z", "#a6bb3c", "#746228", 2);
   shape(c, "M381 266 L383 233 Q405 194 428 234 L426 255Z", "#594026", "#edcd94", 8);
   const rail = new Path2D("M435 452 Q362 374 296 374 L213 374 C160 374 166 311 150 299");
@@ -440,14 +450,14 @@ export function drawMap(
   c: Ink,
   progress: number,
   time: number,
-  phase: "road" | "trace" | "done",
+  phase: "road" | "trace" | "train" | "bakery",
   art: Art,
 ) {
   c.save();
   c.drawImage((painted ??= page(art)), 0, 0, 800, 600);
   c.lineCap = c.lineJoin = "round";
   const sample = time < 4400 ? 10 * clamp(time / 4400) : 10 + 3 * clamp((time - 4400) / 3100);
-  const amount = phase === "road" ? sample / last : phase === "done" ? 1 : progress;
+  const amount = phase === "road" ? sample / last : phase === "trace" ? progress : 1;
   if (amount > 0) {
     const route = line(amount);
     stroke(c, route, "#fff1a8", 17);
@@ -467,6 +477,20 @@ export function drawMap(
       oval(c, x, y, 10, 10, "#fffbdb");
       oval(c, x, y, 6, 6, i === next ? "#db4b19" : "#b26637");
     }
+  }
+  // Circle the departure landmark as Nell names it.
+  if (phase === "bakery" || (phase === "train" && time > 2750)) {
+    const shop = phase === "bakery";
+    const x = shop ? 297 : 224,
+      y = shop ? 430 : 346;
+    c.beginPath();
+    c.ellipse(x, y, shop ? 78 : 72, shop ? 65 : 43, -0.12, 0, Math.PI * 2);
+    c.lineWidth = 8;
+    c.strokeStyle = "#78451a";
+    c.stroke();
+    c.lineWidth = 5;
+    c.strokeStyle = "#ffe76d";
+    c.stroke();
   }
   paw(c, mapPoint(amount));
   c.restore();

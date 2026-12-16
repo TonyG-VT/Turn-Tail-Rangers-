@@ -118,6 +118,9 @@ export function advanceWay(
 }
 
 export class LongWay {
+  // Keep a partial stroke when the interface remounts in this session.
+  // Only the completed trace is a save point.
+  trace = 0;
   readonly marks: number;
   readonly starter: Starter;
   constructor(

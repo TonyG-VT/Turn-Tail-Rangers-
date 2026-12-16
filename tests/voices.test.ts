@@ -60,24 +60,35 @@ const dialogue = {
   ],
 };
 
-function fingerprint(files: string[]) {
+// These four keys have new recordings. Keep checking their archived takes
+// against the original fingerprints alongside all the unchanged recordings.
+const archived = new Set([
+  "nell.mp3",
+  "brack.mp3",
+  "wonBoss.mp3",
+  "region1.mp3",
+]);
+const added = new Set(["nellCliff.mp3", "nellLongWay.mp3"]);
+
+function originalFingerprint(files: string[]) {
   const hash = createHash("sha256");
   for (const file of files.sort()) {
-    const bytes = readFileSync("public/snd/" + file);
+    const dir = archived.has(file) ? "public/snd/b3/" : "public/snd/";
+    const bytes = readFileSync(dir + file);
     const digest = createHash("sha256").update(bytes).digest("hex");
     hash.update(`${file} ${digest}\n`);
   }
   return hash.digest("hex");
 }
 
-it("ships the approved recording for every character line", () => {
+it("preserves every original character recording", () => {
   const files = Object.values(dialogue)
     .flat()
     .map((key) => {
       expect(lines, key).toHaveProperty(key);
       return key + ".mp3";
     });
-  expect(fingerprint(files)).toBe(
+  expect(originalFingerprint(files)).toBe(
     "a320e1689b7017dff9c25a25b6579fbacafc02aee26a31fa01624a2bcf31ff93",
   );
 });
@@ -89,9 +100,31 @@ it("preserves all other B1c recordings, including narration and creature cards",
       .map((key) => key + ".mp3"),
   );
   const other = readdirSync("public/snd").filter(
-    (file) => file.endsWith(".mp3") && !cast.has(file),
+    (file) => file.endsWith(".mp3") && !cast.has(file) && !added.has(file),
   );
-  expect(fingerprint(other)).toBe(
+  expect(originalFingerprint(other)).toBe(
     "9356ff313a10d5a8a955e67a8198a9b2f8385fce45da76d7dffb80ee846376ab",
   );
+});
+
+// Each digest covers the checked caption, a newline and its MP3. A change
+// to either half of a pair needs another word check.
+it("keeps each new Millbrook recording with its verified caption", () => {
+  const takes = {
+    nell: "a2a15c409f7917d52bae68a6dc22f66b5bf04807119a31636ee36873d7b32cb1",
+    brack: "7809f2afd46f57557612aeb9ec55ec6a508217b43ec22ddb8129b4d98e4b941b",
+    wonBoss: "c887307a361282f70560e1dab31d31a6562fd69968e875b5e3cee684c1a1e7e7",
+    nellCliff:
+      "9a695cb9a69624ba1805c53a834abd070bdf86965c783ad86afc4d84be7fca20",
+    nellLongWay:
+      "4e9ba86bc6a115bf01c8328155b1e56b34db5c5c1e173f7a72aee8b84b10a6ee",
+    region1: "3f7f747459839638f6876c5d62d104867505b46a7730174a617fdae95f1d8f36",
+  };
+  for (const key of Object.keys(takes) as (keyof typeof takes)[]) {
+    const digest = createHash("sha256")
+      .update(lines[key] + "\n")
+      .update(readFileSync(`public/snd/${key}.mp3`))
+      .digest("hex");
+    expect(digest, key).toBe(takes[key]);
+  }
 });

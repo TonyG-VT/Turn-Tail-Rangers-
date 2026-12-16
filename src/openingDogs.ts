@@ -2,20 +2,22 @@ import {
   catches,
   ease,
   impact,
-  grip,
-  reach,
+  slip,
   tilt,
-  tuck,
+  fallPose,
   progress,
   radians,
   release,
   stride,
+  footfall,
+  period,
+  runEnd,
   type OpeningFrame,
 } from "./opening";
 
 type Ctx = CanvasRenderingContext2D;
 type Art = (name: string) => HTMLImageElement | HTMLCanvasElement;
-type Point = { x: number; y: number };
+type Point = { x: number; y: number; roll?: number; bend?: number };
 type Rect = [number, number, number, number];
 const sin = Math.sin;
 
@@ -83,6 +85,15 @@ function leg(
 ) {
   // Keep the painted toe level on its stone or board. Rotate the painted
   // leg about the shoulder, fitting the wrist to the toe's moving socket.
+  roll = toe.roll ?? roll;
+  bend = toe.bend ?? bend;
+  // In the bound, bend the elbow and hock back and carry the wrist
+  // seam with the lower section of fur. Outside it retain the slide pose.
+  const elbow =
+    toe.bend === undefined
+      ? (front ? -42 : 32) * bend
+      : (front ? -68 : -56) * bend;
+  const shift = 0.104 * (toe.bend === undefined ? 0 : elbow) * (45 / 134);
   const scale = near ? 1 : 0.92;
   const ax = toe.x - 4 * Math.cos(roll) + 7 * Math.sin(roll);
   const ay = toe.y - 8 * Math.cos(roll) - 4 * Math.sin(roll);
@@ -100,8 +111,8 @@ function leg(
     x: toe.x + scale * (x * Math.cos(roll) - y * Math.sin(roll)),
     y: toe.y + scale * (x * Math.sin(roll) + y * Math.cos(roll)),
   });
-  const outer = socket(5.25, 177),
-    inner = socket(-6.9, 177);
+  const outer = socket(5.25 + shift, 177),
+    inner = socket(-6.9 + shift, 177);
   const knuckle = toePoint(2.6, -9.35),
     heel = toePoint(-9.45, -7.65);
   const left = socket(-6.6, 222),
@@ -140,7 +151,6 @@ function leg(
     part(c, im, arm, 0, 0, 404, 0, 99 / 404, 109 / 402);
   };
   if (bend > 0) {
-    const elbow = (front ? -42 : 32) * bend;
     c.save();
     c.clip(new Path2D("M-164 -86 H164 V89 H-164Z"));
     c.transform(1, 0, elbow / 88, 1, 0, 0);
@@ -167,7 +177,7 @@ function leg(
       im,
       thigh,
       root.x,
-      root.y + Math.min(3, -root.y - 17),
+      root.y + Math.min(3, -root.y - 17) - 3 * (toe.bend ?? 0),
       30 * scale,
       a * 0.37,
       0.49,
@@ -412,6 +422,51 @@ function profile(c: Ctx, atlas: ReturnType<Art>, t: number) {
   }
   c.restore();
 }
+// Two warm cream ovals over the brown coat. The soft fringe lets the
+// brush marks show through. Follow the same three angles as the turn
+// sheet, retaining the narrow worried crease below each marking.
+function browSpots(c: Ctx, index: number) {
+  const spot = (x: number, y: number, angle: number, w: number, h: number) => {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    c.scale(w, h);
+    const cream = c.createLinearGradient(0, -1, 0, 1);
+    cream.addColorStop(0, "#ffecc2ec");
+    cream.addColorStop(0.58, "#ffdfa9ed");
+    cream.addColorStop(1, "#f0b976d4");
+    c.fillStyle = cream;
+    c.fill(
+      new Path2D(
+        "M-1 .1 Q-.98 -.93 -.18 -.98 L-.26 -1.07 L.08 -.97 C.56 -1 .91 -.54 .99 .01 L.93 -.06 L1 .24 Q.96 .82 .27 .96 L.37 .89 Q-.12 1.09 -.54 .91 L-.47 .88 Q-.83 .84 -1 .16 L-.91 .22Z",
+      ),
+    );
+    c.restore();
+  };
+  if (index < 0) {
+    spot(232, 161, -0.42, 21, 13);
+    spot(314, 124, 0.36, 15, 10);
+    return;
+  }
+  const mid = Math.min(index, 12) / 12;
+  const end = Math.max(0, index - 12) / 12;
+  const blend = (a: number, b: number, d: number) =>
+    a + (b - a) * mid + (d - b) * end;
+  spot(
+    blend(234, 200, 166),
+    blend(126, 126, 103),
+    blend(-0.78, -0.75, -0.48),
+    27,
+    16,
+  );
+  spot(
+    blend(318, 297, 281),
+    blend(98, 101, 103),
+    blend(0.51, 0.41, 0.51),
+    blend(18, 24, 27),
+    blend(11, 14, 16),
+  );
+}
 function pupHead(c: Ctx, art: Art, t: number) {
   const pup = art("opening/pupRig");
   const yelp = hold(t, 0.234, 0.274, 0.397, 0.445);
@@ -429,7 +484,7 @@ function pupHead(c: Ctx, art: Art, t: number) {
       0.05 * sin(6.8 * t) +
       0.21 * arc(t, 0.86, 1.43) +
       hold(t, 1.22, 1.4, 4.61, 4.76) *
-        (0.12 + 0.22 * sin(4 * Math.PI * (t - 1.73)));
+        (0.12 + 0.22 * sin((2 * Math.PI * (t - 1.78)) / period));
     const ear = new Path2D();
     ear.moveTo(sx, uy - 26);
     ear.lineTo(ux, uy);
@@ -461,6 +516,7 @@ function pupHead(c: Ctx, art: Art, t: number) {
     c.restore();
     lids(c, pup, 254, 217, 31, 28, lid);
     lids(c, pup, 334, 176, 17, 22, lid);
+    browSpots(c, -1);
     mouth(c, 329, 262, yelp);
   } else {
     // Follow the charge all the way over the shoulder. Pass through front
@@ -484,6 +540,10 @@ function pupHead(c: Ctx, art: Art, t: number) {
         448,
         368,
       );
+    c.save();
+    c.translate(-224, -287);
+    browSpots(c, index);
+    c.restore();
     if (index === 24) {
       lids(c, pup, -57, -121, 33, 33, lid);
       lids(c, pup, 63, -121, 33, 33, lid);
@@ -528,15 +588,15 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     family = art("opening/familyRig");
   const bow = 1 - ease(t, 0.72, 1.09);
   const woof = arc(t, 0.19, 0.49);
-  const running = hold(t, 1.17, 1.4, 4.82, 5.24);
-  const cycle = (t - 1.4) * 4 * Math.PI;
+  const running = hold(t, 1.16, 1.45, 5.04, runEnd);
+  const cycle = ((t - footfall(0, true, true)) * 2 * Math.PI) / period;
   const airborne = running * (0.5 + 0.5 * Math.cos(cycle + 1.35));
-  const braced = hold(t, 4.86, 5.24, 6.25, 6.68);
+  const braced = hold(t, 5.04, runEnd, 6.25, 6.68);
   const low = ease(t, 6.24, 7.48);
   const drop = progress(t, release, impact);
   const roll = ease(drop, 0, 0.92);
-  const { fly, fold, breath: breathing } = tuck(t);
-  const hang = hold(t, 9.12, grip, release, 9.72);
+  const { spread: fly, extend, gather, breath: breathing } = fallPose(t);
+  const skid = ease(t, slip, release + 0.15);
   const flatten = hold(t, impact, 10.065, 10.095, 10.24);
   const settle = arc(t, 10.17, 10.39);
   const up = ease(t, 10.29, 11.42),
@@ -553,38 +613,30 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   c.rotate(radians(pitch));
   // The front and rear of the body ride separate suspension arcs.
   let pull = 0;
-  for (const at of catches)
-    pull += arc(t, at - 0.11, at === grip ? grip : at + 0.14);
-  const load = arc(t, 0.55, 0.89) + arc(t, 4.87, 5.35);
-  const bound = arc(t, 0.89, 1.42);
-  const bob = 10 * airborne + 11 * bound + breath * 1.1 + 4 * pull - 4 * load;
+  for (const at of catches) pull += arc(t, at - 0.11, at + 0.14);
+  const load = arc(t, 0.55, 0.89) + arc(t, 5.12, 5.59);
+  const bound = arc(t, 0.91, 1.45);
+  const bob = 8 * airborne + 10 * bound + breath * 1.1 + 4 * pull - 4 * load;
   // Each end takes the weight in turn. Compress just after contact and
   // extend at push-off without taking the planted toes along.
   const frontLoad = running * Math.max(0, Math.cos(cycle - 1)) ** 2;
   const rearLoad = running * Math.max(0, -Math.cos(cycle - 1)) ** 2;
   const swing = shake(t);
   const hip = {
-    x: -21 - 5 * low + 11 * fold - 3 * rearLoad,
+    x: -21 - 5 * low + 11 * gather - 3 * rearLoad,
     y:
       -35 +
       15 * low -
       5 * bow -
       bob +
-      5 * rearLoad +
+      5 * rearLoad -
+      12 * extend +
       3 * flatten -
       2 * settle +
       2 * sit,
   };
   const shoulder = {
-    x:
-      14 +
-      4 * low +
-      4 * sit +
-      5 * lean -
-      4 * turn -
-      9 * fly +
-      2 * swing +
-      3 * frontLoad,
+    x: 14 + 4 * low + 4 * sit + 5 * lean - 4 * turn + 2 * swing + 3 * frontLoad,
     y:
       -34 +
       11 * bow -
@@ -592,7 +644,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
       6 * braced +
       15 * low -
       bob -
-      fly +
+      12 * extend +
       5 * frontLoad +
       4 * flatten -
       30 * up -
@@ -601,48 +653,57 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   const foot = (front: boolean, near: boolean): Point => {
     const d = near ? 0 : 16;
     const floor = near ? 0 : -4;
-    if (t < 5.2) {
-      const { toe, height } = stride(t, front, near);
+    if (t < runEnd) {
+      const { toe, height, roll } = stride(t, front, near);
+      const reach = hold(t, 0.8, 1.07, 1.26, 1.52);
+      const load = front ? frontLoad : rearLoad;
+      const bend = Math.min(
+        1,
+        (front ? 0.76 : 0.27) * reach +
+          0.21 * running +
+          0.4 * load +
+          height / 20,
+      );
       const scuff = front && near ? arc(t, 0.64, 0.79) : 0;
       return {
         x: toe - crumb.x - 7 * scuff,
-        y: floor - height * (near ? 1 : front ? 0.65 : 0.32) - 2 * scuff,
+        y: floor - height * (near ? 1 : front ? 0.81 : 0.59) - 2 * scuff,
+        roll,
+        bend,
       };
     }
     const claw = near
       ? pull
       : catches.reduce((a, at) => a + arc(t, at + 0.04, at + 0.27), 0);
     if (!front) {
-      // Tuck during the fall. Both heels have already folded under the
-      // haunch when they meet the stone, so rising never drags either paw.
+      // The trailing feet separate as the pads slip. Let both heels
+      // stay out through touchdown, then step under him as he gets up.
       const trailing = -32 + d - (near ? 16 : 49) * low + 7 * claw;
-      const heel = near ? -5 : -11;
+      const toe = trailing + (near ? 8 : 6) * skid;
+      const step = near ? gather : ease(t, 10.32, 10.77);
       return {
-        x: trailing + (heel - trailing) * fold,
+        x: toe + ((near ? -5 : -11) - toe) * step,
         y:
           floor -
-          5 * claw -
-          (near ? 0 : 4 * fold) -
-          (near ? 4 : 7) * fly +
-          (near ? 8 : 4) * arc(t, grip, release + 0.12),
+          5 * claw +
+          (near ? 11 : 8) * fly -
+          (near ? 0 : 4 * step) -
+          6 * sin(Math.PI * step),
       };
     }
     const lifted = near ? 0 : lean + offer;
-    const slip = near ? 0 : hold(t, 9.18, 9.37, release, 9.73);
     return {
       x:
         18 +
         d +
         low * 17 +
-        12 * claw * (1 - slip) -
-        (near ? 26 : 22) * fly +
-        (near ? (reach - 35) * hang : -37 * slip) +
+        12 * claw -
+        (near ? 12 : 5) * fly +
         (near ? 0 : 14 * lean + 9 * offer + 1.4 * whine),
       y:
         floor -
         7 * claw +
-        (near ? 2 : -1) * fly +
-        28 * slip -
+        (near ? 10 : 4) * fly -
         lifted * 22 -
         (near ? 0 : 5 * lean + 2 * whine + 1.4 * offer * sin(6 * t)),
     };
@@ -652,7 +713,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
   const nearHind = foot(false, true),
     farHind = foot(false, false);
   const raised = lean + offer;
-  leg(c, pup, hip, farHind, false, false, 0.38 * fly, rearLoad);
+  leg(c, pup, hip, farHind, false, false, 0.27 * fly, rearLoad + 0.7 * fly);
   leg(
     c,
     pup,
@@ -660,8 +721,8 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     farFore,
     true,
     false,
-    0.51 * fly - raised * 0.31,
-    frontLoad,
+    0.19 * fly - raised * 0.31,
+    frontLoad + 0.45 * fly,
   );
   const wag =
     sin(t * 7) * (0.25 + 0.39 * bow) + 0.25 * running * sin(cycle - 0.6);
@@ -672,7 +733,13 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     hip.x - 4,
     hip.y - 1,
     34,
-    0.06 + wag - 0.73 * low + 0.53 * sit + 0.47 * fly + 0.24 * shake(t - 0.08),
+    0.06 +
+      wag -
+      0.73 * low +
+      0.53 * sit +
+      0.47 * fly +
+      0.36 * hold(t, 8.92, 9.27, 10.18, 10.51) +
+      0.24 * shake(t - 0.08),
     0.88,
     0.81,
   );
@@ -689,8 +756,17 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     0.5,
     0.49,
   );
-  leg(c, pup, hip, nearHind, false, true, -0.33 * fly, rearLoad);
-  leg(c, pup, shoulder, nearFore, true, true, 0.67 * fly, frontLoad);
+  leg(c, pup, hip, nearHind, false, true, -0.21 * fly, rearLoad + 0.7 * fly);
+  leg(
+    c,
+    pup,
+    shoulder,
+    nearFore,
+    true,
+    true,
+    0.3 * fly,
+    frontLoad + 0.65 * fly,
+  );
   const scarfAngle =
     0.07 +
     0.16 * running * sin(cycle - 0.3) +
@@ -721,8 +797,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     9 * low -
     11 * up -
     6 * ease(t, 16.24, 16.9) -
-    7 * hang -
-    17 * hold(t, grip, release - 0.04, release, 9.8) +
+    5 * fly +
     4 * swing;
   const headY =
     shoulder.y -
@@ -731,7 +806,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
     6 * low +
     2 * flatten -
     11 * up -
-    13 * hang +
+    6 * fly +
     follow -
     chin +
     dip -
@@ -750,7 +825,7 @@ export function drawPup(c: Ctx, art: Art, { crumb, lift, t }: OpeningFrame) {
         18 * swing -
         2 * turn +
         18 * ease(t, 7.4, 9.28) +
-        55 * hold(t, grip, release, release, 9.96) -
+        15 * fly -
         11 * roll -
         11 * up +
         8 * ease(t, 16.38, 16.98) +
@@ -771,7 +846,10 @@ export function drawMom(c: Ctx, art: Art, t: number) {
     pup = art("opening/pupRig");
   const call = hold(t, 8.46, 8.58, 8.77, 8.94);
   const surprise = arc(t, 6.2, 6.86);
-  const alarm = ease(t, 6.2, 6.45);
+  // She spots the charge before the horn lands. The eyes dart first,
+  // then the wag dies out. Save the flinch and step for contact.
+  const alarm = ease(t, 4.58, 4.92);
+  const glance = hold(t, 4.53, 4.61, 6.22, 6.7);
   const rise = ease(t, 6.36, 7.26);
   const track = hold(t, 7.12, 8.2, 8.65, 9.8);
   const fall = ease(t, 8.77, 10.06);
@@ -801,19 +879,22 @@ export function drawMom(c: Ctx, art: Art, t: number) {
   const front = {
     x:
       33 +
-      9 * ease(t, 6.56, 6.92) +
+      9 * ease(t, 6.2, 6.58) +
       11 * ease(t, 7.65, 8.15) -
       18 * ease(t, 11.55, 12.12),
     y:
       -6 -
-      8 * arc(t, 6.56, 6.92) -
+      8 * arc(t, 6.2, 6.58) -
       8 * arc(t, 7.65, 8.15) -
       6 * arc(t, 11.55, 12.12),
   };
   leg(c, pup, hip, rear, false, false);
   leg(c, pup, chest, front, true, false);
   const wag =
-    0.39 * sin(t * 5.32) - 0.9 * (1 - rise) + 0.3 * alarm - 0.33 * fall;
+    0.39 * sin(t * 5.32) * (1 - alarm + relief) -
+    0.9 * (1 - rise) +
+    0.3 * alarm -
+    0.33 * fall;
   c.save();
   c.scale(-1, 1);
   part(
@@ -889,8 +970,8 @@ export function drawMom(c: Ctx, art: Art, t: number) {
   c.scale(0.155, 0.155);
   c.translate(-192, -274);
   c.drawImage(family, left, 0, 414, 401, 0, 0, 414, 401);
-  const gx = -0.47 + 0.09 * watch,
-    gy = 0.01 - 0.36 * track + 0.41 * fall;
+  const gx = -0.39 - 0.23 * glance - 0.08 * alarm + 0.09 * watch,
+    gy = 0.01 - 0.24 * glance - 0.36 * track + 0.41 * fall;
   if (open) {
     eye(c, 190, 129, 29, 28, gx, gy, 0);
     eye(c, 125, 107, 13, 20, gx, gy, 0, true);

@@ -237,8 +237,11 @@ class Sound {
     if (stop) return;
     this.unlock();
     this.reading = control;
-    control.dataset.reading = "true";
-    control.title = control.ariaLabel = "Stop reading";
+    const showReading = () => {
+      control.dataset.reading = "true";
+      control.title = control.ariaLabel = "Stop reading";
+    };
+    if (id !== "ranger") showReading();
     const sequence = this.sequence;
     const a = (this.audio ??= new Audio());
     const done = () => {
@@ -250,13 +253,15 @@ class Sound {
     a.volume = id === "ranger" ? openingVoice : 1;
     this.speaking = true;
     a.play().catch(done);
-    // The prompt file has 430 ms of silence after the last syllable.
-    // Follow the media clock, including stalls and early stops.
+    // The prompt has 340 ms of lead-in and 430 ms after the last syllable.
+    // Keep the queued cue cancellable, but light the button only for speech.
     if (id === "ranger") {
       const checkPrompt = () => {
         if (sequence !== this.sequence) return;
-        if (a.currentTime >= 1.24) done();
-        else requestAnimationFrame(checkPrompt);
+        if (a.currentTime >= 1.24) return done();
+        if (a.currentTime >= 0.34 && !control.hasAttribute("data-reading"))
+          showReading();
+        requestAnimationFrame(checkPrompt);
       };
       requestAnimationFrame(checkPrompt);
     }

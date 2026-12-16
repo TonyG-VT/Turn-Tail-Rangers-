@@ -1,7 +1,17 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
+import { footfall, runEnd } from "../src/opening";
 import { openingCues } from "../src/openingCues";
 import { packedAudio } from "../tools/packed-audio.mjs";
+
+it("lets the last pad finish and stops the track before replay", () => {
+  const cue = openingCues.find(({ file }) => file === "opening/paws.mp3")!;
+  const last = footfall(7, false, false);
+  expect(cue.at).toBe(0);
+  // The 76 ms pad starts 4 ms after the toe reaches its mark.
+  expect(cue.until).toBeGreaterThanOrEqual(last + 0.08);
+  expect(cue.until).toBeLessThanOrEqual(runEnd + 0.1);
+});
 
 it("embeds every opening track and only requested dialogue in the one-file game", () => {
   const audio = packedAudio({ story: true });

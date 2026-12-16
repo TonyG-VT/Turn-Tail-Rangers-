@@ -3,7 +3,7 @@ import {
   stageView,
   impact,
   hinge,
-  grip,
+  slip,
   landing,
   progress,
   radians,
@@ -26,10 +26,38 @@ export const cels = [
 type ImageSource = (name: string) => HTMLImageElement | HTMLCanvasElement;
 const tau = Math.PI * 2;
 
-// The water mask follows the two rocky banks, including the lower falls
-// beyond the original painting. The white crests get an independent pass.
+// Follow the banks of valley.webp, leaving room for each ribbon to
+// sample 2.5 px across and 3.7 px downstream. The narrow necks follow
+// the falls over the lips of the rocks. Leave islands still as well.
 const channel = new Path2D(
-  "M1074 161 L1180 165 L1218 207 L1200 265 L1241 309 L1198 368 L1221 431 L1198 451 L1268 509 L1268 591 L1193 623 L1266 700 L1278 855 L1203 920 L1272 1062 L1147 1145 L1100 1300 L1300 1630 L802 1630 L756 1356 L916 1160 L961 1035 L1023 950 L969 895 L1029 741 L1088 653 L997 588 L997 500 L1089 440 L1028 323 L1085 269 L1059 207 L1106 191 Z",
+  `M1082 161 Q1132 164 1185 179 L1174 195 Q1177 203 1223 208
+   Q1229 214 1241 218 L1235 238 Q1200 244 1180 273 L1174 295
+   Q1196 306 1233 307 L1232 314 Q1204 320 1186 373
+   Q1188 382 1221 392 L1205 427 Q1182 429 1171 468
+   Q1180 481 1245 485 Q1243 498 1268 506 L1268 563
+   Q1160 578 1190 604 Q1160 615 1150 661
+   C1159 680 1204 689 1244 692 Q1250 693 1244 697
+   Q1220 703 1211 757 Q1214 766 1238 770 Q1239 781 1269 790
+   Q1263 814 1295 824 L1270 878 Q1221 879 1207 919
+   Q1214 931 1252 938 L1288 966 Q1285 982 1300 998 L1295 1055
+   Q1190 1045 1175 1115 Q1175 1122 1192 1127 L1175 1181
+   Q1186 1190 1240 1196 L1283 1254 Q1282 1300 1223 1320
+   Q1188 1334 1163 1380 Q1172 1403 1240 1404 L1231 1447
+   L1223 1486 Q1103 1438 1006 1517 L991 1558 Q1058 1591 1158 1595
+   L1140 1625 L948 1625 L799 1530 L771 1481
+   Q820 1460 918 1495 Q923 1404 800 1365 L795 1303
+   Q855 1287 973 1262 L1061 1245 Q1060 1143 911 1094
+   Q979 1056 974 1009 Q1047 1003 1086 979 Q1079 911 975 900
+   Q983 890 971 831 Q1002 826 1010 813 Q1079 815 1064 785
+   Q1050 765 1012 769 L1008 711 Q1030 700 1007 684 L1006 669
+   Q1050 681 1085 661 Q1084 633 1058 626 Q1050 596 1000 590
+   L1000 492 Q1050 479 1101 468 Q1094 442 1041 425
+   Q1044 408 1065 389 Q1123 381 1058 361 Q1058 348 1038 331
+   Q1064 327 1068 308 Q1103 306 1129 298 Q1125 270 1144 243
+   Q1127 216 1070 226 L1060 211
+   Q1082 212 1106 199 L1082 170 Z
+   M1091 416 Q1124 391 1172 413 Q1141 439 1091 425 Z
+   M1046 846 Q1058 810 1107 832 Q1100 862 1046 850 Z`,
 );
 const falls = [
   [1140, 195, 59],
@@ -73,7 +101,7 @@ export class OpeningStage {
     const c = this.c,
       bg = this.source("opening/valley");
     c.save();
-    c.clip(channel);
+    c.clip(channel, "evenodd");
     // Sample narrow ribbons of the actual painted current, with a
     // downstream phase gradient. No motion is applied to the rocks.
     c.globalAlpha = 0.68;
@@ -146,8 +174,12 @@ export class OpeningStage {
       }
     }
     c.restore();
-    this.shadow(1094, 738, 181, 36, 0.56, -6);
-    c.drawImage(this.source("opening/ledge"), 934, 590, 314, 156);
+    this.shadow(1098, 738, 96, 36, 0.56, -6);
+    // Keep the pier and its footing registered to the hinge. Shorten
+    // only the overhang, keeping its flowers, sunlit rim and broken edge.
+    const ledge = this.source("opening/ledge");
+    c.drawImage(ledge, 0, 0, 452, 887, 934, 590, 80, 156);
+    c.drawImage(ledge, 451, 0, 1323, 887, 1013.82, 590, 168.18, 156);
     c.save();
     c.clip(
       new Path2D(
@@ -337,10 +369,10 @@ export class OpeningStage {
       f = progress(t, impact, impact + 0.51);
     if (f === 1 || t < impact) return;
     c.save();
-    c.globalAlpha = 0.81 * (1 - f) ** 2;
+    c.globalAlpha = 0.59 * (1 - f) ** 2;
     for (let i = 0; i < 18; i++) {
       const x =
-        landing.x + (i % 2 ? 1 : -1) * (26 + i * 2 + (16 + i) * Math.sqrt(f));
+        landing.x + (i % 2 ? 1 : -1) * (62 + i * 0.7 + (9 + i) * Math.sqrt(f));
       const y = landing.y - 4 - f * (14 + (i % 4) * 5);
       c.fillStyle = i % 3 ? "#ffe6af" : "#dfa85d";
       c.beginPath();
@@ -400,8 +432,8 @@ export class OpeningStage {
       if (view.x < 1010 && view.y < 525) drawBrack(c, this.source, t, lever);
     }
     if (t < release) {
-      const dangling = progress(t, grip, release);
-      this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75 * (1 - dangling), -lift);
+      const skid = progress(t, slip, release);
+      this.shadow(crumb.x, crumb.y - 2, 65, 10, 0.75 * (1 - skid), -lift);
     } else
       this.shadow(
         landing.x,

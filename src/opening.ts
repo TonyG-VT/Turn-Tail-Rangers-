@@ -202,15 +202,18 @@ export function fallPose(t: number) {
   const spread = Math.sin(Math.PI * progress(t, skidEnd, impact));
   const extend = ease(t, 9.8, impact) - ease(t, impact, 10.095);
   const gather = ease(t, 10.39, 10.91);
-  return { spread, extend, gather, breath: Math.sin(t * 4.51) };
+  const flatten = ease(t, impact, 10.065) - ease(t, 10.095, 10.24);
+  return { spread, extend, gather, flatten, breath: Math.sin(t * 4.51) };
 }
 
 // Track the middle of the actual torso between shoulder and hip. Drive
 // this point ballistically so changing the limb pose cannot steer him.
 export function chestOffset(t: number, angle = tilt(t, 48)) {
-  const { extend, breath } = fallPose(t);
+  const { extend, breath, flatten } = fallPose(t);
   const x = -4;
-  const y = -22.5 - 1.1 * breath - extension * extend;
+  // At impact the hips lower by three units and the shoulders by four.
+  // Pivot about their midpoint even on the first tick of the squash.
+  const y = -22.5 - 1.1 * breath - extension * extend + 3.5 * flatten;
   // Transfer the pivot from the deck to the shelf. At contact the
   // origin is the landing point even though the body is still tilted.
   const a = radians(angle) * (1 - ease(t, release, impact));

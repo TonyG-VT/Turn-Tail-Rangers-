@@ -754,9 +754,14 @@ export function drawPup(c: Ctx, art: Art, frame: OpeningFrame) {
   const low = ease(t, 6.38, 7.48);
   const drop = progress(t, skidEnd, impact);
   const roll = ease(drop, 0, 0.92);
-  const { spread: fly, extend, gather, breath: breathing } = fallPose(t);
+  const {
+    spread: fly,
+    extend,
+    gather,
+    flatten,
+    breath: breathing,
+  } = fallPose(t);
 
-  const flatten = hold(t, impact, 10.065, 10.095, 10.24);
   const settle = arc(t, 10.17, 10.39);
   const up = ease(t, 10.29, 11.42),
     sit = ease(t, 10.92, 11.93);

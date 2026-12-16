@@ -303,6 +303,7 @@ it("keeps the plant forceful when the camera samples just after impact", () => {
   // The live movie can include the first few milliseconds of squash.
   for (const delay of [0.004, 0.007, 0.01]) {
     const at = impact + delay;
+    expect(pupParts(at).centre.x).toBeCloseTo(torso(release).x, 6);
     const before = torso(at - 1 / 30).y;
     expect(torso(at).y - before).toBeGreaterThan(before - torso(at - 2 / 30).y);
   }

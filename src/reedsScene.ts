@@ -264,7 +264,7 @@ function turnPreview(result: ReturnType<typeof resolve>) {
         : result.hurt
           ? `You lose ${result.hurt} ♥`
           : !result.splash
-            ? "No splash"
+            ? "They can't splash you"
             : result.skip
               ? "You dodge the splash"
               : "You block the splash";
@@ -276,13 +276,9 @@ function turnPreview(result: ReturnType<typeof resolve>) {
 
 function poolView(run: Run, r: Reeds) {
   const { sealed } = pool(r);
-  const miss =
-    r.miss === "short"
-      ? "Try adding more stones."
-      : "There are too many stones. Take one out.";
   return `${dock(run)}<div class="poolGroup">${stoneRim(r.fitted, !!r.tilted && r.miss !== "over", sealed)}
     ${animal("swimmer")}${animal("leaf")}
-    <div class="countStone">${sealed ? "6 + 4 = 10 ✓" : "6 + ? = 10"}${r.miss ? `<small role="status">${miss}</small>` : ""}</div>
+    <div class="countStone">${sealed ? "6 + 4 = 10 ✓" : "6 + ? = 10"}</div>
   </div>`;
 }
 
@@ -352,7 +348,7 @@ function gear(run: Run, r: Reeds) {
     const effect = id === "shell" ? "Protects 2 ♥" : "Knocks 2 off armor";
     const inside =
       pinArt(id) + `<strong>${label}</strong><small>${effect}</small>`;
-    if (reward) return `<div class="earnedPin">${inside}</div>`;
+    if (reward) return action(id, inside, "earnedPin");
     return action(
       id,
       inside,
@@ -370,13 +366,13 @@ function gear(run: Run, r: Reeds) {
     <h2>${reward ? "You earned two pins" : "Pick a pin to wear"}</h2>
     ${reward ? "" : strap}
     <div class="pinRow">${showPin("shell")}${showPin("hook")}
-    ${reward ? "" : `<div class="effectPanel"><strong>${presented ? "You're wearing it ✓" : "Put it on"}</strong><div>${shields}</div></div>`}</div>
+    ${reward ? "" : `<div class="effectPanel">${presented ? "<strong>You're wearing it ✓</strong>" : ""}<div>${shields}</div></div>`}</div>
   </div>`;
   return [
     stage,
     reward
       ? go("pool", pool(r).sealed ? "Go see the pool" : "Help fix the pool") +
-        action("strap", "Pins") +
+        action("strap", "Pick a pin") +
         (run.done ? "" : wheel())
       : action("pool", "Back") +
         (presented

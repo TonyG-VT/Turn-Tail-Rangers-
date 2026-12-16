@@ -112,7 +112,8 @@ export function creekLine(r: Reeds, progress = 0) {
       if (r.dived) return;
       if (r.invited) return r.phase === "book" ? "poolDive" : undefined;
       if (pool(r).sealed) return "poolInvite";
-      if (r.phase === "book" || r.miss) return;
+      if (r.phase === "book") return;
+      if (r.miss) return r.miss === "short" ? "poolShort" : "poolOver";
       if (!r.tilted) return "poolTilt";
       if (r.fitted === 3) return "poolSpurt";
       if (!r.fitted && !r.triedStones) return "poolFit";
@@ -244,6 +245,8 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
     case "fight":
       return turn(r, action);
     case "pins":
+      if (r.pins && (action === "shell" || action === "hook"))
+        return { ...r, phase: "strap", selected: action };
       if (action === "pool") return { ...r, phase: "pool" };
       break;
     case "pool":

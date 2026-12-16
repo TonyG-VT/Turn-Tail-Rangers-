@@ -142,7 +142,7 @@ class Sound {
     o.start(at);
     o.stop(at + duration + 0.02);
   }
-  fx(name: string) {
+  fx(name: string, gain = 1) {
     if (!preferences.effects) return;
     if (
       ["turtleCall", "batCall", "foxCall", "plates", "paddle"].includes(name)
@@ -233,7 +233,7 @@ class Sound {
       this.tone(
         key,
         heavy ? 0.28 : 0.38,
-        name === "move" ? 0.025 : 0.085,
+        gain * (name === "move" ? 0.025 : 0.085),
         i * (name === "win" ? 0.114 : heavy ? 0.05 : 0.067),
         heavy || name === "woof" ? "triangle" : "sine",
         pitch,

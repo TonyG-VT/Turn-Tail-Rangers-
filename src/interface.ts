@@ -721,7 +721,10 @@ export class Interface {
             ? gold("retry", "Try again", "RotateCcw") +
               (g.inFight && g.losses >= 2
                 ? g.fight.boss
-                  ? sub("assist", "Show me how to guard")
+                  ? sub(
+                      "assist",
+                      g.fight.bell ? "Show me Pounce" : "Show me how to guard",
+                    )
                   : sub("guardDemo", "Show me Guard")
                 : "") +
               sub("leave", "Leave battle")

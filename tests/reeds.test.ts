@@ -221,6 +221,7 @@ it("keeps every stone count editable and pays only one checked solution", () => 
       expect(creekLine(back)).toBe("poolInvite");
     } else {
       expect(checked.miss).toBe(n < 4 ? "short" : "over");
+      expect(creekLine(checked)).toBe(n < 4 ? "poolShort" : "poolOver");
       expect(checked.mark).toBeUndefined();
       expect(checked.pins).toBeUndefined();
       const edit = play(checked, n < 4 ? "stone" : "undo");

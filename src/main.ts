@@ -1375,6 +1375,7 @@ export class Millbrook extends Phaser.Scene {
       dropped = !!f.bell && !next.bell;
     const pounce = pet === "flame" && f.friend === "pup";
     const scrape = !rush && rushing(next);
+    const warning = `Brack's getting ready to charge at ${this.j.run.name}!`;
     const finish = () => {
       this.fight = next;
       if (dropped && needsRefill(next) && !next.outcome)
@@ -1392,7 +1393,7 @@ export class Millbrook extends Phaser.Scene {
       if (scrape)
         return this.rescueBeat("scrape", 1700, "alarm", finish, {
           rush: true,
-          detail: "Brack's getting ready to charge at Crumb!",
+          detail: warning,
         });
       const shell = hit.shell;
       this.rescueBeat(
@@ -1454,7 +1455,7 @@ export class Millbrook extends Phaser.Scene {
               damage +
               " ♥"
             : !f.bell && !hit.heal
-              ? "Brack's getting ready to charge at Crumb!"
+              ? warning
               : "",
         ]
           .filter(Boolean)
@@ -1834,7 +1835,10 @@ export class Millbrook extends Phaser.Scene {
       this.sparks(this.avatar, 0xffd12f, 75);
     }
     if (lost && this.fight.boss) {
-      this.show("lost", missed ? "lostCharge" : "lostBoss");
+      this.show(
+        "lost",
+        missed ? "lostCharge" : this.fight.bell ? "lostBell" : "lostBoss",
+      );
       return;
     }
     if (!lost && this.fight.boss) {

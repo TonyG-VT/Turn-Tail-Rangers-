@@ -79,7 +79,7 @@ it("labels the bell, blocked moves and Pounce in the order the child will see", 
 
 it("keeps the current threat at 15 hearts until a full plan, and only warns after the scrape", () => {
   const full = flip(pounce(fresh("shell")).next, "spring");
-  expect(plan(full)).toContain("Brack's next hit: 0 ♥");
+  expect(plan(full)).toContain("Your shields block his hit");
   expect(plan(full)).toContain("The bell's already down");
   expect(plan({ ...full, shield: 1 })).toContain("Brack's next hit: 1 ♥");
   const at15 = pair(full).next;
@@ -90,13 +90,18 @@ it("keeps the current threat at 15 hearts until a full plan, and only warns afte
     expect(card).not.toContain("about to charge");
   }
   const ready = plan(at15, { hero: "strike", buddy: "bite" });
-  expect(ready).toContain("Brack's next hit: 0 ♥");
+  expect(ready).toContain("He'll get ready to charge");
   expect(ready).not.toContain("about to charge");
   const at10 = pair(at15).next;
   const card = plan(at10);
   expect(card).toContain("He's about to charge!");
   expect(card).toContain("His charge takes 5 ♥");
   expect(card).toContain("Hold the wall");
+  expect(card).toContain("Tap Guard instead");
+  expect(card).not.toContain("Brack loses 0");
+  expect(plan(at10, { hero: "strike", buddy: "bite" })).toContain(
+    "Tap Guard to stop his charge",
+  );
   expect(plan({ ...at10, shield: 2 })).toContain("His charge takes 3 ♥");
   expect(plan({ ...at10, hp: 2 })).toContain("His charge takes 2 ♥");
 });
@@ -110,7 +115,9 @@ it("shows the defenses and the hit of a starter special before Go", () => {
     const friend = switchBrack(f, key);
     const card = plan(friend, { hero: "strike", buddy: "flame" });
     expect(card).toContain(effect + "<br>Brack loses 1 ♥");
-    expect(card).toContain("Brack's next hit: 0 ♥");
+    expect(card).toContain(
+      key === "bat" ? "You'll dodge his hit" : "Your shields block his hit",
+    );
     expect(card).toContain("1: Brack loses 4 ♥   2: Brack loses 1 ♥");
     expect(plan(resolve(friend, "strike", "flame").next)).toContain(
       "Already used",

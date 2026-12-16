@@ -1614,6 +1614,7 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   expect(g.j.creekCue).toBe("poolFixed");
   tick(3500);
   expect(g.j.creekCue).toBe("reedPins");
+  expect(sound.fx).toHaveBeenCalledWith("win", 0.13);
   tick(3200);
   expect(g.j.creekCue).toBe("pinWear");
   tap("pool");
@@ -1628,21 +1629,33 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   expect(g.j.creekCue).toBe("poolDive");
 });
 
-it("keeps the creek picture up through the fade to Mill Gardens", () => {
-  const { g } = game();
-  g.j.run.page = "creek";
-  g.area = "village";
-  const render = vi.spyOn(g.ui, "render");
-  g.travel("mill");
-  expect(g.mode).toBe("busy");
-  expect(render).not.toHaveBeenCalled();
-  g.active!.tick(0.92);
-  expect(g.ui.fade).toHaveBeenCalledWith(0.92);
-  expect(render).not.toHaveBeenCalled();
-  g.active!.end();
-  expect(g.area).toBe("mill");
-  expect(render).toHaveBeenCalledOnce();
-});
+it.each(["mirror", "spring"] as const)(
+  "keeps the crossing visible until the mill replaces the village on the %s route",
+  (route) => {
+    const { g } = game();
+    Object.assign(g, { place: vi.fn() });
+    g.lastRoute = route;
+    g.j.creek(route === "spring");
+    g.act("brook:high");
+    g.j.tickOuting(3000);
+    g.act("brook:wheel");
+    g.act("brook:follow");
+    expect(g.j.run.reeds?.phase).toBe("crossing");
+    const areas: string[] = [];
+    vi.spyOn(g.ui, "render").mockImplementation(() => {
+      areas.push(g.area);
+    });
+    g.j.tickOuting(3000);
+    expect(g.mode).toBe("busy");
+    expect(g.area).toBe("village");
+    g.active!.tick(0.92);
+    expect(g.ui.fade).toHaveBeenCalledWith(0.92);
+    expect(areas).toEqual([]);
+    g.active!.end();
+    expect(areas).toEqual(["mill"]);
+    expect(g.line).toBe(route === "mirror" ? "flowers" : "top");
+  },
+);
 
 it("repeats the bell explanation after a blocked turn, then returns a defeated team to the goal", () => {
   const g = plaza();
@@ -1665,11 +1678,70 @@ it("repeats the bell explanation after a blocked turn, then returns a defeated t
   g.act("strike");
   g.act("bite");
   g.act("go");
-  expect(g.line).toBe("lostBoss");
+  expect(g.line).toBe("lostBell");
+  g.losses = 2;
+  const before = structuredClone(g.fight);
+  const demo = vi.spyOn(g, "rescueBeat");
+  g.act("assist");
+  expect(demo.mock.calls.at(-1)?.[0]).toBe("pounce");
+  expect(g.fight).toEqual(before);
+  expect(g.line).toBe("lostBell");
   g.act("leave");
   expect(g.j.run.page).toBe("meet");
   expect(g.line).toBe("homeGoal");
 });
+
+it.each([
+  ["spring", "heavyA", "Scout"],
+  ["mirror", "heavyB", "Biscuit"],
+] as const)(
+  "repeats the %s warning after an ignored charge, Continue and retry",
+  async (route, warning, nickname) => {
+    const g = plaza();
+    g.j.initialized = true;
+    g.j.run.recruit = true;
+    g.j.page("meet");
+    g.act("nickname:" + nickname);
+    g.act("toBridge");
+    g.act("face");
+    const pounce = ["target:boss", "strike", "flame", "go"];
+    for (const id of [
+      ...pounce,
+      route,
+      "digit:1",
+      "digit:2",
+      "check",
+      "releasePower",
+    ])
+      g.act(id);
+    const beat = vi.spyOn(g, "rescueBeat");
+    const voice = vi.mocked(sound.readAloud).mockClear();
+    const attack = (player: Millbrook) => {
+      for (const id of ["strike", "bite", "go"]) player.act(id);
+    };
+    for (let i = 0; i < 3 && g.fight.enemy > 10; i++) attack(g);
+    expect(g.line).toBe(warning);
+    const banner = "Brack's getting ready to charge at " + nickname + "!";
+    expect(beat.mock.calls.at(-1)?.[4]?.detail).toBe(banner);
+    attack(g);
+    expect(beat.mock.calls.at(-2)?.[4]?.detail).toBe(banner);
+    expect(voice.mock.calls.filter(([id]) => id === warning)).toHaveLength(2);
+    const h = plaza();
+    await h.j.boot();
+    voice.mockClear();
+    h.act("resume");
+    expect(h.fight.hp).toBe(g.fight.hp);
+    expect(h.line).toBe(warning);
+    expect(voice.mock.calls.map(([id]) => id)).toEqual([warning]);
+    attack(h);
+    expect(h.mode).toBe("lost");
+    voice.mockClear();
+    for (const id of ["retry", ...pounce]) h.act(id);
+    for (let i = 0; i < 3 && h.fight.enemy > 10; i++) attack(h);
+    expect(h.line).toBe(warning);
+    expect(voice.mock.calls.filter(([id]) => id === warning)).toHaveLength(1);
+  },
+);
 
 it("shows earned hearts only on impact and gives the scrape no damage number", () => {
   const g = plaza();

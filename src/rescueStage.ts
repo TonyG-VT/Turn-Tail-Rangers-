@@ -101,7 +101,7 @@ export function rebound(k: number, seconds: number) {
   const x = mix(contact, hinge.x, first * (1.3 - 0.3 * first)) + second * 101;
   const height =
     101 * Math.sin(first * Math.PI) + 39 * Math.sin(second * Math.PI);
-  return { x, height, contact };
+  return { x, height, contact, moving: first > 0 && second < 1 };
 }
 
 function star(c: Brush, x: number, y: number, size: number, cyan = false) {
@@ -614,7 +614,8 @@ export function paintRescue(
       (seconds >= 1.91 && seconds < 2.23) ||
       (seconds >= 3.74 && seconds < 4.15);
     const lower = (crouch && seconds < 1.23) || seconds >= stamp;
-    const stride = running || hop > 12;
+    // At the hinge Brack touches down for a frame, then keeps galloping.
+    const stride = running || hop > 12 || (guard && bounce.moving);
     const sprite = windup
       ? "opening/rear"
       : strike

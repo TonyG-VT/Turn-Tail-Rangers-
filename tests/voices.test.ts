@@ -86,6 +86,7 @@ const archived = new Map([
 ]);
 const added = new Set([
   "liftIn.mp3",
+  "lostBell.mp3",
   "momBark.mp3",
   "crumbTeam.mp3",
   "homeGoal.mp3",
@@ -133,6 +134,8 @@ const added = new Set([
   "poolTip.mp3",
   "poolFit.mp3",
   "poolMore.mp3",
+  "poolShort.mp3",
+  "poolOver.mp3",
   "poolSpurt.mp3",
   "poolFixed.mp3",
   "poolInvite.mp3",
@@ -217,6 +220,8 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "bad8cb509783b9193db6fd92e902fbdad260c93e025698d01dc7117dd983169c",
     bellMirror:
       "f5e9e808309f0584ce0970a96ee3656210180796136a468e7003fa39dd4b6c44",
+    lostBell:
+      "ae26bc7da8cc5da8ee05412a86e6855550fa8494a705fac52b55247d293fc27a",
     lostBoss:
       "51ae81c07d00c6824dc3a4df8492c0a7ee981d38175cfe3963aa09a75a8521c2",
     liftWorking:
@@ -270,7 +275,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     reedFork:
       "eca270a2119d901d4143cc4655bbbe015600d33495a2eabb8d7f0ef823782154",
     reedJump:
-      "8bbbc07a96eabf5e04f46a657e8a44193a686e9af6c6b550c3e2efaaf11662e9",
+      "9e8354fe9f4140e2024f3691fc3b37375e4ae411c02c088e4ee2188b50448cf6",
     reedLunge:
       "a983e9f3ccdedfce15fef9875ec836d4372c442cef09dfa008803aa190a386ca",
     reedRun: "8a5208bde59e6b3594fc0729627ec3e842f3a4b6d921fab2ac20606ee1d76e10",
@@ -288,7 +293,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "5f91ae750dc65bd77f82ff63ac34e3b3cd985c1ef749b5c12ef28f2715902b0c",
     reedWon: "2821d457e305e8785cf3b3cac28c086b346fd1cef2970d77bf1b03e9e02adbbc",
     reedPins:
-      "8ac21df48b40c4c9ebf4b940987873190017c6de44e5cd435df1cad16498d2e7",
+      "63967c95bb252cab7552309130887adc44766fed0f778782b1cfa7b41b6ebf6d",
     pinWear: "2b11245cad425dc5dc23e941431ced070935c00b1652de186869608aed44c3ac",
     pinShell:
       "a7452fb52aeaa074ecdb28c28877b1e857de4244d472f06080d92b61f8b2d223",
@@ -298,7 +303,11 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     poolTip: "5e43d6bcf37369a4d60286ebd080bac35a0001eacdc5239792771d485e18caf1",
     poolFit: "546f3f2dc5f791f897422928067b52190799fa6894967a9ff8bd4b0ad9606bf4",
     poolMore:
-      "2caebbec1106af68ac0380270c2508f04967bc737c8dceb5722b620c61d27f1b",
+      "c9dda45c6342c6a4cbb5969e73e681eaf77a8f5aac8d836f3fd99374cf1265e5",
+    poolShort:
+      "92576fa529b29ee6b31b76650258df6b271413e4542fcfc4c03c0e1db17d48c9",
+    poolOver:
+      "f12a61296892bee3f42cf238a13702addf99c7d267e4a5ff1444f8dbf62418cf",
     poolSpurt:
       "b001dff56583fc25b03d813fad4b02ad418a114e5075d7b37c1611d5869937c1",
     poolFixed:

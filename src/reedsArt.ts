@@ -78,6 +78,14 @@ export const creekDefs =
   ${paint("fin", "85f7ff", "28b1c7", "084371")}${paint("water", "deffff", "47e4ec", "2892c0")}
   ${paint("leaf", "eefa67", "92bd1e", "36692a")}
   ${paint("rock", "f1dba4", "b49372", "564139")}${paint("amber", "fff296", "f5b039", "9d4b20")}
+  <radialGradient id="cr-reflection" cx=".32" cy=".18" r=".86">
+    <stop stop-color="#fbfff2"/><stop offset=".24" stop-color="#80f2de"/>
+    <stop offset=".58" stop-color="#25bec5"/><stop offset="1" stop-color="#165876"/>
+  </radialGradient>
+  <linearGradient id="cr-lip" x2="0" y2="1">
+    <stop stop-color="#f8f299" stop-opacity=".44"/><stop offset=".5" stop-color="#f5bf74" stop-opacity="0"/>
+    <stop offset="1" stop-color="#4b2f23" stop-opacity=".52"/>
+  </linearGradient>
   <g id="cr-swimmer">${resident(false)}</g>
   <g id="cr-helper" transform="translate(213 4) scale(-1 1)">${resident(true)}</g>
 </defs></svg>`;
@@ -118,11 +126,14 @@ export function rushes() {
 
 function stone(gold: boolean, i: number) {
   const outline =
-    "M-77 -22L-54 -51L-7 -59L45 -53L71 -31L78 15L54 46L1 53L-50 48L-73 26Z";
+    "M-77 -22Q-64 -48 -54 -51L-7 -59Q20 -60 45 -53L71 -31Q79 -9 78 15L54 46Q32 54 1 53L-50 48Q-80 42 -77 -22Z";
   const seam = gold ? "#80391a" : "#423735";
   return `<g stroke="${seam}" stroke-width="3" stroke-linejoin="round">
     <path d="${outline}" transform="translate(0 12)" fill="${gold ? "#c0661b" : "#766255"}"/>
     <path d="${outline}" fill="url(#cr-${gold ? "amber" : "rock"})"/>
+    <path d="${outline}" fill="url(#cr-lip)" stroke="none"/>
+    <path d="M-74 -21Q-60 -43 -50 -47L-3 -56L33 -51L9 -34L-42 -22L-61 13Z" fill="#fffad3" opacity=".24" stroke="none"/>
+    <path d="M-49 25Q-6 47 44 27L60 -13L69 -26L75 14L52 43L2 50L-42 43Z" fill="${seam}" stroke="none" opacity=".27"/>
     <path d="M-69 -21L-50 -45L-7 -51L29 -48L14 -42L-34 -35Z M-64 -12L-65 7L-54 -11Z" stroke="none" fill="#fff5c4" opacity=".8"/>
     <path d="M-68 21L-46 41L-17 36L-22 48L-51 45M70 -25L55 1L54 23L37 40L51 39L72 17Z" fill="${seam}" opacity=".44" stroke="none"/>
     <path d="M-48 -48L-31 -24L-34 -14L-18 -3M-32 -24L-20 -27M22 50L15 33L20 23" fill="none" opacity=".56" stroke-width="2"/>
@@ -139,16 +150,21 @@ function stone(gold: boolean, i: number) {
 export const looseRock = () =>
   `<svg aria-hidden="true" viewBox="-82 -62 164 132">${stone(true, 9)}</svg>`;
 
-function spill(spurt: boolean) {
-  return `<g class="${spurt ? "spurt" : "leak"}" transform="translate(365 405)">
+function spill(fitted: number) {
+  // At three the remaining opening is on the right. With five the
+  // middle stone is centred, so keep the jet just beside it.
+  const x = fitted === 3 ? 441 : fitted === 5 ? 425 : 365;
+  const spurt = fitted >= 3;
+  return `<g class="${spurt ? "spurt" : "leak"}" transform="translate(${x} 405)">
     <ellipse cy="106" rx="110" ry="29" fill="#b6fffc" opacity=".3" />
-    <path d="M-50 -42C-45 2 -10 65 -76 101Q-9 138 75 102C13 70 46 9 54 -42" fill="url(#cr-water)" opacity=".84"/>
+    <path d="M-50 -42C-45 2 -10 65 -76 101Q-9 138 75 102C13 70 46 9 54 -42" fill="url(#cr-reflection)" opacity=".91"/>
+    <path d="M-34 -37Q-2 31 -43 92Q-8 69 -16 45T-34 -37 M37 -26Q16 48 48 95Q27 76 39 60T37 -26" fill="#e2fff8" opacity=".62"/>
     ${Array.from({ length: 12 }, (_, i) => `<path class="waterThread" style="--i:${i}" d="M${(i - 5) * 8} -40Q${(i - 5) * 4} 66 ${(i - 5) * 11} 105" stroke-width="${2 + (i % 5)}" stroke="#e6ffff" stroke-linecap="round" fill="none"/>`).join("")}
     ${
       spurt
-        ? `<g stroke="#daffff" stroke-width="4" fill="url(#cr-water)">
-      <path d="M-22 4Q-72 -83 -130 -61Q-55 -120 -12 -52Q-8 -134 59 -121Q6 -90 17 -47Q79 -94 103 -38Q59 -63 22 7Z"/>
-      <path d="M-15 -7L-44 -57M-5 -33Q-5 -80 18 -91M22 -21L46 -47" stroke-width="6" fill="none"/>
+        ? `<g stroke="#daffff" stroke-width="3" fill="url(#cr-reflection)">
+      <path d="M-22 4Q-50 -55 -85 -32Q-71 -48 -49 -50Q-21 -47 -19 -29C-55 -112 61 -154 104 -68Q62 -106 28 -65Q4 -46 11 -21Q46 -51 68 -18Q37 -33 22 7Z"/>
+      <path d="M-15 -14C-35 -82 28 -134 84 -85M-6 -25Q-5 -61 19 -79M25 -84l7 -3" stroke-width="5" stroke-linecap="round" fill="none"/>
       ${Array.from({ length: 13 }, (_, i) => `<ellipse class="spoutDrop" style="--i:${i}" cx="${Math.cos(i * 53) * 143}" cy="${-63 - Math.sin(i * 0.29) * 70}" rx="${3 + (i % 4)}" ry="${5 + (i % 6)}"/>`).join("")}
     </g>`
         : ""
@@ -159,30 +175,32 @@ function spill(spurt: boolean) {
 
 export function stoneRim(fitted: number, tilted: boolean, sealed: boolean) {
   const stones = Array.from({ length: 6 + fitted }, (_, i) => {
-    // Keep the six original rocks still. Stage candidates along the two
-    // banks of the gap until Check seats them. No outline or stop at four.
-    const loose = i >= 6 && !sealed;
-    const angle = loose
-        ? (i % 2 ? 29 : 151) + (i % 2 ? -1 : 1) * Math.floor((i - 6) / 2) * 20
-        : -i * 36,
-      a = (angle * Math.PI) / 180;
+    // Positive SVG angles run down the screen. Work from the two ends
+    // towards the middle, keeping every overfilled stone countable.
+    const slots = Math.max(4, fitted);
+    const edge = slots === 4 ? 36 : 32;
+    const step = (180 - 2 * edge) / (slots - 1);
+    const inset = edge + Math.floor((i - 6) / 2) * step;
+    const angle = i < 6 ? -i * 36 : i % 2 ? inset : 180 - inset;
+    const scale = i < 6 || sealed ? 1 : Math.min(0.96, 4 / slots);
+    const a = (angle * Math.PI) / 180;
     const x = 365 + 248 * Math.cos(a),
       y = 236 + 164 * Math.sin(a);
     return {
       y,
-      art: `<g transform="translate(${x} ${y}) scale(${loose ? ".56 .45" : "1 .72"}) rotate(${angle + 90})"><g class="${i === 5 + fitted && fitted ? "setStone" : ""}">${stone(i >= 6, i)}</g></g>`,
+      art: `<g transform="translate(${x} ${y}) scale(${scale} ${0.72 * scale}) rotate(${angle + 90})"><g class="${i === 5 + fitted && fitted ? "setStone" : ""}">${stone(i >= 6, i)}</g></g>`,
     };
   }).sort((a, b) => a.y - b.y);
   return `<svg aria-hidden="true" class="stoneRim ${tilted ? "level" : "tipped"}" viewBox="0 0 730 558">
     <ellipse cx="365" cy="251" rx="301" ry="199" fill="#002937" opacity=".58"/>
-    <ellipse cx="365" cy="236" rx="258" ry="169" fill="url(#cr-water)" opacity="${sealed ? 0.74 : 0.38}"/>
+    <ellipse cx="365" cy="236" rx="258" ry="169" fill="url(#cr-reflection)" opacity="${sealed ? 0.86 : 0.62}"/>
     <g fill="none" stroke="#b8fff4" opacity=".54" stroke-width="3">
       <ellipse cx="365" cy="235" rx="191" ry="117"/>
       <ellipse cx="365" cy="235" rx="183" ry="109" stroke-dasharray="17 40 55 10"/>
       <path d="M251 173q16 9 32 0t34 0m55 96q33 10 50 0m19 -88q18 7 26 0"/>
     </g>
+    ${sealed ? "" : spill(fitted)}
     ${stones.map((s) => s.art).join("")}
-    ${sealed ? "" : spill(fitted >= 3)}
   </svg>`;
 }
 

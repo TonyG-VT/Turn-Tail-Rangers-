@@ -81,13 +81,24 @@ function plans(g: Millbrook, voice: string) {
   const rush = rushing(f);
   // The arrows show possible targets. Until both moves are picked the
   // threat is the current one, never a guess about Brack's next stance.
-  const risk = g.hero && g.buddy && preview ? preview.hurt : brackRisk(f);
+  const turn = g.hero && g.buddy ? preview : undefined;
+  const risk = turn ? turn.hurt : brackRisk(f);
   const warning = rush
     ? `He's about to charge!<br>His charge takes ${risk} ♥`
-    : `Brack's next hit: ${risk} ♥`;
+    : risk
+      ? `Brack's next hit: ${risk} ♥`
+      : turn && rushing(turn.next)
+        ? "He'll get ready to charge"
+        : turn?.skip
+          ? "You'll dodge his hit"
+          : "Your shields block his hit";
   const damage = moveDamage(f.aimed ? f : aimBrack(f, "boss"), g.hero, g.buddy);
   const effect = (bell: boolean, n: number) =>
-    !bell && f.bell && !n ? "Bounces off Brack" : loss(bell, n);
+    rush && !n
+      ? "Tap Guard instead"
+      : !bell && f.bell && !n
+        ? "Bounces off Brack"
+        : loss(bell, n);
   const specialHint =
     pup && !f.bell
       ? "The bell's already down"
@@ -151,10 +162,12 @@ function plans(g: Millbrook, voice: string) {
       ? "Pick your move"
       : !g.buddy
         ? "Now pick your friend's move"
-        : (preview.heal ? `Snack: You get ${preview.heal} ♥   ` : "") +
-          preview.arrows
-            .map((a, i) => `${i + 1}: ${loss(a.target === "part", a.damage)}`)
-            .join("   ");
+        : rush
+          ? "Tap Guard to stop his charge"
+          : (preview.heal ? `Snack: You get ${preview.heal} ♥   ` : "") +
+            preview.arrows
+              .map((a, i) => `${i + 1}: ${loss(a.target === "part", a.damage)}`)
+              .join("   ");
   return `<div class="ramAim">${arrows}
     <button data-act="target:boss" aria-label="Aim at Brack" class="ramTouch ${rush ? "high" : ""}"></button>
     ${f.bell ? '<button data-act="target:bell" aria-label="Aim at bell" class="ramTouch bell"></button>' : ""}

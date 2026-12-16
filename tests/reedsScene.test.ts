@@ -7,6 +7,7 @@ import {
   type Reeds,
 } from "../src/reeds";
 import { reedsScene } from "../src/reedsScene";
+import { stoneRim } from "../src/reedsArt";
 import type { Run } from "../src/journey";
 import type { Friend } from "../src/battle";
 
@@ -44,15 +45,57 @@ it("keeps six loose candidates and a question through every unsubmitted answer",
       expect(checked).not.toContain("waterThread");
     } else {
       expect(checked).toContain("6 + ? = 10");
+      const cue = n < 4 ? "poolShort" : "poolOver";
+      expect(checked).toContain(`data-cue="${cue}"`);
       expect(checked).toContain(
-        n < 4
-          ? "Try adding more stones."
-          : "There are too many stones. Take one out.",
+        n < 4 ? "Try adding more stones." : "Tap Undo until you have ten.",
       );
+      expect(checked).not.toContain("Take one out.");
       expect(checked).toContain(n < 4 ? "stoneRim level" : "stoneRim tipped");
     }
   }
 });
+it("places all six candidates on the lower rim and seats four without moving them", () => {
+  const positions = (n: number, sealed = false) =>
+    Array.from(
+      stoneRim(n, true, sealed).matchAll(
+        /translate\(([\d.]+) ([\d.]+)\) scale\([\d.]+ [\d.]+\) rotate\(/g,
+      ),
+      ([, x, y]) => [Number(x), Number(y)],
+    );
+  for (let n = 1; n <= 6; n++) {
+    const stones = positions(n);
+    expect(stones).toHaveLength(n + 6);
+    expect(stones.filter(([, y]) => y > 310)).toHaveLength(n);
+    for (const [i, [x, y]] of stones.entries()) {
+      for (const [a, b] of stones.slice(i + 1))
+        expect(Math.hypot(a - x, b - y)).toBeGreaterThan(80);
+    }
+  }
+  expect(positions(4, true)).toEqual(positions(4));
+});
+
+it.each(["fight", "repair"] as const)(
+  "lets either award tile open its own preview after %s",
+  (pins) => {
+    const reward: Reeds = { ...fork, phase: "pins", pins };
+    const page = scene(reward);
+    expect(page).toContain("Pick a pin");
+    for (const pin of ["shell", "hook"] as const) {
+      expect(page).toContain(
+        `<button class="earnedPin" data-act="brook:${pin}"`,
+      );
+      const preview = play(reward, pin);
+      expect(preview).toMatchObject({ phase: "strap", selected: pin, pins });
+      expect(preview.worn).toBeUndefined();
+      const screen = scene(preview);
+      expect(screen).not.toContain("Put it on");
+      expect(screen.match(/data-act="brook:wear"/g)).toHaveLength(1);
+      expect(play(preview, "wear", "pool")).toMatchObject({ worn: pin, pins });
+    }
+  },
+);
+
 it("places the leaf on a pad before the swimmer and keeps aim above the party", () => {
   const lunge = scene(jump);
   expect(lunge.indexOf("resident leaf onPad")).toBeGreaterThan(0);
@@ -70,7 +113,9 @@ it("places the leaf on a pad before the swimmer and keeps aim above the party", 
 it("shows the exact preview, keeps the old hearts until impact, and never narrates a partial heal as three", () => {
   const aim = play(decision, "swimmer", "strike", "bite");
   expect(scene(aim)).toContain("The swimmer gets 3 ♥ back");
-  expect(scene(play(aim, "shove"))).toContain("They lose 3 ♥<br>No splash");
+  expect(scene(play(aim, "shove"))).toContain(
+    "They lose 3 ♥<br>They can't splash you",
+  );
   expect(scene(play(aim, "flame"))).toContain("You block the splash");
   const paid = play(aim, "go");
   const start = scene(paid);

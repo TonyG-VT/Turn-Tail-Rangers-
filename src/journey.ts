@@ -274,6 +274,8 @@ export class Journey {
           data.fight,
           run.rows?.find((row: Evidence) => row.step === 2)?.outside,
         );
+        if (data.mode === "lost" && data.fight.bell && data.line === "lostBoss")
+          data.line = "lostBell";
         if (data.mode === "plan") {
           if (
             data.buddy === "flame" &&
@@ -282,7 +284,9 @@ export class Journey {
           )
             data.fight = aimBrack(data.fight, "bell", true);
           data.line = rushing(data.fight)
-            ? "heavyA"
+            ? reflecting(data.fight)
+              ? "heavyB"
+              : "heavyA"
             : data.fight.bell
               ? "bell"
               : data.fight.route === "mirror"
@@ -335,11 +339,9 @@ export class Journey {
       if (data.line === "wood") data.line = "follow";
       if (data.mode === "plan" && data.hero === "guard") {
         data.hero = data.buddy = undefined;
-        data.line = reflecting(data.fight)
-          ? data.fight.boss
-            ? "heavyB"
-            : "reflect"
-          : "again";
+        // Brack's prompt already accounts for the bell and the next charge.
+        if (!data.fight.boss)
+          data.line = reflecting(data.fight) ? "reflect" : "again";
       }
       // Before B4 the victory, lever and reunion saves were all at the
       // bridge. Replay the departure for those checkpoints only. Later
@@ -411,6 +413,7 @@ export class Journey {
       else if (
         g.mode === "talk" ||
         rescueNext(g.line) ||
+        (g.mode === "plan" && (g.line === "heavyA" || g.line === "heavyB")) ||
         (g.mode === "roam" && (nextCue(g.line) || g.line === "ready")) ||
         (g.mode === "reward" && !g.jacket && g.wins === 1)
       )
@@ -530,6 +533,9 @@ export class Journey {
         !rescueNext(id) &&
         ![
           "bellPounce",
+          "heavyA",
+          "heavyB",
+          "lostBell",
           "homeGoal",
           "momBark",
           "crumbTeam",
@@ -822,7 +828,8 @@ export class Journey {
       this.g.travel("mill", this.run.creek!.roof);
     } else {
       const next = arrive(state, this.run.starter);
-      if (next.phase === "pins") sound.fx("win");
+      // The first words of the award play over these nine notes.
+      if (next.phase === "pins") sound.fx("win", pref.voice ? 0.13 : 1);
       if (next.fight?.outcome === "lost") sound.fx("lose");
       this.presentReeds(next);
     }
@@ -1404,11 +1411,32 @@ export class Journey {
         g.inFight = false;
         this.page("meet", "homeGoal");
       } else if (id === "assist" && g.losses >= 2) {
-        g.rescueBeat("guard", 2400, "guard", () => g.show("lost", "lostBoss"), {
-          title: "Guard",
-          detail: "You're holding the wall",
-          blocking: true,
-        });
+        if (g.fight.bell) {
+          g.rescueBeat(
+            "pounce",
+            1590,
+            "leap",
+            () => g.show("lost", "lostBell"),
+            {
+              title: "Pounce!",
+              detail: "The bell's down!",
+              active: "pup",
+              friendBell: true,
+              dropped: true,
+            },
+          );
+        } else
+          g.rescueBeat(
+            "guard",
+            2400,
+            "guard",
+            () => g.show("lost", "lostBoss"),
+            {
+              title: "Guard",
+              detail: "You're holding the wall",
+              blocking: true,
+            },
+          );
       } else if (id === "retry") this.boss();
       return true;
     }

@@ -109,6 +109,19 @@ it("keeps Guard practice in the panel and opens it only after contact in battle"
   expect(guardOpen({ ...guard, demo: true })).toBe(0);
 });
 
+it("keeps Brack galloping between both arcs of the rebound", () => {
+  const { canvas, art, calls } = picture(768, 1024);
+  const stage = new EndingStage(canvas, art);
+  // The first hop touches the hinge 0.65 seconds into the ending shot.
+  for (const seconds of [0.5, 0.62, 0.65, 0.69, 0.8, 1.22]) {
+    vi.clearAllMocks();
+    stage.paint(endingFrame(seconds));
+    const images = calls().images.map(([image]) => image.key);
+    expect(images).toContain("opening/gallop");
+    expect(images).not.toContain("opening/drive");
+  }
+});
+
 it.each([1, 1.15])(
   "plants the hooves on the incline and rebounds before the end of Guard at scale %s",
   (k) => {

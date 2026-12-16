@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 5:25 PM: do the fixing that's needed (owner, in the Claude app)
+
+Typed after the 5:21 PM hourly update, which said that joining the first five minutes fix into the chapter had broken 22 of the game's tests and that Codex had already brought them up to date. The lead's question from about 5:07 PM was still open: "If tonight's final check finds problems, may I keep fixing past the one-round rule?" (options "Keep fixing" and "One round only").
+
+> So if fixing the other 22 things is part of what needs to be done then do it!
+
+Claude's note: the 22 were failing tests, already fixed by 5:17 PM (255 of 255 pass). Claude's reading of the rest is that during this push, fixing whatever stands between the chapter and a clean, playable first 15 minutes goes ahead without waiting for him. That includes problems tonight's checks find, past the one-round cap. Each further round is recorded with `rounds.py owner PIECE words` quoting this line. The lead told him this reading at about 5:31 PM so he can correct it.
+
 ### 16 Dec 2026, about 4:55 PM: fix the waiting pieces now; a playable first 15 minutes live on Netlify by 9 AM (owner, in the Claude app)
 
 He was answering the lead's question box from about 4:47 PM: "Should I fix the ending, creek and rescue your way before you see them?" (options "Fix them first" and "Show me as is"). He pasted this message and typed "/ai-team" twice:

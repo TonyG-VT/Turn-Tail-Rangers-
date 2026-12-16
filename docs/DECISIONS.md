@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 4:06 AM: Crumb's new fall passes (owner, typed in the Claude app)
+
+"It passes and see how fast you fixed a simple task"
+
+Claude's note: his answer to "Does the new fall pass, or should I take out the raised paw too?" about B3's film (sent about 4:03 AM): no hang, legs down for the drop. The paw that still reaches up at the edge stays as it is. The fix ran about 17 minutes, from 3:50 AM to its film. B3 goes on Netlify under his standing word now that he has passed it.
+
 ### 16 Dec 2026, about 3:47 AM: one round of reviews and fixes, then the owner decides (owner, typed in the Claude app)
 
 "From now on / One round of reviews and fixes / Then send it to me and I'll tell you if it passes or not! / Clearly its an endless cycle with you! / Now finish what you're doing and send me the plan I should have gotten HOURS ago! / So I can apporove or ask for fixes / The dogs legs are up when falling and you spent 12 hours, and you couldn't fix that. All you did was have to put them down!!!!"

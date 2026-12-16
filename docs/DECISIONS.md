@@ -4,6 +4,28 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 15 Dec 2026, about 8:25 PM onward: the characters' voices, one at a time (owner, in the Claude app's question boxes)
+
+The owner wrote "Im ready to hear them" (the voices that had passed their checks). Each character's picture and listening file went first, then one question.
+
+Pip. Sent: `play/listen/Pip.png` and `play/listen/Pip-third.m4a` (three of her lines, the game's current voice first, then the third choice, ElevenLabs library voice Esha). Asked: "Pip's picture and her third voice choice were just sent (each line plays in the game's current voice first, then the new one). Which voice should Pip have?" Options: "Keep this new voice", "Go back to the first one", "Neither fits yet".
+
+Answer: "Keep this new voice"
+
+Crumb. Sent: `play/listen/Crumb.png` and `play/listen/Crumb.m4a` (three lines, the game's current voice first, then the new voice, ElevenLabs library voice Teddy Twinkle: "Catch the boards as they slide off the roof.", "There it is! Take Crumb to the sanctuary to play fetch.", "Play the chimes in the order you hear them."). Asked: "Crumb's picture and his new voice were just sent (each line plays in the game's current voice first, then the new one). Does the new voice fit Crumb?" Options: "Yes, keep it", "Try another voice".
+
+Answer (typed): "This doesn't make sense. Is Crumb the dog supposed to be talking, and why would he be talking about himself in the third person? Are you sure this isn't narration?"
+
+Claude's note: the owner is right. In the game as built, every line was read by one narrator voice and no creature has words of its own. The voice job (`~/ai-runs/turntail/voices-sfx-cast-2026-12-15/speakers.json`) gave a character every line the game shows beside its name and picture: 18 mission instructions sit under the selected friend's picture (`range.ts` 1172-1179), and five cards talk about a pet in the third person (Crumb 2, Whistle 2, Copperclaw 1; `expedition.ts` 467 for Crumb's stick). The job flagged the third-person cards and recommended the narrator for them; the lead sent Crumb's file without catching it. Sizzle's and Puddle's listening files have the same problem (mission instructions). Pip, Tess and Otto are people speaking their own lines.
+
+Then asked: "You're right: those were narration and instructions the game shows beside Crumb's picture, not things he says, and nothing you've said makes the animals talk. I sent them without catching that. Should the creature friends (Crumb, Sizzle, Puddle and the rest) talk?" Options: "No, only their sounds (Recommended)" (Crumb barks and whines like in the opening; Sizzle, Puddle and the others make their own animal sounds; a narrator reads every instruction; people such as Pip, Tess and Otto keep their own voices) and "Yes, they talk" (each creature gets its own voice and its lines are rewritten so it speaks as itself; a narrator still reads the instructions).
+
+Answer: "No, only their sounds (Recommended)"
+
+Claude's note: so the creature friends don't talk. Crumb's, Sizzle's and Puddle's new voices are dropped. The 18 mission instructions and the five third-person pet cards go to the narrator, and each creature gets its own sounds (a later job). The narrator's voice is still the owner's choice, between a few voices.
+
+
+
 ### 15 Dec 2026, about 6:44 PM: more variety of tasks and places, and the RPG side: gear, loot, power-ups (owner, typed in the Claude app)
 
 "We also need to add to the list of what the team is researching/ and expoling ideas

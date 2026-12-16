@@ -4,6 +4,20 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 6:30 AM: make the last fixes to the story (owner, in the Claude app)
+
+"Make the last fixes"
+
+Claude's note: his button answer to "Does the fixed story pass as it is, or should I make these last fixes? They would take about 30 minutes." The fixed story (`~/ai-runs/turntail/story-fix-2026-12-16/STORY.md`) and its one check (`~/ai-runs/turntail/story-fixcheck-2026-12-16/CHECK.md`, which found it better than round 1) were sent to him at about 6:13 AM. The 5 last fixes are Claude's words, from that message, which his answer approved:
+
+1. **The cliff line comes too early.** Nell says the cliff is too steep to climb in the first minute, before Brack kicks the road up. It belongs right after he does.
+2. **The Hall still has leftovers.** The Heart Keeper has no reason to fight you anymore. Part 1 also still says you light the windows "to show the flood's over", but nobody is waiting on that now. Fix: give the Heart Keeper a one-line reason, and light the windows so Mom knows you're coming.
+3. **The engine needs a reason.** One line should say why the road Brack kicked up needs the engine's power to come back down.
+4. **Powering up still thins out after the third place.** Brack's last fight also doesn't show your grown friends and gear helping. Fix: a few short mentions in the middle places, and one line in the last fight.
+5. **A few small word slips.** For example, saying Moonrise Bakery is Nell's other bakery, and that angry bees block the path at Honeyhill.
+
+The small word slips, in the lead's notes: Moonrise Bakery is Nell's other bakery; the bell is what protects Brack; angry bees block the path at Honeyhill; the glove blocks the beetle's hit; 'charge' rather than 'fill' the glove for the last fight's math; set up the pool and its swimmer; one spot for the fence in the demo. Under his one-round rule and the round cap: one writer makes these and only these, one check by a different AI, then the story goes back to him to pass or fix.
+
 ### 16 Dec 2026, about 5:43 AM: make the 7 fixes to the new story (owner, in the Claude app)
 
 "Make the fixes"

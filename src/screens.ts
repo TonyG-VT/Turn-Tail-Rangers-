@@ -1,11 +1,20 @@
 import { club, creek } from "./outing";
 import type { Millbrook } from "./main";
 import { slotNames, type Slot } from "./journey";
-import { lesson, options, shape, mastery, recommend, tier } from "./learning";
+import {
+  lesson,
+  options,
+  shape,
+  mastery,
+  recommend,
+  tier,
+  type Evidence,
+} from "./learning";
 import { image, type Line } from "./sound";
-import { friends, type Friend, missCost } from "./battle";
+import { brackMissCost, friends, type Friend, missCost } from "./battle";
 import { volatile } from "./saves";
 import lines from "./lines.json";
+import "./rescueMath.css";
 const pic = (id: string, cls = "") =>
   `<img draggable="false" alt="" class="${cls}" src="${image(id)}">`;
 const btn = (cmd: string, label: string, cls = "sub", primary = false) =>
@@ -39,8 +48,11 @@ export function story(g: Millbrook, voice: string) {
         `<div class="trio">${["Fern", "Iris", "Reed"].map((h, i) => btn("skin:" + i, pic("hab"[i] + "0") + "<b>" + h + "</b>", "pickCard heroCard", live && !i)).join("")}</div>`,
     );
   const say = lines[g.line];
-  const card = (art: string, title: string, controls: string) =>
-    `<section class="eventCard"><div class="medal">${pic(art)}</div><div><h2>${title}</h2><p>${say}</p></div>${voice}<div class="actions">${controls}</div></section>`;
+  const rescue = (art: string, title: string, controls: string) =>
+    `<section class="rescueStory"><article>
+      <div class="rescueHeading">${pic(art)}<h2>${title}</h2>${voice}</div>
+      <p>${say}</p><div>${controls}</div>
+    </article></section>`;
   const save = !!j.available.home;
   switch (r.page) {
     case "title":
@@ -83,19 +95,23 @@ export function story(g: Millbrook, voice: string) {
     case "crew":
       return club(g, voice);
     case "lift":
-      return card(
+      return rescue(
         "wheel",
         "The rescue lift",
-        go("powerLift", "Power the wheel"),
+        r.lifted && !r.recruit
+          ? go("pullHandle", "Pull the lift handle")
+          : go("powerLift", "Lower the basket"),
       );
     case "meet":
-      return `<section class="befriend">${pic("pup")}${crest("You rescued Crumb!")}${lead("Crumb joins your team!")}<p>${say}</p><b>Pick a nickname</b><div class="foot">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>${go("toBridge", "Go to the bridge")}</section>`;
-    case "brack":
-      return card(
-        "ramcharge",
-        "Brack’s charging at Crumb!",
-        go("face", "Stop Brack"),
+      return rescue(
+        "pup",
+        "Crumb joins your team!",
+        `<b>What will you call him?</b>
+        <div class="rescueNames">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>
+        ${go("toBridge", "To the ramp")}`,
       );
+    case "brack":
+      return rescue("ramcharge", "Brack’s rush", go("face", "Stop Brack"));
     case "victory":
       return `<div class="ending"><div class="riverView"><canvas aria-hidden="true"></canvas><div class="riverCaption"><output></output>${voice}</div></div></div>`;
     case "home":
@@ -180,6 +196,48 @@ export function board(g: Millbrook, voice: string) {
           counting ? "Count spark" : "Move spark",
         ),
   ).join("");
+  if (t.digits !== undefined) {
+    const lift = t.move === "lift";
+    const cost = lift ? 0 : brackMissCost(g.fight);
+    const frameTitle =
+      t.reverse && !done
+        ? lift
+          ? "Your hand"
+          : "Bell"
+        : lift
+          ? "Wheel"
+          : "Glove";
+    const risk = lift
+      ? ""
+      : `<small>♥ ${hp} · ${cost ? "A miss costs " + cost + (cost === 1 ? " heart." : " hearts.") : "Your shield blocks a miss."}</small>`;
+    const last = t.responses.at(-1);
+    const mistake = counting && last?.correct === false;
+    const answer = done ? total : mistake ? last.answer : t.digits || "?";
+    const eq = `${base} + ${extra} = ${base} + ${need} + ${left} = 10 + ${left} = ${total}`;
+    const keys = `<div class="rescueKeys">
+      ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => btn("digit:" + n, String(n), "numberKey")).join("")}
+      <button data-act="erase" aria-label="Erase digit" class="numberKey">⌫</button>
+      ${btn("tip", "Help", "tip")}
+      <button data-act="check" class="gold" ${t.digits ? "data-primary" : "disabled"}>Check</button>
+    </div>`;
+    const action = done
+      ? `<div class="rescueSolved"><b>${eq}</b>${go("releasePower", lift ? "Turn the wheel" : "Use " + labels[t.move])}</div>`
+      : counting
+        ? `<b class="rescueCount">Tap each spark outside.</b>`
+        : keys;
+    return `<section class="rescueMath"><article class="sparkCase">
+      <div class="rescueHeading"><div><span>${labels[t.move]}</span>
+        <b>${base} + ${extra} ${mistake ? "≠" : "="} <output class="${mistake ? "missedTotal" : ""}">${answer}</output></b>
+      </div><p aria-live="polite">${phrase}${!done && !counting ? risk : ""}</p>${voice}</div>
+      <div class="toolsBoard ${lift ? "liftBoard" : "bellBoard"}">
+        <div class="cluster"><b>${frameTitle}</b><div class="tenGrid" id="frame">${first}</div></div>
+        <div class="transfer">${!done && !counting && !m ? btn("swap", "⇄<small>Swap</small>", "switchSide") : "<strong>+</strong>"}</div>
+        <div class="cluster"><b>${done ? (lift ? "Free the catch" : t.move === "mirror" ? "Shields" : "Hit Brack") : "Outside"}</b>
+          <div class="loose">${second}</div></div>
+      </div>
+      ${action}
+    </article></section>`;
+  }
   if (t.makeTen) {
     return `<section class="mathShade"><article class="sparkCase makeTen">
       <div class="mathHead">${pic(id)}<div>${crest("Charge the " + labels[t.move].toLowerCase())}
@@ -248,6 +306,22 @@ export function controls(g: Millbrook) {
  <h3>Preview a scene</h3><p>Jumps use a separate practice slot. Your run stays saved.</p><div class="links">${["Village", "Gate", "Split", "Creek", "Mill", "Bridge", "Boss", "Lodge"].map((n) => btn("jump:" + n.toLowerCase(), n)).join("")}</div>
  <p>Split opens 8 + 5 with the mirror selected. Move two sparks and pick 15. You lose your turn and the beetle hits you. Your friend then helps you count the sparks.</p></div>`;
 }
+function groupedReport(e: Evidence) {
+  if (!e.grouped.length) return "The learner gave the total directly.";
+  if (e.grouped.length < shape(e).need)
+    return "The learner gave the total before filling the frame.";
+  const credit = e.demonstratedSkills?.length
+    ? " · " + e.demonstratedSkills.join(" / ")
+    : "";
+  return (
+    "Grouped " +
+    e.grouped.length +
+    " to make 10. " +
+    e.outside +
+    " left." +
+    credit
+  );
+}
 export function report(g: Millbrook) {
   const j = g.j,
     r = j.reportRun,
@@ -276,7 +350,7 @@ export function report(g: Millbrook) {
    .join("")}</div>
  <h3>${n ? "Practicing with the glove" : "Glove practice"} · ${n - good} assisted · ${hints} hint${hints === 1 ? "" : "s"}</h3>
  <p>${double ? "On " + double.pair.join(" + ") + ", the learner may have counted the moved sparks twice. " : ""}${fixed >= 0 && r.rows.slice(fixed + 1).some((x) => x.strategy) ? "After help, the learner split a new group and added independently. " : ""}${n ? recommend(h) : "Play a charge to collect evidence."}</p>
- ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? "7 + 3 = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${x.grouped.length ? "Grouped " + x.grouped.length + " to make 10. " + x.outside + " left." : "The learner gave the total directly."}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
+ ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? "7 + 3 = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${groupedReport(x)}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
  ${r.task && r.task.stage !== "done" ? "<p>In progress · " + r.task.pair.join(" + ") + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
  <p>${r.history.length} prior observations · ${j.slot === "home" ? "Next tier " + tier(h, r.level) : "Fixed presentation order"} · ${r.warm.length ? "Readiness " + r.warm.map((x, i) => ["Pairs", "Split", "Teens"][i] + " " + (x === [3, 3, 14][i] ? "✓" : "needs review")).join(" · ") : "No warm-up"}</p>
  <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. A retry stays assisted. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>

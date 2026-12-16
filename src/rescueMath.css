@@ -1,0 +1,233 @@
+/* Keep the wheel, basket and ramp in view above the controls. */
+.rescueStory,
+.rescueMath {
+  position: absolute;
+  inset: 52% 0 0;
+  display: grid;
+  place-items: safe center;
+  pointer-events: auto;
+  overflow: auto;
+  padding: 10px 0 16px;
+}
+.rescueStory article {
+  padding: clamp(12px, 2vh, 24px) clamp(18px, 4vw, 45px);
+  width: min(90vw, 660px);
+  border-radius: 28px;
+  background: radial-gradient(ellipse at top, #fffde8, #ffe7ae);
+  box-shadow: var(--border);
+  text-align: center;
+}
+.rescueStory .rescueHeading,
+.rescueStory .rescueNames {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.rescueStory .rescueHeading img {
+  width: clamp(46px, 7vh, 76px);
+  height: clamp(46px, 7vh, 76px);
+  object-fit: contain;
+}
+.rescueStory h2 {
+  margin: 0;
+  color: var(--dark);
+  font-size: clamp(23px, 3.5vh, 35px);
+  text-wrap: balance;
+}
+.rescueStory p {
+  margin: 0.6em auto 0.9em;
+  font-size: clamp(18px, 2.5vh, 23px);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.rescueStory article > div > .gold {
+  margin: auto;
+}
+.rescueStory .rescueNames {
+  margin: 8px auto 18px;
+}
+.rescueStory .rescueNames button {
+  min-width: 105px;
+}
+
+.rescueMath {
+  --unit: clamp(41px, min(6vw, 6.2vh), 66px);
+  --key: clamp(44px, min(6vw, 6.5vh), 62px);
+  --row-gap: clamp(8px, 1.55vh, 16px);
+}
+.rescueMath .sparkCase {
+  width: min(95vw, 1060px);
+  padding: clamp(10px, 1.55vh, 18px) clamp(12px, 1.65vw, 24px)
+    clamp(14px, 2vh, 22px);
+  display: grid;
+  gap: var(--row-gap);
+}
+.rescueMath .rescueHeading {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(10px, 2vw, 30px);
+  min-height: clamp(63px, 8.25vh, 92px);
+}
+.rescueMath .rescueHeading > div {
+  color: #ffdf8b;
+  font-size: clamp(15px, 2vh, 18px);
+}
+.rescueMath .rescueHeading b {
+  display: block;
+  font-size: clamp(25px, 4vh, 40px);
+  color: #fff8ce;
+  white-space: nowrap;
+}
+.rescueMath output {
+  display: inline-block;
+  color: var(--ink);
+  min-width: 2em;
+  padding: 0 0.15em;
+  background: linear-gradient(#fffde8, #ffe7ae);
+  border-radius: 0.36em;
+  box-shadow: 0 2px 0 2px #704320;
+}
+.rescueMath .missedTotal {
+  color: #893709;
+  box-shadow: 0 0 0 3px #fc955d;
+}
+.rescueMath p {
+  font-size: clamp(17px, min(2.9vw, 2.5vh), 24px);
+  margin: 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.rescueMath p small {
+  display: block;
+  color: #ffdf8b;
+  margin-top: 3px;
+}
+.rescueMath .toolsBoard {
+  gap: clamp(10px, 4.5vw, 65px);
+}
+.rescueMath .cluster b {
+  margin-bottom: 5px;
+}
+.rescueMath .loose {
+  align-content: center;
+  background: #09212a;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 2px #347781;
+}
+.rescueMath .bellBoard .tenGrid {
+  background: linear-gradient(130deg, #2c325e, #705d89);
+}
+.rescueMath .arrived.emphasis span {
+  outline-color: #ffd05c;
+  outline-width: 4px;
+  animation: none;
+}
+/* Point at just the sparks that moved. Counting changes the others to ticks. */
+.rescueMath .arrived.emphasis::before {
+  content: "";
+  position: absolute;
+  inset: auto 29% -30%;
+  height: 30%;
+  z-index: 1;
+  background: #ffd05c;
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
+}
+.rescueMath .point span {
+  outline-color: #acffee;
+}
+.rescueKeys,
+.rescueSolved,
+.rescueCount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--key);
+  gap: clamp(4px, 0.68vw, 12px);
+}
+.rescueKeys .numberKey {
+  flex: 0 1 var(--key);
+  height: var(--key);
+  font-size: clamp(22px, 3.5vh, 32px);
+  border-radius: 14px;
+  background: linear-gradient(#fffde8, #ffdda2);
+  box-shadow:
+    0 3px #ab6829,
+    0 5px #431e16;
+  color: var(--ink);
+}
+.rescueKeys .gold,
+.rescueKeys .tip {
+  min-height: var(--key);
+  padding: 0 clamp(10px, 1.45vw, 22px);
+}
+.rescueSolved,
+.rescueCount {
+  font-size: clamp(19px, min(3vw, 3vh), 30px);
+  color: #ffdf8b;
+  gap: 2vw;
+}
+@media (max-width: 940px) {
+  .rescueMath .toolsBoard {
+    gap: 1.6vw;
+  }
+  .rescueMath .rescueHeading {
+    min-height: 105px;
+  }
+}
+@media (max-width: 690px) {
+  .rescueMath,
+  .rescueStory {
+    inset-block-start: 37%;
+  }
+  .rescueMath {
+    --unit: clamp(26px, 6.15vw, 41px);
+  }
+  .rescueMath .toolsBoard {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  .rescueMath .transfer {
+    width: 46px;
+  }
+  .rescueMath .switchSide {
+    padding: 2px;
+  }
+  .rescueMath .sparkCase {
+    padding-inline: 6px;
+  }
+  .rescueMath .rescueHeading {
+    grid-template-columns: 1fr auto;
+    min-height: 0;
+  }
+  .rescueMath .rescueHeading p {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .rescueMath .rescueHeading b {
+    display: inline;
+    margin-left: 8px;
+  }
+  .rescueKeys,
+  .rescueSolved {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .rescueStory .rescueNames button {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+}
+@media (max-height: 710px) {
+  .rescueMath,
+  .rescueStory {
+    inset-block-start: 35%;
+  }
+  .rescueMath .rescueHeading {
+    min-height: 63px;
+  }
+  .rescueStory article {
+    padding-block: 10px;
+  }
+}

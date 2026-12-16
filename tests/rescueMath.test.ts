@@ -1,0 +1,242 @@
+import { expect, it, vi } from "vitest";
+import {
+  checkTotal,
+  enterDigit,
+  eraseDigit,
+  evidence,
+  gateRefill,
+  help,
+  outside,
+  request,
+  rescueTask,
+  resumeRescueTask,
+  reverse,
+  shape,
+  transfer,
+  type Task,
+} from "../src/learning";
+import { missCost, start } from "../src/battle";
+import type { Millbrook } from "../src/main";
+import { board, story } from "../src/screens";
+import lines from "../src/lines.json";
+
+vi.mock("../src/sound", () => ({ image: (id: string) => id }));
+
+const lift = () => rescueTask(1, "lift", "home", 1);
+const bell = () => rescueTask(2, "spring", "home", 1);
+function check(t: Task, n: number) {
+  for (const d of String(n)) enterDigit(t, Number(d));
+  checkTotal(t);
+}
+function html(task: Task, shield = 0) {
+  const g = {
+    j: { run: { task } },
+    fight: start(true, shield, "pup", true),
+  } as unknown as Millbrook;
+  return board(g, "");
+}
+
+it("calls out the two moved sparks only after Check and counts the three outside once", () => {
+  const t = lift();
+  expect(t.pair).toEqual([8, 5]);
+  expect(missCost(t.step)).toBe(0);
+  transfer(t, 0);
+  transfer(t, 1);
+  enterDigit(t, 1);
+  enterDigit(t, 5);
+  expect(t.responses).toHaveLength(0);
+  expect(t.hints).toHaveLength(0);
+  checkTotal(t);
+  expect(t.prompt).toBe("doubleTwo");
+  expect(t.hints).toEqual(["doubleTwo"]);
+  expect(t.stage).toBe("count");
+  const hint = html(t);
+  expect(hint).toContain(lines.doubleTwo);
+  expect(hint).toContain('class="missedTotal">15');
+  expect(hint.match(/arrived emphasis/g)).toHaveLength(2);
+  expect(hint).not.toContain("13");
+  checkTotal(t);
+  outside(t, 1);
+  outside(t, 2);
+  outside(t, 2);
+  expect(t.touched).toEqual([2]);
+  outside(t, 3);
+  outside(t, 4);
+  expect(t.stage).toBe("sum");
+  expect(t.responses).toHaveLength(1);
+  expect(html(t)).not.toContain("13");
+  check(t, 13);
+  checkTotal(t);
+  expect(evidence(t, "home")).toMatchObject({
+    total: 13,
+    outside: 3,
+    independent: false,
+    demonstratedSkills: [],
+    responses: [
+      { answer: 15, moved: [0, 1], correct: false },
+      { answer: 13, moved: [0, 1], correct: true },
+    ],
+  });
+  expect(html(t)).toContain("8 + 5 = 8 + 2 + 3 = 10 + 3 = 13");
+  expect(html(t)).toContain("Turn the wheel");
+});
+
+it("accepts every choice of two out of five or five out of eight, including a resumed group", () => {
+  for (const flipped of [true, false]) {
+    const original = lift();
+    if (flipped) reverse(original);
+    const { extra, need } = shape(original);
+    for (let mask = 0; mask < 1 << extra; mask++) {
+      const ids = Array.from({ length: extra }, (_, i) => i).filter(
+        (i) => mask & (1 << i),
+      );
+      if (ids.length !== need) continue;
+      const t = structuredClone(original);
+      for (const i of ids) transfer(t, i);
+      enterDigit(t, 1);
+      const resumed = resumeRescueTask(JSON.parse(JSON.stringify(t)));
+      enterDigit(resumed, 3);
+      checkTotal(resumed);
+      expect(evidence(resumed, "home")).toMatchObject({
+        grouped: ids,
+        outside: 3,
+        reverse: flipped,
+        strategy: true,
+        independent: true,
+        demonstratedSkills: ["P.11", "P.12"],
+      });
+    }
+  }
+});
+
+it("powers the wheel for a bare or partially grouped 13 without claiming a ten-frame strategy", () => {
+  for (const group of [0, 1]) {
+    const t = lift();
+    if (group) transfer(t, 4);
+    check(t, 13);
+    expect(evidence(t, "home")).toMatchObject({
+      total: 13,
+      independent: true,
+      strategy: false,
+      demonstratedSkills: [],
+    });
+  }
+  const t = lift();
+  check(t, 15);
+  expect(t.prompt).toBe("guideTen");
+  expect(t.moved).toEqual([]);
+});
+
+it("counts zero only on purpose and treats incomplete edits, undo, help and overfill as safe", () => {
+  for (const t of [lift(), bell()]) {
+    checkTotal(t);
+    enterDigit(t, 0);
+    eraseDigit(t);
+    checkTotal(t);
+    transfer(t, 0);
+    transfer(t, 0, true);
+    expect(t.responses).toEqual([]);
+    check(t, 0);
+    checkTotal(t);
+    expect(t.responses).toEqual([
+      expect.objectContaining({ answer: 0, correct: false }),
+    ]);
+    const { need } = shape(t);
+    for (let i = 0; i <= need; i++) transfer(t, i);
+    expect(t.prompt).toBe("extra");
+    expect(t.moved).toHaveLength(need);
+    help(t);
+    expect(t.stage).toBe("count");
+    expect(t.responses).toHaveLength(1);
+    expect(html(t)).not.toContain('data-act="check"');
+  }
+});
+
+it("keeps teaching on the same pieces and leaves the final count to the child", () => {
+  const t = lift();
+  transfer(t, 4);
+  help(t);
+  expect(t.prompt).toBe("qHelp");
+  help(t);
+  expect(t.moved).toEqual([4, 0]);
+  expect(t.stage).toBe("count");
+  expect(t.responses).toEqual([]);
+  expect(html(t)).not.toContain("13");
+  for (const i of [1, 2, 3]) outside(t, i);
+  check(t, 13);
+  expect(evidence(t, "home").mode).toBe("demonstrated");
+});
+
+it("shows no running sums or prefilled answers on the rescue keypad and keeps the Gate's display", () => {
+  for (const t of [lift(), bell()]) {
+    const { need, total } = shape(t);
+    for (let i = 0; i < need; i++) {
+      transfer(t, i);
+      const panel = html(t);
+      expect(panel).toContain('data-act="check"');
+      expect(panel).not.toContain(" · " + (shape(t).base + i + 1) + "<");
+      expect(panel).not.toMatch(/= \d|\d outside/);
+      expect(panel).not.toContain(String(total));
+      expect(panel).not.toContain('data-act="answer:');
+      expect(t.prompt).not.toMatch(/^total\d/);
+    }
+  }
+  const t = gateRefill("spring", "home", 1);
+  for (let i = 0; i < 3; i++) transfer(t, i);
+  expect(html(t)).toContain("Glove · 10");
+  expect(html(t)).toContain("7 + 3 = 10");
+});
+
+it("posts the exact cost of a bell miss and takes a fresh independent seven and five", () => {
+  const t = bell();
+  expect(t.pair).toEqual([7, 5]);
+  expect(html(t)).toContain("A miss costs 2 hearts.");
+  expect(html(t, 1)).toContain("A miss costs 1 heart.");
+  expect(html(t, 2)).toContain("Your shield blocks a miss.");
+  for (const i of [1, 3, 4]) transfer(t, i);
+  check(t, 12);
+  expect(evidence(t, "home")).toMatchObject({
+    initial: true,
+    independent: true,
+    strategy: true,
+    total: 12,
+    outside: 2,
+    demonstratedSkills: ["P.11", "P.12"],
+  });
+  expect(html(t)).toContain("7 + 5 = 7 + 3 + 2 = 10 + 2 = 12");
+});
+
+it("holds the bell charge until the frame is filled, preserving a correct total", () => {
+  const t = bell();
+  check(t, 12);
+  expect(t.digits).toBe("12");
+  expect(t.stage).toBe("sum");
+  for (const i of [2, 0, 4]) transfer(t, i);
+  checkTotal(t);
+  expect(t.stage).toBe("done");
+  expect(evidence(t, "home").strategy).toBe(false);
+});
+
+it("keeps a legacy lift's six sparks and distinguishes the basket and handle actions", () => {
+  const t = request(1, "lift", "old", 1, [], false);
+  t.pair = [8, 6];
+  transfer(t, 5);
+  resumeRescueTask(t);
+  expect(t.moved).toEqual([5]);
+  expect(t.pair).toEqual([8, 6]);
+  expect(t.prompt).toBe("q86");
+  transfer(t, 4);
+  check(t, 14);
+  expect(evidence(t, "old").outside).toBe(4);
+  const show = (lifted: boolean) =>
+    story(
+      {
+        j: { run: { page: "lift", lifted, recruit: false }, available: {} },
+        line: lifted ? "lever" : "lift",
+      } as unknown as Millbrook,
+      "",
+    );
+  expect(show(false)).toContain("Lower the basket");
+  expect(show(true)).toContain('data-act="pullHandle"');
+  expect(show(true)).toContain("Pull the lift handle");
+});

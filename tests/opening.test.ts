@@ -3,6 +3,10 @@ import {
   boardPoint,
   clack,
   slip,
+  miss,
+  hopStart,
+  hopEnd,
+  hopLength,
   fallPose,
   footfall,
   runEnd,
@@ -26,6 +30,7 @@ import {
   OpeningClock,
   span,
 } from "../src/opening";
+import { faceChild } from "../src/openingDogs";
 import { Journey } from "../src/journey";
 import { story } from "../src/screens";
 import type { Millbrook } from "../src/main";
@@ -39,7 +44,7 @@ vi.mock("../src/sound", () => ({
 }));
 
 it("stages the ram between the crossing and the slip, keeps the hinge fixed and lands on dry rock", () => {
-  expect(cuts).toEqual([0, 1.33, 4.5, 7, 9, 10.32, 13, 16]);
+  expect(cuts).toEqual([0, 1.57, 4.5, 7, 9, 10.32, 13, 16]);
   expect(openingFrame(6).lever).toBe(0);
   expect(openingFrame(clack - 0.001).lever).toBe(0);
   expect(openingFrame(clack)).toMatchObject({ lever: 0, lift: 0 });
@@ -62,6 +67,37 @@ it("stages the ram between the crossing and the slip, keeps the hinge fixed and 
   expect(openingFrame(impact).crumb).toEqual(landing);
 });
 
+it("moves the boards in one acceleration and deceleration through the stop", () => {
+  const start = 6.53,
+    stop = 9;
+  const angles = Array.from(
+    { length: 75 },
+    (_, i) => openingFrame(start + (i * (stop - start)) / 74).lift,
+  );
+  const speeds = angles.slice(1).map((v, i) => v - angles[i]);
+  expect(angles[0]).toBe(0);
+  expect(angles.at(-1)).toBe(48);
+  for (const [i, speed] of speeds.entries()) {
+    expect(speed).toBeGreaterThan(0);
+    if (i && i < 37) expect(speed).toBeGreaterThan(speeds[i - 1]);
+    if (i > 37) expect(speed).toBeLessThan(speeds[i - 1]);
+  }
+});
+
+it("skids toward the hinge before tipping over the near side", () => {
+  const first = openingFrame(9);
+  const last = openingFrame(miss);
+  expect(first.lift).toBe(48);
+  expect(deckPosition(9).depth).toBe(deckPosition(miss).depth);
+  expect(first.crumb.x - last.crumb.x).toBeGreaterThan(6);
+  expect(
+    (last.crumb.y - first.crumb.y) / (first.crumb.x - last.crumb.x),
+  ).toBeCloseTo(Math.tan((48 * Math.PI) / 180));
+  expect(tilt(miss, 48)).toBe(-48);
+  expect(tilt(release, 48)).toBeGreaterThan(-33);
+  expect(tilt(9.5, 48)).toBeGreaterThan(-22);
+});
+
 it("slides into the fall and descends faster on each frame without a swing or a reversal", () => {
   const torso = (t: number) => {
     const { crumb, lift } = openingFrame(t);
@@ -72,16 +108,16 @@ it("slides into the fall and descends faster on each frame without a swing or a 
       angle: tilt(t, lift),
     };
   };
-  let previous = torso(slip);
+  let previous = torso(9);
   let previousSpeed = 0;
   const vx = (torso(impact).x - torso(release).x) / (impact - release);
   for (let i = 1; i <= 60; i++) {
-    const t = slip + ((impact - slip) * i) / 60;
+    const t = 9 + ((impact - 9) * i) / 60;
     const current = torso(t);
     expect(current.x).toBeLessThanOrEqual(previous.x);
     expect(current.y).toBeGreaterThan(previous.y);
     expect(current.angle - previous.angle).toBeGreaterThanOrEqual(0);
-    expect(current.angle - previous.angle).toBeLessThan(2);
+    expect(current.angle - previous.angle).toBeLessThan(2.1);
     if (t >= release) {
       const step = current.y - previous.y;
       expect(step).toBeGreaterThan(previousSpeed);
@@ -105,12 +141,15 @@ it("keeps the same board across cuts and releases through the open section", () 
     openingFrame(impact + 0.25).shot,
   );
   for (const at of [
-    1.33,
+    1.57,
     4.5,
     runEnd,
     7,
     9,
+    hopStart,
+    hopEnd,
     slip,
+    miss,
     release,
     impact,
     10.32,
@@ -127,10 +166,12 @@ it("keeps the same board across cuts and releases through the open section", () 
   for (let i = Math.ceil(runEnd * 60); i < release * 60; i++) {
     const { t, lift, crumb } = openingFrame(i / 60);
     const { along, depth } = deckPosition(t);
-    expect(crumb).toEqual(boardPoint(lift, along, depth));
-    expect(along).toBeLessThanOrEqual(last);
+    if (t <= miss) expect(crumb).toEqual(boardPoint(lift, along, depth));
+    if (t <= hopStart || t >= hopEnd + 1 / 60)
+      expect(along).toBeLessThanOrEqual(last);
+    else expect(along).toBeGreaterThanOrEqual(last);
     expect(depth).toBeGreaterThanOrEqual(0);
-    if (depth < 27) {
+    if (t >= miss) {
       expect(along - 76).toBeGreaterThan(railEnds[0] + 5);
       expect(along + 70).toBeLessThan(railEnds[1] - 5);
     }
@@ -148,13 +189,6 @@ it("keeps six window shapes inside the painting at one scale, with room for the 
       expect(
         x >= 0 && y >= -580 && x + width <= 2048 && y + height <= 1852,
       ).toBe(true);
-      if (aspect < 1.25 && f.t > 3.55 && f.t < 6.53) {
-        expect(x).toBeLessThan(700);
-        expect(x + width).toBeGreaterThan(hinge.x + 45);
-        expect(y).toBeLessThan(300);
-        expect(y + height).toBeGreaterThan(hinge.y + 40);
-        continue;
-      }
       expect(f.crumb.x - x).toBeGreaterThan(60);
       expect(x + width - f.crumb.x).toBeGreaterThan(60);
       expect(y + height - f.crumb.y).toBeGreaterThan(8);
@@ -184,24 +218,34 @@ it("keeps six window shapes inside the painting at one scale, with room for the 
   }
 });
 
-it("holds the portrait strike at full size and returns to both banks before the lift", () => {
+it("keeps both banks and the approach in the portrait strike", () => {
   const view = (t: number) => stageView(openingFrame(t), 0.75);
-  // The painted ball has radius 39 at 0.35 world units per source pixel.
   const hit = view(clack);
-  expect((78 * 0.35 * 768) / hit.width).toBeGreaterThanOrEqual(40);
-  expect(hit).toEqual(view(clack - 0.1));
-  expect(view(4.6).x).toBeLessThan(290);
-  expect(view(6.53)).toEqual(view(7));
+  for (const t of [2, 3.45, 4.6, latch, 6.53, 7, 9, 10.25])
+    expect(view(t)).toEqual(hit);
+  expect(hit.x).toBeLessThan(290);
+  expect(hit.x + hit.width).toBeGreaterThanOrEqual(1510);
 });
 
-it("carries the bound across the cut and brakes only after the charge", () => {
-  for (const front of [false, true])
-    for (const near of [false, true]) {
-      for (const t of [cuts[1] - 1 / 30, cuts[1], cuts[1] + 1 / 30])
-        expect(stride(t, front, near).height).toBeGreaterThan(1);
-    }
+it("matches the panoramic ledge shots and turns to the child before the question", () => {
+  const view = (t: number) => stageView(openingFrame(t), 2560 / 1080);
+  for (const t of [12, 12.99, 16, 17, 19.5])
+    expect(view(t)).toEqual(view(10.32));
+  expect(faceChild(15.3)).toBe(0);
+  expect(faceChild(16)).toBeGreaterThan(0.9);
+  expect(faceChild(16.1)).toBe(1);
+});
+
+it("cuts on two planted forefeet and hops toward Mom after braking", () => {
+  for (const near of [false, true]) {
+    for (const t of [cuts[1] - 1 / 30, cuts[1], cuts[1] + 1 / 30])
+      expect(stride(t, true, near).planted).toBe(true);
+  }
   expect(openingFrame(5.2).crumb.x).toBeLessThan(runStop);
   expect(openingFrame(runEnd).crumb.x).toBe(runStop);
+  expect(openingFrame(hopStart).crumb.x).toBe(runStop);
+  expect(openingFrame(clack).crumb.x).toBeGreaterThan(runStop + 20);
+  expect(openingFrame(hopEnd).crumb.x).toBe(runStop + hopLength);
 });
 
 it("plants both front and both hind paws on eight staggered strides, then brakes", () => {

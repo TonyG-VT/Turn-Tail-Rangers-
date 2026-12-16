@@ -24,6 +24,18 @@ Answer: "No, only their sounds (Recommended)"
 
 Claude's note: so the creature friends don't talk. Crumb's, Sizzle's and Puddle's new voices are dropped. The 18 mission instructions and the five third-person pet cards go to the narrator, and each creature gets its own sounds (a later job). The narrator's voice is still the owner's choice, between a few voices.
 
+Tess. Sent: `play/listen/Tess.png` and `play/listen/Tess.m4a` (three of her own lines, the game's current voice first, then the new voice, ElevenLabs library voice Juvy). Asked: "Tess's picture and her new voice were just sent (her own lines; each plays in the game's current voice first, then the new one). Does the new voice fit Tess?" Options: "Yes, keep it", "Try another voice".
+
+Answer (typed): "Its a bad voice recording, it sounds like its in an open room with echo"
+
+Claude's note: Juvy is out. Gemini's blind listen had called her recording clean and missed the room echo the owner hears, so the next choice for Tess gets a measured echo check, calibrated on the voices the owner kept (Nell, Pip's Esha) against Juvy, before the owner hears it.
+
+Otto. Sent: `play/listen/Otto.png` and `play/listen/Otto.m4a` (three of his own lines, the game's current voice first, then the new voice, an ElevenLabs Voice Design voice made as a 72-year-old stationmaster, id `oQGydYeHtYvJj2sv2061`). Asked: "Otto's picture and his new voice were just sent (his own lines; each plays in the game's current voice first, then the new one). Does the new voice fit Otto, with a clean recording?" Options: "Yes, keep it", "Try another voice".
+
+Answer: "Yes, keep it"
+
+
+
 
 
 ### 15 Dec 2026, about 6:44 PM: more variety of tasks and places, and the RPG side: gear, loot, power-ups (owner, typed in the Claude app)

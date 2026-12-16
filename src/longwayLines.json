@@ -1,0 +1,162 @@
+{
+  "lever": {
+    "speaker": "Nell",
+    "text": "The red lever is the only thing that can bring the bridge back down.",
+    "ms": 4320
+  },
+  "blocked": {
+    "speaker": "Nell",
+    "text": "But Brack's blocking both ways up to it.",
+    "ms": 2800
+  },
+  "river": {
+    "speaker": "Nell",
+    "text": "And the river's much too rough to swim across.",
+    "ms": 3040
+  },
+  "map": {
+    "speaker": "Nell",
+    "text": "So we'll have to go the long way around. Here, look at my map.",
+    "ms": 4480
+  },
+  "road": {
+    "speaker": "Nell",
+    "text": "This road goes all the way around the hill. On the other side, there's a street that runs right under the hill and into the Hall.",
+    "ms": 8480
+  },
+  "trace": {
+    "speaker": "Narrator",
+    "text": "Follow the road on Nell's map with your finger, all the way to the Hall.",
+    "ms": 4300
+  },
+  "train": {
+    "speaker": "Nell",
+    "text": "That's the way! It's a long trip, so we'll start on the train.",
+    "ms": 4700
+  },
+  "bakery": {
+    "speaker": "Nell",
+    "text": "The train leaves from the tracks behind my bakery.",
+    "ms": 3200
+  },
+  "earnedPebble": {
+    "speaker": "Narrator",
+    "text": "Pebble has earned ten marks for helping with all those jobs and fights!",
+    "ms": 4375
+  },
+  "earnedSizzle": {
+    "speaker": "Narrator",
+    "text": "Sizzle has earned ten marks for helping with all those jobs and fights!",
+    "ms": 4475
+  },
+  "earnedWhisk": {
+    "speaker": "Narrator",
+    "text": "Whisk has earned ten marks for helping with all those jobs and fights!",
+    "ms": 4325
+  },
+  "choicePebble": {
+    "speaker": "Narrator",
+    "text": "With ten marks, Pebble can grow bigger and stronger. Do you want Pebble to grow now, or stay little a while longer?",
+    "ms": 7226
+  },
+  "choiceSizzle": {
+    "speaker": "Narrator",
+    "text": "With ten marks, Sizzle can grow bigger and stronger. Do you want Sizzle to grow now, or stay little a while longer?",
+    "ms": 7275
+  },
+  "choiceWhisk": {
+    "speaker": "Narrator",
+    "text": "With ten marks, Whisk can grow bigger and stronger. Do you want Whisk to grow now, or stay little a while longer?",
+    "ms": 7100
+  },
+  "grewPebble": {
+    "speaker": "Narrator",
+    "text": "Pebble grew into Stoneback!",
+    "ms": 2075
+  },
+  "grewSizzle": {
+    "speaker": "Narrator",
+    "text": "Sizzle grew into Blazetail!",
+    "ms": 2175
+  },
+  "grewWhisk": {
+    "speaker": "Narrator",
+    "text": "Whisk grew into Nightwing!",
+    "ms": 1975
+  },
+  "stayPebble": {
+    "speaker": "Narrator",
+    "text": "That's okay. Pebble can stay little for now.",
+    "ms": 3225
+  },
+  "staySizzle": {
+    "speaker": "Narrator",
+    "text": "That's okay. Sizzle can stay little for now.",
+    "ms": 3275
+  },
+  "stayWhisk": {
+    "speaker": "Narrator",
+    "text": "That's okay. Whisk can stay little for now.",
+    "ms": 3125
+  },
+  "onePebble": {
+    "speaker": "Narrator",
+    "text": "Pebble needs one more mark to grow. You can earn it later.",
+    "ms": 3650
+  },
+  "oneSizzle": {
+    "speaker": "Narrator",
+    "text": "Sizzle needs one more mark to grow. You can earn it later.",
+    "ms": 3675
+  },
+  "oneWhisk": {
+    "speaker": "Narrator",
+    "text": "Whisk needs one more mark to grow. You can earn it later.",
+    "ms": 3675
+  },
+  "fewPebble": {
+    "speaker": "Narrator",
+    "text": "Pebble needs a few more marks to grow. You can earn them later.",
+    "ms": 3875
+  },
+  "fewSizzle": {
+    "speaker": "Narrator",
+    "text": "Sizzle needs a few more marks to grow. You can earn them later.",
+    "ms": 3975
+  },
+  "fewWhisk": {
+    "speaker": "Narrator",
+    "text": "Whisk needs a few more marks to grow. You can earn them later.",
+    "ms": 3925
+  },
+  "steady": {
+    "speaker": "Narrator",
+    "text": "Stoneback is big enough to hold the long plank steady.",
+    "ms": 3400
+  },
+  "tap": {
+    "speaker": "Narrator",
+    "text": "Tap Stoneback, then walk right across the creek.",
+    "ms": 3225
+  },
+  "bank": {
+    "speaker": "Narrator",
+    "text": "That plank's too wobbly to walk on, so let's go along the bank.",
+    "ms": 4100
+  },
+  "tracks": {
+    "speaker": "Nell",
+    "text": "Here we are! The train leaves from those tracks, right behind that gate.",
+    "ms": 5120
+  },
+  "latch": {
+    "speaker": "Narrator",
+    "text": "This gate is latched from the other side.",
+    "ms": 2550
+  },
+  "door": {
+    "speaker": "Narrator",
+    "text": "But look, there's a little dog door! Crumb's small enough to fit through it.",
+    "ms": 4226
+  }
+}

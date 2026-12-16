@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { packedAudio } from "./packed-audio.mjs";
 
 const lines = JSON.parse(fs.readFileSync("src/lines.json"));
-const assets = packedAudio(lines);
+const assets = packedAudio(lines, JSON.parse(fs.readFileSync("src/longwayLines.json")));
 for (const file of fs.readdirSync("public", { recursive: true })) {
   if (!file.endsWith(".webp")) continue;
   assets[file] =

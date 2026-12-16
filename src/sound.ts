@@ -144,6 +144,26 @@ class Sound {
   }
   fx(name: string) {
     if (!preferences.effects) return;
+    // The starter MP3s are descriptions. Give each friend a wordless
+    // call with the same oscillators that voice the other field creatures.
+    if (name === "turtleCall") {
+      this.tone(55, .39, .092, 0, "triangle", 1.32);
+      this.tone(62, .58, .085, .27, "triangle", .62);
+      this.tone(50, .5, .045, .28, "sine", .76);
+      return;
+    }
+    if (name === "batCall") {
+      for (const offset of [0, .095, .19, .42])
+        this.tone(94, .16, .041, offset, "sine", .48);
+      return;
+    }
+    if (name === "foxCall") {
+      for (const offset of [0, .32]) {
+        this.tone(71, .14, .070, offset, "triangle", 1.5);
+        this.tone(78, .24, .064, offset+.10, "triangle", .56);
+      }
+      return;
+    }
     if (name === "paddle") {
       // Two up-sliding chirps, then a lower answering note.
       this.tone(81, .14, .065, 0, "sine", 1.52);
@@ -241,7 +261,7 @@ class Sound {
     }
   }
   /** The first encounter with a cue, or an explicit speaker or R request. */
-  readAloud(id: Line, control: HTMLButtonElement) {
+  readAloud(id: Line | import("./longway").CuePath, control: HTMLButtonElement) {
     const stop =
       this.speaking &&
       (this.reading === control || this.audio?.dataset.cue === id);
@@ -261,7 +281,7 @@ class Sound {
     };
     a.onended = a.onerror = done;
     a.dataset.cue = id;
-    a.src = url("snd/" + id + ".mp3");
+    a.src = url((id.startsWith("longway/") ? id : "snd/" + id) + ".mp3");
     a.volume = id === "ranger" ? openingVoice : 1;
     this.speaking = true;
     a.play().catch(done);

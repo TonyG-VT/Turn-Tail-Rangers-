@@ -13,7 +13,7 @@ it("lets the last pad finish and stops the track before replay", () => {
   expect(cue.until).toBeLessThanOrEqual(runEnd + 0.1);
 });
 
-it("embeds every opening track and only requested dialogue in the one-file game", () => {
+it("embeds the opening, train and only requested dialogue in the one-file game", () => {
   const audio = packedAudio({ story: true });
   const tracks = readdirSync("public/opening")
     .filter((name) => name.endsWith(".mp3"))
@@ -25,7 +25,7 @@ it("embeds every opening track and only requested dialogue in the one-file game"
     "music",
   ]);
   expect(Object.keys(audio).sort()).toEqual(
-    [...tracks, "snd/story.mp3"].sort(),
+    [...tracks, "snd/story.mp3", "snd/trainOut.mp3"].sort(),
   );
   for (const file of Object.keys(audio)) {
     const [type, bytes] = audio[file].split(",");

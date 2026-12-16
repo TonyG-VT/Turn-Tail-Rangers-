@@ -1,5 +1,13 @@
 import { ease, progress } from "./opening";
-import type { EndingFrame } from "./ending";
+import {
+  arrival,
+  bakeryCut,
+  bakeryVisible,
+  fenceAt,
+  latchAt,
+  stationAt,
+  type EndingFrame,
+} from "./ending";
 
 const arc = (t: number, a: number, b: number) =>
   Math.sin(Math.PI * progress(t, a, b));
@@ -7,6 +15,13 @@ const mix = (a: number, b: number, p: number) => a + (b - a) * p;
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(n, max));
 const tau = Math.PI * 2;
+const transitions = [
+  [bakeryCut, bakeryVisible - bakeryCut],
+  [fenceAt, 0.22],
+  [stationAt, 0.21],
+] as const;
+const door = 840; // centre of the painted opening in the reverse view
+const puppyHeight = 150;
 type Art = (key: string) => HTMLImageElement;
 
 // The two paintings and the train are all 1536 × 1024. Actors are placed
@@ -14,6 +29,8 @@ type Art = (key: string) => HTMLImageElement;
 export class EndingStage {
   private c: CanvasRenderingContext2D;
   private portrait = false;
+  private previous?: number;
+  private outgoing?: HTMLCanvasElement;
   constructor(
     private canvas: HTMLCanvasElement,
     private art: Art,
@@ -32,6 +49,23 @@ export class EndingStage {
     if (canvas.height !== Math.round(h * scale))
       canvas.height = Math.round(h * scale);
     this.portrait = w < h;
+    // Keep the outgoing picture just long enough for a short dissolve
+    // under the dark teal. No pause on two identical blank frames.
+    const transition = transitions.find(
+      ([at, half]) => Math.abs(f.t - at) < half,
+    );
+    const since = transition ? f.t - transition[0] : Infinity;
+    if (
+      since >= 0 &&
+      since < 0.1 &&
+      transition &&
+      this.previous !== undefined &&
+      this.previous < transition[0]
+    ) {
+      this.outgoing = canvas.cloneNode(false) as HTMLCanvasElement;
+      this.outgoing.getContext("2d")!.drawImage(canvas, 0, 0);
+    } else if (since < 0 || since >= 0.1) this.outgoing = undefined;
+    this.previous = f.t;
     c.save();
     c.imageSmoothingQuality = "high";
     c.fillStyle = "#10353d";
@@ -54,17 +88,18 @@ export class EndingStage {
       this.actor("nell", x, canvas.height + height * 0.14, height);
       c.restore();
     }
-    const fade = Math.max(
-      arc(f.t, 13.12, 13.52),
-      arc(f.t, 16.78, 17.22),
-      arc(f.t, 21.74, 22.16),
-      ease(f.t, 26.46, 26.8),
-    );
+    const fade = transition
+      ? 0.83 * (1 - Math.abs(since) / transition[1])
+      : progress(f.t, arrival - 0.34, arrival);
     if (fade > 0) {
       c.save();
       c.fillStyle = "#10353d";
       c.globalAlpha = fade;
       c.fillRect(0, 0, canvas.width, canvas.height);
+      if (this.outgoing) {
+        c.globalAlpha = 0.66 * (1 - since / 0.1);
+        c.drawImage(this.outgoing, 0, 0);
+      }
       c.restore();
     }
   }
@@ -75,6 +110,7 @@ export class EndingStage {
     y: number,
     width: number,
     height: number,
+    departure = false,
   ) {
     const { canvas, c } = this;
     const zoom = Math.min(canvas.width / width, canvas.height / height);
@@ -85,7 +121,17 @@ export class EndingStage {
       hw - (hw < 768 ? clamp(x, hw, 1536 - hw) : 768),
       hh - (hh < 512 ? clamp(y, hh, 1024 - hh) : 512),
     );
-    c.drawImage(this.art(bg), 0, 0, 1536, 1024);
+    const picture = this.art(bg);
+    if (departure) {
+      // Keep the far bank under Mom at its original scale. Continue the
+      // straight rails to the right edge using only the open stretch of
+      // track before the bakery (the first sign hangs at x=1160).
+      c.drawImage(picture, 0, 0, 460, 1024, 0, 0, 460, 1024);
+      c.drawImage(picture, 460, 0, 692, 1024, 460, 0, 1076, 1024);
+    } else if (bg === "village") {
+      // Frame the paved square without the creek and flowerbed below it.
+      c.drawImage(picture, 290, 0, 1200, 800, 0, 0, 1536, 1024);
+    } else c.drawImage(picture, 0, 0, 1536, 1024);
   }
 
   private shade(x: number, y: number, rx: number, ry: number) {
@@ -139,54 +185,54 @@ export class EndingStage {
     c.restore();
   }
 
-  // Both decks start to the left of their pivots. The short one flips at
-  // the pier. The long one stays attached to the cliff below the Hall.
+  // Both beams turn about the centre of the brass axle. Its foot stays
+  // bolted to the pier or to the bottom landing of the Hall stairs.
   private deck(x: number, y: number, length: number, angle: number) {
     const c = this.c;
     c.save();
     c.translate(x, y);
     c.rotate(angle);
-    c.drawImage(this.art("ending/deck"), -length, -43, length + 9, 92);
-    for (const [radius, color] of [
-      [19, "#572810"],
-      [15, "#ffcc56"],
-      [9, "#a75c19"],
-      [6, "#ffe295"],
-    ] as const) {
-      c.fillStyle = color;
-      c.beginPath();
-      c.arc(0, 23, radius, 0, tau);
-      c.fill();
-    }
+    c.drawImage(this.art("ending/boards"), -length, -28, length + 16, 49);
     c.restore();
+    c.drawImage(this.art("ending/bearing"), x - 20, y - 26, 80, 74);
   }
 
   private cliff({ t, ramp, road, retreat }: EndingFrame) {
     const pan = ease(t, 0.3, 1.9);
-    const kick = ease(t, 2.8, 3.68);
+    const kick = ease(t, 2.8, 3.98);
     const wide = ease(t, 4.12, 5.55);
     const portrait = this.portrait;
     const lookUp = ease(t, 5.55, 11.94);
     const x =
-      mix(mix(389, 665, pan) + kick * 173, portrait ? 875 : 768, wide) +
+      mix(
+        mix(389, 665, pan) + kick * (portrait ? 237 : 173),
+        portrait ? 891 : 768,
+        wide,
+      ) +
       lookUp * 32;
     const y = mix(566 - 144 * pan, 434, wide) - lookUp * 42;
     this.view(
       "ending/cliff",
       x,
       y,
-      portrait ? 698 + 54 * wide : mix(1080, 1480, wide) - 118 * lookUp,
+      portrait ? 698 + 64 * kick : mix(1080, 1480, wide) - 118 * lookUp,
       portrait ? 920 : mix(650, 902, wide) - 74 * lookUp,
     );
+    this.c.drawImage(this.art("ending/landing"), 1026, 186, 267, 444);
     this.deck(555, 565, 378, mix(-0.55, Math.PI / 2, ramp));
-    this.deck(1150, 561, 307, mix(0, 1.24, road));
+    this.deck(1080, 507, 251, mix(-0.24, 1.39, road));
     this.actor("lever", 681, 512, 102);
-    this.shade(126, 762, 87, 17);
-    this.actor("opening/" + (t < 0.59 ? "inhale" : "smile"), 126, 762, 96);
+    if (t < 5.15) {
+      this.c.save();
+      this.c.globalAlpha = 1 - ease(t, 4.8, 5.15);
+      this.shade(126, 762, 87, 17);
+      this.actor("opening/" + (t < 0.59 ? "inhale" : "smile"), 126, 762, 96);
+      this.c.restore();
+    }
     this.actor("bell", 211, 809, 61, false, -0.88);
 
     const ground = mix(731, 555, Math.min(1, retreat * 1.21));
-    const hop = arc(t, 0.05, 0.81) * 94 + arc(t, 0.81, 1.37) * 43;
+    const hop = arc(t, 0, 0.81) * 94 + arc(t, 0.81, 1.37) * 43;
     const turn = ease(t, 2.9, 3.48);
     const brackX = mix(284, 690, 1 - (1 - retreat) ** 1.4) + 52 * turn;
     const lift = arc(t, 2.9, 3.48) * 56;
@@ -215,18 +261,23 @@ export class EndingStage {
     this.sparks(567, 581, progress(t, 0.81, 1.1));
     this.sparks(554, 546, progress(t, 1.91, 2.33));
     this.sparks(856, 542, progress(t, 3.74, 4.27));
-    this.sparks(1046, 272, progress(t, 4.65, 5.03));
+    this.sparks(1035, 260, progress(t, 4.65, 5.03));
   }
 
-  private bakery({ t }: EndingFrame) {
-    const p = ease(t, 13.32, 16.74);
+  private bakery(f: EndingFrame) {
+    const { t } = f;
+    const p = ease(t, bakeryCut, 17.04);
     this.view(
       "ending/tracks",
-      1054,
+      this.portrait ? 951 : 1054,
       551,
-      this.portrait ? 663 : 1253 - p * 74,
+      this.portrait ? 765 : 1253 - p * 74,
       785 - p * 47,
     );
+    this.c.save();
+    this.c.translate(0, -158);
+    this.barrier(f, true);
+    this.c.restore();
     this.shade(903, 796, 155, 27);
     this.shade(1193, 826, 133, 21);
     this.actor("wave", 903, 796, 482, false, -0.016 * Math.sin(3.5 * t));
@@ -239,106 +290,124 @@ export class EndingStage {
     );
   }
 
-  private run(x: number, y: number, h: number, t: number, left = false) {
-    const frames = ["contact", "pass", "coil", "extend"];
-    const phase = (t * 3.3) % 1;
-    this.shade(x, y, h * 0.74, h * 0.13);
-    this.actor(
-      "opening/" + frames[Math.floor(phase * 4)],
-      x,
-      y - 14 * Math.sin(Math.PI * phase),
-      h,
-      left,
-    );
-  }
-
-  private fence(f: EndingFrame) {
-    const { c, portrait } = this;
-    const { t, lift, gate } = f;
-    const approach = f.shot === "fence";
-    // Look back from the railway for the latch close-up. The narrow gap
-    // beside the post is on the opposite side in the reverse angle.
-    if (approach) {
-      this.view(
-        "ending/tracks",
-        608 - 113 * ease(t, 17.2, 18.5),
-        562,
-        portrait ? 740 : 1460,
-        902,
-      );
-    } else {
-      const push = ease(t, 18.6, 19.85) - gate;
-      // Place the gate on the dry square, above the creek at the bottom
-      // of the map. Follow the puppy out of the way of the swinging leaf.
-      const follow = ease(t, 20.86, 21.73);
-      const arrive = ease(t, 18.6, 19.61);
-      const center = portrait
-        ? 1035 - 408 * arrive - 88 * follow
-        : 773 - 139 * push;
-      this.view(
-        "village",
-        center,
-        426 + push * 34,
-        portrait ? 643 - 128 * push : 1080 - 275 * push,
-        662 - 156 * push,
-      );
-      c.translate(0, -172);
-    }
+  // The same fence is seen from both sides. Lap the panels behind the
+  // posts and keep the two jambs clear of the opening as the leaf turns.
+  private barrier({ lift, gate }: EndingFrame, reverse: boolean) {
+    const { c } = this;
     const post = this.art("ending/post"),
       fence = this.art("ending/fence");
+    c.save();
     this.shade(765, 848, 995, 58);
-    if (approach) {
-      c.save();
+    if (reverse) {
       c.translate(1536, 0);
       c.scale(-1, 1);
     }
-    for (const x of [-513, -9, 1213]) c.drawImage(fence, x, 474, 515, 375);
-    for (const x of [438, 951, 1196]) c.drawImage(post, x, 431, 131, 423);
-    const hinge = 995;
+    for (const x of [-513, -9, 1010, 1514])
+      c.drawImage(fence, x, 474, 515, 375);
+    for (const x of [438, 951, 1454]) c.drawImage(post, x, 431, 131, 423);
     const angle = gate * 1.45;
-    c.save();
-    c.translate(hinge, 845);
+    c.translate(995, 845);
     c.transform(Math.cos(angle), 0.28 * Math.sin(angle), 0, 1, 0, 0);
-    c.drawImage(this.art("ending/gate"), -487, -520, 491, 523);
+    c.drawImage(this.art("ending/passage"), -487, -520, 491, 523);
     c.translate(-271, -100);
     c.rotate(0.17 * lift);
     // Bolt on the leaf, free end on the post. Crumb raises the free end.
     c.scale(-1, 1);
     c.drawImage(this.art("ending/latch"), -22, -22, 270, 45);
     c.restore();
+  }
+
+  private run(x: number, y: number, t: number, left: boolean) {
+    const frames = ["contact", "pass", "coil", "extend"];
+    const phase = (t * 3.3) % 1;
+    this.shade(x, y, puppyHeight * 0.74, puppyHeight * 0.13);
+    this.actor(
+      "opening/" + frames[Math.floor(phase * 4)],
+      x,
+      y - 10 * Math.sin(Math.PI * phase),
+      puppyHeight,
+      left,
+    );
+  }
+
+  private fence(f: EndingFrame) {
+    const { c, portrait } = this;
+    const { t, lift } = f;
+    const approach = f.shot === "fence";
     if (approach) {
-      c.restore();
-      const through = ease(t, 17.99, 18.55);
-      const x = mix(180, 397, progress(t, 17.02, 18.01));
+      this.view(
+        "ending/tracks",
+        492 + 153 * ease(t, fenceAt, latchAt),
+        562,
+        portrait ? 740 : 1460,
+        902,
+      );
+    } else {
+      // One eased pan, fixed focal length, no reversal when the gate opens.
+      const pan = ease(t, latchAt, stationAt);
+      // Put the puppy's run in the lower third so it doesn't fight the
+      // pan in the centre of the portrait frame.
+      this.view(
+        "village",
+        716 - 161 * pan,
+        portrait ? 443 : 527,
+        portrait ? 660 : 1056,
+        660,
+      );
+      c.translate(0, -104);
+    }
+
+    if (t < 19.92) {
+      // Across the threshold, the gate occludes the part of the dog
+      // already on the far side. Reverse the shot halfway through.
+      const arch = approach ? 1536 - door : door;
+      const x = approach
+        ? mix(201, arch, progress(t, fenceAt, latchAt))
+        : mix(arch, 556, progress(t, latchAt, 19.92));
+      const y = approach
+        ? mix(941, 846, ease(t, 17.75, latchAt))
+        : mix(846, 854, ease(t, latchAt, 19.92));
+      if (Math.abs(x - arch) < 120) {
+        c.save();
+        c.beginPath();
+        c.rect(arch, 675, 140, 162);
+        c.clip();
+        this.run(x, y, t - fenceAt, !approach);
+        c.restore();
+      }
+      this.barrier(f, approach);
       c.save();
       c.beginPath();
-      c.rect(0, 0, 474 - 193 * through, 1024);
+      c.rect(0, 0, arch, 1024);
       c.clip();
-      this.run(x, 944 - 141 * through, 110 - 28 * through, t - 17);
+      this.run(x, y, t - fenceAt, !approach);
       c.restore();
       return;
     }
 
-    const arrive = progress(t, 18.6, 19.62);
-    const x = mix(1128, 614, arrive);
-    if (arrive < 1) this.run(x, mix(832, 857, arrive), 144, t - 18.6, true);
-    else if (t < 20.87) {
-      this.shade(x, 858, 122, 20);
+    this.barrier(f, false);
+    if (t < 21.17) {
+      // A short spring brings his paw up to the existing brass knob.
+      const reach = ease(t, 20.08, 20.3) - ease(t, 20.62, 20.96);
+      this.shade(556, 858, 91, 17);
       this.actor(
         "opening/" + (lift < 0.45 ? "offer" : "paw"),
-        x,
-        854 - lift * 6,
-        273,
+        556,
+        854 - reach * (51 + 28 * lift),
+        puppyHeight,
         true,
         -0.06 * lift,
       );
-      this.sparks(499, 709, progress(t, 20.26, 20.67));
+      this.sparks(499, 709, progress(t, 20.56, 20.97));
     } else {
-      this.run(x - 307 * ease(t, 20.87, 21.96), 857, 145, t - 20.87, true);
+      this.run(556 - 307 * ease(t, 21.17, 22.26), 857, t - 21.17, true);
     }
   }
 
-  private train({ t, travel }: EndingFrame) {
+  private train(f: EndingFrame) {
+    const { travel } = f;
+    // Retain the station choreography relative to the cut.
+    const t = f.t - stationAt + 21.95;
     const c = this.c;
     const reply = ease(t, 22.91, 23.72);
     const close = reply - ease(t, 24.26, 25.98);
@@ -353,6 +422,7 @@ export class EndingStage {
       375,
       this.portrait ? 674 : 1142 - 176 * close + 186 * follow,
       673 - 104 * close,
+      true,
     );
     const call = t >= 22.51 && t < 22.89;
     this.shade(339, 393, 90, 16);

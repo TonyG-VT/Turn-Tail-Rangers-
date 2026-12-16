@@ -67,6 +67,7 @@ const archived = new Map([
   ["brack.mp3", "b3/"],
   ["wonBoss.mp3", "b3/"],
   ["region1.mp3", "b3/"],
+  ["journal.mp3", "b3/"],
   ["chest.mp3", "b4/"],
 ]);
 const added = new Set([
@@ -79,6 +80,7 @@ const added = new Set([
   "gateCheck.mp3",
   "mirrorLock.mp3",
   "gateRush.mp3",
+  "trainOut.mp3",
   "jacket.mp3",
 ]);
 
@@ -133,6 +135,7 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    journal: "14ee34630829a3886264a934643e06d5cf79cada66e7ca8412ebd9db4ce620da",
     nell: "512918b7010c28a51913194abce376a679bc142ca5cb9c10e8b12f9d8c27552c",
     chest: "43a12daa59cb32a6dd4e25a1e2e76d75c67647063d684e5c1b6817723d58ee76",
     latchHint:

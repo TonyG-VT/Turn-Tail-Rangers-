@@ -7,6 +7,7 @@ export function packedAudio(lines) {
   const files = [
     ...Object.keys(lines).map((key) => `snd/${key}.mp3`),
     ...openingCues.map((cue) => cue.file),
+    "snd/trainOut.mp3",
   ];
   return Object.fromEntries(
     files.map((file) => [

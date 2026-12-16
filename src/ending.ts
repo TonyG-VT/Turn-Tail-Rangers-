@@ -13,12 +13,13 @@ export const stationAt = gateAt + 3.88;
 export const trainAt = stationAt + 1.32;
 export const arrival = trainAt + 6.68;
 
-// Allow for MP3 padding and a quiet gap between the two parts of Nell's
-// explanation. The player also waits for delayed playback before advancing.
+// Leave a breath in the audio, but replace Nell's first caption directly
+// with the second. A blank card between them flashes during the hold.
+const hallAt = 9.9;
 export const endingLines = [
   { id: "wonBoss", at: 0.6, until: 2.47 },
-  { id: "nellCliff", at: 5.15, until: 9.77 },
-  { id: "nellHall", at: 9.9, until: cliffUntil },
+  { id: "nellCliff", at: 5.15, until: hallAt },
+  { id: "nellHall", at: hallAt, until: cliffUntil },
   { id: "nellLongWay", at: bakeryVisible + 0.1, until: fenceAt - 0.3 },
   { id: "gateOpen", at: gateAt, until: stationAt - 0.32 },
   { id: "trainLeaves", at: trainAt + 0.93, until: arrival - 0.4 },

@@ -271,7 +271,9 @@ it("keeps each new recording inside its own shot, clear of the impacts and barks
   expect(wonBoss.id).toBe("wonBoss");
   expect(wonBoss.until).toBeLessThan(effects[0].at);
   expect(cliff.at).toBe(5.15);
-  expect(cliff.until).toBeLessThan(hall.at);
+  expect(cliff.until).toBe(hall.at);
+  expect(endingFrame(hall.at - 0.001).line).toBe(cliff);
+  expect(endingFrame(hall.at).line).toBe(hall);
   expect(endingFrame(hall.until - 0.01).shot).toBe("cliff");
   expect(hall.until).toBeLessThan(call.at);
   expect(gate.at).toBe(gateAt);

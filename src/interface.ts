@@ -1,5 +1,6 @@
 import { onRamp, drawRamp, rampUI } from "./rescueUI";
 import { rescueMarks } from "./rescue";
+import { creekRewards } from "./pins";
 import { startArt } from "./startArt";
 import "./gate.css";
 import { catalog, bindCatalog } from "./catalog";
@@ -1105,6 +1106,7 @@ export class Interface {
       ];
       text =
         '<div class="inventory">' +
+        creekRewards(g.j.run.reeds, pic, "pack") +
         items
           .map(
             ([k, n, d], i) =>

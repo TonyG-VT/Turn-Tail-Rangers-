@@ -10,10 +10,13 @@ import {
   retry,
   start,
   startCreek,
+  switchBrack,
   type Fight,
   type Pet,
   type Pin,
 } from "../src/battle";
+import { creekRewards } from "../src/pins";
+import { enterReeds } from "../src/reeds";
 
 const strike = (f: Fight, pet: Pet = "bite") => resolve(f, "strike", pet);
 const reload = (f: Fight) => restoreFight(JSON.parse(JSON.stringify(f)));
@@ -201,6 +204,44 @@ it("Guard blocks the splash immediately, preserving shields and the friend's mov
 const atRefill = (pin: Pin) =>
   strike(aimBrack(start(true, 0, "pup", true, pin), "bell", true), "flame")
     .next;
+
+it("shares four shield slots across saved shields, Shell, Mirror and Shell Guard", () => {
+  for (const shield of [1, 3]) {
+    const ready = reload({ ...atRefill("shell"), shield });
+    const charged = flip(ready, "mirror", 2);
+    expect(charged).toMatchObject({ shield: 4, shellReady: true });
+    const pebble = switchBrack(reload(charged), "turtle");
+    expect(strike(pebble, "flame")).toMatchObject({
+      shell: true,
+      absorb: 2,
+      next: { shield: 2, shellReady: false },
+    });
+  }
+});
+
+it("shows earned creek rewards without awarding them on old or bypass saves", () => {
+  const start = enterReeds(1);
+  const pic = (key: string) => `[${key}]`;
+  for (const view of ["pack", "hud"] as const) {
+    expect(creekRewards(undefined, pic, view)).toBe("");
+    expect(creekRewards(start, pic, view)).toBe("");
+    const fixed = { ...start, mark: "turtle" as const };
+    const before = creekRewards(fixed, pic, view);
+    expect(before).toContain("Pebble earned a mark for helping");
+    expect(before).toContain("[turtle]");
+    expect(before).not.toContain("The swimmer");
+    const invited = creekRewards({ ...fixed, invited: true }, pic, view);
+    expect(invited).toContain('alt="The swimmer"');
+    expect(invited).not.toContain("wearing");
+  }
+  for (const worn of ["shell", "hook"] as const) {
+    const pack = creekRewards({ ...start, worn }, pic, "pack");
+    expect(pack).toContain(worn === "shell" ? "Shell pin" : "Hook pin");
+    expect(pack).toContain("You're wearing it ✓");
+    expect(pack).toContain('class="brookPin"');
+    expect(pack).not.toContain("mark for helping");
+  }
+});
 
 for (const route of ["mirror", "spring"] as const) {
   it(`Shell adds two only on the first solved ${route} refill`, () => {

@@ -4,6 +4,22 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 5:43 AM: make the 7 fixes to the new story (owner, in the Claude app)
+
+"Make the fixes"
+
+Claude's note: his button answer to "Does the new story pass as it is, or should I make these 7 fixes? The fixed version would be back to you in about 45 minutes." The story (`~/ai-runs/turntail/story-home-2026-12-16/STORY.md`) and its one check (`~/ai-runs/turntail/story-check-2026-12-16/CHECK.md`) were sent to him at about 5:38 AM. The 7 fixes are Claude's words, from that message, which his answer approved:
+
+1. **Brack isn't the reason for the long trip yet.** The Hall road is shut by an "Iron Ward" left over from the game's old story; Brack only locks the short ramp. Fix: Brack shuts both ways to the lever, and the Iron Ward goes.
+2. **Brack's last fight is smaller than the one before it.** The Heart Keeper gets 42 hearts in three stages. Brack's last fight has no hearts set and no math, and its setup is confusing: a latch, a ramp, two swinging walls and a lever. Fix: one clear fight at the bridge lever that uses the year's math and is bigger than any other fight.
+3. **The demo doesn't end on a win.** It ends with Brack locking you out and Nell shouting about a runaway cart. Fix: end on Crumb saved, Brack driven back, and the train pulling out on the long way home.
+4. **The goal fades in the middle.** Mom or Brack show up in only 4 of the 18 middle places. Fix: every place shows how it gets Crumb closer to home, and early on someone says why you can't just walk up to the Hall.
+5. **Mom's letter is left waiting.** Her paw-print answer sits under a stone for seven places before the bird fetches it. Fix: the bird brings it straight back.
+6. **You barely see the child getting stronger.** Fix: show friends joining, new gear and friends growing stronger on the way to Brack.
+7. **The ending has leftovers from the old story.** It mentions a "guard", "the families" and "a festival" that the new story never sets up. Fix: the ending is about Crumb and his mom.
+
+The message also said "There are also a few small wording fixes" (in the lead's notes: the game's own gloveTwo line at the lift, the frog stuck down below as the game says it, a paw lift rather than Pounce at the latch, the 18 minutes marked as an estimate on paper, each adventure's title in the place table, row 20's reward). Under his one-round rule and the round cap: one writer makes these fixes and only these, one check by a different AI, then the fixed story goes back to him to pass or fix.
+
 ### 16 Dec 2026, about 4:57 AM: the whole game is Crumb's trip home, Brack the final boss (owner, in the Claude app)
 
 "Yes, change the story"

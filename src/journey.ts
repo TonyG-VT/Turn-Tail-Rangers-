@@ -1,3 +1,11 @@
+import {
+  arrive,
+  atCreek,
+  creekLine,
+  duration,
+  enterReeds,
+  type Reeds,
+} from "./reeds";
 import { reachable, rotate, layout, suggestion, fixed } from "./creek";
 import { intent, type Duel, spar, startDuel, warning } from "./rival";
 import type { Millbrook } from "./main";
@@ -54,7 +62,8 @@ export type Run = {
   safe: boolean;
   open: boolean;
   done: boolean;
-  creek?: { tiles: number[]; roof: boolean; hint?: number };
+  creek?: { tiles: number[]; roof: boolean; hint?: number; atPool?: boolean };
+  reeds?: Reeds;
   ribbon?: boolean;
   met?: boolean;
   walkWith?: Friend;
@@ -568,6 +577,7 @@ export class Journey {
       (g.charm ? 1 : 0) + (g.store ? 1 : 0) + (g.assisted ? 3 : 0),
       "pup",
       true,
+      this.run.reeds?.worn,
     );
     g.fight.hp = this.run.millHp;
     g.fight.berry = g.berry;
@@ -587,6 +597,17 @@ export class Journey {
     finish: () => void;
   };
   tickOuting(dt: number) {
+    const r = this.run;
+    if (
+      this.g.mode === "scene" &&
+      r.page === "creek" &&
+      r.creek?.atPool &&
+      r.reeds &&
+      duration(r.reeds)
+    ) {
+      this.tickReeds(r.reeds, dt);
+      return;
+    }
     const o = this.outing;
     if (!o) return;
     if (o.run !== this.run) {
@@ -609,13 +630,94 @@ export class Journey {
     r.page = "home";
     g.show("roam", r.met ? "hallMap" : "hall");
   }
+  private animation?: { state: Reeds; elapsed: number };
+  private tickReeds(state: Reeds, dt: number) {
+    if (this.animation?.state !== state) this.animation = { state, elapsed: 0 };
+    const a = this.animation;
+    const length = pref.motion
+      ? duration(state)
+      : state.phase === "lunge"
+        ? 1200
+        : 450;
+    const previous = a.elapsed / length;
+    a.elapsed += dt;
+    const t = Math.min(1, a.elapsed / length);
+    // Keep the page clock in charge of the paid actions, even across pauses.
+    const stage = document.querySelector?.<HTMLElement>(".reeds");
+    stage?.style.setProperty("--progress", String(t));
+    const passed = (beat: number) => previous < beat && t >= beat;
+    if (state.phase === "reply" && state.reply) {
+      const hit = state.reply;
+      if (passed(0.21) && hit.bite) sound.fx("bite");
+      if (passed(0.39) && hit.splash) sound.fx("ripple");
+      if (passed(0.51) && hit.healed) sound.fx("heal");
+    }
+    if (state.phase === "lunge" && passed(0.26)) sound.fx("ripple");
+    if (t < 1) return;
+    this.animation = undefined;
+    if (state.phase === "crossing") {
+      this.run.reeds = { ...state, phase: "wheel" };
+      this.run.crossed = true;
+      this.g.travel("mill", this.run.creek!.roof);
+    } else {
+      const next = arrive(state, this.run.starter);
+      if (next.phase === "pins") sound.fx("win");
+      if (next.fight?.outcome === "lost") sound.fx("lose");
+      this.presentReeds(next);
+    }
+  }
+  private presentReeds(state: Reeds) {
+    const g = this.g;
+    this.run.reeds = state;
+    const cue = creekLine(state);
+    if (cue !== g.line && state.phase !== "lunge") this.page("creek", cue);
+    else {
+      g.ui.render();
+      this.save();
+    }
+  }
+  private playReeds(action: string) {
+    const r = this.run,
+      state = r.reeds!;
+    if (action === "call" && state.phase === "book") {
+      sound.fx("paddle");
+      return;
+    }
+    if (action === "back" && r.done && !duration(state)) {
+      this.creek(r.creek?.roof);
+      return;
+    }
+    const next = atCreek(state, action, r.starter);
+    if (next === state) return;
+    if (!state.dived && next.dived) this.g.trail.s.coins += 25;
+    sound.fx(
+      action === "go"
+        ? "strike"
+        : action === "guard"
+          ? "guard"
+          : action === "invite"
+            ? "paddle"
+            : action === "wear"
+              ? "equip"
+              : action === "dive" || (!state.mark && next.mark)
+                ? "found"
+                : action === "stone" && next.fitted === 3
+                  ? "ripple"
+                  : "move",
+    );
+    this.presentReeds(next);
+  }
   creek(spring = false) {
     const r = this.run;
     r.creek = { tiles: layout(spring), roof: spring };
-    this.page(
-      "creek",
-      r.done ? (r.bunny ? "creekRepeat" : "creekBack") : "creek",
-    );
+    if (!r.done) {
+      r.creek.atPool = true;
+      this.presentReeds(
+        r.reeds ? { ...r.reeds, phase: "pool" } : enterReeds(r.seed),
+      );
+      return;
+    }
+    this.page("creek", r.bunny ? "creekRepeat" : "creekBack");
   }
   outingAct(cmd: string, value: string) {
     const r = this.run,
@@ -654,6 +756,15 @@ export class Journey {
     }
     if (g.mode !== "scene") return false;
     if (r.page === "creek" && c) {
+      if (cmd === "brook" && r.reeds) {
+        if (c.atPool) this.playReeds(value);
+        else if (value === "pool") {
+          c.atPool = true;
+          this.presentReeds({ ...r.reeds, phase: "pool" });
+        }
+        return true;
+      }
+      if (c.atPool) return false;
       if (cmd === "rewind") {
         this.creek(c.roof);
         return true;
@@ -722,8 +833,9 @@ export class Journey {
                 this.page("creek", "creekSaved");
               } else if (r.done) this.hall();
               else {
-                r.crossed = true;
-                g.travel("mill", c.roof);
+                // A pre-creek save keeps all its plank turns and Dandelion.
+                // Its old crossing now joins the walk at the fork.
+                this.creek(c.roof);
               }
             },
           };

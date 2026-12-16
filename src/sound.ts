@@ -144,6 +144,18 @@ class Sound {
   }
   fx(name: string) {
     if (!preferences.effects) return;
+    if (name === "paddle") {
+      // Two up-sliding chirps, then a lower answering note.
+      this.tone(81, .14, .065, 0, "sine", 1.52);
+      this.tone(84, .16, .06, .16, "sine", 1.4);
+      this.tone(89, .32, .055, .37, "sine", .74);
+      return;
+    }
+    if (name === "ripple") {
+      [65, 70, 62, 79, 67, 77, 73, 79].forEach((key,i) =>
+        this.tone(key, .145, .029, i*.048, "sine", 1.76));
+      return;
+    }
     const heavy = ["hurt", "strike", "alarm"].includes(name),
       pitch = heavy ? 0.43 : name === "woof" ? 0.7 : 1;
     seq[name]?.forEach((key, i) =>

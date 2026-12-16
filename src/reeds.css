@@ -1,0 +1,1313 @@
+.reeds {
+  --night: #102d37;
+  --outline:
+    0 0 0 2px #492716, 0 0 0 4px #ffdc81, 0 0 0 6px #432614, 0 8px 9px #08232a99;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff4ce;
+  background: var(--bg) center/100% 100% no-repeat;
+  font-size: clamp(15px, 2.3vh, 22px);
+  padding: 1.9vh 1.5vw 2.2vh;
+  overflow: hidden;
+}
+.reeds::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #03202f33,
+    transparent 19%,
+    transparent 66%,
+    #001c2cc7
+  );
+}
+.reeds header,
+.brookActions,
+.brookLine,
+.foeLabel,
+.findPins,
+.effectPanel,
+.countStone,
+.splitAim,
+.trailSign,
+.shoved {
+  background: linear-gradient(160deg, #1c4f50, #0d2736);
+  box-shadow: var(--outline);
+  border-radius: 23px;
+  font-family: Ranger, sans-serif;
+}
+.reeds header,
+.brookTeam,
+.brookActions,
+.brookLine,
+.findPins,
+.brookHealth,
+.effectPanel div,
+.pinRow,
+.teamStrap,
+.pageTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+}
+.reeds header {
+  margin-right: auto;
+  padding: 5px 20px 5px 5px;
+  border-radius: 40px;
+  font-size: 1.1em;
+  z-index: 4;
+}
+.brookTeam {
+  gap: 0;
+}
+.brookTeam img,
+.medallion {
+  width: clamp(39px, 6.3vh, 66px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: contain;
+  background: radial-gradient(#abecc3, #3a9686);
+  border: 2px solid #ffdb82;
+  box-shadow: 0 1px 5px #311406;
+}
+.brookTeam img + img {
+  margin-left: -8px;
+}
+.brookHealth {
+  gap: 0.45em;
+}
+.brookHearts {
+  font: bold 1.13em/1 Arial;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #ff525a;
+  -webkit-text-stroke: 0.6px #ffdf9a;
+  text-shadow: 0 2px #8c290e;
+}
+.brookHearts i {
+  font-style: normal;
+  color: #47222c;
+  text-shadow: none;
+}
+.findPins {
+  position: absolute;
+  right: 15vw;
+  top: 2.5vh;
+  padding: 0.3em 0.8em;
+  gap: 0.2em;
+}
+.findPins svg {
+  width: 2em;
+  height: 2em;
+}
+.brookStage {
+  position: relative;
+  width: min(100%, 170vh);
+  flex: 1;
+  min-height: 0;
+  margin: 1vh auto;
+  isolation: isolate;
+}
+.reeds[data-phase="reply"] .brookStage,
+.reeds[data-phase="fight"] .brookStage {
+  margin-top: 2vh;
+}
+.brookControls {
+  display: grid;
+  justify-items: center;
+  gap: 1.7vh;
+  z-index: 4;
+  max-width: 100%;
+}
+.brookLine {
+  padding: 0.24em 1em 0.24em 0.3em;
+  max-width: 92vw;
+  font:
+    800 1em/1.15 Text,
+    sans-serif;
+  background: #0e303af5;
+  box-shadow:
+    0 0 0 2px #ffc66d,
+    0 0 0 4px #382114;
+}
+.brookLine .voice {
+  width: 2.12em;
+  height: 2.12em;
+  flex-shrink: 0;
+}
+.brookLine .voice svg {
+  width: 1.15em;
+}
+.brookActions {
+  flex-wrap: wrap;
+  padding: 0.64em 0.82em;
+  gap: 0.6em;
+  max-width: 96vw;
+}
+.brookActions button {
+  font-size: 1em;
+  min-height: 2.7em;
+  padding: 0.42em 0.9em;
+}
+.brookActions img,
+.fieldPage h2 img {
+  width: 1.9em;
+  height: 1.9em;
+  object-fit: contain;
+}
+.brookActions button:disabled {
+  opacity: 0.72;
+  filter: saturate(0.56);
+}
+.reeds button:is(:hover, :active):enabled {
+  translate: none;
+}
+.reeds button:focus-visible {
+  outline-offset: 3px;
+}
+.reeds .brookMove {
+  padding: 0.42em 0.6em;
+  color: #42210e;
+  background: linear-gradient(#fffbdd, #ffdfa8);
+  border: 2px solid #7c471b;
+  box-shadow:
+    inset 0 0 0 2px #fff9db,
+    0 3px #b5671e;
+  border-radius: 14px;
+}
+.brookMove small,
+.earnedPin small {
+  display: block;
+  font: 900 0.74em Text;
+  white-space: nowrap;
+}
+.reeds .chosen,
+.reeds .earnedPin[aria-pressed="true"] {
+  background: linear-gradient(#ffed88, #ffb83b);
+  border-color: #522716;
+  box-shadow:
+    inset 0 0 0 3px #fff9bd,
+    0 0 0 3px #5df3da;
+}
+.brookActions .escape {
+  background: #ffe1c7;
+  border-color: #bc643c;
+}
+.reeds .boards {
+  position: absolute;
+  left: -14%;
+  bottom: 1%;
+  width: 53%;
+  height: 41%;
+  pointer-events: none;
+}
+.reeds .jetty {
+  width: 100%;
+  height: 46%;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.reeds .stump {
+  position: absolute;
+  bottom: -10%;
+  right: 4%;
+  height: 45%;
+}
+.walkers {
+  position: absolute;
+  left: 37%;
+  bottom: 19%;
+  width: 57%;
+  height: 90%;
+  display: flex;
+  align-items: end;
+}
+.walkers img {
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(1px 5px 3px #3a211b88);
+}
+.walkers .scout {
+  width: 53%;
+  height: 100%;
+}
+.walkers .partner {
+  width: 46%;
+  height: 66%;
+}
+.reeds .resident {
+  overflow: visible;
+  filter: drop-shadow(0 7px 3px #00243566);
+}
+.reedBed,
+.sighting {
+  position: absolute;
+  width: 21%;
+  top: 44%;
+  left: 30%;
+  filter: drop-shadow(0 7px 3px #003933b3);
+}
+.reedBed.second {
+  left: 63%;
+  top: 23%;
+  transform: scaleX(-1);
+}
+.rushes {
+  width: 100%;
+  display: block;
+}
+.footbridge {
+  position: absolute;
+  inset: 0;
+}
+.walkBoard {
+  position: absolute;
+  left: calc(9% + var(--i) * 10.25%);
+  top: calc(71% - var(--i) * 11%);
+  width: 30%;
+  height: 17%;
+  transform: rotate(-12deg);
+}
+.walkBoard img {
+  height: 100%;
+  width: 100%;
+  filter: drop-shadow(0 11px 4px #00293499);
+}
+.highBank {
+  position: absolute;
+  left: -15%;
+  top: -8%;
+  height: 75%;
+  width: 90%;
+}
+.highBank img {
+  position: absolute;
+  width: 49%;
+  height: 58%;
+  left: 0;
+  top: 40%;
+  transform: rotate(-25deg);
+}
+.highBank img:nth-child(2) {
+  left: 33%;
+  top: 9%;
+  transform: rotate(-12deg);
+}
+.highBank img:nth-child(3) {
+  left: 10%;
+  top: 58%;
+  height: 65%;
+  width: 34%;
+  transform: none;
+}
+.reeds .trailSign {
+  position: absolute;
+  left: 18%;
+  top: 27%;
+  color: #fff4c9;
+  background: linear-gradient(#a85e28, #613117);
+  font-size: 1.19em;
+  border-radius: 8px;
+  padding: 0.64em 1.1em;
+  z-index: 3;
+}
+.trailSign:after {
+  content: "➜";
+  color: #ffdd55;
+}
+.reeds .lowSign {
+  left: 50%;
+  top: 57%;
+}
+.sighting {
+  top: 46%;
+  display: flex;
+  left: 28%;
+}
+.sighting.spot2 {
+  top: 18%;
+  left: 58%;
+}
+.sighting svg {
+  width: 56%;
+}
+.depart .reedBed {
+  left: 10%;
+  top: 40%;
+}
+.depart .second {
+  left: 66%;
+  top: 41%;
+}
+.reeds[data-phase="wheel"] .gold {
+  position: absolute;
+  right: 11%;
+  top: 19%;
+  font-size: 1.2em;
+}
+.reeds[data-phase="walk"] .walkers,
+.reeds[data-phase="crossing"] .walkers {
+  animation: walkPlanks 1s both paused;
+}
+.reeds[data-phase="walk"] .spot1 .walkers {
+  animation-name: nearPlanks;
+}
+.reeds[data-phase="walk"] .spot2 .walkers {
+  animation-name: farPlanks;
+}
+.reeds[data-phase="walk"] .highRoad .walkers {
+  animation-name: highBank;
+}
+@keyframes nearPlanks {
+  to {
+    transform: translate(64%, -50%) scale(0.9);
+  }
+}
+@keyframes farPlanks {
+  to {
+    transform: translate(136%, -102%) scale(0.81);
+  }
+}
+@keyframes walkPlanks {
+  to {
+    transform: translate(216%, -175%) scale(0.68);
+  }
+}
+@keyframes highBank {
+  50% {
+    transform: translate(10%, -133%) scale(0.85);
+  }
+  to {
+    transform: translate(113%, -178%) scale(0.66);
+  }
+}
+.jumpOut .boards {
+  left: -10%;
+  bottom: 9%;
+  width: 63%;
+  transform-origin: 35% 78%;
+  animation: tiltJetty 1s both paused;
+}
+.jumpOut .first {
+  left: 47%;
+  top: 47%;
+  animation: partReeds 1s both paused;
+}
+.jumpOut .second {
+  left: 65%;
+  top: 33%;
+}
+.jumpOut .leaf,
+.jumpOut .swimmer,
+.jumpOut .spray {
+  position: absolute;
+  left: 72%;
+  top: 3%;
+  width: 22%;
+  height: 44%;
+  overflow: visible;
+}
+.jumpOut .swimmer {
+  width: 29%;
+  height: 57%;
+  top: 19%;
+  left: 38%;
+  animation: lungeIn 1s both paused;
+  transform-origin: 50% 85%;
+}
+.jumpOut .spray {
+  width: 34%;
+  left: 44%;
+  top: 36%;
+  animation: brookBurst 1s both paused;
+}
+@keyframes tiltJetty {
+  0%,
+  34% {
+    transform: none;
+  }
+  48%,
+  68% {
+    transform: rotate(10deg);
+  }
+  100% {
+    transform: rotate(1deg);
+  }
+}
+@keyframes partReeds {
+  0%,
+  16% {
+    transform: translateX(-8%);
+  }
+  40%,
+  100% {
+    transform: translateX(43%) rotate(16deg);
+  }
+}
+@keyframes lungeIn {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translate(61%, 22%) scale(0.22);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(28%, -7%) rotate(-18deg) scale(0.84);
+  }
+  50%,
+  67% {
+    transform: rotate(-22deg);
+  }
+  100% {
+    transform: translate(65%, -17%) scale(0.85);
+  }
+}
+@keyframes brookBurst {
+  0%,
+  30% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  50%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.17);
+  }
+}
+.reeds .foe {
+  position: absolute;
+  top: 1%;
+  width: 28%;
+  height: 44%;
+  left: 16.5%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0;
+  gap: 0;
+  isolation: isolate;
+}
+.reeds .foe.swimmer {
+  left: 62%;
+}
+.foe .resident {
+  width: 100%;
+  height: 68%;
+  max-height: calc(100% - 4em);
+  z-index: 1;
+}
+.foeLabel {
+  order: -1;
+  padding: 0.34em 0.85em;
+  white-space: nowrap;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.03em 0.5em;
+  align-items: center;
+  font-size: 1em;
+  margin-bottom: 1.2vh;
+  text-align: center;
+  border-radius: 17px;
+}
+.foeHp {
+  display: grid;
+}
+.foeHp > span {
+  grid-area: 1/1;
+}
+.foeLabel small {
+  grid-column: 1/-1;
+  color: #91f5e7;
+  font: 900 0.84em Text;
+}
+.foe.aimed .foeLabel {
+  background: #835022;
+  box-shadow:
+    0 0 0 5px #ffe367,
+    0 6px 12px #332311;
+}
+.foe.aimed small {
+  color: #fff8d4;
+}
+.pondRipples {
+  position: absolute;
+  bottom: -5%;
+  width: 80%;
+  height: 19%;
+  border-radius: 50%;
+  border: 2px solid #9dffffab;
+  outline: 1px solid #9dffffa3;
+  outline-offset: 5px;
+  background: #53e4f944;
+}
+.aimed .pondRipples {
+  border: 5px solid #ffe460;
+  outline-color: #fff6ac;
+  box-shadow: 0 0 24px #ffdf38;
+}
+.aimLines,
+.pour {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  filter: drop-shadow(0 2px 1px #0c2c3abb);
+}
+.splitAim {
+  position: absolute;
+  right: 5%;
+  bottom: 8%;
+  padding: 0.65em 1em;
+  font-size: 0.94em;
+}
+.splitAim[aria-pressed="true"] {
+  color: #ffdb61;
+}
+.pour {
+  inset: 19% auto auto 36%;
+  width: 36%;
+  height: 25%;
+  filter: drop-shadow(0 0 8px #95ffff);
+}
+.reeds[data-phase="reply"] .pour,
+.healNumber {
+  animation: pourStream 1s both paused;
+}
+@keyframes pourStream {
+  0%,
+  44% {
+    opacity: 0;
+    clip-path: inset(-30% 110% -30% -30%);
+  }
+  66%,
+  100% {
+    opacity: 1;
+    clip-path: inset(-30% -30% -30% -30%);
+  }
+}
+.strikeNumber,
+.healNumber,
+.splashBack b,
+.shoved {
+  position: absolute;
+  left: 80%;
+  top: 46%;
+  font-size: 2em;
+  white-space: nowrap;
+  color: #ffef8c;
+  -webkit-text-stroke: 1px #67301a;
+  text-shadow: 0 3px 3px #582216;
+  z-index: 2;
+}
+.healNumber {
+  color: #94ffab;
+}
+.splashBack {
+  position: absolute;
+  left: 9%;
+  bottom: 4%;
+  width: 28%;
+  animation: gotWet 1s both paused;
+}
+.splashBack b {
+  top: 15%;
+  left: 77%;
+}
+.shoved {
+  left: 53%;
+  top: 50%;
+  font-size: 1.25em;
+  padding: 0.4em 1em;
+  -webkit-text-stroke: 0;
+}
+.strikeNumber {
+  animation: tookHit 1s both paused;
+}
+.struck .resident {
+  animation: recoil 1s both paused;
+}
+.foe.retreat .resident {
+  animation: flee 1s both paused;
+}
+.drained {
+  animation: drain 1s steps(1, end) both paused;
+}
+.restored {
+  animation: drain 1s steps(1, end) reverse both paused;
+}
+@keyframes drain {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tookHit {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  14%,
+  32% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+@keyframes gotWet {
+  0%,
+  34% {
+    opacity: 0;
+    transform: translate(90%, -83%) scale(0.16);
+  }
+  51%,
+  68% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@keyframes recoil {
+  0%,
+  10%,
+  36% {
+    transform: none;
+  }
+  17%,
+  25% {
+    transform: scale(0.88) rotate(7deg);
+  }
+}
+@keyframes flee {
+  0%,
+  12% {
+    transform: none;
+  }
+  24%,
+  37% {
+    transform: rotate(-12deg) scale(0.9);
+  }
+  95%,
+  100% {
+    opacity: 0;
+    transform: translate(22%, 37%) scale(0.5);
+  }
+}
+.reeds
+  :is(
+    .walkers,
+    .boards,
+    .first,
+    .spray,
+    .resident,
+    .pour,
+    .strikeNumber,
+    .healNumber,
+    .splashBack,
+    .drained,
+    .restored
+  ) {
+  animation-delay: calc(-1s * var(--progress)) !important;
+}
+.poolGroup {
+  position: absolute;
+  top: 0;
+  right: 3%;
+  height: 100%;
+  width: 66%;
+}
+.stoneRim {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.45s;
+}
+.stoneRim.tipped {
+  transform: rotate(11deg);
+}
+.poolGroup .resident {
+  position: absolute;
+  top: -4%;
+  left: 20%;
+  width: 21%;
+  height: 27%;
+}
+.poolGroup .swimmer {
+  left: 62%;
+  top: -5%;
+}
+.countStone {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  font-size: 1.32em;
+  white-space: nowrap;
+  padding: 0.28em 0.75em;
+}
+.reeds[data-phase="pool"] .boards,
+.homeView .boards {
+  width: 44%;
+  bottom: 4%;
+  height: 40%;
+}
+.reeds[data-phase="pool"] .walkers,
+.homeView .walkers {
+  left: 42%;
+}
+.fitStone svg {
+  width: 2.6em;
+  height: 2em;
+  margin-right: -0.4em;
+}
+.fitStone svg:last-of-type {
+  margin-right: 0;
+}
+.waterThread {
+  stroke-dasharray: 18 12 40 10;
+  animation: runoff 0.74s linear infinite;
+  animation-delay: calc(-0.24s * var(--i));
+}
+.foam,
+.spoutDrop {
+  animation: foam 0.66s ease-out infinite;
+  animation-delay: calc(-0.074s * var(--i));
+}
+.spoutDrop {
+  animation-name: spout;
+}
+.setStone {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fit 0.36s ease-out;
+}
+@keyframes fit {
+  from {
+    opacity: 0.5;
+    transform: scale(1.24);
+  }
+}
+@keyframes runoff {
+  to {
+    stroke-dashoffset: -80;
+  }
+}
+@keyframes foam {
+  50% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes spout {
+  0% {
+    opacity: 0;
+    transform: translateY(47px);
+  }
+  48% {
+    opacity: 1;
+    transform: translateY(-17px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(59px);
+  }
+}
+.paperPanel {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  transform: translateY(-50%);
+  padding: clamp(15px, 3vh, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4vh;
+  color: #4c2d19;
+  background: radial-gradient(
+    ellipse at 50% 28%,
+    #fffce7,
+    #fff1cd 75%,
+    #f7d395
+  );
+  border-radius: 25px;
+  box-shadow:
+    inset 0 0 0 4px #f5bc63,
+    var(--outline);
+}
+.fieldPage {
+  width: min(40%, 54vh);
+  text-align: center;
+}
+.paperPanel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  font-size: 1.58em;
+  margin: 0;
+}
+.fieldPage h2 img {
+  width: 1.2em;
+  height: 1.2em;
+}
+.fieldPage small {
+  font-size: 0.88em;
+}
+.fieldPage button {
+  font-size: 1em;
+  padding: 0.5em 0.88em;
+  min-height: 2.5em;
+}
+.homeView .poolGroup {
+  width: 56%;
+  right: 46%;
+  height: 85%;
+  top: 4%;
+}
+.homeView .countStone {
+  display: none;
+}
+.diveView {
+  position: relative;
+  background: var(--bg) center/cover;
+  isolation: isolate;
+  width: 100%;
+  height: 25vh;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 3px solid #76421f;
+}
+.diveView svg {
+  position: absolute;
+  top: 11%;
+  right: 9%;
+  height: 75%;
+  transform: rotate(-12deg);
+}
+.coinTrail {
+  position: absolute;
+  bottom: 8%;
+  left: 9%;
+  display: flex;
+  gap: 0.15em;
+}
+.coinTrail i {
+  width: 1.35em;
+  height: 1.5em;
+  border-radius: 50%;
+  border: 2px solid #a6570d;
+  background: radial-gradient(
+    ellipse at 25% 18%,
+    #fffec3,
+    #ffd129 40%,
+    #ec7f12
+  );
+  box-shadow:
+    inset 0 0 0 2px #ffec64,
+    0 0 8px 2px #ffff65;
+  transform: translateY(calc(-0.13em * var(--i)));
+}
+.collected .coinTrail {
+  animation: collect 1.15s ease-in both;
+}
+.collected svg {
+  animation: dive 1.23s ease-in-out;
+}
+.diveView b {
+  position: absolute;
+  bottom: 13%;
+  left: 6%;
+  font-size: 1.5em;
+  color: #ffeb87;
+  text-shadow: 0 3px 4px #482108;
+  animation: catchCoins 1.6s both;
+}
+@keyframes dive {
+  45% {
+    transform: translate(-68%, 14%) rotate(-30deg) scale(0.86);
+  }
+  80% {
+    transform: translate(-28%, -8%) rotate(19deg);
+  }
+}
+@keyframes collect {
+  0%,
+  46% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(50%, -120%);
+  }
+}
+@keyframes catchCoins {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.reeds:is([data-phase="pins"], [data-phase="strap"])::before {
+  background: #001e2b61;
+}
+.pinPanel {
+  left: 50%;
+  width: min(78vw, 107vh);
+  right: auto;
+  transform: translate(-50%, -50%);
+  gap: 3.6vh;
+}
+.pinPanel h2 {
+  font-size: 2em;
+}
+.pinRow {
+  width: 100%;
+  gap: 1.3em;
+}
+.earnedPin {
+  padding: 0.25em 0.5em 0.55em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  border-radius: 18px;
+  border: 2px solid #985c2a;
+  background: linear-gradient(#fffcef, #ffe19c);
+}
+.earnedPin svg {
+  height: min(9vh, 11vw);
+  width: 100%;
+}
+.prize .earnedPin {
+  width: 39%;
+  padding: 1.3em 0.6em;
+  border: none;
+  background: radial-gradient(closest-side, #ffe992, transparent);
+}
+.prize .earnedPin svg {
+  height: min(23vh, 20vw);
+  filter: drop-shadow(1px 7px 2px #9e622855);
+  margin-bottom: 1em;
+}
+.prize .earnedPin strong {
+  font-size: 1.54em;
+}
+.prize .earnedPin small {
+  font-size: 1.08em;
+}
+.effectPanel {
+  padding: 0.68em 0.98em;
+  color: #fff4d0;
+  text-align: center;
+  max-width: 43%;
+}
+.effectPanel div {
+  margin-top: 0.4em;
+  gap: 0.18em;
+  min-height: 2.5em;
+  font: 800 0.92em Text;
+}
+.effectPanel img {
+  height: 2.5em;
+}
+.teamStrap {
+  width: 76%;
+  height: 9vh;
+  justify-content: space-between;
+  padding: 0 2.3em;
+  background:
+    radial-gradient(ellipse at center, #481f0f 9%, #d49351 12%, transparent 18%)
+      center/1.7em 1.7em repeat-x,
+    linear-gradient(#e1974e, #8a3b1c 55%, #5a2110);
+  border-radius: 2em;
+  border: 4px solid #542610;
+  box-shadow:
+    inset 0 0 0 3px #fbb960,
+    inset 0 -8px 0 0 #733019,
+    0 8px 4px #70411940;
+  margin: 4vh auto;
+}
+.teamStrap .medallion {
+  height: min(13vh, 14vw);
+  width: auto;
+  box-shadow: var(--outline);
+}
+.buckle {
+  width: min(15vh, 16vw);
+  padding: 0.27em;
+  border-radius: 20%;
+  background: linear-gradient(#194953, #002335);
+  box-shadow: var(--outline);
+  opacity: 0.76;
+}
+.buckle.worn {
+  opacity: 1;
+  box-shadow:
+    var(--outline),
+    0 0 2em 1em #ffe975;
+  animation: fit 0.45s;
+}
+.buckle svg {
+  width: 100%;
+  display: block;
+}
+
+@media (max-aspect-ratio: 6/5) {
+  .reeds {
+    font-size: clamp(14px, 2.34vw, 20px);
+    padding-inline: 2.6vw;
+    background-size: auto 100%;
+    background-position: 86% center;
+  }
+  .reeds header {
+    font-size: 1em;
+  }
+  .findPins {
+    right: 4vw;
+  }
+  .brookStage {
+    max-height: 84vh;
+  }
+  .reeds .boards {
+    width: 72%;
+    height: 34%;
+    left: -22%;
+    bottom: 6%;
+  }
+  .walkBoard {
+    height: 13%;
+    width: 31%;
+    left: calc(12% + var(--i) * 9%);
+  }
+  .highBank {
+    width: 88%;
+    height: 82%;
+  }
+  .reeds .trailSign {
+    left: 6%;
+  }
+  .reeds .lowSign {
+    left: 48%;
+  }
+  .jumpOut .boards {
+    left: -21%;
+    bottom: 16%;
+    width: 81%;
+  }
+  .jumpOut .swimmer {
+    left: 40%;
+    width: 40%;
+  }
+  .jumpOut .leaf {
+    left: 62%;
+    width: 33%;
+  }
+  .jumpOut .spray {
+    width: 42%;
+    top: 32%;
+  }
+  .reeds .foe {
+    width: 39%;
+    left: 8%;
+    height: 43%;
+    top: 2%;
+  }
+  .reeds .foe.swimmer {
+    left: 57%;
+  }
+  .foe .resident {
+    height: 60%;
+  }
+  .foeLabel {
+    padding: 0.45em 0.68em;
+  }
+  .pour {
+    width: 36%;
+    left: 37%;
+    top: 22%;
+  }
+  .healNumber {
+    left: 57%;
+    top: 25%;
+  }
+  .brookActions {
+    max-width: 94vw;
+    gap: 0.65em;
+    padding: 0.6em;
+  }
+  .brookActions button {
+    font-size: 0.93em;
+  }
+  .brookActions .brookMove {
+    flex-direction: column;
+    gap: 0;
+    min-width: 5.4em;
+    font-size: 0.89em;
+  }
+  .brookActions .escape,
+  .brookActions [data-act="brook:go"] {
+    padding-inline: 0.55em;
+  }
+  .splitAim {
+    bottom: 12%;
+  }
+  .poolGroup {
+    width: 98%;
+    top: 6%;
+    right: 0;
+    height: 73%;
+  }
+  .poolGroup .resident {
+    top: -1%;
+  }
+  .reeds[data-phase="pool"] .boards,
+  .homeView .boards {
+    width: 64%;
+    left: -24%;
+    height: 29%;
+    bottom: 3%;
+  }
+  .homeView .poolGroup {
+    width: 68%;
+    height: 56%;
+    right: 37%;
+    top: 9%;
+  }
+  .fieldPage {
+    width: 48%;
+    right: 0;
+    top: 57%;
+    font-size: 0.94em;
+  }
+  .fieldPage .diveView {
+    height: 21vh;
+  }
+  .pinPanel {
+    width: 89vw;
+  }
+  .pinRow {
+    gap: 0.9em;
+  }
+}
+@media (max-width: 660px), (max-height: 610px) {
+  .reeds {
+    font-size: clamp(12px, min(3.4vw, 3.2vh), 16px);
+  }
+  .reeds header {
+    padding: 3px 9px 3px 3px;
+    gap: 0.35em;
+  }
+  .brookTeam img {
+    width: 2.45em;
+  }
+  .brookHealth {
+    flex-direction: column;
+    gap: 0;
+  }
+  .brookHearts {
+    font-size: 1em;
+  }
+  .findPins {
+    right: 4%;
+    padding: 0.25em 0.4em;
+  }
+  .findPins svg {
+    width: 1.6em;
+  }
+  .brookActions {
+    gap: 0.5em;
+    padding: 0.48em;
+  }
+  .brookActions button {
+    font-size: 0.94em;
+    padding: 0.4em 0.6em;
+    min-height: 2.4em;
+  }
+  .brookLine {
+    font-size: 0.94em;
+  }
+  .brookActions .brookMove {
+    padding: 0.25em;
+    min-width: 4.8em;
+  }
+  .reeds .foe {
+    width: 43%;
+    left: 3%;
+  }
+  .reeds .foe.swimmer {
+    left: 54%;
+  }
+  .foeLabel {
+    font-size: 0.9em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.11em;
+  }
+  .foe .resident {
+    max-height: calc(100% - 3.3em);
+  }
+  .fieldPage {
+    width: 60%;
+    font-size: 0.93em;
+  }
+  .homeView .poolGroup {
+    right: 49%;
+    width: 58%;
+  }
+  .teamStrap {
+    width: 91%;
+    padding: 0 1em;
+  }
+  .pinPanel {
+    padding: 1em;
+    gap: 2vh;
+  }
+  .effectPanel {
+    font-size: 0.83em;
+  }
+  .pinRow {
+    gap: 0.54em;
+  }
+  .earnedPin {
+    padding: 0.25em;
+  }
+  .pinPanel h2 {
+    font-size: 1.38em;
+  }
+}
+body.still .reeds *,
+body.still .reeds *::after {
+  animation: none !important;
+  transition: none !important;
+}
+body.still .jumpOut .boards {
+  transform: rotate(9deg);
+}
+body.still .drained {
+  display: none;
+}

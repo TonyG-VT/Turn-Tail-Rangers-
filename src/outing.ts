@@ -1,3 +1,4 @@
+import { reedsScene } from "./reedsScene";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import { friends, type Friend } from "./battle";
@@ -37,6 +38,8 @@ function boards(mask: number, hot: boolean, i: number) {
 </svg>`;
 }
 export function creek(g: Millbrook, voice: string) {
+  if (g.j.run.creek?.atPool && g.j.run.reeds)
+    return reedsScene(g.j.run, g.j.run.reeds, voice);
   const r = g.j.run,
     c = r.creek!,
     paths = reachable(c.tiles);
@@ -72,7 +75,7 @@ export function creek(g: Millbrook, voice: string) {
   return `<div class="river" style="--bg:url(${image("creek")})">
  <div class="promptBar">${pic("compass")}<div><b>Willow Creek</b><div role="status">${lines[g.line]}</div></div>${voice}</div>
  <div class="boardGrid">${cells}<div class="crossWalker" aria-hidden="true">${avatar(r)}${pic(r.walkWith || r.starter, "walkPet")}${pic("runbun", "walkBun")}</div></div>
- <div class="riverActions">${r.done ? button("lodge", "Back to Lodge") : ""}${button("clue", "Hint")}${button("rewind", "Reset")}${paths.has(0) && !r.bunny ? button("befriend", "Meet Dandelion", "gold") : ""}${paths.has(3) && !r.done ? button("cross", "Cross to the mill", "gold") : ""}</div></div>`;
+ <div class="riverActions">${r.done && r.reeds ? button("brook:pool", "Swimmer’s pool") : ""}${r.done ? button("lodge", "Back to Lodge") : ""}${button("clue", "Hint")}${button("rewind", "Reset")}${paths.has(0) && !r.bunny ? button("befriend", "Meet Dandelion", "gold") : ""}${paths.has(3) && !r.done ? button("cross", "Cross to the mill", "gold") : ""}</div></div>`;
 }
 const powers = {
   fox: "Hit for 5 more",

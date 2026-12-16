@@ -4,6 +4,18 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 3:12 AM: too much time on the opening (owner, typed in the Claude app)
+
+"You have spent entirely too much time on a simple fucking task that just loads into the game. What the fuck is the issue?"
+
+Claude's note: about the opening scene that plays when a new game starts. It had been through ten fix rounds since the afternoon of 15 Dec, six of them on Crumb's one-second fall, because the lead held it back until two blind reviewers found nothing they called must-fix. The lead ends that loop: the fix already running (round 10) is the last. The lead checks it on the film; if it's no worse than B2j it is merged as B2 and goes on Netlify, otherwise B2j does, with no more review rounds. The reviewers' other notes stay on the follow-up list in `docs/lead/LEAD-STATE.md`.
+
+### 16 Dec 2026, about 1:40 AM: a stop to over-engineering (owner, relayed to this thread by the WildSky Director thread)
+
+"What about putting in a stop to overengineering? As well as figuring out a solution to keep it from losing its place constantly. I'm sure this can be applied across the board."
+
+Claude's note: relayed by the Director, not typed here. The studio's job guard answers it; Turntail's jobs carry it from 2:32 AM (`docs/lead/LEAD-STATE.md`, "Standing rule: no over-engineering").
+
 ### 15 Dec 2026, about 10:44 PM: resume (owner, relayed to this thread by the WildSky Director thread)
 
 "resume"

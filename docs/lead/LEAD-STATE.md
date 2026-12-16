@@ -1,6 +1,6 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 16 Dec 2026, 3:04 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 16 Dec 2026, 3:13 AM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.
@@ -59,7 +59,7 @@ THE STUDIO'S JOB GUARD LANDED (the studio thread's ask, about 2:28 AM 16 Dec; `~
 
 How the Turntail lead applies it (Claude's working choices):
 - Every new job prompt carries those five lines and a short 'done when'. The opening's fix rounds stop asking for new proof tools (round 7 wrote masks.mjs, bounds.mjs, outline.mjs and more).
-- The opening counts as finished when fresh blind reviews leave no must-fix that the lead confirms on the frames. Confirmed should and small points go on a follow-up list in this file, not into another full round.
+- OWNER, about 3:12 AM 16 Dec (typed here): "You have spent entirely too much time on a simple fucking task that just loads into the game. What the fuck is the issue?" (DECISIONS.md). So the opening's review loop ENDS: fix round 10 is the LAST round on it. When it ends, the lead checks B2k on the film (the hang, release, drop and landing, the tall entrance, and that nothing else changed); if it's no worse than B2j, merge B2k as B2, else merge B2j; BUILDS row, Netlify deploy (README steps), send the owner the film. NO more blind reviews or fix rounds on the opening; everything else goes on the follow-up list. For any small piece from now on: at most one blind review and one fix round, then the lead checks and ships.
 - This file is the lead's memory: read it first after every compaction (this thread had 12 by 1:45 AM 16 Dec), and update it after each step.
 
 ## Standing rule: Netlify (owner, about 9:00 PM)

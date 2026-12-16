@@ -4,6 +4,12 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 2:02 PM: the disk cleanups need no ask (owner, in the Claude app)
+
+"You need to be in sync with the cleanups that are necessary to keep both builds running. There's no need to ask me."
+
+Claude's note: typed while the lead's question was open: "May the studio delete Turntail's turned-down music and the builds' throwaway frames to free disk space?" The message before it gave the list. List 1 (about 9.7 GB): the first music round he turned down on 15 Dec ("All the music needs to be redone"), the redo's unused candidates and scratch, and the 10 redo choices he didn't pick. Also each build's throwaway frames once its films are checked. Kept: every piece he chose, the two thinking loops he kept for later places, all 17 place themes, and everything the game uses. The WildSky Director had said that the shared disk reaches the studio's 40 GB floor around 5 PM, which would stall the jobs. Claude's reading: the cleanups the studio needs so the builds keep running on the shared disk go ahead without asking him, through the studio's checked same-day chain (needed-file scan, then a check by another AI) and the jobs' clean-as-you-go rule; this answers the handoff's "Get my approval before deleting anything" for those cleanups. Nothing he chose, nothing waiting on his pick and nothing a check needs goes.
+
 ### 16 Dec 2026, about 1:33 PM: fix the story, and the AI team's deeper pass (owner, in the Claude app)
 
 "Yes, fix it and have the AI team do one level of a deeper pass to find anything else that might be mistakes or need to have some revisions or tweaks since you keep finding them"

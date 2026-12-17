@@ -704,14 +704,20 @@ export class Journey {
     g.setArea("bridge", pos(927, 550));
     this.page("brack", "rampGoal");
   }
+  // A retry can start without ever leaving combat. Change the take here,
+  // never on a turn, a new question or a restored board.
+  brackTrack: import("./music").BrackTrack = "boss";
   boss() {
     const g = this.g;
     g.setArea("bridge", pos(927, 550));
     g.pet = pos(1005, 586);
-    g.fight =
-      g.fight.boss && g.fight.outcome === "lost"
-        ? retry(g.fight)
-        : start(true, 0, "pup", true, this.run.reeds?.worn);
+    if (g.fight.boss && g.fight.outcome === "lost") {
+      this.brackTrack = this.brackTrack === "boss" ? "boss-2" : "boss";
+      g.fight = retry(g.fight);
+    } else {
+      this.brackTrack = "boss";
+      g.fight = start(true, 0, "pup", true, this.run.reeds?.worn);
+    }
     g.fight.shield = Number(!!g.store);
     g.fight.berry = g.berry;
     this.run.millHp = g.fight.max;

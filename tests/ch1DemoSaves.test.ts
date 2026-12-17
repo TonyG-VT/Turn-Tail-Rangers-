@@ -193,3 +193,21 @@ it("B4c ending fix resumes the departing train and opens Eastbank", async () => 
   expect(g.trail.start).toHaveBeenCalledWith("east");
   expect(g.j.run).toMatchObject({ page: "home", done: true });
 });
+
+it("changes Brack's recording only when starting another try", async () => {
+  const { g } = await resume("B7");
+  const { millbrookMusic } = await import("../src/music");
+  expect(millbrookMusic(g)).toBe("boss");
+  for (const next of ["boss-2", "boss"]) {
+    const before = millbrookMusic(g);
+    g.fight.outcome = "lost";
+    g.mode = "lost";
+    expect(millbrookMusic(g)).toBe(before);
+    g.act("retry");
+    expect(g.mode).toBe("plan");
+    expect(millbrookMusic(g)).toBe(next);
+    g.j.ask(2, "mirror");
+    expect(g.mode).toBe("math");
+    expect(millbrookMusic(g)).toBe(next);
+  }
+});

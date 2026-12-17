@@ -3,6 +3,7 @@ import { LongWay } from "./longway";
 import { EndingPlayer, endingArt } from "./endingPlayer";
 import { OpeningPlayer } from "./openingPlayer";
 import { cels } from "./openingStage";
+import { millbrookMusic } from "./music";
 import { Journey } from "./journey";
 import { rescueNext } from "./rescue";
 import { nextCue } from "./chapterStart";
@@ -2525,9 +2526,10 @@ export class Millbrook extends Phaser.Scene {
   update(_ts: number, dt: number) {
     if (this.trail?.active) return this.trail.tick(dt);
     if (!this.ui) return;
+    if (this.paused) sound.quietMusic();
     if (this.ending) {
       if (!this.paused && !document.hidden) {
-        sound.step("bridge");
+        sound.step(this.ending.way.beat === "trainOut" ? "rail-2" : "field");
         const arrived = this.ending.tick(performance.now());
         const atStation = this.ending.way.beat === "trainOut" || arrived;
         if (atStation && this.trail.stationReady() && arrived) {
@@ -2568,21 +2570,7 @@ export class Millbrook extends Phaser.Scene {
           this.advanceCue();
       }
       this.j.tickOuting(delta);
-      sound.step(
-        this.mode === "scene" && this.j.run.page === "duel"
-          ? "battle"
-          : this.mode === "math"
-            ? "puzzle"
-            : this.mode === "scene" && this.j.run.page === "lodge"
-              ? "lodge"
-              : this.inFight
-                ? this.fight.boss
-                  ? "boss"
-                  : "battle"
-                : this.area === "village"
-                  ? "field"
-                  : this.area,
-      );
+      sound.step(millbrookMusic(this));
       if (this.mode === "roam") this.move(delta);
       this.nav.grid.warm(this.avatar.x, this.avatar.z, 350);
     }

@@ -1,3 +1,4 @@
+import { rangeMusic } from "./music";
 import type { Trail } from "./trail";
 import { WalkGrid } from "./walk-grid.mjs";
 import { pos, advance, type Point } from "./navigation";
@@ -1500,23 +1501,7 @@ export class Range {
     this.time += dt;
     if (this.travel && !this.arcade) this.move(dt);
     else if (a.view === "study" && a.pending) a.pending.ms += dt;
-    sound.step(
-      this.arcade
-        ? "rail"
-        : a.view === "fight"
-          ? "boss"
-          : a.view === "study"
-            ? "puzzle"
-            : a.view === "festival"
-              ? "lodge"
-              : this.i % 4 === 1
-                ? "bridge"
-                : this.i % 4 === 2
-                  ? "mill"
-                  : this.i % 4 === 3
-                    ? "depths"
-                    : "field",
-    );
+    sound.step(rangeMusic(a, this.z.area, !!this.arcade), 1, !!t.swipe);
     const frame = pref.motion ? this.time * 0.001 : 0;
     const k =
       Math.max(w / 1536, h / 1024) * (!this.pause && w / h > 1 ? 1.08 : 1);

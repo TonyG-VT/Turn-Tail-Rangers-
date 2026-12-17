@@ -179,7 +179,7 @@ export function arrive(r: Reeds, friend: Friend): Reeds {
 // attempt, paying rewards or advancing the child past the decision.
 export function shownFight(r: Reeds) {
   if (!r.example) return r.fight!;
-  let f = aimCreek(retry(r.fight!, r.worn), "leaf");
+  let f = aimCreek(retry(r.fight!, r.worn ?? null), "leaf");
   for (let i = 1; i < r.example; i++)
     f = aimCreek(resolve(f, "strike", "bite").next, "swimmer");
   return f;
@@ -205,7 +205,7 @@ function turn(r: Reeds, action: string): Reeds {
     return { ...r, ...clear, example: (r.example ?? 0) + 1 };
   if (f.outcome)
     return f.outcome === "lost" && action === "retry"
-      ? { ...r, ...clear, fight: retry(f, r.worn) }
+      ? { ...r, ...clear, fight: retry(f, r.worn ?? null) }
       : r;
   if ((action === "swimmer" && f.enemy) || (action === "leaf" && f.leaf))
     return {

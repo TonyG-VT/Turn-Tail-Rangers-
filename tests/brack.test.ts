@@ -274,7 +274,9 @@ it("uses the final bell state on the loss card when the last hit drops it", () =
   const lost = pair({ ...lastBell(fresh()), hp: 1 }).next;
   expect(lost).toMatchObject({ outcome: "lost", hp: 0, bell: 0 });
   expect(needsRefill(lost)).toBe(false);
-  expect(lossCue(lost)).toBe("lostBoss");
+  expect(lossCue(lost)).toBe("lostDrop");
+  expect(lossCue(reload(lost))).toBe("lostDrop");
+  expect(lossCue({ ...lost, route: "mirror" })).toBe("lostBoss");
 });
 
 for (const starter of ["fox", "turtle", "bat"] as const) {

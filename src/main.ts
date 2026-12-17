@@ -1023,7 +1023,13 @@ export class Millbrook extends Phaser.Scene {
     this.fight =
       this.fight.outcome === "lost" && !this.fight.boss
         ? retry(this.fight, this.j.run.reeds?.worn ?? null)
-        : start(this.jacket, Number(this.charm), this.j.run.starter, false, this.j.run.reeds?.worn);
+        : start(
+            this.jacket,
+            Number(this.charm),
+            this.j.run.starter,
+            false,
+            this.j.run.reeds?.worn,
+          );
     this.fight.berry = this.berry;
     sound.fx("alarm");
     this.animate(
@@ -1068,11 +1074,13 @@ export class Millbrook extends Phaser.Scene {
     this.active = {
       at: this.timeNow,
       duration: motion + hold,
-      tick: pinContact ? u => {
-        const elapsed = u * (motion + hold);
-        const pause = clamp(elapsed - motion * pinContact, 0, hold);
-        tick((elapsed - pause) / motion);
-      } : tick,
+      tick: pinContact
+        ? (u) => {
+            const elapsed = u * (motion + hold);
+            const pause = clamp(elapsed - motion * pinContact, 0, hold);
+            tick((elapsed - pause) / motion);
+          }
+        : tick,
       end,
     };
   }
@@ -1197,7 +1205,8 @@ export class Millbrook extends Phaser.Scene {
     }
     if (this.mode === "plan") {
       if (id === "guard") return this.turn("guard", "bite");
-      if (id === "flame" && this.fight.friend === "pup" && !this.fight.bounces) return;
+      if (id === "flame" && this.fight.friend === "pup" && !this.fight.bounces)
+        return;
       if (!this.fight.boss && (id === "flame" || id === "snack")) return;
 
       if (id === "go" && this.hero && this.buddy && this.fight.aimed)
@@ -1395,7 +1404,11 @@ export class Millbrook extends Phaser.Scene {
     this.fight = next;
     this.hero = this.buddy = undefined;
     this.mode = next.outcome ? "lost" : "plan";
-    this.line = next.outcome ? lossCue(next, true) : next.boss ? "again" : "newplan";
+    this.line = next.outcome
+      ? lossCue(next, true)
+      : next.boss
+        ? "again"
+        : "newplan";
     if (next.outcome) this.losses++;
     this.j.save();
     const finish = () => {
@@ -1407,9 +1420,19 @@ export class Millbrook extends Phaser.Scene {
     };
     this.fight = before;
     if (!before.boss) {
-      this.receive(before, {
-        ...hit, next, reflect: false, bite: 0, bitesBell: false, block: 0,
-      }, false, finish);
+      this.receive(
+        before,
+        {
+          ...hit,
+          next,
+          reflect: false,
+          bite: 0,
+          bitesBell: false,
+          block: 0,
+        },
+        false,
+        finish,
+      );
       return;
     }
     this.rescueBeat("reply", 1560, hit.hurt ? "hurt" : "guard", finish, {
@@ -1420,7 +1443,9 @@ export class Millbrook extends Phaser.Scene {
       blocking: !hit.hurt && !hit.shell,
       detail: hit.hurt
         ? "Brack hit you. You lost " + hit.hurt + " ♥"
-        : hit.shell ? undefined : "You blocked his hit and saved 2 ♥",
+        : hit.shell
+          ? undefined
+          : "You blocked his hit and saved 2 ♥",
     });
   }
   private brackTurn(hero: Hero, pet: Pet, hit: ReturnType<typeof resolve>) {
@@ -1687,8 +1712,19 @@ export class Millbrook extends Phaser.Scene {
   }
   receive(
     f: Fight,
-    hit: Pick<ReturnType<typeof resolve>, "next" | "reflect" | "hurt" | "cracked" |
-      "shell" | "saved" | "block" | "absorb" | "bite" | "bitesBell">,
+    hit: Pick<
+      ReturnType<typeof resolve>,
+      | "next"
+      | "reflect"
+      | "hurt"
+      | "cracked"
+      | "shell"
+      | "saved"
+      | "block"
+      | "absorb"
+      | "bite"
+      | "bitesBell"
+    >,
     guarding: boolean,
     finish?: () => void,
   ) {
@@ -1936,10 +1972,7 @@ export class Millbrook extends Phaser.Scene {
       this.sparks(this.avatar, 0xffd12f, 75);
     }
     if (lost && this.fight.boss) {
-      this.show(
-        "lost",
-        lossCue(this.fight, missed),
-      );
+      this.show("lost", lossCue(this.fight, missed));
       return;
     }
     if (!lost && this.fight.boss) {

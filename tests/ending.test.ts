@@ -165,8 +165,13 @@ it("replays each of Nell's four lines before the child takes her glove", () => {
 // Brack as Crumb knocks the last three hearts off the bell.
 const bounce = ["target:boss", "strike", "bite", "go"];
 const weakenBell = [
-  "target:bell", "strike", "bite", "go",
-  "strike", "bite", "go",
+  "target:bell",
+  "strike",
+  "bite",
+  "go",
+  "strike",
+  "bite",
+  "go",
 ];
 const pounce = ["target:boss", "strike", "flame", "go"];
 const dropBell = [...bounce, ...weakenBell, ...pounce];
@@ -811,7 +816,9 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       g.act("spark:2");
       g.act("check");
       expect(t.responses[0]).toMatchObject({
-        moved: [3, 2], pair: [7, 4], correct: false,
+        moved: [3, 2],
+        pair: [7, 4],
+        correct: false,
       });
       expect(g.fight).toMatchObject({ hp: 6, round: 3, refillPaused: true });
       expect(g.mode).toBe("plan");
@@ -1140,7 +1147,9 @@ it("keeps the paid Gate miss and saved response, then offers a fresh charge afte
   h.j.restore("preview");
   expect(h.mode).toBe("plan");
   expect(h.j.run.task?.responses[0]).toMatchObject({
-    moved: [2], pair: [7, 4], correct: false,
+    moved: [2],
+    pair: [7, 4],
+    correct: false,
   });
   expect(h.fight).toMatchObject({ round: 3, hp: 6, refillPaused: true });
   h.act("check");
@@ -1321,7 +1330,9 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         expect(g.line).toBe("chooseBoss");
         expect(g.mode).toBe("choose");
         expect(g.fight).toMatchObject({
-          hp: choice === "high" ? 5 : 7, enemy: 22, bell: 0,
+          hp: choice === "high" ? 5 : 7,
+          enemy: 22,
+          bell: 0,
         });
         act("spring", "spark:0", "spark:1", "spark:2", "spark:3");
         expect(g.line).toBe("extra");
@@ -1494,17 +1505,17 @@ it("keeps a B7 bell refill's exact draft, then reuses its charge once on a fresh
   g.act("face");
   // B7 went straight from its three-heart bell to this paid reply.
   Object.assign(g.fight, {
-    hp: 9, enemy: 22, shield: 0, round: 2, bell: 0, aimed: true,
-    leap: false, bounces: undefined,
+    hp: 9,
+    enemy: 22,
+    shield: 0,
+    round: 2,
+    bell: 0,
+    aimed: true,
+    leap: false,
+    bounces: undefined,
   });
   g.show("choose", "chooseBoss");
-  for (const id of [
-    "spring",
-    "spark:0",
-    "spark:1",
-    "spark:2",
-    "digit:1",
-  ])
+  for (const id of ["spring", "spark:0", "spark:1", "spark:2", "digit:1"])
     g.act(id);
   const h = plaza();
   expect(g.line).toBe("retryTotal");
@@ -1739,6 +1750,94 @@ it.each(["mirror", "spring"] as const)(
     expect(g.line).toBe(route === "mirror" ? "flowers" : "top");
   },
 );
+
+it("lets the child leave, retry or watch Guard after a lost Gate charge", () => {
+  const g = plaza();
+  g.j.jump("split");
+  g.losses = 1;
+  g.fight.hp = 1;
+  g.act("check");
+  expect(g.mode).toBe("lost");
+  expect(g.line).toBe("lostCharge");
+  expect(g.losses).toBe(2);
+  const dead = structuredClone(g.fight);
+  g.act("guardDemo");
+  expect(g.fight).toEqual(dead);
+  expect(g.line).toBe("lostCharge");
+  g.act("leave");
+  expect(g.inFight).toBe(false);
+  expect(g.mode).toBe("roam");
+  g.enterBattle(true);
+  expect(g.fight.hp).toBe(8);
+  expect(g.fight.route).toBeUndefined();
+});
+
+it("keeps Brack's paid miss off the board through Continue and offers a new pair after Guard", async () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.boss();
+  for (const id of [...dropBell, "spring"]) g.act(id);
+  const pair = g.j.run.task!.pair;
+  const saved = structuredClone(g.fight);
+  for (const id of [
+    "tip",
+    "voice",
+    "swap",
+    "swap",
+    "digit:9",
+    "erase",
+    "check",
+  ])
+    g.act(id);
+  expect(g.fight).toEqual(saved);
+  expect(g.mode).toBe("math");
+  g.act("digit:9");
+  g.act("check");
+  expect(g.mode).toBe("plan");
+  expect(g.fight.hp).toBe(saved.hp - 2);
+  expect(g.fight.route).toBeUndefined();
+  const h = plaza();
+  h.j.available.home = await load("home");
+  h.j.restore("home");
+  expect(h.mode).toBe("plan");
+  expect(h.fight.hp).toBe(saved.hp - 2);
+  h.act("guard");
+  expect(h.mode).toBe("choose");
+  h.act("mirror");
+  expect(h.j.run.task!.pair).not.toEqual(pair);
+  expect(h.j.run.task!.responses[0].correct).toBe(false);
+  expect(h.j.run.task!.digits).toBe("");
+  h.fight.hp = 1;
+  h.losses = 1;
+  h.act("digit:9");
+  h.act("check");
+  expect(h.line).toBe("lostCharge");
+  h.act("assist");
+  expect(h.line).toBe("lostCharge");
+  h.act("retry");
+  expect(h.fight.hp).toBe(10);
+  expect(h.line).toBe("newplan");
+});
+
+it("gives Pounce advice when the bell and final heart fall together", async () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.boss();
+  g.losses = 1;
+  g.fight = aimBrack({ ...g.fight, bounces: 2, bell: 3, hp: 1 }, "bell");
+  for (const id of ["strike", "bite", "go"]) g.act(id);
+  expect(g.mode).toBe("lost");
+  expect(g.line).toBe("lostDrop");
+  const h = plaza();
+  h.j.available.home = await load("home");
+  h.j.restore("home");
+  expect(h.line).toBe("lostDrop");
+  const demo = vi.spyOn(h, "rescueBeat");
+  h.act("assist");
+  expect(demo.mock.calls.at(-1)?.[0]).toBe("pounce");
+  expect(h.line).toBe("lostDrop");
+  expect(h.fight).toMatchObject({ hp: 0, bell: 0, outcome: "lost" });
+});
 
 it("waits for a bounce before the hint and a second bounce before Pounce, then returns a defeated team to the goal", () => {
   const g = plaza();

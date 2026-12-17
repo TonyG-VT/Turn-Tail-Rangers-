@@ -156,9 +156,16 @@ export function board(g: Millbrook, voice: string) {
     id = t.move === "lift" ? "wheel" : t.move;
   const hp = t.step === 1 ? g.j.run.millHp : g.fight.hp;
   const risk = t.step === 1 ? undefined : missRisk(g.fight);
-  const warning = !risk || done ? "" : risk.hurt
-    ? "If you miss, you lose your turn and " + risk.hurt + (risk.hurt === 1 ? " heart." : " hearts.")
-    : "If you miss, you lose your turn. Your " + (risk.shell ? "shell pin" : "shield") + " protects you.";
+  const warning =
+    !risk || done
+      ? ""
+      : risk.hurt
+        ? "If you miss, you lose your turn and " +
+          risk.hurt +
+          (risk.hurt === 1 ? " heart." : " hearts.")
+        : "If you miss, you lose your turn. Your " +
+          (risk.shell ? "shell pin" : "shield") +
+          " protects you.";
   const side =
     t.step === 2 ? "stageBoard" : t.step === 1 ? "liftBoard" : "gateBoard";
   const formula = `${t.pair[0]} + ${t.pair[1]} = ${done ? total : "?"}`;
@@ -298,7 +305,7 @@ export function controls(g: Millbrook) {
  <p>Presentation uses fixed questions. Adaptive play picks new ones. Sample history uses four simulated successes from yesterday.</p>
  ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resumeProfile", "Resume") : ""}` : ""}
  <h3>Preview a scene</h3><p>Jumps use a separate practice slot. Your run stays saved.</p><div class="links">${["Village", "Gate", "Split", "Creek", "Mill", "Bridge", "Boss", "Lodge"].map((n) => btn("jump:" + n.toLowerCase(), n)).join("")}</div>
- <p>Split opens 8 + 5 with the mirror selected. Move two sparks and pick 15. You lose your turn and the beetle hits you. Play another turn to try a new question.</p></div>`;
+ <p>Split opens the Gate question. Tap Check before you fill the glove to see what happens when you miss. Play another turn to try a new question.</p></div>`;
 }
 function groupedReport(e: Evidence) {
   if (!e.grouped.length) return "The learner gave the total directly.";

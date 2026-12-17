@@ -20,6 +20,7 @@ import {
   start,
   aimBrack,
   bellCue,
+  bellMax,
   lossCue,
   switchBrack,
   retry,
@@ -535,8 +536,6 @@ export class Journey {
         !nextCue(id) &&
         !rescueNext(id) &&
         ![
-          "bell",
-          "bellPounce",
           "shellOne",
           "shellSave",
           "heavyA",
@@ -652,7 +651,9 @@ export class Journey {
       t.returning = false;
       if (t.step !== 1) {
         learn.retryQuestion(t);
-        r.heard = r.heard.filter(id => id !== t.prompt && id !== "retryTotal");
+        r.heard = r.heard.filter(
+          (id) => id !== t.prompt && id !== "retryTotal",
+        );
       }
       g.missedAnswer();
       return;
@@ -729,6 +730,9 @@ export class Journey {
     g.hero = undefined;
     g.buddy = undefined;
     g.first = true;
+    this.run.heard = this.run.heard.filter(
+      (id) => id !== "bell" && id !== "bellPounce",
+    );
     sound.fx("alarm");
     g.show("plan", bellCue(g.fight));
   }
@@ -801,7 +805,9 @@ export class Journey {
     if (this.animation?.state !== state) this.animation = { state, elapsed: 0 };
     const a = this.animation;
     const length =
-      pref.motion || state.phase === "call" || state.phase === "fixed" ||
+      pref.motion ||
+      state.phase === "call" ||
+      state.phase === "fixed" ||
       (state.phase === "reply" && state.reply?.shell)
         ? duration(state)
         : state.phase === "lunge"
@@ -1399,8 +1405,12 @@ export class Journey {
         if (g.mode === "plan" && g.fight.boss) {
           if (cmd === "switch") {
             g.fight = switchBrack(g.fight, r.starter);
+            if (g.fight.bell) g.line = bellCue(g.fight);
             g.buddy = undefined;
-          } else if (value === "boss" || (value === "bell" && g.fight.bell && g.fight.bounces)) {
+          } else if (
+            value === "boss" ||
+            (value === "bell" && g.fight.bell && g.fight.bounces)
+          ) {
             g.fight = aimBrack(g.fight, value, cmd === "petTarget");
             if (
               !g.fight.friendBell &&
@@ -1432,33 +1442,24 @@ export class Journey {
         this.page("meet", "homeGoal");
       } else if (id === "assist" && g.losses >= 2) {
         const loss = g.line;
-        if (g.fight.bell) {
-          g.rescueBeat(
-            "pounce",
-            1590,
-            "leap",
-            () => g.show("lost", "lostBell"),
-            {
-              title: "Pounce!",
-              detail: "Aim at the bell and tap Pounce.",
-              active: "pup",
-              aimBell: true,
-              friendBell: true,
-              dropped: g.fight.bell <= 5,
-            },
-          );
+        if (g.fight.bell || loss === "lostDrop") {
+          g.rescueBeat("pounce", 1590, "leap", () => g.show("lost", loss), {
+            title: "Pounce!",
+            detail: "Aim at the bell and tap Pounce.",
+            active: "pup",
+            aimBell: true,
+            friendBell: true,
+            bell: true,
+            before: { ...g.fight, bell: bellMax },
+            after: { ...g.fight, bell: bellMax - 5 },
+            dropped: false,
+          });
         } else
-          g.rescueBeat(
-            "guard",
-            2400,
-            "guard",
-            () => g.show("lost", loss),
-            {
-              title: "Guard",
-              detail: "You're holding the wall",
-              blocking: true,
-            },
-          );
+          g.rescueBeat("guard", 2400, "guard", () => g.show("lost", loss), {
+            title: "Guard",
+            detail: "You're holding the wall",
+            blocking: true,
+          });
       } else if (id === "retry") this.boss();
       return true;
     }

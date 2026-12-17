@@ -85,6 +85,7 @@ const archived = new Map([
   ["won.mp3", "b5/"],
 ]);
 const added = new Set([
+  "lostDrop.mp3",
   "shellOne.mp3",
   "shellSave.mp3",
   "gateEight.mp3",
@@ -209,6 +210,7 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    lostDrop: "900128cb43fd8126b7b1349e45f585e2c05a87425083b8ebd408d06013c539e5",
     shellOne: "412d91685643615760685f3bff66ca5caaffb4ac09a68e928d197ef9016f30e2",
     shellSave: "0bc3e0cc470f92b5dccaf037d03859795beae694a535f85d21ea783ad0575e49",
     gateEight: "b0fd12bc9d7e0994bd6a8a26af377e9dd86c7dc4327fc825587beabf4591d960",

@@ -76,7 +76,9 @@ export function start(
     reflected: false,
     ...(pin === "shell" && { pin, shellReady: true }),
     aimed: false,
-    ...(boss ? { bounces: 0, friendBell: false, benchLeap: true } : { charm: shield > 0 }),
+    ...(boss
+      ? { bounces: 0, friendBell: false, benchLeap: true }
+      : { charm: shield > 0 }),
   };
 }
 
@@ -151,7 +153,11 @@ export function restoreFight(f: Fight, bonus = f.boss ? 2 : 1): Fight {
   // Keep already-paid hearts, remaining bell health and old shield balances.
   // A B9c shell on an earned refill was already paid out as shields.
   if (f.pin === "hook") f = { ...f, pin: undefined, shellReady: false };
-  if (f.pin === "shell" && f.bounces === undefined && (f.shellReady === undefined || (f.boss && f.route && f.shellReady)))
+  if (
+    f.pin === "shell" &&
+    f.bounces === undefined &&
+    (f.shellReady === undefined || (f.boss && f.route && f.shellReady))
+  )
     f = { ...f, shellReady: !f.route && f.round <= 1 };
   if (f.boss && f.bounces === undefined)
     f = { ...f, bounces: f.bell && f.round > 1 ? 1 : 0 };
@@ -194,7 +200,13 @@ export function retry(f: Fight, pin: Pin | null | undefined = f.pin): Fight {
   if (f.leaf !== undefined)
     return { ...startCreek(f.friend, pin ?? undefined), losses: f.losses };
   return {
-    ...start(f.max === 10, 0, f.boss ? "pup" : f.friend, f.boss, pin ?? undefined),
+    ...start(
+      f.max === 10,
+      0,
+      f.boss ? "pup" : f.friend,
+      f.boss,
+      pin ?? undefined,
+    ),
     berry: f.berry,
     earned: f.earned ?? f.route,
     earnedBonus: f.earnedBonus,
@@ -249,14 +261,30 @@ export function bellCue(f: Fight) {
   return f.bounces > 1 && f.friend === "pup" && f.leap ? "bellPounce" : "bell";
 }
 export const lossCue = (f: Fight, missed = false) =>
-  f.bell ? "lostBell" : missed ? "lostCharge" : f.boss ? "lostBoss" : "lost";
+  f.bell
+    ? "lostBell"
+    : missed
+      ? "lostCharge"
+      : !f.boss
+        ? "lost"
+        : // No charge could have happened before the first power-up.
+          !f.route
+          ? "lostDrop"
+          : "lostBoss";
 
 // Guard and shields take the blow first. A fully blocked hit leaves the pin ready.
 function damageTaken(f: Fight, incoming: number) {
   const absorb = Math.min(f.shield, incoming);
-  const saved = f.pin === "shell" && f.shellReady ? Math.min(2, incoming - absorb) : 0;
+  const saved =
+    f.pin === "shell" && f.shellReady ? Math.min(2, incoming - absorb) : 0;
   const hurt = Math.min(f.hp, incoming - absorb - saved);
-  return { hurt, absorb, saved, shell: saved > 0, cracked: !!f.charm && absorb > 0 };
+  return {
+    hurt,
+    absorb,
+    saved,
+    shell: saved > 0,
+    cracked: !!f.charm && absorb > 0,
+  };
 }
 function takeHit(f: Fight, incoming: number) {
   const d = damageTaken(f, incoming);
@@ -266,7 +294,7 @@ function takeHit(f: Fight, incoming: number) {
   if (d.shell) f.shellReady = false;
   return d;
 }
-export const missCost = (step: number) => step === 1 ? 0 : step === 2 ? 2 : 1;
+export const missCost = (step: number) => (step === 1 ? 0 : step === 2 ? 2 : 1);
 export const missRisk = (f: Fight) => damageTaken(f, missCost(f.boss ? 2 : 0));
 export const brackMissCost = (f: Fight) => missRisk(f).hurt;
 export const brackRisk = (f: Fight) => damageTaken(f, intent(f)).hurt;
@@ -397,7 +425,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   const reflect = guarding && reflecting(f) && rushing(f);
   const skip = special === "bat";
   const progress = f.bell > n.bell;
-  const bounced = !!n.bell && arrows.some(a => a.target === "body");
+  const bounced = !!n.bell && arrows.some((a) => a.target === "body");
   if (bounced) n.bounces = (f.bounces ?? 0) + 1;
   const scrape = f.boss && !rushing(f) && rushing(n);
   const posted = !n.enemy || shoved || scrape ? 0 : progress ? 1 : intent(f);
@@ -438,7 +466,8 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
   if (!n.bell) n.aimBell = false;
   if (!n.enemy && !n.leaf) n.outcome = "won";
   else if (!n.hp) n.outcome = "lost";
-  else if (!n.outcome && (wild || !guarding || rushing(f) || f.refillPaused)) n.round++;
+  else if (!n.outcome && (wild || !guarding || rushing(f) || f.refillPaused))
+    n.round++;
   const next =
     needsRefill(n) && n.earned ? flip(n, n.earned, n.earnedBonus) : n;
   return {

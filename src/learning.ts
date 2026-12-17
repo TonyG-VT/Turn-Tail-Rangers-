@@ -177,7 +177,8 @@ export function rescueTask(
   return resumeRescueTask(t);
 }
 function question(t: Task) {
-  if (t.makeTen) return t.pair[0] === 6 ? "gateSix" : t.pair[0] === 8 ? "gateEight" : "pair";
+  if (t.makeTen)
+    return t.pair[0] === 6 ? "gateSix" : t.pair[0] === 8 ? "gateEight" : "pair";
   if (t.digits !== undefined) {
     const [a, b] = t.pair;
     if (t.step === 1 && a === 8 && b === 5) return "liftSparks";
@@ -188,9 +189,18 @@ function question(t: Task) {
 // Placeholder variants until the checked math set arrives.
 export function retryQuestion(t: Task) {
   if (t.step === 1) return;
-  const variants: Pair[] = t.step === 0 ? [[6, 5], [8, 3]] : [[8, 4], [6, 6]];
+  const variants: Pair[] =
+    t.step === 0
+      ? [
+          [6, 5],
+          [8, 3],
+        ]
+      : [
+          [8, 4],
+          [6, 6],
+        ];
   t.responses.at(-1)!.pair = t.pair;
-  t.pair = variants.find(p => pairKey(p) !== pairKey(t.pair))!;
+  t.pair = variants.find((p) => pairKey(p) !== pairKey(t.pair))!;
   t.reverse = false;
   t.moved = [];
   t.touched = [];

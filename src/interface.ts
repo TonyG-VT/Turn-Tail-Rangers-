@@ -632,8 +632,11 @@ export class Interface {
         break;
       case "busy":
       case "choose":
-        if (g.mode === "busy" && !g.fight.boss &&
-            (g.line === "shellOne" || g.line === "shellSave")) {
+        if (
+          g.mode === "busy" &&
+          !g.fight.boss &&
+          (g.line === "shellOne" || g.line === "shellSave")
+        ) {
           inner += `<div class="prompt"><div class="gate-coach">${pinArt("shell")}${voice()}<span>${lines[g.line]}</span></div></div>`;
           break;
         }
@@ -736,7 +739,9 @@ export class Interface {
                 ? g.fight.boss
                   ? sub(
                       "assist",
-                      g.fight.bell ? "Show me Pounce" : "Show me how to guard",
+                      g.fight.bell || g.line === "lostDrop"
+                        ? "Show me Pounce"
+                        : "Show me how to guard",
                     )
                   : sub("guardDemo", "Show me Guard")
                 : "") +

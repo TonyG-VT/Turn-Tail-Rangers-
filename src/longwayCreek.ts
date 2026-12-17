@@ -27,9 +27,11 @@ export function farTail(
   c.save();
   c.translate(-width * 0.5, -height);
   c.scale(width, height);
-  c.translate(0.414, 0.594);
-  c.rotate(-1.01 + 0.066 * Math.sin(4.4 * t));
-  c.scale(0.76, 0.86);
+  // Anchor the second flame low on the haunch. Its tip must clear
+  // the front flame even at the top of the swing on the far bank.
+  c.translate(0.33, 0.7);
+  c.rotate(-1.31 + 0.045 * Math.sin(4.4 * t));
+  c.scale(0.6, 1.02);
   c.translate(-0.414, -0.594);
   c.beginPath();
   c.moveTo(0, 0);

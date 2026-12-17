@@ -130,6 +130,7 @@ const added = new Set([
   "pinWear.mp3",
   "pinShell.mp3",
   "pinHook.mp3",
+  "ex1070571090.mp3",
   "poolTilt.mp3",
   "poolTip.mp3",
   "poolFit.mp3",
@@ -299,10 +300,12 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     reedWon: "2821d457e305e8785cf3b3cac28c086b346fd1cef2970d77bf1b03e9e02adbbc",
     reedPins:
       "63967c95bb252cab7552309130887adc44766fed0f778782b1cfa7b41b6ebf6d",
-    pinWear: "2b11245cad425dc5dc23e941431ced070935c00b1652de186869608aed44c3ac",
+    pinWear: "e020c530a72268b606ec845fc9987883d77dcde7bd9480d1f7b2d3c206d0b5b9",
     pinShell:
       "a7452fb52aeaa074ecdb28c28877b1e857de4244d472f06080d92b61f8b2d223",
-    pinHook: "f40208fd81fe65d370c686970ffcff9fc6f50f464275904ee8410fc54ed1bbae",
+    pinHook: "3c688ad8e53e677f7aba664c2834d8b9c7f8b306fd0e301eea243505b68b7d70",
+    ex1070571090:
+      "620ff292ed617ec8880ecce51221f7ae825bf341e65731e1fba9e11c0b7d528f",
     poolTilt:
       "b75096a63ce40fdb379a79cd8f5cca733438e3a5b4d82d3dff62f7683c6c0e63",
     poolTip: "5e43d6bcf37369a4d60286ebd080bac35a0001eacdc5239792771d485e18caf1",

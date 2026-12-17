@@ -1,3 +1,4 @@
+import { trailParty } from "../src/expedition";
 import { describe, expect, it, vi } from "vitest";
 import { paintCreek } from "../src/longwayCreek";
 import { readFileSync } from "node:fs";
@@ -241,6 +242,17 @@ it.each([true, false])(
       expect(
         drawImage.mock.calls.slice(-3).map(([sprite]) => sprite.key),
       ).toEqual(["turtle", "opening/smile", "h4"]);
+      // Both the small bank view and the walk need two distinct layers.
+      for (const walk of [0, 0.45]) {
+        drawImage.mockClear();
+        paintCreek(canvas, art, { ...frame, starter: "fox", walk });
+        const flames = drawImage.mock.calls.filter(
+          ([sprite]) => sprite.key === "longway/fox",
+        );
+        expect(flames).toHaveLength(2);
+        expect(flames[0].slice(1)).toEqual([0, 0, 1, 1]);
+        expect(flames[1].at(-1)).toBe(127);
+      }
     } finally {
       vi.unstubAllGlobals();
     }
@@ -264,4 +276,41 @@ it("keeps the opening's frames and captions unchanged through a full departure",
       (f) => !f.caption || !/Nell's map|marks|Stoneback/.test(f.caption),
     ),
   ).toBe(true);
+});
+
+describe("the train party at Eastbank", () => {
+  for (const starter of ["turtle", "fox", "bat"] as const) {
+    it(`keeps ${starter}'s chosen size and Crumb when the ranger walks`, () => {
+      const s = { pet: starter, map: "east" };
+      for (const choice of ["grow", "stay", undefined] as const) {
+        const { way } = setup(starter, true, true, {
+          beat: "trainOut",
+          choice,
+        });
+        for (const walking of [false, true]) {
+          const party = trailParty(way.run, s, walking);
+          expect(party.art).toBe(
+            (choice === "grow" ? "longway/" : walking ? "run" : "") + starter,
+          );
+          expect(party.size).toBe(
+            choice === "grow" ? 127 : starter === "bat" ? 104 : 92,
+          );
+          expect(party.crumb).toBe(walking ? "runpup" : "opening/smile");
+          for (const key of [party.art, party.crumb])
+            expect(readFileSync(`public/${key}.webp`).length).toBeGreaterThan(
+              0,
+            );
+        }
+      }
+    });
+  }
+  it("keeps old saves little and never draws Crumb twice", () => {
+    const run = { starter: "fox", recruit: true } as const;
+    expect(trailParty(run, { map: "east", pet: "fox" }, true).art).toBe(
+      "runfox",
+    );
+    expect(
+      trailParty(run, { map: "east", pet: "pup" }, false).crumb,
+    ).toBeUndefined();
+  });
 });

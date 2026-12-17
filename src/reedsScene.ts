@@ -345,7 +345,7 @@ function gear(run: Run, r: Reeds) {
   const reward = r.phase === "pins";
   const showPin = (id: Pin) => {
     const label = id === "shell" ? "Shell pin" : "Hook pin";
-    const effect = id === "shell" ? "Protects 2 ♥" : "Knocks 2 off armor";
+    const effect = id === "shell" ? "Protects 2 ♥" : "Unavailable here";
     const inside =
       pinArt(id) + `<strong>${label}</strong><small>${effect}</small>`;
     if (reward) return action(id, inside, "earnedPin");
@@ -361,9 +361,9 @@ function gear(run: Run, r: Reeds) {
   const shields =
     r.selected === "shell"
       ? `The first time you fill your glove: ${pic("shield")}${pic("shield")}`
-      : `Fill your glove to knock 2 off armor`;
+      : "Try the shell pin.";
   const stage = `<div class="pinPanel paperPanel ${reward ? "pinPrize" : ""}">
-    <h2>${reward ? "You earned two pins" : "Pick a pin to wear"}</h2>
+    <h2>${reward ? "You earned two pins" : "Your pins"}</h2>
     ${reward ? "" : strap}
     <div class="pinRow">${showPin("shell")}${showPin("hook")}
     ${reward ? "" : `<div class="effectPanel">${presented ? "<strong>You're wearing it ✓</strong>" : ""}<div>${shields}</div></div>`}</div>
@@ -372,15 +372,12 @@ function gear(run: Run, r: Reeds) {
     stage,
     reward
       ? go("pool", pool(r).sealed ? "Go see the pool" : "Help fix the pool") +
-        action("strap", "Pick a pin") +
+        action("strap", "See your pins") +
         (run.done ? "" : wheel())
       : action("pool", "Back") +
-        (presented
+        (presented || r.selected === "hook"
           ? ""
-          : go(
-              "wear",
-              "Wear " + (r.selected === "shell" ? "the shell" : "the hook"),
-            )) +
+          : go("wear", "Wear the shell")) +
         (run.done ? action("back", "Go to the Lodge") : wheel()),
   ];
 }

@@ -1,9 +1,11 @@
+import { farTail } from "./longwayCreek";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import {
   type Expedition,
   places,
   createExpedition,
+  trailParty,
   jobs,
   reward,
   stops,
@@ -347,6 +349,32 @@ export class Trail {
     }
     return this.imgs.get(name)!;
   };
+  private station?: { run: Run; ready: boolean };
+  stationReady() {
+    if (this.station?.run === this.r) return this.station.ready;
+    const load = { run: this.r, ready: false };
+    this.station = load;
+    const party = trailParty(this.r, { map: "east", pet: this.s.pet }, false);
+    const keys = [
+      places.east.ground,
+      ...places.east.locals.map(([art]) => art),
+      "cart",
+      "lever",
+      this.hero + this.heading,
+      party.art,
+      ...(party.crumb ? [party.crumb] : []),
+      "book",
+      "bag",
+      "compass",
+      "map",
+    ];
+    // Start while the train is still moving. A damaged image shouldn't
+    // strand the player on the train if the browser rejects its decode.
+    Promise.allSettled(keys.map((key) => this.art(key).decode())).then(() => {
+      load.ready = true;
+    });
+    return false;
+  }
   enter() {
     if (this.active) return;
     this.g.keys.clear();
@@ -442,7 +470,8 @@ export class Trail {
         a > x - 17 && a < u + 17 && b > y - 17 && b < v + 17,
       maxOpen: 32000,
     });
-    this.friend = pos(clamp(s.x - 72, x, u), clamp(s.y + 39, y, v));
+    const offset = trailParty(this.r, s, false).grown ? 115 : 72;
+    this.friend = pos(clamp(s.x - offset, x, u), clamp(s.y + 39, y, v));
     this.tail = [];
     this.art(p.ground);
     this.refreshSpots();
@@ -1695,7 +1724,9 @@ export class Trail {
       (a, b) => a.at - b.at,
     );
     const checked = rows.filter((r) => !r.example);
-    const unique = new Set(checked.flatMap((r) => r.demonstratedSkills ?? [r.ref])),
+    const unique = new Set(
+        checked.flatMap((r) => r.demonstratedSkills ?? [r.ref]),
+      ),
       pass = checked.filter((r) => r.independent),
       masterCount = run.expedition?.badges.length ?? 0;
     const verifiedRefs = refs.flat().filter((key) => verified(rows, key));
@@ -1721,7 +1752,10 @@ export class Trail {
    .map((o, i) => {
      const h = rows.filter((r) => r.lesson === i);
      const codes = refs[i].map((k) => {
-       const r = h.filter((x) => (x.demonstratedSkills?.includes(k) ?? x.ref === k) && !x.example),
+       const r = h.filter(
+           (x) =>
+             (x.demonstratedSkills?.includes(k) ?? x.ref === k) && !x.example,
+         ),
          node = grade.references.find((g) => g.code === k)!;
        return (
          "<div class='xref'><strong>" +
@@ -1944,7 +1978,9 @@ export class Trail {
  <div class="xbottom"><div class="xgo">${btn("guide", pic("compass") + `<span>${q.name}${tip === q.name ? "" : "<small>" + tip + "</small>"}</span>`)}${reader()}</div><div>${s.drafts?.length ? btn("pending", "Finish packing", "primary") : review >= 0 ? btn("review:" + review, "Help out", "primary") : btn("orders", "Deliveries")}${btn("map", pic("map"), "circle")}</div></div>`;
         }
       }
-    const region = this.hud.querySelector(s.view === "school" ? ".study" : ".xpanel")?.scrollTop || 0;
+    const region =
+      this.hud.querySelector(s.view === "school" ? ".study" : ".xpanel")
+        ?.scrollTop || 0;
     this.hud.innerHTML = html + `<div class="xtoast" aria-live="polite"></div>`;
     const labels: Record<string, string> = {
       read: "Read aloud",
@@ -2054,8 +2090,9 @@ export class Trail {
       s.y = p.z;
     } else if (was) this.save();
     const diff = distance(this.friend, p);
-    if (diff > 88)
-      advance(this.friend, [p], Math.min(diff - 88, stride * 1.14));
+    const gap = trailParty(this.r, s, false).grown ? 120 : 88;
+    if (diff > gap)
+      advance(this.friend, [p], Math.min(diff - gap, stride * 1.14));
     if (!this.path.length && this.target) {
       const id = this.target;
       this.target = "";
@@ -2070,6 +2107,7 @@ export class Trail {
     height: number,
     rev = false,
     shadow = true,
+    gait = 0,
   ) {
     const c = this.ctx,
       im = this.art(key);
@@ -2084,6 +2122,12 @@ export class Trail {
       c.fill();
     }
     if (rev) c.scale(-1, 1);
+    if (gait) {
+      c.translate(0, -Math.abs(gait) * 11);
+      c.rotate(gait * 0.055);
+    }
+    if (key === "longway/fox")
+      farTail(c, im, width, height, pref.motion ? this.timer / 1000 : 0);
     c.drawImage(im, -width / 2, -height, width, height);
     c.restore();
   }
@@ -2135,11 +2179,7 @@ export class Trail {
         c.fillRect(px - 90, py - 90, 180, 180);
       }
     }
-    const team = ["claw"].includes(s.pet)
-      ? s.pet
-      : this.walking
-        ? "run" + s.pet
-        : s.pet;
+    const party = trailParty(this.r, s, this.walking);
     const key =
       this.hero +
       (this.heading +
@@ -2153,10 +2193,23 @@ export class Trail {
           name: "",
           x: this.friend.x,
           y: this.friend.z,
-          art: team,
-          size: s.pet === "bat" ? 104 : 92,
+          art: party.art,
+          size: party.size,
           i: -1,
         },
+        ...(party.crumb
+          ? [
+              {
+                id: "crumb",
+                name: "",
+                x: s.x + 32,
+                y: s.y + 91,
+                art: party.crumb,
+                size: 82,
+                i: -1,
+              },
+            ]
+          : []),
       ].sort((a, b) => a.y - b.y);
       if (this.path.length) {
         const dest = this.path[this.path.length - 1];
@@ -2228,7 +2281,11 @@ export class Trail {
               ? this.flip
               : o.id === "pet"
                 ? this.friend.x > s.x
-                : false,
+                : o.id === "crumb" && (this.walking ? this.flip : o.x > s.x),
+            true,
+            o.id === "pet" && party.grown && pref.motion && this.walking
+              ? Math.sin(this.stepTime / 65)
+              : 0,
           );
         else {
           c.fillStyle = spot?.goal ? "#ffdf56" : "#fff3c5";

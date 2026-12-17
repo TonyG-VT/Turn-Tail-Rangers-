@@ -80,7 +80,7 @@ it.each(["fight", "repair"] as const)(
   (pins) => {
     const reward: Reeds = { ...fork, phase: "pins", pins };
     const page = scene(reward);
-    expect(page).toContain("Pick a pin");
+    expect(page).toContain("See your pins");
     for (const pin of ["shell", "hook"] as const) {
       expect(page).toContain(
         `<button class="earnedPin" data-act="brook:${pin}"`,
@@ -90,7 +90,10 @@ it.each(["fight", "repair"] as const)(
       expect(preview.worn).toBeUndefined();
       const screen = scene(preview);
       expect(screen).not.toContain("Put it on");
-      expect(screen.match(/data-act="brook:wear"/g)).toHaveLength(1);
+      expect(screen).toContain("Unavailable here");
+      expect(screen.includes('data-act="brook:wear"')).toBe(pin === "shell");
+      if (pin === "hook") expect(screen).toContain("Try the shell pin.");
+      // Saved hook equipment and its battle effect are still supported.
       expect(play(preview, "wear", "pool")).toMatchObject({ worn: pin, pins });
     }
   },

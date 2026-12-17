@@ -593,7 +593,7 @@ export class Interface {
         <div class="gate-coach">${voice()}<span>${lines[cue]}</span></div>
         <div class="gate-actions">
         ${action("strike", "Strike", "glove", "1 · " + hit.hit + " damage", !!g.hero)}
-        ${action("bite", move, f.friend, "2 · " + hit.bite + " damage", !!g.buddy)}
+        ${action("bite", move, growthArt(f.friend, g.j.run), "2 · " + hit.bite + " damage", !!g.buddy)}
         ${button("go", "gold", "Go!", g.hero && g.buddy ? `Go! &nbsp; −${hit.hit + hit.bite}` : "Go!", g.hero && g.buddy ? "" : "disabled")}
         ${action("guard", "Guard", f.route === "mirror" ? "mirror" : "shield", guard)}
         </div>

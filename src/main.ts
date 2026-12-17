@@ -2515,7 +2515,7 @@ export class Millbrook extends Phaser.Scene {
       this.place(
         o.pup,
         pos(1401, 581),
-        r.walkWith === "pup" ? r.starter : "pup",
+        r.walkWith === "pup" ? growthArt(r.starter, r) : "pup",
         false,
         3 * Math.sin(phase),
         1.2,

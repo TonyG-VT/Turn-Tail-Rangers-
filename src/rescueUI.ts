@@ -70,9 +70,6 @@ export function drawRamp(g: Millbrook, canvas: HTMLCanvasElement) {
   );
 }
 
-const loss = (bell: boolean, n: number) =>
-  `${bell ? "The bell" : "Brack"} loses ${n} ♥`;
-
 function plans(g: Millbrook, voice: string) {
   const f = g.fight,
     r = g.j.run;
@@ -101,6 +98,10 @@ function plans(g: Millbrook, voice: string) {
             ? "Your shell pin protects you"
             : "Your shields block his hit";
   const damage = moveDamage(f.aimed ? f : aimBrack(f, "boss"), g.hero, g.buddy, r);
+  const loss = (bell: boolean, n: number) =>
+    !bell && !n && f.boss && !f.bell && !rush
+      ? "Brack keeps 10 ♥ for his charge."
+      : `${bell ? "The bell" : "Brack"} loses ${n} ♥`;
   const effect = (bell: boolean, n: number) =>
     hidden
       ? ""
@@ -115,9 +116,7 @@ function plans(g: Millbrook, voice: string) {
       : !f.leap
         ? "Already used"
         : pup
-          ? (f.bounces ?? 0) < 2
-            ? ""
-            : loss(true, Math.min(f.bell, 3))
+          ? loss(true, Math.min(f.bell, 3))
           : (f.friend === "bat"
               ? "Helps you dodge<br>"
               : f.friend === "turtle"

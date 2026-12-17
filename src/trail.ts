@@ -1952,7 +1952,7 @@ export class Trail {
             .map((k) => pic(k))
             .join(
               "",
-            )}</div><p>${s.step >= 11 ? "Magnet glove equipped · Pull switches and gather crystals." : "Explore Millbrook to find new gear."}</p><div class="xgrid">${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
+            )}</div><p>${s.step >= 11 ? "Magnet glove equipped · Pull switches and gather crystals." : "Explore Millbrook to find new gear."}</p><div class="xgrid packActions">${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
         );
     }
   }

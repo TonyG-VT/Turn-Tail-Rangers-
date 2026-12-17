@@ -79,6 +79,7 @@ vi.mock("../src/sound", () => ({
     readAloud: vi.fn(),
   },
 }));
+const pileBounce = vi.fn();
 let Scene: typeof Millbrook;
 beforeAll(async () => {
   vi.stubGlobal("location", { search: "" });
@@ -98,6 +99,7 @@ beforeAll(async () => {
       outerHTML: "<svg/>",
     }),
     querySelector: (selector: string) =>
+      selector === '[data-act="pile"]' ? { animate: pileBounce } :
       selector === "#float .voice" || selector === "#ui .voice" ? {} : null,
   });
   Scene = (await import("../src/main")).Millbrook;
@@ -904,6 +906,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         "charmCrack",
         "pair",
         "answerHow",
+        "pair", // Returning a spark restores the question and its voice.
         "missFight",
         "turnOver",
         "chargeAgain",
@@ -1462,7 +1465,12 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         });
         act("spring");
         expect(r.task?.boardLevel).toBe("S2");
-        act("pile", "pile", "pile", "pile");
+        const read = vi.mocked(sound.readAloud);
+        const beforeFill = read.mock.calls.length;
+        act("pile", "pile", "pile");
+        expect(read).toHaveBeenCalledTimes(beforeFill + 1);
+        act("pile");
+        expect(read).toHaveBeenCalledTimes(beforeFill + 2);
         expect(g.line).toBe("tenGlove");
         expect(sound.readAloud).toHaveBeenLastCalledWith(
           "tenGlove",
@@ -2047,6 +2055,11 @@ it("keeps Brack's paid miss off the board through Continue and offers a new pair
   expect(g.fight).toEqual(saved);
   expect(g.mode).toBe("math");
   expect(g.j.run.task?.support).toBe("S2");
+  const gloveCalls = () => vi.mocked(sound.readAloud).mock.calls.filter(([id]) => id === "tenGlove").length;
+  const initial = gloveCalls();
+  g.act("pile");
+  g.act("pile");
+  expect(gloveCalls()).toBe(initial + 1);
   g.act("digit:9");
   g.act("check");
   expect(g.mode).toBe("plan");
@@ -2072,6 +2085,8 @@ it("keeps Brack's paid miss off the board through Continue and offers a new pair
     responses: [],
     digits: "",
   });
+  h.act("pile");
+  expect(gloveCalls()).toBe(initial + 2);
   h.fight.hp = 1;
   h.losses = 1;
   h.act("digit:9");
@@ -2084,6 +2099,9 @@ it("keeps Brack's paid miss off the board through Continue and offers a new pair
   expect(h.line).toBe("bell");
   for (const id of [...weakenBell, ...pounce, "spring"]) h.act(id);
   expect(h.j.run.task).toMatchObject({ pair: [8, 3], boardLevel: "S2" });
+  h.act("pile");
+  h.act("pile");
+  expect(gloveCalls()).toBe(initial + 3);
 });
 
 it("gives Pounce advice when the bell and final heart fall together", async () => {
@@ -2351,20 +2369,38 @@ it("separates a Snack from the friend's hit on the result banner", () => {
   });
 });
 
-it("reads each movable frame's ten prompt once, even after undo", () => {
+it.each([1, 2] as const)("speaks each fill, full tap and undo on S2 step %i", step => {
   const g = plaza();
-  vi.mocked(sound.readAloud).mockClear();
-  g.j.ask(1, "lift");
+  g.j.run.lastAlone = step === 1;
+  g.j.ask(step, step === 1 ? "lift" : "spring");
   settleBoard(g);
-  for (const action of ["pile", "pile", "back:1", "pile"]) g.act(action);
-  g.j.run.lastAlone = false;
-  g.j.ask(2, "spring");
-  for (const action of ["pile", "pile", "pile", "back:2", "pile"])
-    g.act(action);
-  const calls = vi.mocked(sound.readAloud).mock.calls.map(([id]) => id);
-  expect(calls.filter((id) => id === "tenWheel")).toHaveLength(1);
-  expect(calls.filter((id) => id === "tenGlove")).toHaveLength(1);
-  expect(calls).not.toContain("retryTotal");
+  const ten = step === 1 ? "tenWheel" : "tenGlove";
+  const need = step === 1 ? 2 : 3;
+  const read = vi.mocked(sound.readAloud).mockClear();
+  pileBounce.mockClear();
+  for (let i = 0; i < need; i++) g.act("pile");
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(read).toHaveBeenLastCalledWith(ten, expect.anything());
+  expect(pileBounce).not.toHaveBeenCalled();
+  if (step === 1) {
+    for (const cmd of ["digit:1", "digit:0", "check"]) g.act(cmd);
+    expect(read).toHaveBeenLastCalledWith("hintLeftWheel", expect.anything());
+  }
+  const before = read.mock.calls.length;
+  for (const taps of [1, 2]) {
+    g.act("pile");
+    expect(g.j.run.task?.moved).toHaveLength(need);
+    expect(pileBounce).toHaveBeenCalledTimes(taps);
+    expect(g.line).toBe(ten);
+    expect(read).toHaveBeenCalledTimes(before + taps);
+    expect(read).toHaveBeenLastCalledWith(ten, expect.anything());
+  }
+  g.act("back:0");
+  expect(read).toHaveBeenCalledTimes(before + 3);
+  expect(read).toHaveBeenLastCalledWith(g.line, expect.anything());
+  g.act("pile");
+  expect(read).toHaveBeenCalledTimes(before + 4);
+  expect(read).toHaveBeenLastCalledWith(ten, expect.anything());
 });
 
 it("gives the next lift help after two misses before a quick third answer, even across Continue", async () => {

@@ -1,5 +1,7 @@
 # Turntail Rangers: status
 
+B10 helper update, 17 Dec 2026 · See [the ch1-demo correction handoff](sessions/2026-12-17.md). The lead’s earlier main-branch status follows.
+
 Updated 15 Dec 2026, 9:40 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
 
 ## Where things stand

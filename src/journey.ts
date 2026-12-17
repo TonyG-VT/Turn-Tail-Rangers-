@@ -579,7 +579,7 @@ export class Journey {
       id === "wonBoss" ||
       !pref.voice ||
       (!creek &&
-        (this.g.mode !== "math" || id === "tenWheel" || id === "tenGlove") &&
+        this.g.mode !== "math" &&
         this.run.heard.includes(id) &&
         !nextCue(id) &&
         !rescueNext(id) &&
@@ -647,10 +647,6 @@ export class Journey {
       step, move, r.session, r.seed, r.lastAlone, r.mathAttempts,
     );
     r.task = t;
-    if (step === 1 || step === 2) {
-      const ten = step === 1 ? "tenWheel" : "tenGlove";
-      r.heard = r.heard.filter(id => id !== ten);
-    }
     if (!r.keypadShown) {
       t.queued!.push("answerHow");
       r.keypadShown = true;
@@ -719,6 +715,7 @@ export class Journey {
     }
     const [cmd, val] = action.split(":");
     const n = Number(val);
+    const fullPile = cmd === "pile" && t.moved.length === learn.shape(t).need;
     const before = t.prompt;
     const submissions = t.responses.length;
     let announce = false;
@@ -789,13 +786,13 @@ export class Journey {
     g.line = t.prompt as Line;
     g.ui.render();
     if (pref.motion && announce && (cmd === "spark" || cmd === "pile") &&
-      (t.prompt === "gateExtra2" || t.prompt === "extra")) {
+      (fullPile || t.prompt === "gateExtra2" || t.prompt === "extra")) {
       document.querySelector<HTMLElement>(`[data-act="${action}"]`)?.animate?.(
         [{ transform: "translateY(0)" }, { transform: "translateY(-16px)" }, { transform: "translateY(0)" }],
         { duration: 380, easing: "ease-out" },
       );
     }
-    if (reannounce && cmd !== "back") {
+    if (reannounce) {
       g.ui.announce(g.line);
       this.first(g.line);
     }

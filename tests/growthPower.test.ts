@@ -1,5 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { aimBrack, aimCreek, moveDamage, resolve, start, startCreek, switchBrack } from "../src/battle";
+import { layout } from "../src/creek";
+import { creek } from "../src/outing";
 import { createExpedition } from "../src/expedition";
 import { growthBonus, type Growth } from "../src/growth";
 import * as guardian from "../src/guardian";
@@ -68,6 +70,17 @@ it("switches Millbrook's field sprite and HUD together when Pebble grows", async
     }
     expect(ui.hud()).toContain("Ranger and Stoneback");
     expect(ui.hud()).toContain('src="longway/turtle"');
+    g.fight = { ...start(true, 0, "turtle"), round: 1, aimed: true };
+    expect(ui.gatePlans()).toContain('src="longway/turtle"');
+    Object.assign(j.run, { creek: { tiles: layout(false) } });
+    expect(creek(g, "")).toContain('class="walkPet" draggable="false" src="longway/turtle"');
+    Object.assign(j.run, { walkWith: "pup" });
+    expect(creek(g, "")).toContain('class="walkPet" draggable="false" src="pup"');
+    g.place = vi.fn();
+    g.objects = { pup: {} };
+    g.graph = { fillStyle: vi.fn().mockReturnThis(), fillCircle: vi.fn() };
+    g.landmarks(0);
+    expect(g.place).toHaveBeenCalledWith(g.objects.pup, expect.anything(), "longway/turtle", false, 0, 1.2);
   } finally {
     vi.unstubAllGlobals();
   }

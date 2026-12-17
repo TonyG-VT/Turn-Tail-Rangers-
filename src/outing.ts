@@ -82,7 +82,7 @@ export function creek(g: Millbrook, voice: string) {
     .join("");
   return `<div class="river" style="--bg:url(${image("creek")})">
  <div class="promptBar">${pic("compass")}<div><b>Willow Creek</b><div role="status">${lines[g.line]}</div></div>${voice}</div>
- <div class="boardGrid">${cells}<div class="crossWalker" aria-hidden="true">${avatar(r)}${pic(r.walkWith || r.starter, "walkPet")}${pic("runbun", "walkBun")}</div></div>
+ <div class="boardGrid">${cells}<div class="crossWalker" aria-hidden="true">${avatar(r)}${pic(growthArt(r.walkWith || r.starter, r), "walkPet")}${pic("runbun", "walkBun")}</div></div>
  <div class="riverActions">${r.done && r.reeds ? button("brook:pool", "Swimmer’s pool") : ""}${r.done ? button("lodge", "Back to Lodge") : ""}${button("clue", "Hint")}${button("rewind", "Reset")}${paths.has(0) && !r.bunny ? button("befriend", "Meet Dandelion", "gold") : ""}${paths.has(3) && !r.done ? button("cross", "Cross to the mill", "gold") : ""}</div></div>`;
 }
 export function club(g: Millbrook, voice: string) {

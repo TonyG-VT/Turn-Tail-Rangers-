@@ -101,6 +101,24 @@ it("reveals the bell only after a bounce, with no blocked-hit spoilers even befo
   );
 });
 
+it("explains Pounce as soon as it appears and caps its hit at the bell's remaining hearts", () => {
+  const revealed = bounce(fresh());
+  expect(plan(revealed)).toContain("Pounce<small>The bell loses 3 ♥");
+  expect(plan({ ...revealed, bell: 1 })).toContain("Pounce<small>The bell loses 1 ♥");
+  expect(plan(pounce(revealed).next)).toContain("Pounce<small>Already used");
+  expect(plan(flip(open(fresh()), "spring"))).toContain("Pounce<small>The bell's already down");
+});
+
+it("explains the charge limit on Nip and the numbered preview after Strike", () => {
+  const f = { ...open(fresh()), enemy: 12, refillPaused: true };
+  expect(pair(f).next.enemy).toBe(10);
+  expect(plan(f, { hero: "strike" })).toContain("Nip<small>Brack keeps 10 ♥ for his charge.");
+  const ready = plan(f, { hero: "strike", buddy: "bite" });
+  expect(ready).toContain("1: Brack loses 2 ♥   2: Brack keeps 10 ♥ for his charge.");
+  expect(ready).not.toContain("Brack loses 0");
+  expect(plan(f, { hero: "snack" })).toContain("Nip<small>Brack loses 1 ♥");
+});
+
 it("keeps the current threat at 15 hearts until a full plan, and only warns after the scrape", () => {
   const full = flip(open(fresh("shell")), "spring");
   expect(plan(full)).toContain("Brack's next hit: 1 ♥");
@@ -256,6 +274,7 @@ for (const pin of [undefined, "shell"] as const) {
     expect(again).toMatchObject({ bounces: 1, bell: 9, hp: 10 });
     expect(plan(again)).toContain('data-act="target:bell"');
     expect(plan(again)).toContain('data-act="flame"');
+    expect(plan(again)).toContain("Pounce<small>The bell loses 3 ♥");
     expect(pounce(again).next).toMatchObject({ bell: 6, enemy: 24 });
     expect(bounce(again).hp).toBe(pin ? 10 : 8);
   });

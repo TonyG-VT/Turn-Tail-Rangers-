@@ -14,6 +14,7 @@ it("lets the last pad finish and stops the track before replay", () => {
 });
 
 it("embeds the opening, train and only requested dialogue in the one-file game", () => {
+  expect(readdirSync("public/music").filter(name => name.endsWith(".ogg"))).toEqual([]);
   const audio = packedAudio({ story: true });
   const tracks = readdirSync("public/opening")
     .filter((name) => name.endsWith(".mp3"))

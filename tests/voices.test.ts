@@ -65,6 +65,7 @@ const dialogue = {
 // Keep checking the archived takes of replaced recordings
 // against the original fingerprints alongside all the unchanged recordings.
 const archived = new Map([
+  ["path.mp3", "b9c/"],
   ["pin.mp3", "b9c/"],
   ["meet.mp3", "b7/"],
   ["bell.mp3", "b7/"],
@@ -269,6 +270,7 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    path: "1a42611bc2d32a7a5ad34e095c1998f3687474ff06e42ab1dd3879541d5ee2c2",
     lostDrop: "a7eea7fe922aacde422769bcfb7a9844c501d72ee591003dd6121b4beb066314",
     shellOne: "e6ffdaf24e675e21e9494255a7f0d34f190dd7c5fc2356dcd32fb63345a70472",
     shellSave: "7ac66c724b9334c82eed6ad9a0400cd719157a48ff6ff57175a7fba538128de4",

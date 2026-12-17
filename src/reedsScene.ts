@@ -355,7 +355,7 @@ function die(face: number) {
     }).join("")}</div></div>`;
 }
 
-function gear(run: Run, r: Reeds) {
+function gear(run: Run, r: Reeds, cue?: Line) {
   const worn = r.worn === "shell";
   const stage = `<div class="pinPanel paperPanel">
     <h2>Shell pin</h2>
@@ -363,7 +363,7 @@ function gear(run: Run, r: Reeds) {
       ${pinPortrait(pic(hero(run)), worn)}
       <div class="pinLesson">
         ${worn ? "<b>You're wearing it ✓</b>" : pinArt("shell")}
-        <span>${lines.pinShell}</span>
+        ${cue === "pinShell" ? hearts(2, 2) : `<span>${lines.pinShell}</span>`}
       </div>
     </div>
   </div>`;
@@ -405,7 +405,7 @@ export function reedsScene(
       [stage, controls] = fight(run, r, result?.next ?? f!, result);
       break;
     case "pins":
-      [stage, controls] = gear(run, r);
+      [stage, controls] = gear(run, r, cue);
       break;
     case "fixed":
     case "pool":

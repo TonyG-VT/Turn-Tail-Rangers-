@@ -120,6 +120,7 @@ const added = new Set([
   "reedJump.mp3",
   "reedLunge.mp3",
   "reedRun.mp3",
+  "reedRoll.mp3",
   "reedAway.mp3",
   "reedCaught.mp3",
   "reedHeal.mp3",
@@ -290,7 +291,8 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     pin: "d860828a91b644965795ccc7b7a77551595c93b7a634c73f7f87931a76a73946",
     reedAway: "2aa3e69f7655ebf1858d4b8f0753767f9d4fbc5c19dc74e69d7c339fcc63a941",
     reedCaught: "6a172c4f7f27d83a14a3558c65c3daccea807d7dde9fa032c885da60368452dc",
-    reedRun: "886733240b8b306a55661c95851d3454800756f2b57f43d60d20cb4ab0d91d46",
+    reedRun: "daab3ad0d0105697d243ab440d46276c043ff3eb1f3403925fd19c2717313f9a",
+    reedRoll: "886733240b8b306a55661c95851d3454800756f2b57f43d60d20cb4ab0d91d46",
     reedHeal:
       "1a9efa346a359b3ececdf008e402dc7a86348ef9c17ceb65095312c2b365feff",
     reedFirst:

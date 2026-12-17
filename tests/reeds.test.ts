@@ -47,7 +47,7 @@ it.each([4, 5, 6])("a forced %i lands, then escapes with no free pin", (die) => 
   for (const decision of [fight, play(fight, "swimmer", ...pair, "leaf", "strike")]) {
     const roll = atCreek(decision, "run", "turtle", 8, die);
     expect(roll).toMatchObject({ phase: "roll", die, rolls: 1 });
-    expect(creekLine(roll)).toBe("reedRun");
+    expect(creekLine(roll)).toBe("reedRoll");
     expect(creekLine(roll, 1)).toBe("reedAway");
     expect(play(roll, "go", "run", "guard")).toBe(roll);
     const r = play(structuredClone(roll), "arrive");

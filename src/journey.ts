@@ -195,6 +195,10 @@ export class Journey {
     const pin = wear ? "shell" : undefined;
     if (!r || !this.canChangePin() || r.worn === pin) return false;
     r.worn = pin;
+    if (this.run.page === "creek" && r.phase === "pins") {
+      this.queuedCreekLine = undefined;
+      this.creekCue = this.g.line = wear ? "pinWear" : "pinShell";
+    }
     sound.fx("equip");
     this.save();
     return true;
@@ -889,10 +893,9 @@ export class Journey {
       old &&
       g.mode === "scene" &&
       this.run.page === "creek" &&
-      ((state.phase === "roll" && this.creekCue === "reedRun") ||
-        (creekLine(old) === cue &&
-          (old.phase === state.phase ||
-            (old.phase === "pool" && state.phase === "book"))))
+      creekLine(old) === cue &&
+      (old.phase === state.phase ||
+        (old.phase === "pool" && state.phase === "book"))
     ) {
       // Aiming or selecting a move must not restart the pair of prompts.
       g.ui.render();

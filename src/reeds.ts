@@ -104,7 +104,7 @@ export function creekLine(r: Reeds, progress = 0) {
       if (r.reply?.healed) return "reedFirst";
       return r.fight?.round === 1 ? "reedLunge" : "again";
     case "roll":
-      if (progress < landBeat) return "reedRun";
+      if (progress < landBeat) return "reedRoll";
       return r.die! >= 4 ? "reedAway" : "reedCaught";
     case "reply":
       if (progress >= healBeat && r.reply?.healed === 3) return "reedHeal";

@@ -1655,6 +1655,14 @@ h2 {
   top: 2vh;
   left: 2vw;
 }
+@media (min-width: 750px) {
+  .sheet:has(.packShell) {
+    width: min(720px, 93vw);
+  }
+  .inventory:has(.packShell) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
 @media (max-width: 560px) {
   .inventory > .packShell {
     flex-wrap: wrap;

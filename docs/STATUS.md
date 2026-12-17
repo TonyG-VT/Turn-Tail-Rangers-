@@ -1,30 +1,34 @@
 # Turntail Rangers: status
 
-Updated 15 Dec 2026, 9:40 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
+Updated 16 Dec 2026, 10:10 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
 
 ## Where things stand
 
-- **Paused** a little before 9:39 PM at the owner's word, relayed by the WildSky Director thread: "Pause everything at a good stopping point and make sure to not lose any progress / We will be switching to a new account shortly with more room." Jobs already running on Codex and Gemini finish on their own and save their files; nothing new starts; nothing was deleted. The exact next step for each is in `docs/lead/LEAD-STATE.md` ("PAUSED").
-- **Lead:** Claude took over from Codex on 15 Dec 2026 at the owner's request (`docs/DECISIONS.md`).
-- **The game:** build B1c on `main` (`docs/BUILDS.md`): Codex's handoff plus M0's seven demo-risk fixes, the layout fixes for the three regressions those caused (B1b), and the owner's crystal notes and the opening's shape (B1c). 78 tests pass and `main` rebuilds B1c byte for byte.
-- **On the web:** B1c is live at https://turntail-rangers.netlify.app since 5:52 PM (the owner's 5:17 PM request, for their boss), behind a loading screen that saves the game once per device. No sign-in; noindex (`deploy/netlify/README.md`). The list of what's coming that went with it: `docs/lead/2026-12-15-whats-coming.md`.
-- **GitHub:** the owner's private repo TonyG-VT/Turn-Tail-Rangers-, branch `main`, last pushed 4:28 PM at the owner's "Yes, push it" (commit `f690571`). Later commits are on this Mac only until the owner says to push.
-- **Lead's own play:** about an hour on 15 Dec: the whole Millbrook story to Eastbank, a railway ride, adventures 3, 12 and 17, one full lesson, a mixed review and the learning report (`docs/lead/2026-12-15-firsthand-play.md`).
-- **Verdict in one line:** beautiful painted places and an honest, careful learning engine, but the play is mostly walking between full-screen question windows, characters don't animate, and the 18 later places share one template. A child would likely enjoy the first visit and has few reasons to come back.
-- **AI team, first round:** done 5:24 PM (`~/ai-runs/turntail/takeover-review-2026-12-15/final/`): Crumb's rescue first, the glove's power before the math, Brack as a real boss, friends that change a return trip, a full check of every Grade 1 problem. Not approved yet: it feeds the second round.
-- **AI team, second round (creature RPG):** running since 5:13 PM (`~/ai-runs/turntail/rpg-core-2026-12-15/`) on the owner's 4:46, 4:54, 4:57 and 6:44 PM words (more variety of tasks and places; gear, loot and power-ups). The join was written at 8:24 PM, three red teams on other AIs all said it needs fixes, and the final answer was being written at the pause (its main files done, its picture list not yet). The pictures wait until after the pause.
+- **Paused** at about 9:59 PM, 16 Dec, at the owner's word: "Pause everything and save all the work so we don't lose anything. We need to switch to a new account." The resume steps are in `docs/lead/LEAD-STATE.md`, "PAUSED".
+- **The goal now** (owner, 16 Dec, about 4:55 PM): a complete, playable first 15 minutes, live on Netlify by 9:00 AM, 17 Dec.
+- **The story** (owner, "Yes, change the story", 16 Dec, about 4:57 AM): the whole game is Crumb's trip home to his mom, and Brack is the final boss. Chapter one is "The Bridge That Barked". The story file is `~/ai-runs/turntail/story-fix4-2026-12-16/STORY.md`.
+- **Chapter one** is built on branch `ch1-demo` (worktree `~/Code/nerdy-games/.helpers/turntail-ch1-demo`), not merged into `main` yet:
+  - **B9b** (commit `1b6aec1`): the whole chapter, about 15 minutes, from the title to the train and the first look at Eastbank. Astra's final check (9:19 PM) found one must and 11 smaller points, so B9b was held. The must: a friend the child grows turns little again at Eastbank.
+  - **B9c** (commits `8286d7d` and `36bce59`, frozen 9:41 PM): B9b with all 12 points fixed. Tests, the build, the lints and the route runs pass. Its two whole-chapter films and its check were next when the pause came.
+- **On the web:** B3 has been live since 4:12 AM, 16 Dec: the opening with Brack and Crumb's fall. B9b is uploaded as an unpublished draft. B9c's upload folder is ready on this Mac.
+- **GitHub:** `main` was last pushed 15 Dec at 4:28 PM (`f690571`). Everything since is on this Mac only, until the owner says to push.
+- **The owner's rules in force (16 Dec):**
+  - one round of checks and fixes per piece, then the owner decides;
+  - the owner sees the real films and pictures;
+  - hourly updates;
+  - nothing on the API key.
 
 ## Next
 
-1. **The new opening:** fix round 4 built B2e (done 9:14 PM); it passed the lead's own frame checks, and two fresh blind reviews (Codex and Gemini) have been running since 9:19 PM. If they pass: merge it into `main` as B2, put it on Netlify (the owner's standing word since about 9:00 PM: "Send the finished updates to netlify whenever they are ready, so my CTO always has the latest version") and send the owner the film. If not: one narrow fix round on the confirmed points.
-2. **Voices:** the owner kept Nell, Pip (Esha), Otto (Walter) and Tess (a new designed voice, 9:22 PM onward); the creature friends make only their sounds, no words (8:35 PM). Next: put those four into the next build, each line checked in place. The narrator's voice is the owner's choice between a few voices; the other people (Mara, Gus, Reed, Tilly, Juniper) come one at a time.
-3. **The creature RPG round:** after the final, its pictures and their check, the lead's own checks, then one plan to the owner, one question per box.
-4. **Place music:** themes for 17 places are ready for the owner to hear one place at a time, when they want (asked 5:16 PM).
-5. Pushing the commits made since `f690571` waits for the owner's OK.
+1. At the owner's word to resume, the fix job records B9c's two films, the one step left. Then one check on Gemini.
+2. Publish B9c to Netlify and send the owner both films. The fallback for 9 AM: if B9c isn't checked by about 6 AM, B9b's draft goes live.
+3. Merge `ch1-demo` into `main`, and add the chapter-one builds' play notes to `docs/BUILDS.md`.
+4. Chapter two (Eastbank, "The Runaway Mine Carts") isn't built yet. After the train, the game still shows Codex's original Eastbank.
+5. Pushing to GitHub waits for the owner's OK.
 
 ## Blocked
 
-Nothing.
+Paused for the owner's account switch.
 
 ## Where everything is
 

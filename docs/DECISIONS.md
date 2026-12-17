@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 10:04 PM: pause everything to switch accounts (owner, in the Claude app)
+
+> Pause everything and save all the work so we don't lose anything. We need to switch to a new account.
+
+The same words reached the WildSky demo lead at about 9:58 PM, and it turned on the studio's PAUSE switch then.
+
+Claude's note: the B9c fix job's session ended at a safe point at 9:59 PM, and its starter is held until the switch is off. The lead stopped its own waiter and hourly check, and wrote where everything stands, with the resume steps, in `docs/lead/LEAD-STATE.md` ("PAUSED"). Nothing was deleted or pushed.
+
 ### 16 Dec 2026, about 7:00 PM: "Pick your Ranger" sounds like "Pick your Ranga" (owner, in the Claude app)
 
 Typed after the lead's 6:55 PM message about the three fix checks:

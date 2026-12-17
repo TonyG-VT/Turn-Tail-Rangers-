@@ -1,6 +1,48 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 16 Dec 2026, 9:22 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 16 Dec 2026, 10:10 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+
+## PAUSED about 9:59 PM, 16 Dec (the owner's word, to switch accounts)
+- **The owner's words**, to the WildSky demo lead at about 9:58 PM and to this thread at about 10:04 PM: "Pause everything and save all the work so we don't lose anything. We need to switch to a new account."
+- **The studio's PAUSE switch** (`~/ai-runs/studio/PAUSE`) was turned on by the demo lead [e30014] at 9:58 PM. Its note says to remove it only at the owner's word to resume.
+- **The B9c fix job** (`/Users/tony.guillaro/ai-runs/turntail/ch1-demo-fix-2026-12-16`, PIECE=turntail/ch1-demo, Codex 2):
+  - Its guard ended the session at a safe point at 9:59:19 PM (GUARD.md), just as the wide film was starting. Its starter (pid 25607) is held: stopped, not ended. Its guard (pid 25756) is watching, and nothing else of the job runs.
+  - When the switch is off, the starter starts a fresh session from PROGRESS.md. That's no new launch, so no new round.
+  - Done before the pause:
+    - All 12 of Astra's points fixed: commits `8286d7d` and `36bce59` on ch1-demo. 325 tests, the build, the lints and voice-caption-sync pass. Three new narrator recordings; no ElevenLabs credits used.
+    - **B9c frozen at 9:41 PM:** `/Users/tony.guillaro/Code/nerdy-games/.helpers/turntail-ch1-demo/builds/b9c-ch1-demo/`, sha256 `e39726905e47f2ed1af01aeb98e3479d3ac97bb7f521a14184b95dacc05b0742`, 83,078,675 bytes.
+    - Full-size stills for all 12 fixes in the job folder.
+    - Route runs to Eastbank with no page errors: grown Pebble and grown Sizzle, both sizes.
+    - `~/ai-runs/turntail/netlify/site-b9c/` made. Its served tests passed in Chromium and WebKit.
+    - A first HANDOVER.md.
+  - Left: the two whole-chapter films (wide, then upright) with their shake and loudness checks, then the final notes and done.json.
+- **Stopped in this thread:** the waiter on the fix job's ENDED (byfsfn8fe) and the hourly check (cron 1d404cdf). The hourly check's exact words and schedule are in `docs/lead/hourly-check.md`.
+- **Saved:**
+  - All 14 Turntail worktrees: no unsaved changes. This checkout's notes are committed.
+  - Frozen builds stay in each worktree's `builds/`, kept out of git. B9b and B9c are in `/Users/tony.guillaro/Code/nerdy-games/.helpers/turntail-ch1-demo/builds/`.
+  - The lead's scratch files are copied to `~/ai-runs/turntail/lead-scratch-2026-12-16/`. Its reusable helpers (`compare_draft.py`, `hourly_note.py`, `make_astra_check.py`) are in `~/ai-runs/turntail/tools/`.
+  - Nothing pushed to GitHub since `f690571`: that needs the owner's OK. Only main goes up, and ch1-demo isn't merged.
+- **Netlify:** live is still B3 (deploy `6b2255920d50422438e105e8`). B9b sits as an unpublished draft (`6b233fbf7cbe8890a54ca7be`), held because Astra's check found a must.
+- **RESUME STEPS**, only after the owner says to resume:
+  1. The owner's word turns the studio's PAUSE off (the file is removed). Check that `/Users/tony.guillaro/ai-runs/turntail/ch1-demo-fix-2026-12-16/GUARD.md` says the starter carries on, and that start.log shows a new session.
+  2. Re-create the hourly check with CronCreate from `docs/lead/hourly-check.md`.
+  3. Start a background waiter on the job folder's ENDED.
+  4. If the starter is gone (`ps -p 25607`, for example after a restart):
+     - relaunch the same folder: `PIECE=turntail/ch1-demo /usr/bin/python3 -I ~/ai-runs/turntail/tools/guarded_start.py /Users/tony.guillaro/ai-runs/turntail/ch1-demo-fix-2026-12-16 codex 2 --cwd /Users/tony.guillaro/Code/nerdy-games/.helpers/turntail-ch1-demo --add-dir /Users/tony.guillaro/ai-runs/turntail/ch1-demo-fix-2026-12-16 --add-dir /Users/tony.guillaro/ai-runs/turntail/netlify`;
+     - if the guard refuses it over the round cap, tell the owner. It's the same try resumed.
+  5. When the job ends:
+     - look at both films and the stills yourself;
+     - start ONE check on Gemini: `CHECK=turntail/ch1-demo`, made with `make_check.py ch1-demo-fixcheck-2026-12-16 ch1-demo-fix-2026-12-16 /Users/tony.guillaro/Code/nerdy-games/.helpers/turntail-ch1-demo /Users/tony.guillaro/Code/nerdy-games/.helpers/turntail-ch1-demo/builds/b9c-ch1-demo 1b6aec1..ch1-demo ...`, focused on the 12 points of `/Users/tony.guillaro/ai-runs/turntail/ch1-demo-fix-2026-12-16/CHECK.md`. Tell Gemini to say what it hears before it uses any tool.
+  6. Publish B9c by `deploy/netlify/README.md`:
+     - a new draft from site-b9c, then publish it;
+     - compare with `netlify api listSiteFiles` and `~/ai-runs/turntail/tools/compare_draft.py`;
+     - add the Deploys rows;
+     - tell the owner, with both films.
+  7. Fallback for the 9:00 AM deadline (17 Dec): if B9c isn't checked by about 6 AM:
+     - publish B9b's draft (`restoreSiteDeploy` with `6b233fbf7cbe8890a54ca7be`);
+     - compare the files;
+     - tell the owner what it still has wrong.
+- **Unanswered owner question:** "Does the AFTER recording say "Ranger" now?" Astra's blind listen rated the new take 5 of 5, and the fix is in B9b and B9c.
 
 ## The owner's ask (15 Dec, 11:47 AM)
 Take over Turntail Rangers. Read the Codex handoff, inspect, personally play, independently assess, then present: 1 product vision, 2 independent assessment, 3 what's really complete, 4 what's incomplete or below bar, 5 roadmap, 6 production and PM structure, 7 highest-priority next playable milestone. Then take ownership within approved scope. They invoked /ai-team and /team-round and created the private repo TonyG-VT/Turn-Tail-Rangers- (empty). Full words: `docs/DECISIONS.md`.

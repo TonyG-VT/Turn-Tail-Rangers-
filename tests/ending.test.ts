@@ -21,7 +21,7 @@ import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
 import { load, save } from "../src/saves";
 import { gateRefill, rescueTask } from "../src/learning";
-import { board, story } from "../src/screens";
+import { board, report, story } from "../src/screens";
 import { preferences, sound } from "../src/sound";
 import lines from "../src/lines.json";
 import type { Millbrook } from "../src/main";
@@ -2244,4 +2244,24 @@ it("gives the next lift help after two misses before a quick third answer, even 
     help: ["helpFillWheel", "helpCountOn"],
     outcome: "solved",
   });
+});
+
+it("reports missed Gate asks and counts help on the open one exactly once", () => {
+  const g = plaza();
+  g.j.jump("split");
+  for (const id of ["digit:0", "check", "guard", "mirror", "tip"])
+    g.act(id);
+  const current = report(g);
+  expect(current).toContain("1 attempt · 0 solved");
+  expect(current).toContain("7 + ? = 10 · Missed · M1");
+  expect(current).toContain("In progress · 8 + ? = 10 · 1 hint.");
+  expect(current).toContain("0 assisted · 1 hint</h3>");
+  expect(current).not.toContain("Play a charge");
+  g.act("digit:2");
+  g.act("check");
+  const solved = report(g);
+  expect(solved).toContain("2 attempts · 1 solved");
+  expect(solved).toContain("8 + 2 = 10 · M1");
+  expect(solved).toContain("1 assisted · 1 hint</h3>");
+  expect(solved).not.toContain("In progress");
 });

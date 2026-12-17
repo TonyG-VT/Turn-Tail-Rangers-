@@ -16,6 +16,17 @@ export function pinPortrait(ranger: string, worn: boolean) {
   return `<span class="pinPortrait">${ranger}${worn ? pinArt("shell") : ""}</span>`;
 }
 
+// Both Packs show the same action for the saved equipment.
+export function shellCard(r: Reeds) {
+  const worn = r.worn === "shell";
+  return {
+    worn,
+    action: worn ? "shell:remove" : "shell:wear",
+    label: worn ? "Take it off" : "Put it on",
+    status: worn ? "You're wearing it ✓" : "In your pack",
+  };
+}
+
 export function creekRewards(
   r: Reeds | undefined,
   pic: (id: string) => string,
@@ -34,15 +45,15 @@ export function creekRewards(
         : "")
     );
   }
-  const worn = r.worn === "shell";
+  const { worn, action, label, status } = shellCard(r);
   const toggle = canChange
-    ? `<button class="${worn ? "sub" : "gold"}" data-act="shell:${worn ? "remove" : "wear"}">${worn ? "Take it off" : "Put it on"}</button>`
+    ? `<button class="${worn ? "sub" : "gold"}" data-act="${action}">${label}</button>`
     : "";
   return (
     (r.pins
       ? `<div class="packShell">${pinPortrait(pic("hab"[skin] + "0"), worn)}
         ${pinArt("shell")}<span><b>Shell pin</b>
-        <strong>${worn ? "You're wearing it ✓" : "In your pack"}</strong>
+        <strong>${status}</strong>
         <small>${lines.pinShell}</small></span>${toggle}</div>`
       : "") +
     (r.invited

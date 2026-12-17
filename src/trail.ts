@@ -1,3 +1,4 @@
+import { pinArt, shellCard } from "./pins";
 import { trailMusic } from "./music";
 import { farTail } from "./longwayCreek";
 import { growthArt, growthName } from "./growth";
@@ -1403,6 +1404,11 @@ export class Trail {
       this.speak(this.readText, false);
       return;
     }
+    if (id === "shell" && this.popup === "menu") {
+      if ((val === "wear" || val === "remove") && this.g.j.setShellPin(val === "wear"))
+        this.draw();
+      return;
+    }
     if (id === "grow" && this.popup === "menu") {
       if (playPackGrowth(this.g)) this.draw();
       return;
@@ -1807,6 +1813,15 @@ export class Trail {
  ${btn("index", "All 357 references")}</div>`,
     );
   }
+  private pinCard() {
+    if (!this.r.reeds?.pins) return "";
+    const card = shellCard(this.r.reeds);
+    const button = this.g.j.canChangePin()
+      ? btn(card.action, card.label, card.worn ? "" : "primary")
+      : "";
+    return `<div class="xentry">${pinArt("shell")}<span><b>Shell pin</b>
+      <small>${card.status}</small><small>${lines.pinShell}</small></span>${button}</div>`;
+  }
   private friendCard() {
     if (!this.r.done) return "";
     const card = starterCard(this.g);
@@ -1913,7 +1928,7 @@ export class Trail {
       default:
         return panel(
           "Ranger pack",
-          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(growthArt(s.pet, this.r))}</div>${this.friendCard()}<div class="xgear">${[
+          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(growthArt(s.pet, this.r))}</div>${this.friendCard()}${this.pinCard()}<div class="xgear">${[
             this.g.glove ? "glove" : "",
             this.g.jacket ? "jacket" : "",
             this.r.recruit ? "pup" : "",

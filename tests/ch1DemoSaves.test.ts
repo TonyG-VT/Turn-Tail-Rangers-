@@ -369,3 +369,35 @@ it("continues the first walk saved by frozen B9c (36bce59) after choosing Whisk"
   expect(g.area).toBe("village");
   expect(g.j.run.seed).toBe(checkpoints.B9c.run.seed);
 });
+
+it("keeps Grow and shell controls together in both Packs between fights", async () => {
+  const { g } = await resume("B6");
+  g.act("brook:wear");
+  const r = g.j.run;
+  Object.assign(r, { page: "home", done: true, safe: true, lifted: true, starter: "turtle" });
+  g.jacket = true;
+  const { Trail } = await import("../src/trail");
+  const trail = Object.assign(Object.create(Trail.prototype), {
+    g, popup: "menu", lock: 0, timer: 0, draw: vi.fn(),
+  });
+  expect(trail.menuHTML()).toContain('data-x="grow"');
+  expect(trail.menuHTML()).toContain('data-x="shell:remove"');
+  trail.act("shell:remove");
+  expect(r.reeds?.worn).toBeUndefined();
+  expect(trail.menuHTML()).toContain('data-x="shell:wear"');
+  trail.act("shell:wear");
+  expect(r.reeds?.worn).toBe("shell");
+  const { Interface } = await import("../src/interface");
+  const pack = Object.assign(Object.create(Interface.prototype), { g });
+  const modal = { innerHTML: "", querySelector: () => null };
+  Object.assign(document, {
+    getElementById: (id: string) => id === "modal" ? modal : {},
+    createElementNS: () => ({ setAttribute() {}, appendChild() {}, outerHTML: "<svg/>" }),
+  });
+  pack.dialog("bag");
+  expect(modal.innerHTML).toContain('data-act="grow"');
+  expect(modal.innerHTML).toContain('data-act="shell:remove"');
+  pack.click("shell:remove");
+  expect(trail.menuHTML()).toContain('data-x="shell:wear"');
+  expect(trail.menuHTML()).toContain('data-x="grow"');
+});

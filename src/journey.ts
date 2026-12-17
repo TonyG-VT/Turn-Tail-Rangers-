@@ -185,7 +185,7 @@ export class Journey {
   }
   canChangePin() {
     const { page, reeds } = this.run;
-    if (!reeds?.pins || this.g.inFight || page === "duel") return false;
+    if (!reeds?.pins || this.g.inFight || page === "duel" || this.run.expedition?.clash) return false;
     // The reeds encounter runs on the creek page, outside g.inFight.
     return (
       page !== "creek" ||

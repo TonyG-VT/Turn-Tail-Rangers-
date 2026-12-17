@@ -246,3 +246,11 @@ it.each(["Gate", "lift"])("plays through the %s board in the scene update", asyn
   tick();
   expect(sound.step).toHaveBeenCalledTimes(4);
 });
+
+it("continues the first walk saved by frozen B9c (36bce59) after choosing Whisk", async () => {
+  const { g } = await resume("B9c");
+  expect(g.mode).toBe("roam");
+  expect(g.j.run).toMatchObject({ skin: 2, starter: "bat", done: false });
+  expect(g.area).toBe("village");
+  expect(g.j.run.seed).toBe(checkpoints.B9c.run.seed);
+});

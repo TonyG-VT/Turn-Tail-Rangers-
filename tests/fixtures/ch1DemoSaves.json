@@ -1004,5 +1004,83 @@
       "mirrored": false
     },
     "seen": []
+  },
+  "B9c": {
+    "schema": 3,
+    "id": "home",
+    "time": 1797493611408,
+    "run": {
+      "session": "mxr99v40-i2uz1q",
+      "page": "starter",
+      "skin": 2,
+      "starter": "bat",
+      "name": "Crumb",
+      "ready": false,
+      "warm": [],
+      "level": 1,
+      "seed": 76884,
+      "rows": [],
+      "heard": [
+        "ranger",
+        "starter",
+        "bat",
+        "start"
+      ],
+      "history": [],
+      "region": 1,
+      "lifted": false,
+      "recruit": false,
+      "millHp": 10,
+      "safe": false,
+      "open": false,
+      "done": false
+    },
+    "data": {
+      "area": "village",
+      "avatar": {
+        "x": 512,
+        "z": 641
+      },
+      "pet": {
+        "x": 582,
+        "z": 662
+      },
+      "mode": "roam",
+      "line": "start",
+      "stage": 0,
+      "fight": {
+        "max": 8,
+        "hp": 8,
+        "enemy": 18,
+        "shield": 0,
+        "round": 0,
+        "snack": true,
+        "leap": false,
+        "boss": false,
+        "bell": 0,
+        "aimBell": false,
+        "friend": "fox",
+        "switched": false,
+        "reflected": false,
+        "aimed": false,
+        "charm": false
+      },
+      "inFight": false,
+      "glove": false,
+      "store": false,
+      "charm": false,
+      "gateReady": false,
+      "secret": false,
+      "berry": false,
+      "dock": false,
+      "jacket": false,
+      "wins": 0,
+      "losses": 0,
+      "cleared": false,
+      "hint": true,
+      "assisted": false,
+      "mirrored": false
+    },
+    "seen": []
   }
 }

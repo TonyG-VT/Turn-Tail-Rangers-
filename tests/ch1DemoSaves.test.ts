@@ -193,3 +193,56 @@ it("B4c ending fix resumes the departing train and opens Eastbank", async () => 
   expect(g.trail.start).toHaveBeenCalledWith("east");
   expect(g.j.run).toMatchObject({ page: "home", done: true });
 });
+
+it("changes Brack's recording only when starting another try", async () => {
+  const { g } = await resume("B7");
+  const { millbrookMusic } = await import("../src/music");
+  expect(millbrookMusic(g)).toBe("boss");
+  for (const next of ["boss-2", "boss"]) {
+    const before = millbrookMusic(g);
+    g.fight.outcome = "lost";
+    g.mode = "lost";
+    expect(millbrookMusic(g)).toBe(before);
+    g.act("retry");
+    expect(g.mode).toBe("plan");
+    expect(millbrookMusic(g)).toBe(next);
+    g.j.ask(2, "mirror");
+    expect(g.mode).toBe("math");
+    expect(millbrookMusic(g)).toBe(next);
+  }
+});
+
+it.each(["Gate", "lift"])("plays through the %s board in the scene update", async (place) => {
+  const gate = place === "Gate";
+  const { g } = await resume(gate ? "B5b" : "B7b");
+  const { sound } = await import("../src/sound");
+  vi.mocked(sound.step).mockClear();
+  Object.assign(g.ui, { rescueCanvas: {}, follow: vi.fn(), number: vi.fn() });
+  g.sparks = vi.fn();
+  const tick = () => {
+    g.update(0, 16);
+    expect(sound.step).toHaveBeenLastCalledWith(gate ? "battle-2" : "field");
+  };
+  if (gate) {
+    g.fight.round = 2;
+    g.show("choose", "choosePower");
+  }
+  tick();
+  if (gate) g.act("mirror");
+  else g.advanceCue();
+  expect(g.mode).toBe("math");
+  tick();
+  g.act("spark:0");
+  g.act("spark:1");
+  if (gate) g.act("spark:2");
+  else {
+    g.act("digit:1");
+    g.act("digit:3");
+  }
+  tick();
+  g.act("check");
+  if (!gate) g.act("releasePower");
+  expect(g.mode).toBe(gate ? "plan" : "scene");
+  tick();
+  expect(sound.step).toHaveBeenCalledTimes(4);
+});

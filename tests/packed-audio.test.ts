@@ -25,11 +25,23 @@ it("embeds the opening, train and only requested dialogue in the one-file game",
     "music",
   ]);
   expect(Object.keys(audio).sort()).toEqual(
-    [...tracks, "snd/story.mp3", "snd/trainOut.mp3"].sort(),
+    [
+      ...tracks,
+      "snd/story.mp3",
+      "snd/trainOut.mp3",
+      "music/field.ogg",
+      "music/battle-2.ogg",
+      "music/boss.ogg",
+      "music/boss-2.ogg",
+      "music/rail-2.ogg",
+      "music/depths-2.ogg",
+    ].sort(),
   );
   for (const file of Object.keys(audio)) {
     const [type, bytes] = audio[file].split(",");
-    expect(type).toBe("data:audio/mpeg;base64");
+    expect(type).toBe(
+      file.endsWith(".ogg") ? "data:audio/ogg;base64" : "data:audio/mpeg;base64",
+    );
     expect(bytes.length).toBeGreaterThan(0);
     expect(bytes).toBe(readFileSync("public/" + file, "base64"));
   }

@@ -1,3 +1,4 @@
+import { trailMusic } from "./music";
 import { farTail } from "./longwayCreek";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
@@ -767,7 +768,7 @@ export class Trail {
       if (this.swipe) speechSynthesis.cancel();
       this.swipe = 1;
       const u = new SpeechSynthesisUtterance(text);
-      u.onend = () => (this.swipe = 0);
+      u.onend = u.onerror = () => (this.swipe = 0);
       u.lang = "en-US";
       speechSynthesis.speak(u);
     }
@@ -2423,22 +2424,8 @@ export class Trail {
         }
       }
       if (!this.active) return;
-      sound.step(
-        s.view === "ride"
-          ? "rail"
-          : s.view === "school"
-            ? "puzzle"
-            : s.view === "battle"
-              ? s.clash?.enemy === "foreman"
-                ? "boss"
-                : "battle"
-              : ["vault", "river", "mine", "yard", "repair", "forge"].includes(
-                    s.map,
-                  )
-                ? "depths"
-                : "field",
-      );
-    }
+      sound.step(trailMusic(s), 1, !!this.swipe);
+    } else sound.quietMusic();
     const r = s.ride;
     if (r && s.view === "ride") {
       if (!this.popup) {

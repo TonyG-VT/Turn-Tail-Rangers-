@@ -1,3 +1,5 @@
+import type { Track } from "./music";
+import { MusicPlayer } from "./musicPlayer";
 import { openingCues } from "./openingCues";
 import { ease, narration } from "./opening";
 import lines from "./lines.json";
@@ -34,44 +36,6 @@ try {
     if (typeof saved?.[key] === "boolean") preferences[key] = saved[key];
   }
 } catch {}
-const phrases: Record<string, number[]> = {
-  rail: [
-    57, 64, 69, 72, 76, 72, 69, 64, 60, 67, 72, 76, 79, 76, 72, 67, 62, 69, 74,
-    77, 81, 77, 74, 69, 64, 71, 76, 80, 83, 80, 76, 71,
-  ],
-  depths: [
-    50, 62, 65, 69, 72, 69, 65, 62, 46, 58, 62, 65, 69, 65, 62, 58, 48, 60, 64,
-    67, 70, 67, 64, 60, 45, 57, 61, 64, 69, 64, 61, 57,
-  ],
-  lodge: [
-    64, 67, 72, 76, 74, 72, 67, 64, 65, 69, 72, 77, 81, 77, 72, 69, 67, 71, 74,
-    79, 77, 74, 71, 67, 60, 67, 72, 79, 76, 72, 67, 64,
-  ],
-  mill: [
-    65, 69, 72, 76, 77, 72, 69, 64, 62, 65, 69, 72, 74, 69, 65, 62, 64, 67, 71,
-    74, 76, 72, 67, 64, 60, 64, 67, 72, 74, 72, 67, 64,
-  ],
-  bridge: [
-    67, 71, 74, 76, 79, 74, 76, 71, 64, 67, 71, 74, 76, 71, 67, 64, 60, 64, 67,
-    71, 72, 76, 74, 72, 62, 66, 69, 74, 78, 76, 74, 69,
-  ],
-  boss: [
-    50, 57, 62, 65, 67, 65, 64, 62, 46, 53, 58, 62, 65, 62, 60, 58, 48, 55, 60,
-    63, 67, 63, 62, 60, 45, 52, 57, 61, 64, 61, 64, 67,
-  ],
-  puzzle: [
-    60, 64, 67, 69, 72, 76, 74, 72, 65, 69, 72, 76, 77, 76, 72, 69, 62, 65, 69,
-    72, 74, 69, 65, 62, 55, 59, 62, 69, 67, 64, 62, 59,
-  ],
-  field: [
-    72, 76, 79, 81, 79, 76, 74, 72, 69, 72, 74, 76, 74, 72, 67, 64, 65, 69, 72,
-    77, 76, 74, 72, 69, 67, 71, 74, 79, 77, 74, 71, 67,
-  ],
-  battle: [
-    57, 64, 69, 72, 71, 69, 64, 60, 53, 60, 65, 69, 67, 65, 60, 57, 55, 62, 67,
-    71, 69, 67, 62, 59, 52, 59, 64, 68, 71, 68, 64, 59,
-  ],
-};
 const seq: Record<string, number[]> = {
   tap: [72, 79],
   move: [81],
@@ -94,9 +58,7 @@ class Sound {
   pickerBed?: HTMLAudioElement;
   ctx?: AudioContext;
   audio?: HTMLAudioElement;
-  next = 0;
-  n = 0;
-  mode = "field";
+  private music?: MusicPlayer;
   speaking = false;
   private reading?: HTMLButtonElement;
   private sequence = 0;
@@ -240,66 +202,15 @@ class Sound {
       ),
     );
   }
-  step(
-    mode:
-      | "rail"
-      | "depths"
-      | "battle"
-      | "boss"
-      | "field"
-      | "mill"
-      | "bridge"
-      | "puzzle"
-      | "lodge",
-    output?: AudioNode,
-  ) {
+  step(track: Track, level = 1, deviceVoice = false) {
     if (!this.activated || !preferences.music || !this.ctx || document.hidden)
       return;
-    const c = this.ctx,
-      battle = mode === "battle" || mode === "boss";
-    if (mode !== this.mode) {
-      this.mode = mode;
-      this.next = 0;
-      this.n = 0;
-    }
-    if (c.currentTime + 0.08 < this.next) return;
-    const beat = {
-        rail: 0.177,
-        depths: 0.366,
-        battle: 0.225,
-        boss: 0.193,
-        field: 0.328,
-        mill: 0.375,
-        bridge: 0.297,
-        lodge: 0.39,
-        puzzle: 0.48,
-      }[mode],
-      v = this.speaking ? 0.007 : mode === "puzzle" ? 0.013 : 0.033,
-      off = Math.max(0, this.next - c.currentTime),
-      i = this.n % 32;
-    this.next = c.currentTime + off + beat;
-    this.n++;
-    const note = phrases[mode][i],
-      bass = phrases[mode][Math.floor(i / 8) * 8] - 24;
-    const play = (
-      key: number,
-      length: number,
-      level: number,
-      wave?: OscillatorType,
-    ) => this.tone(key, beat * length, v * level, off, wave, 1, output);
-    if (i % 2 === 0 || battle || this.n % 64 < 32) {
-      play(note, 2.3, 1, "triangle");
-      play(note + 12, 0.8, 0.28);
-    }
-    if (i % 4 === 0) {
-      play(bass + (i % 8 === 4 ? 7 : 0), 3, 1.8);
-      play(bass + 19, 4, 0.6);
-    }
-    if (battle && i % 2 === 0) this.tone(46, 0.21, v * 2, off, "sine", 0.19);
-    if (!battle && i === 21 && preferences.effects) {
-      for (let j = 0; j < 3; j++)
-        this.tone(91 + j, 0.12, 0.012, off + j * 0.14, "sine", 1.35, output);
-    }
+    const music = (this.music ??= new MusicPlayer(this.ctx, url));
+    music.level(level * (this.speaking || deviceVoice ? 0.4 : 1));
+    music.play(track);
+  }
+  quietMusic() {
+    this.music?.level(0);
   }
   hush() {
     this.sequence++;
@@ -385,7 +296,10 @@ class Sound {
   }
   change(k: keyof typeof preferences) {
     preferences[k] = !preferences[k];
-    if (k === "music" && !preferences.music) this.pickerBed?.pause();
+    if (k === "music" && !preferences.music) {
+      this.quietMusic();
+      this.pickerBed?.pause();
+    }
     try {
       localStorage.setItem(
         "turntail-adventure-settings",
@@ -406,7 +320,6 @@ document.addEventListener("visibilitychange", () => {
 // The opening is its own mix. Keep its guide separate from the ordinary
 // read/stop button so Settings can speak without losing the scene position.
 export class OpeningMix {
-  private picker?: GainNode;
   private score?: GainNode;
   private tracks = [
     ...openingCues,
@@ -430,22 +343,10 @@ export class OpeningMix {
     );
   }
   sync(seconds: number, voice: boolean, dissolve: number) {
-    // Opening tracks already fade out. Bring in the picker's field theme
-    // through its own gain and keep the beat running through the page change.
+    // Let the original score finish over a single continuous field loop.
     const ctx = sound.ctx;
-    if (dissolve > 0 && preferences.music && ctx) {
-      if (!this.picker) {
-        this.picker = ctx.createGain();
-        this.picker.gain.value = 0;
-        this.picker.connect(ctx.destination);
-      }
-      this.picker.gain.setTargetAtTime(
-        Math.sin((Math.PI * dissolve) / 2),
-        ctx.currentTime,
-        0.01,
-      );
-      sound.step("field", this.picker);
-    }
+    if (dissolve > 0) sound.step("field", Math.sin((Math.PI * dissolve) / 2));
+    else sound.quietMusic();
     for (const track of this.tracks) {
       const { audio, at, channel } = track;
       const position = seconds - at;
@@ -491,15 +392,7 @@ export class OpeningMix {
     }
   }
   pause(finished: boolean) {
-    if (this.picker) {
-      // Let the last notes ring on into the picker, mute on pause or rewind.
-      this.picker.gain.setTargetAtTime(
-        finished ? 1 : 0,
-        this.picker.context.currentTime,
-        0.01,
-      );
-      this.picker = undefined;
-    }
+    if (!finished) sound.quietMusic();
     for (const track of this.tracks) {
       // Carry the last sustained chord under the live prompt. A second
       // pause happens on unmount, so ownership is transferred only once.

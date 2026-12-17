@@ -316,7 +316,7 @@ it("keeps S2 opaque through overfill, then opens just the remainder", () => {
     boardAction(t, "pile");
     expect(pile()).toBe(initial);
   }
-  expect(t.prompt).toBe("extra");
+  expect(t.prompt).toBe("tenWheel");
   boardAction(t, "tip");
   expect(html(t).match(/class="orb newSpark"/g)).toHaveLength(3);
   expect(html(t)).not.toContain('data-act="back:');

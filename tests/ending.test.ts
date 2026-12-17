@@ -1278,6 +1278,14 @@ it("keeps the paid Gate miss and saved response, then offers a fresh charge afte
     route: "mirror",
   });
   expect(h.j.run.rows).toHaveLength(1);
+  // A rematch after a solved Gate reuses the reward without another question.
+  h.enterBattle(true);
+  for (const id of ["aim", "opening", "strike", "bite", "go"]) h.act(id);
+  expect(h.mode).toBe("choose");
+  expect(h.line).toBe("choosePower");
+  h.act("mirror");
+  expect(h.j.run.task).toBeUndefined();
+  expect(h.fight.route).toBe("mirror");
 });
 
 // Exercise the same action dispatch and clock as the creek page. Cross the
@@ -1453,9 +1461,9 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         act("spring");
         expect(r.task?.boardLevel).toBe("S2");
         act("pile", "pile", "pile", "pile");
-        expect(g.line).toBe("extra");
+        expect(g.line).toBe("tenGlove");
         expect(sound.readAloud).toHaveBeenLastCalledWith(
-          "extra",
+          "tenGlove",
           expect.anything(),
         );
         act("digit:1", "digit:2", "check", "releasePower");
@@ -1941,18 +1949,59 @@ it("lets the child leave, retry or watch Guard after a lost Gate charge", () => 
   g.act("digit:9");
   g.act("check");
   expect(g.mode).toBe("lost");
-  expect(g.line).toBe("lost");
+  expect(g.line).toBe("lostCharge2");
   expect(g.losses).toBe(2);
   const dead = structuredClone(g.fight);
   g.act("guardDemo");
   expect(g.fight).toEqual(dead);
-  expect(g.line).toBe("lost");
+  expect(g.line).toBe("lostCharge2");
   g.act("leave");
   expect(g.inFight).toBe(false);
   expect(g.mode).toBe("roam");
   g.enterBattle(true);
   expect(g.fight.hp).toBe(8);
   expect(g.fight.route).toBeUndefined();
+});
+
+it("reserves the Gate rush advice for a rush, even after a wrong answer", () => {
+  const g = plaza();
+  g.j.jump("split");
+  g.fight.hp = 2;
+  for (const id of ["digit:2", "check", "strike", "bite", "go"]) g.act(id);
+  expect(g.mode).toBe("lost");
+  expect(g.line).toBe("lostCharge2");
+  const h = plaza();
+  h.j.jump("split");
+  h.fight.hp = 1;
+  h.power("mirror", 1);
+  for (const id of ["strike", "bite", "go"]) h.act(id);
+  expect(h.mode).toBe("lost");
+  expect(h.line).toBe("lost");
+});
+
+it.each([false, true])("keeps ordinary Brack losses neutral through Continue, starting shield %s", async shield => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.store = shield;
+  g.j.boss();
+  for (const id of [...bounce, ...dropBell, "spring", "digit:1", "digit:1", "check"]) g.act(id);
+  expect(g.fight).toMatchObject({ hp: shield ? 2 : 1, refillPaused: true });
+  for (const id of ["strike", "bite", "go"]) g.act(id);
+  if (shield) {
+    expect(g.fight.hp).toBe(1);
+    g.act("spring");
+    expect(g.j.run.task?.pair).toEqual([9, 5]);
+    for (const id of ["digit:1", "digit:4", "check", "releasePower", "strike", "bite", "go"])
+      g.act(id);
+    expect(g.fight).toMatchObject({ route: "spring", enemy: 12 });
+  }
+  expect(g.mode).toBe("lost");
+  expect(g.line).toBe("lostCharge2");
+  const h = plaza();
+  h.j.available.home = await load("home");
+  h.j.restore("home");
+  expect(h.mode).toBe("lost");
+  expect(h.line).toBe("lostCharge2");
 });
 
 it("keeps Brack's paid miss off the board through Continue and offers a new pair after Guard", async () => {
@@ -2005,8 +2054,8 @@ it("keeps Brack's paid miss off the board through Continue and offers a new pair
   expect(h.line).toBe("lostCharge2");
   h.act("retry");
   expect(h.fight.hp).toBe(10);
-  expect(h.line).toBe("newplan");
-  for (const id of [...dropBell, "spring"]) h.act(id);
+  expect(h.line).toBe("bell");
+  for (const id of [...weakenBell, ...pounce, "spring"]) h.act(id);
   expect(h.j.run.task).toMatchObject({ pair: [8, 3], boardLevel: "S2" });
 });
 
@@ -2028,6 +2077,10 @@ it("gives Pounce advice when the bell and final heart fall together", async () =
   expect(demo.mock.calls.at(-1)?.[0]).toBe("pounce");
   expect(h.line).toBe("lostDrop");
   expect(h.fight).toMatchObject({ hp: 0, bell: 0, outcome: "lost" });
+  h.act("retry");
+  expect(h.line).toBe("bell");
+  for (const id of ["target:bell", "strike", "flame", "go"]) h.act(id);
+  expect(h.fight).toMatchObject({ bell: 4, hp: 9, bounces: 1 });
 });
 
 it("waits for a bounce before the hint and a second bounce before Pounce, then returns a defeated team to the goal", () => {
@@ -2111,6 +2164,7 @@ it.each([
     expect(voice.mock.calls.map(([id]) => id)).toEqual([warning]);
     attack(h);
     expect(h.mode).toBe("lost");
+    expect(h.line).toBe("lostBoss");
     voice.mockClear();
     for (const id of ["retry", ...dropBell]) h.act(id);
     for (let i = 0; i < 3 && h.fight.enemy > 10; i++) attack(h);

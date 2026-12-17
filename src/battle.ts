@@ -209,6 +209,9 @@ export function retry(f: Fight, pin: Pin | null | undefined = f.pin): Fight {
       f.boss,
       pin ?? undefined,
     ),
+    // Keep the bell target and Pounce available after the child discovered
+    // them. Older fights can have a fallen bell without a bounce counter.
+    ...(f.boss && (f.bounces || !f.bell) ? { bounces: 1 } : {}),
     berry: f.berry,
     earned: f.earned ?? f.route,
     earnedBonus: f.earnedBonus,
@@ -262,10 +265,11 @@ export function bellCue(f: Fight) {
   if (f.bell < bellMax) return "again";
   return f.bounces > 1 && f.friend === "pup" && f.leap ? "bellPounce" : "bell";
 }
-export const lossCue = (f: Fight, missed = false) =>
+// An ordinary hit or a wrong answer needs no advice about a charge.
+export const lossCue = (f: Fight, ordinary = false) =>
   f.bell
     ? "lostBell"
-    : missed && f.boss
+    : ordinary
       ? "lostCharge2"
       : !f.boss
         ? "lost"

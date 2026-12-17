@@ -1491,6 +1491,7 @@ export class Millbrook extends Phaser.Scene {
     const warning = `Brack's getting ready to charge at ${this.j.run.name}!`;
     const finish = () => {
       this.fight = next;
+      if (next.outcome === "lost") return this.finishBattle(!rush && !dropped);
       if (!spill) return this.afterTurn();
       // The bell landed just before Brack's reply. Carry that same caption,
       // voice and reading time into the choice without restarting the take.
@@ -1931,6 +1932,7 @@ export class Millbrook extends Phaser.Scene {
           return finish();
         }
         this.fight = hit.next;
+        if (hit.next.outcome === "lost") return this.finishBattle(!heavy);
         this.afterTurn(hit.cracked && !hit.shell);
       },
       false,
@@ -1954,8 +1956,11 @@ export class Millbrook extends Phaser.Scene {
   }
   private powerOffer() {
     if (this.fight.boss) return "chooseBoss";
-    return this.j.run.mathAttempts?.some(a => a.step === 0 && a.outcome === "miss")
-      ? "chargeChance" : "choosePower";
+    const { rows, mathAttempts } = this.j.run;
+    const gate = mathAttempts?.filter((a) => a.step === 0);
+    return !rows.some((r) => r.step === 0) && gate?.at(-1)?.outcome === "miss"
+      ? "chargeChance"
+      : "choosePower";
   }
   afterTurn(cracked = false) {
     if (this.fight.outcome) this.finishBattle();
@@ -1995,7 +2000,7 @@ export class Millbrook extends Phaser.Scene {
       .lineStyle(3, 0xb8ffff, 0.96)
       .strokeEllipse(p.x + 23, p.z - 51, 105, 125);
   }
-  finishBattle(missed = false) {
+  finishBattle(ordinary = false) {
     const lost = this.fight.outcome === "lost";
     const placeHere = pos(this.bug.body.x, this.bug.body.y);
     sound.fx(lost ? "lose" : "win");
@@ -2007,7 +2012,7 @@ export class Millbrook extends Phaser.Scene {
       this.sparks(this.avatar, 0xffd12f, 75);
     }
     if (lost && this.fight.boss) {
-      this.show("lost", lossCue(this.fight, missed));
+      this.show("lost", lossCue(this.fight, ordinary));
       return;
     }
     if (!lost && this.fight.boss) {
@@ -2044,7 +2049,7 @@ export class Millbrook extends Phaser.Scene {
         this.show(
           lost ? "lost" : "reward",
           lost
-            ? lossCue(this.fight, missed)
+            ? lossCue(this.fight, ordinary)
             : !this.jacket
               ? "won"
               : this.mirrored

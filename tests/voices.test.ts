@@ -269,7 +269,7 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
-    lostDrop: "900128cb43fd8126b7b1349e45f585e2c05a87425083b8ebd408d06013c539e5",
+    lostDrop: "a7eea7fe922aacde422769bcfb7a9844c501d72ee591003dd6121b4beb066314",
     shellOne: "e6ffdaf24e675e21e9494255a7f0d34f190dd7c5fc2356dcd32fb63345a70472",
     shellSave: "7ac66c724b9334c82eed6ad9a0400cd719157a48ff6ff57175a7fba538128de4",
     gateEight: "b0fd12bc9d7e0994bd6a8a26af377e9dd86c7dc4327fc825587beabf4591d960",
@@ -342,7 +342,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     pair5: "cd85b9d4ad69678c115a2a6f208b0346fd8480b8d5c70d62cd4c86954bf461c8",
     pair9: "5f1cda0b85b60905948513385c08abc75cf9d89bed78a0ebb97c5ed3e4c9ec88",
     missFight: "6524ecf01b0956bcb4f511aadff49dc57dfa908c8cdca2e15e9be5a1c5caaf60",
-    turnOver: "b659cc7d695433deddd44cce6811accaf65f349969917cc09ad4caad4d73b329",
+    turnOver: "3d9f95ff2dcfc9d1a0feab42c42bcbab1cc18cc348b07f8616af2261059be46a",
     chargeAgain: "8b54bbebb49d91aab4174778f2a8d2e3839d247d6172334da0f60848756d562c",
     chargeChance: "ea993525470cccfe5b2f3be317ea75dbde8631b4e9ed0f5abc49c3eea14703f9",
     hintEmpty: "12fd045313b0570a0aad3f8c078ee1d64b7757b0ef043076f6795df1061ee720",

@@ -251,7 +251,13 @@ for (const pin of [undefined, "shell"] as const) {
     }
     expect(f.outcome).toBe("lost");
     expect(lossCue(f)).toBe("lostBell");
-    expect(bellCue(retry(f))).toBe("newplan");
+    const again = retry(f);
+    expect(bellCue(again)).toBe("bell");
+    expect(again).toMatchObject({ bounces: 1, bell: 9, hp: 10 });
+    expect(plan(again)).toContain('data-act="target:bell"');
+    expect(plan(again)).toContain('data-act="flame"');
+    expect(pounce(again).next).toMatchObject({ bell: 6, enemy: 24 });
+    expect(bounce(again).hp).toBe(pin ? 10 : 8);
   });
 
   for (const attempts of [1, 2]) {
@@ -276,6 +282,31 @@ for (const pin of [undefined, "shell"] as const) {
     });
   }
 }
+
+it.each([
+  // Bounces, shell, hearts at the question, after a miss and after a normal pair.
+  [1, false, 5, 3, 2],
+  [1, true, 7, 5, 4],
+  [2, false, 3, 1, 0],
+  [2, true, 5, 3, 2],
+] as const)("charges the full cost of a miss after %i bounce(s), shell %s", (count, shell, ask, miss, reply) => {
+  const f = fresh(shell ? "shell" : undefined);
+  const board = open(count === 2 ? bounce(f) : f);
+  expect(board.hp).toBe(ask);
+  const wrong = missedTurn(board);
+  expect(wrong.hp).toBe(miss);
+  const ordinary = pair(wrong).next;
+  expect(ordinary.hp).toBe(reply);
+  if (!reply) {
+    expect(ordinary.outcome).toBe("lost");
+    return;
+  }
+  expect(needsRefill(ordinary)).toBe(true);
+  const charged = flip(ordinary, "spring");
+  const rush = pair(pair(charged).next).next;
+  expect(rushing(rush)).toBe(true);
+  expect(guard(rush).next).toMatchObject({ outcome: "won", hp: reply - 1 });
+});
 
 it("uses the final bell state on the loss card when the last hit drops it", () => {
   const lost = pair({ ...lastBell(fresh()), hp: 1 }).next;

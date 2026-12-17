@@ -277,7 +277,11 @@ export function boardAction(t: Task, action: string): boolean {
       (cmd === "spark" && t.support !== "S2" && valid && !t.moved.includes(n))
     ) {
       if (t.moved.length === need) {
-        t.prompt = t.makeTen ? "gateExtra2" : "extra";
+        t.prompt = t.makeTen
+          ? "gateExtra2"
+          : t.support === "S2"
+            ? t.step === 1 ? "tenWheel" : "tenGlove"
+            : "extra";
         return true;
       }
       if (cmd === "pile") addOne(t);

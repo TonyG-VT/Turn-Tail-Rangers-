@@ -309,6 +309,8 @@ export class Journey {
         );
         if (data.mode === "opening" && !data.fight.aimed)
           data.line = "aimBeetle";
+        if (data.mode === "lost" && !data.fight.route)
+          data.line = lossCue(data.fight, true);
         if (data.hero === "snack") data.hero = undefined;
         if (data.buddy === "flame") data.buddy = undefined;
       }

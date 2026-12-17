@@ -21,8 +21,8 @@ Updated 17 Dec 2026, 12:47 AM, by the lead (Claude). Keep this to one page: wher
 
 ## Next
 
-1. The owner's word on B10: a pass, or fixes. Left for the next build: the bakery oven's mirror seam, the lift's twin hint ("Start at ten" before the wheel is full), the Nip label's wrap on an upright screen, and the smaller points from the lead's look (in `~/ai-runs/turntail/b10-fixcheck-2026-12-17/CHECK.md` and LEAD-STATE.md).
-2. Both whole-chapter films of B10 go to the owner once the fix job has re-recorded them from the live build.
+1. The owner's word on B10: a pass, or fixes. Left for the next build: the bakery oven's mirror seam, the lift's twin hint ("Start at ten" before the wheel is full), the Nip label's wrap on an upright screen, the Stay-little check's points (the bank walk passes through the pier posts; "After the train ride, open your pack and tap Grow." reads like an order to a child who chose to stay little; Millbrook's Lodge Pack scrolls with a leftover little-Pebble card), and the smaller points from the lead's look (in `~/ai-runs/turntail/b10-fixcheck-2026-12-17/CHECK.md`, `~/ai-runs/turntail/b10-staylittle-check-2026-12-17/CHECK.md` and LEAD-STATE.md).
+2. Done: both whole-chapter films of the live B10 went to the owner (laptop, 8 parts, 7:44 AM; upright, 6 parts, 8:04 AM), then the Stay-little film (the bank walk) with Gemini's pictures of growing later from the Pack (8:46 AM). The pass question waits for him (he wakes at 9:30 AM).
 3. Merge `ch1-demo` into `main`, and add the chapter-one builds' play notes to `docs/BUILDS.md`.
 4. Chapter two (Eastbank, "The Runaway Mine Carts") isn't built yet. After the train, the game still shows Codex's original Eastbank.
 5. Pushing to GitHub waits for the owner's OK.

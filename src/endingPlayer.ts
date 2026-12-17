@@ -14,7 +14,7 @@ import { EndingStage } from "./endingStage";
 import { sound, preferences, url } from "./sound";
 import lines from "./lines.json";
 import { LongWayStage } from "./longwayStage";
-import type { Input, LongWay } from "./longway";
+import { growthSeconds, type Input, type LongWay } from "./longway";
 import dialogue from "./longwayLines.json";
 
 export const endingArt = [
@@ -129,7 +129,7 @@ export class EndingPlayer {
     const duration = cue
       ? dialogue[cue].ms / 1000 + (beat === "earned" ? 0.55 : 0.25)
       : beat === "grow"
-        ? 2.12
+        ? growthSeconds
         : beat === "unfold"
           ? 1.15
           : beat === "walk"

@@ -46,6 +46,7 @@ export type Beat =
 export type Way = { beat: Beat; choice?: "grow" | "stay" };
 export type Input = "next" | "traced" | "grow" | "stay" | "brace" | "help";
 export type Starter = "fox" | "turtle" | "bat";
+export const growthSeconds = 2.12;
 
 export function cueFor(beat: Beat, starter: Starter): Cue | undefined {
   switch (beat) {

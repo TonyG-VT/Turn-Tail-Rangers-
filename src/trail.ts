@@ -1,6 +1,7 @@
 import { farTail } from "./longwayCreek";
 import { growthArt, growthName } from "./growth";
 import { playPackGrowth, starterCard } from "./packGrowth";
+import { collectBakeryMark } from "./rescue";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import {
@@ -1370,10 +1371,7 @@ export class Trail {
       return;
     }
     reward(s, "order:" + s.book.length, 8, s.earned.includes("buy1") ? 6 : 5);
-    if (w.source === "delivery" && w.q.lesson === 1 && this.r.done &&
-        !this.r.reeds?.mark && s.book.filter(row => row.source === "delivery" && row.lesson === 1).length === 1) {
-      this.popup = "menu";
-    }
+    if (collectBakeryMark(this.r, this.g.jacket, w)) this.popup = "menu";
     this.toast("Delivery complete! +8 XP");
     this.world();
   }
@@ -1404,7 +1402,7 @@ export class Trail {
       this.speak(this.readText, false);
       return;
     }
-    if (id === "grow" && (this.popup === "menu" || this.popup === "team")) {
+    if (id === "grow" && this.popup === "menu") {
       if (playPackGrowth(this.g)) this.draw();
       return;
     }

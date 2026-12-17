@@ -1,4 +1,5 @@
 import type { Run } from "./journey";
+import { growthBonus, type Growth } from "./growth.ts";
 import type { Rail } from "./rail";
 import type { Clash, Mate } from "./mining";
 import type { RecordRow, Work } from "./academy";
@@ -636,12 +637,11 @@ export type Expedition = {
 // The train carries the same party seen on the creek bank. Older saves
 // have no growth choice and keep the starter's original walking frames.
 export function trailParty(
-  run: Pick<Run, "starter" | "longWay" | "recruit">,
+  run: Growth & Pick<Run, "recruit">,
   { pet, map }: Pick<Expedition, "pet" | "map">,
   walking: boolean,
 ) {
-  const grown =
-    pet === run.starter && pet !== "pup" && run.longWay?.choice === "grow";
+  const grown = !!growthBonus(pet, run);
   return {
     art: grown
       ? "longway/" + pet

@@ -1025,6 +1025,9 @@ export class Range {
       case "evolve":
         if (this.bond >= 10 && !a.evolved.includes(a.pet)) {
           a.evolved.push(a.pet);
+          const r = this.t.r;
+          if (r.done && a.pet === r.starter)
+            r.longWay = { beat: "trainOut", ...r.longWay, choice: "grow" };
           sound.fx("win");
         }
         break;

@@ -18,7 +18,8 @@ import lines from "../src/longwayLines.json";
 import { crew } from "../src/valley";
 import { enterReeds } from "../src/reeds";
 import { createExpedition } from "../src/expedition";
-import { rescueMarks } from "../src/rescue";
+import { collectBakeryMark, rescueMarks } from "../src/rescue";
+import { lessons, work } from "../src/academy";
 
 function setup(
   starter: Starter,
@@ -371,11 +372,17 @@ it("credits one completed bakery job at nine marks without inventing a pool repa
   run.done = true;
   const trip = run.expedition = createExpedition("turtle");
   trip.view = "world";
-  const row = (lesson: number, source: string) => ({lesson, source} as typeof trip.book[number]);
-  trip.book.push(row(0, "delivery"), row(1, "review"));
+  // Journey.begin copies past schoolwork, but not past rewards.
+  trip.book.push({lesson: 1, source: "delivery"} as typeof trip.book[number]);
   expect(packAction(run, true, false)).toBe("job");
   expect(growFromPack(run, true, false)).toBe(false);
-  trip.book.push(row(1, "delivery"), row(1, "delivery"));
+  const order = work(lessons[1][0], "delivery");
+  expect(collectBakeryMark(run, true, order)).toBe(false);
+  order.done = true;
+  expect(collectBakeryMark(run, true, {...order, source: "review"})).toBe(false);
+  expect(collectBakeryMark(run, true, {...order, q: lessons[0][0]})).toBe(false);
+  expect(collectBakeryMark(run, true, order)).toBe(true);
+  expect(collectBakeryMark(run, true, order)).toBe(false);
   expect(rescueMarks(run, true).starter).toBe(10);
   expect(run.reeds?.mark).toBeUndefined();
   const saved = structuredClone(run);

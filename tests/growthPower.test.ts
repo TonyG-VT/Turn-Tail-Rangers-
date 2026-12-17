@@ -120,4 +120,15 @@ it("carries growth to the later Friends page once and honors an older evolution 
   expect(s.campaign?.evolved).toEqual(["fox"]);
   expect(growthBonus("fox", r)).toBe(1);
   expect(growthBonus("fox", { starter: "fox", expedition: s })).toBe(1);
+  s.view = "";
+  const replay = { starter: "fox", expedition: s, done: false } as const;
+  expect(growthBonus("fox", replay)).toBe(0);
+  expect(
+    growthBonus("fox", {
+      ...replay,
+      done: true,
+      longWay: { beat: "trainOut", choice: "stay" },
+    }),
+  ).toBe(0);
+  expect(growthBonus("fox", { ...replay, done: true })).toBe(1);
 });

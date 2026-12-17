@@ -313,7 +313,9 @@ export function school(s: Expedition) {
   const note = feedback
     ? `<div class="therule" aria-live="polite">${inspected ? ten(10, 0, kind) : ""}${feedback}</div>`
     : "";
-  return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : objectives[q.lesson]}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
+  const lesson = w.source === "delivery" && q.lesson === 1
+    ? "Nell’s bakery · " + objectives[q.lesson] : objectives[q.lesson];
+  return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : lesson}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
  <h2>${prompt(w)}</h2>${w.done ? model : ""}
  <div class="studybody"><div class="mathscene"><div class="study-model" data-form="${f}">${view}${instruction && !w.done ? `<small>${instruction}</small>` : ""}</div>${packing}<div class="xrow">${controls}</div></div>
  ${keypad && !w.done ? `<div class="numX">${repeat(9, (i) => btn("digit:" + (i + 1), String(i + 1)))}${btn("clear", "⌫")}${btn("digit:0", "0")}${btn("check", "✓", "primary")}</div>` : ""}</div>

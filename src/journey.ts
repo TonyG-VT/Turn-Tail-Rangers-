@@ -6,9 +6,11 @@ import {
   enterReeds,
   followLine,
   healBeat,
+  landBeat,
   splashBeat,
   type Reeds,
 } from "./reeds";
+import { openPool, outsideStones, stonePlay } from "./pool";
 import { reachable, rotate, layout, suggestion, fixed } from "./creek";
 import { intent, type Duel, spar, startDuel, warning } from "./rival";
 import type { Millbrook } from "./main";
@@ -74,6 +76,7 @@ export type Run = {
   done: boolean;
   creek?: { tiles: number[]; roof: boolean; hint?: number; atPool?: boolean };
   reeds?: Reeds;
+  lastAlone?: boolean;
   ribbon?: boolean;
   met?: boolean;
   walkWith?: Friend;
@@ -180,6 +183,28 @@ export class Journey {
   get title() {
     return this.g.mode === "scene" && this.run.page === "title";
   }
+  canChangePin() {
+    const { page, reeds } = this.run;
+    if (!reeds?.pins || this.g.inFight || page === "duel") return false;
+    // The reeds encounter runs on the creek page, outside g.inFight.
+    return (
+      page !== "creek" ||
+      !["lunge", "fight", "roll", "reply"].includes(reeds.phase)
+    );
+  }
+  setShellPin(wear: boolean) {
+    const r = this.run.reeds;
+    const pin = wear ? "shell" : undefined;
+    if (!r || !this.canChangePin() || r.worn === pin) return false;
+    r.worn = pin;
+    if (this.run.page === "creek" && r.phase === "pins") {
+      this.queuedCreekLine = undefined;
+      this.creekCue = this.g.line = wear ? "pinWear" : "pinShell";
+    }
+    sound.fx("equip");
+    this.save();
+    return true;
+  }
   save() {
     const g = this.g;
     if (!this.initialized || this.title || g.mode === "busy") return;
@@ -221,6 +246,16 @@ export class Journey {
       )
         throw Error();
       const { data, run, seen } = structuredClone(s);
+      // B9's pins field records how the pair was earned. Keep that source
+      // for the shell, and retire the hook even in a saved fight.
+      if (run.reeds?.phase === "strap") run.reeds.phase = "pool";
+      if (run.reeds?.selected === "hook") run.reeds.selected = "shell";
+      if (run.reeds?.worn === "hook") delete run.reeds.worn;
+      if (run.reeds?.fight?.pin === "hook") delete run.reeds.fight.pin;
+      if (data.fight?.pin === "hook") delete data.fight.pin;
+      if (data.line === "pinHook") data.line = "pinShell";
+      if (run.reeds?.tilted && !run.reeds.mark && !run.reeds.board)
+        run.reeds = openPool(run.reeds, run.lastAlone);
       // B5 could save either on the walk to the fence or in its close-up.
       // Taking the charm now opens the Gate encounter directly. Its spent
       // state is separate, so losing the shield never reopens the chest.
@@ -713,7 +748,7 @@ export class Journey {
     g.pet = pos(1005, 586);
     if (g.fight.boss && g.fight.outcome === "lost") {
       this.brackTrack = this.brackTrack === "boss" ? "boss-2" : "boss";
-      g.fight = retry(g.fight);
+      g.fight = retry({ ...g.fight, pin: this.run.reeds?.worn });
     } else {
       this.brackTrack = "boss";
       g.fight = start(true, 0, "pup", true, this.run.reeds?.worn);
@@ -748,7 +783,7 @@ export class Journey {
       if (queued && !sound.speaking && (queued.wait -= dt) <= 0)
         this.showCreekLine(queued.id);
       if (
-        this.creekCue === "poolMore" &&
+        this.creekCue === "poolMore2" &&
         !sound.speaking &&
         this.waitingForQuestion
       ) {
@@ -787,7 +822,7 @@ export class Journey {
   private showCreekLine(cue?: Line) {
     this.run.page = "creek";
     this.creekCue = cue;
-    this.waitingForQuestion = cue === "poolMore";
+    this.waitingForQuestion = cue === "poolMore2";
     this.g.show("scene", cue);
     const next = cue && followLine(cue);
     this.queuedCreekLine = next
@@ -797,16 +832,26 @@ export class Journey {
   private tickReeds(state: Reeds, dt: number) {
     if (this.animation?.state !== state) this.animation = { state, elapsed: 0 };
     const a = this.animation;
+    const returning = state.phase === "pool" && !!state.miss;
     const length =
-      pref.motion || state.phase === "call" || state.phase === "fixed"
+      pref.motion || state.phase === "call" || state.phase === "fixed" ||
+      state.phase === "roll" || state.phase === "stones" || returning
         ? duration(state)
         : state.phase === "lunge"
           ? 1200
           : 450;
     const previous = a.elapsed / length;
+    // Finish explaining the winning faces before the die starts to move.
+    if (state.phase === "roll" && previous < landBeat && sound.speaking) return;
+    // Keep the attempted count visible until its hint has been heard.
+    if (returning && previous >= 0.62 && sound.speaking) return;
     a.elapsed += dt;
     const t = Math.min(1, a.elapsed / length);
     const passed = (beat: number) => previous < beat && t >= beat;
+    if (state.phase === "roll" && passed(landBeat)) {
+      sound.fx("move");
+      this.showCreekLine(creekLine(state, t));
+    }
     if (state.phase === "reply" && state.reply) {
       const hit = state.reply;
       if (passed(0.21) && hit.bite) sound.fx("bite");
@@ -818,6 +863,34 @@ export class Journey {
     // Keep the page clock in charge of the paid actions, even across pauses.
     const stage = document.querySelector<HTMLElement>(".reeds");
     stage?.style.setProperty("--progress", String(t));
+    if (state.phase === "stones" || returning) {
+      stage?.style.setProperty("--stoneClock", a.elapsed + "ms");
+      if (state.phase === "stones") {
+        const play = stonePlay(state.board!);
+        if (stage && state.board!.level === "M1") {
+          const outside = outsideStones(state.board!, a.elapsed);
+          const tray = stage.querySelector<HTMLElement>(".stoneTray");
+          if (tray && tray.dataset.outside !== String(outside)) {
+            tray.dataset.outside = String(outside);
+            tray.querySelectorAll("svg").forEach((stone, i) => {
+              stone.style.visibility = i < outside ? "visible" : "hidden";
+            });
+          }
+        }
+        play.add.forEach((_, i) => {
+          if (passed((play.first + i * play.pace + 230) / length))
+            sound.fx("move");
+        });
+        if (play.overflow && passed((play.first + 4 * play.pace) / length))
+          sound.fx("ripple", 0.5);
+      }
+    }
+    if (stage && state.phase === "roll") {
+      const landed = t >= landBeat;
+      const spin = pref.motion ? Math.max(0, (t - 0.2) / (landBeat - 0.2)) : 0;
+      stage.dataset.landed = String(landed);
+      stage.style.setProperty("--roll", String(landed ? 1 : spin));
+    }
     if (stage && (state.phase === "reply" || state.example)) {
       stage.dataset.impact =
         t >= healBeat ? "heal" : t >= splashBeat ? "splash" : "strike";
@@ -840,6 +913,7 @@ export class Journey {
     } else {
       const next = arrive(state, this.run.starter);
       // The first words of the award play over these nine notes.
+      if (next.phase === "fixed") sound.fx("found");
       if (next.phase === "pins") sound.fx("win", pref.voice ? 0.13 : 1);
       if (next.fight?.outcome === "lost") sound.fx("lose");
       this.presentReeds(next);
@@ -873,8 +947,32 @@ export class Journey {
       this.creek(r.creek?.roof);
       return;
     }
-    const next = atCreek(state, action, r.starter, r);
-    if (next === state) return;
+    // Scene preview only. A regular save always draws from the run seed.
+    const forcedRoll = this.slot === "preview" && action === "run"
+      ? Number(new URLSearchParams(location.search).get("creekRoll"))
+      : undefined;
+    const next = atCreek(state, action, r.starter, {
+      growth: r,
+      seed: r.seed,
+      forcedRoll,
+      lastAlone: r.lastAlone,
+    });
+    if (next === state) {
+      if (action === "stone" && state.fitted === 4) sound.fx("tap", 0.35);
+      return;
+    }
+    if (next.board && (action === "check" || action === "help"))
+      r.lastAlone = next.board.alone;
+    if (action === "help" && next.board?.prompt === "poolHowMany") {
+      r.reeds = next;
+      this.showCreekLine("poolHowMany");
+      return;
+    }
+    // The four placement ticks must be the only counting sounds.
+    if (next.phase === "stones") {
+      this.presentReeds(next);
+      return;
+    }
     if (!state.dived && next.dived) this.g.trail.s.coins += 25;
     sound.fx(
       action === "go"
@@ -885,12 +983,9 @@ export class Journey {
             ? "paddle"
             : action === "wear"
               ? "equip"
-              : (action === "dive" && !state.dived) ||
-                  (!state.mark && next.mark)
+              : action === "dive" && !state.dived
                 ? "found"
-                : action === "stone" && next.fitted === 3
-                  ? "ripple"
-                  : "move",
+                : "move",
     );
     this.presentReeds(next);
   }

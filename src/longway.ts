@@ -150,7 +150,7 @@ export function packAction(run: Run, jacket: boolean, fighting: boolean) {
   if (!run.done || run.starter === "pup" || growthBonus(run.starter, run) ||
       fighting || run.page === "duel" || trip?.clash ||
       (run.page === "creek" && run.creek?.atPool &&
-        ["fight", "reply", "lunge"].includes(run.reeds?.phase ?? "")) ||
+        ["fight", "roll", "reply", "lunge"].includes(run.reeds?.phase ?? "")) ||
       (trip?.view && trip.view !== "world")) return;
   const count = rescueMarks(run, jacket).starter;
   if (count >= 10) return "grow";

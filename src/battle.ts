@@ -294,9 +294,10 @@ export function pairHits(
   return arrows;
 }
 
-export function resolve(f: Fight, hero: Hero, pet: Pet, run?: Growth) {
+export function resolve(f: Fight, hero: Hero | "run", pet: Pet, run?: Growth) {
   const wild = f.leaf !== undefined;
   const guarding = hero === "guard";
+  const caught = hero === "run";
   const shoved = pet === "shove";
   if (
     !f.round ||
@@ -308,8 +309,9 @@ export function resolve(f: Fight, hero: Hero, pet: Pet, run?: Growth) {
       f.friend === "pup" &&
       (!f.bell || !f.friendBell)) ||
     (!wild && !f.boss && (!f.aimed || hero === "snack" || pet === "flame")) ||
+    (caught && (!wild || pet !== "bite")) ||
     (wild &&
-      !guarding &&
+      !guarding && !caught &&
       (!present(f, f.target) || !present(f, f.friendTarget))) ||
     (shoved && (f.friend !== "turtle" || !f.enemy || !f.leaf)) ||
     (guarding && pet !== "bite") ||
@@ -338,7 +340,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet, run?: Growth) {
   // A heavy pair cannot skip the scrape. Even a low-heart B6 save has
   // to stop the rush, and ignoring it cannot end the fight by damage.
   const floor = f.boss ? Math.min(10, f.enemy) : !wild && !f.unlocked ? 1 : 0;
-  const arrows = guarding
+  const arrows = guarding || caught
     ? []
     : pairHits(
         f.enemy - floor,
@@ -381,8 +383,10 @@ export function resolve(f: Fight, hero: Hero, pet: Pet, run?: Growth) {
   // when Brack reaches ten, so the five is paid only on the next turn.
   const scrape = f.boss && !rushing(f) && rushing(n);
   const posted = !n.enemy || shoved || scrape ? 0 : intent(f.boss ? n : f);
-  const splash = wild ? posted : 0;
-  const incoming = skip ? 0 : posted;
+  // On a failed escape even a lone leaf bearer can splash. The party
+  // makes no attacks and the creatures only get the one free hit.
+  const splash = caught ? 2 : wild ? posted : 0;
+  const incoming = skip ? 0 : wild ? splash : posted;
   const block = guarding ? incoming : 0;
   const absorb = Math.min(n.shield, incoming - block);
   const hurt = Math.min(n.hp, incoming - block - absorb);
@@ -395,7 +399,7 @@ export function resolve(f: Fight, hero: Hero, pet: Pet, run?: Growth) {
 
   // The leaf supports only a living swimmer, after its splash. Dodge
   // avoids the water. Shove overturns the leaf and cancels both actions.
-  const healed = splash && n.leaf ? Math.min(3, swimmerMax - n.enemy) : 0;
+  const healed = !caught && splash && n.leaf ? Math.min(3, swimmerMax - n.enemy) : 0;
   n.enemy += healed;
   if (wild) {
     if (!present(n, n.target)) n.target = undefined;

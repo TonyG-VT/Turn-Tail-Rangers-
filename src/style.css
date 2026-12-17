@@ -1610,3 +1610,66 @@ h2 {
     font-size: 23px;
   }
 }
+
+.inventory > .packShell {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 14px;
+  padding: 10px 16px;
+  background: linear-gradient(110deg, #fff5d7, #f6dfae);
+  border: 2px solid #be8043;
+  text-align: left;
+}
+.packShell .pinPortrait img {
+  width: auto;
+  height: 104px;
+}
+.packShell span + .brookPin {
+  width: 60px;
+}
+.packShell strong,
+.packShell small {
+  display: block;
+  margin-top: 3px;
+}
+.packShell strong {
+  color: #146056;
+  font-size: 15px;
+}
+.packShell button {
+  flex-shrink: 0;
+  margin-left: auto;
+  min-height: 46px;
+  font-size: 18px;
+}
+.face .brookPin {
+  position: absolute;
+  width: 29%;
+  left: 33%;
+  top: 65%;
+  filter: drop-shadow(0 1px 2px #153332);
+}
+.scenePack {
+  position: absolute;
+  z-index: 6;
+  top: 2vh;
+  left: 2vw;
+}
+@media (min-width: 750px) {
+  .sheet:has(.packShell) {
+    width: min(720px, 93vw);
+  }
+  .inventory:has(.packShell) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .inventory > .packShell {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+  .packShell button {
+    margin: auto;
+  }
+}

@@ -235,9 +235,10 @@ it("shows earned creek rewards without awarding them on old or bypass saves", ()
     expect(invited).not.toContain("wearing");
   }
   for (const worn of ["shell", "hook"] as const) {
-    const pack = creekRewards({ ...start, worn }, pic, "pack");
-    expect(pack).toContain(worn === "shell" ? "Shell pin" : "Hook pin");
-    expect(pack).toContain("You're wearing it ✓");
+    const pack = creekRewards({ ...start, pins: "fight", worn }, pic, "pack", true);
+    expect(pack).toContain("Shell pin");
+    expect(pack).not.toContain("Hook pin");
+    expect(pack).toContain(worn === "shell" ? "Take it off" : "Put it on");
     expect(pack).toContain('class="brookPin"');
     expect(pack).not.toContain("mark for helping");
   }

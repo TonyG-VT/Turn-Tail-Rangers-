@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import checkpoints from "./fixtures/ch1DemoSaves.json";
-import { pool } from "../src/reeds";
+import { enterReeds, pool } from "../src/reeds";
 import type { Millbrook } from "../src/main";
 
 // Each fixture is a home slot produced by that revision's Journey.save and
@@ -33,7 +33,7 @@ vi.mock("../src/sound", () => ({
   image: (key: string) => key,
   url: (key: string) => key,
   preferences: { voice: false, effects: false, motion: true },
-  sound: { hush: vi.fn(), step: vi.fn(), fx: vi.fn() },
+  sound: { hush: vi.fn(), step: vi.fn(), fx: vi.fn(), unlock: vi.fn() },
 }));
 
 afterEach(() => {
@@ -41,11 +41,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function resume(build: keyof typeof checkpoints) {
+type Build = keyof typeof checkpoints;
+async function resume(build: Build | (typeof checkpoints)[Build]) {
   // A cold boot must read the old bytes. Never reuse the memory fallback
   // written by the previous test or inject data directly into Journey.
   vi.resetModules();
-  const record = checkpoints[build];
+  const record = typeof build === "string" ? checkpoints[build] : build;
   const slots = new Map([["beyond:home", JSON.stringify(record)]]);
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => slots.get(key) ?? null,
@@ -132,15 +133,129 @@ it("B6 already awarded the fourth stone, so the pin is available", async () => {
     mark: "turtle",
   });
   expect(pool(g.j.run.reeds!).sealed).toBe(true);
-  g.act("brook:strap");
-  expect(g.j.run.reeds?.phase).toBe("strap");
+  expect(g.j.run.reeds?.worn).toBeUndefined();
+  g.act("brook:wear");
+  expect(g.j.run.reeds?.worn).toBe("shell");
+  g.j.restore("home");
+  expect(g.j.run.reeds).toMatchObject({ pins: "repair", worn: "shell" });
 });
 
-it("B6b creek fix keeps four stones pending Check", async () => {
+it("an old hook on the strap leaves the shell in the Pack to put on and take off", async () => {
+  const slot = structuredClone(checkpoints.B6);
+  Object.assign(slot.run.reeds, {
+    phase: "strap",
+    invited: true,
+    selected: "hook",
+    worn: "hook",
+  });
+  slot.data.line = "pinHook";
+  const { g } = await resume(slot);
+  expect(g.j.run.reeds).toMatchObject({
+    phase: "pool",
+    pins: "repair",
+    selected: "shell",
+  });
+  expect(g.j.run.reeds?.worn).toBeUndefined();
+  expect(g.line).not.toBe("pinHook");
+
+  const { Interface } = await import("../src/interface");
+  const pack = Object.assign(Object.create(Interface.prototype), { g });
+  const modal = { innerHTML: "", querySelector: () => null };
+  Object.assign(document, {
+    getElementById: (id: string) => (id === "modal" ? modal : {}),
+    createElementNS: () => ({
+      setAttribute() {},
+      appendChild() {},
+      outerHTML: "<svg/>",
+    }),
+  });
+  pack.dialog("bag");
+  expect(modal.innerHTML).toContain("Shell pin");
+  expect(modal.innerHTML).not.toContain("Hook pin");
+  expect(modal.innerHTML).toContain('data-act="shell:wear"');
+  pack.click("shell:wear");
+  expect(g.j.run.reeds?.worn).toBe("shell");
+  expect(g.j.available.home.run.reeds.worn).toBe("shell");
+  expect(modal.innerHTML).toContain('data-act="shell:remove"');
+  pack.click("shell:remove");
+  expect(g.j.run.reeds?.worn).toBeUndefined();
+  expect(g.j.available.home.run.reeds.worn).toBeUndefined();
+  expect(modal.innerHTML).toContain('data-act="shell:wear"');
+});
+
+it("a saved fight forgets the hook, keeps the paid turns and locks the Pack pin", async () => {
+  const slot = structuredClone(checkpoints.B7);
+  Object.assign(slot.run.reeds, { worn: "hook", selected: "hook" });
+  Object.assign(slot.data.fight, { pin: "hook" });
+  const { g } = await resume(slot);
+  expect(g.mode).toBe("math");
+  expect(g.fight.hp).toBe(slot.data.fight.hp);
+  expect(g.fight.round).toBe(slot.data.fight.round);
+  expect(g.fight.pin).toBeUndefined();
+  expect(g.j.run.reeds?.worn).toBeUndefined();
+  expect(g.j.setShellPin(true)).toBe(false);
+  expect(g.j.run.reeds?.worn).toBeUndefined();
+});
+
+it("the Pack follows the current choice when returning to a lost fight", async () => {
+  const { g } = await resume("B7b");
+  expect(g.j.setShellPin(true)).toBe(true);
+  g.j.boss();
+  expect(g.fight.pin).toBe("shell");
+  expect(g.j.setShellPin(false)).toBe(false);
+  g.fight.outcome = "lost";
+  g.mode = "lost";
+  g.act("leave");
+  expect(g.j.setShellPin(false)).toBe(true);
+  g.j.boss();
+  expect(g.fight.pin).toBeUndefined();
+});
+
+it("the Pack cannot equip an unearned pin or change it during a creek turn", async () => {
+  const { g } = await resume("B6b");
+  expect(g.j.setShellPin(true)).toBe(false);
+  const r = g.j.run.reeds!;
+  r.pins = "fight";
+  for (const phase of ["lunge", "fight", "roll", "reply"] as const) {
+    r.phase = phase;
+    expect(g.j.setShellPin(true)).toBe(false);
+    expect(r.worn).toBeUndefined();
+  }
+});
+
+it("resumes a failed roll and its free hit once, ignoring preview overrides on home saves", async () => {
+  const { g } = await resume("B6b");
+  location.search = "?creekRoll=6";
+  g.j.run.seed = 2;
+  g.j.run.reeds = enterReeds(2);
+  const finish = () => g.j.tickOuting(4000);
+  g.act("brook:planks");
+  finish();
+  finish();
+  g.act("brook:run");
+  g.j.restore("home");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 1, rolls: 1 });
+  finish();
+  g.j.restore("home");
+  expect(g.j.run.reeds).toMatchObject({ phase: "reply", fight: { hp: 8 } });
+  finish();
+  expect(g.j.run.reeds?.fight).toMatchObject({ hp: 8, round: 2 });
+  g.act("brook:run");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 5, rolls: 2 });
+  finish();
+  expect(g.j.run.reeds?.phase).toBe("pool");
+});
+
+it("B6b keeps the four practice stones but needs a typed answer", async () => {
   const { g } = await resume("B6b");
   expect(g.j.run.reeds).toMatchObject({ phase: "pool", fitted: 4 });
-  expect(pool(g.j.run.reeds!).sealed).toBe(false);
   g.act("brook:check");
+  expect(pool(g.j.run.reeds!).sealed).toBe(false);
+  expect(g.j.run.reeds?.phase).toBe("pool");
+  g.act("brook:digit4");
+  g.act("brook:check");
+  expect(g.j.run.reeds?.phase).toBe("stones");
+  g.j.tickOuting(4000);
   expect(g.j.run.reeds).toMatchObject({ phase: "fixed", mark: "turtle" });
 });
 

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { openPool, outsideStones, stonePlay } from "../src/pool";
 import {
   shownFight,
   arrive,
@@ -43,12 +44,14 @@ it("draws both spots on entry and revealing or reloading does not draw again", (
   }
 });
 
-it("one tap escapes before a decision or between turns and a rematch is optional", () => {
-  for (const decision of [
-    fight,
-    play(fight, "swimmer", ...pair, "leaf", "strike"),
-  ]) {
-    const r = play(decision, "run");
+it.each([4, 5, 6])("a forced %i lands, then escapes with no free pin", (die) => {
+  for (const decision of [fight, play(fight, "swimmer", ...pair, "leaf", "strike")]) {
+    const roll = atCreek(decision, "run", "turtle", { forcedRoll: die });
+    expect(roll).toMatchObject({ phase: "roll", die, rolls: 1 });
+    expect(creekLine(roll)).toBe("reedRoll");
+    expect(creekLine(roll, 1)).toBe("reedAway");
+    expect(play(roll, "go", "run", "guard")).toBe(roll);
+    const r = play(structuredClone(roll), "arrive");
     expect(r).toMatchObject({ seen: true, spot: first.spot, phase: "pool" });
     expect(r.pins).toBeUndefined();
     expect(r.fight).toBeUndefined();
@@ -58,21 +61,55 @@ it("one tap escapes before a decision or between turns and a rematch is optional
   }
 });
 
-it("the signed high path and Run both allow a peaceful seal and a single pair of pins", () => {
-  for (const r of [play(first, "high", "arrive"), play(fight, "run")]) {
+it.each([1, 2, 3])("a forced %i costs one turn, then Run works again", (die) => {
+  const chosen = play(fight, "swimmer", "strike", "flame");
+  const roll = atCreek(chosen, "run", "turtle", { forcedRoll: die });
+  expect(roll.fight?.hp).toBe(10);
+  expect(creekLine(roll, 1)).toBe("reedCaught");
+  const reply = play(structuredClone(roll), "arrive");
+  expect(reply).toMatchObject({
+    phase: "reply",
+    reply: { arrows: [], splash: 2, hurt: 2, healed: 0 },
+    fight: { hp: 8, leaf: 3, enemy: 5, round: 2, leap: true },
+  });
+  expect(play(reply, "run", "go")).toBe(reply);
+  const next = play(structuredClone(reply), "arrive");
+  expect(next.phase).toBe("fight");
+  expect(next.move).toBeUndefined();
+  expect(play(next, "go")).toBe(next);
+  expect(play(next, "leaf", ...pair).fight?.leaf).toBe(0);
+  expect(play(atCreek(next, "run", "turtle", { forcedRoll: 4 }), "arrive").phase).toBe("pool");
+});
+
+it("uses the run seed and saved attempt number independently of aim and reload", () => {
+  const roll = (r: Reeds) => atCreek(r, "run", "fox", { seed: 2 });
+  expect(roll(fight).die).toBe(1);
+  const next = play(roll(play(fight, "leaf")), "arrive", "arrive");
+  expect(roll(structuredClone(next))).toMatchObject({ rolls: 2, die: 5 });
+  expect(roll(next)).toEqual(roll(structuredClone(next)));
+});
+
+it("a failed Run spends shields first, can exhaust hearts and cannot run after losing", () => {
+  const f = { ...fight.fight!, shield: 1, hp: 1 };
+  const roll = atCreek({ ...fight, fight: f }, "run", "turtle", { forcedRoll: 1 });
+  const lost = play(roll, "arrive", "arrive");
+  expect(lost.reply).toMatchObject({ absorb: 1, hurt: 1 });
+  expect(lost.fight).toMatchObject({ hp: 0, outcome: "lost" });
+  expect(play(lost, "run")).toBe(lost);
+  expect(play(lost, "retry", "run").rolls).toBe(2);
+});
+
+it("the high path and escape both allow a peaceful seal and one shell pin", () => {
+  for (const r of [play(first, "high", "arrive"), play(fight, "run", "arrive")]) {
     expect(r.phase).toBe("pool");
     expect(play(r, "stone", "invite", "wear")).toBe(r);
     expect(play(r, "book", "invite").invited).toBeFalsy();
-    const three = play(r, "tilt", "stone", "stone", "stone");
+    const three = play(r, "tilt", "digit3", "check", "arrive");
     expect(three.pins).toBeUndefined();
     expect(three.mark).toBeUndefined();
-    expect(pool(three)).toMatchObject({
-      total: 9,
-      spurting: true,
-      sealed: false,
-    });
-    expect(creekLine(three)).toBe("poolSpurt");
-    const sealed = play(three, "wheel", "pool", "stone", "check", "arrive");
+    expect(pool(three).sealed).toBe(false);
+    expect(creekLine(three)).toBe("poolKeep");
+    const sealed = play(three, "arrive", "wheel", "pool", "digit4", "check", "arrive", "arrive");
     expect(pool(sealed)).toMatchObject({
       total: 10,
       spurting: false,
@@ -90,42 +127,38 @@ it("the signed high path and Run both allow a peaceful seal and a single pair of
   }
 });
 
-it("battle pins stay on the strap through a repair, a late invitation and a dive", () => {
+it("the shell pin stays on through a repair, a late invitation and a dive", () => {
   expect(victory).toMatchObject({
     phase: "pins",
     pins: "fight",
     fight: { hp: 6 },
   });
   expect(victory.mark).toBeUndefined();
-  const gear = play(victory, "strap");
-  expect(gear.worn).toBeUndefined();
-  expect(creekLine(gear)).toBe("pinShell");
-  expect(creekLine(play(gear, "hook"))).toBe("pinHook");
+  expect(play(victory, "hook", "strap")).toBe(victory);
+  expect(victory.worn).toBeUndefined();
+  const gear = play(victory, "wear");
+  expect(creekLine(gear)).toBe("pinWear");
   const sealed = play(
     gear,
-    "hook",
-    "wear",
     "pool",
     "tilt",
-    "stone",
-    "stone",
-    "stone",
-    "stone",
+    "digit4",
     "check",
+    "arrive",
     "arrive",
   );
   expect(sealed).toMatchObject({
     phase: "pool",
     pins: "fight",
     mark: "turtle",
-    worn: "hook",
+    worn: "shell",
   });
   const book = play(sealed, "book", "pool", "wheel", "pool", "book");
   expect(play(book, "dive")).toBe(book);
   const friend = play(book, "invite", "arrive", "dive");
   expect(pool(friend).coins).toBe(25);
   expect(play(friend, "dive", "invite")).toBe(friend);
-  expect(play(friend, "strap", "shell", "wear", "wheel")).toMatchObject({
+  expect(play(friend, "wheel")).toMatchObject({
     worn: "shell",
     invited: true,
   });
@@ -185,11 +218,9 @@ it("a second dive finds an empty cache", () => {
     victory,
     "pool",
     "tilt",
-    "stone",
-    "stone",
-    "stone",
-    "stone",
+    "digit4",
     "check",
+    "arrive",
     "arrive",
   );
   const dive = play(full, "book", "invite", "arrive", "dive");
@@ -199,39 +230,81 @@ it("a second dive finds an empty cache", () => {
   expect(pool(again).coins).toBe(25);
 });
 
-it("keeps every stone count editable and pays only one checked solution", () => {
-  const asking = play(first, "high", "arrive", "tilt");
-  for (let n = 0; n <= 6; n++) {
-    const state = play(asking, ...Array(n).fill("stone"));
-    expect(state.fitted).toBe(n);
-    expect(pool(state).sealed).toBe(false);
-    expect(state.pins).toBeUndefined();
-    expect(play(state, "book", "invite").invited).toBeFalsy();
-    const checked = play(structuredClone(state), "check");
+const atPool = play(first, "high", "arrive");
+const plain = play(atPool, "tilt");
+const supported = atCreek(atPool, "tilt", "turtle", { lastAlone: false });
+
+it("checks the typed number against the six original stones, with a capped overflow", () => {
+  expect(atCreek(atPool, "tilt", "turtle", { lastAlone: true })).toEqual(plain);
+  expect(plain.board?.level).toBe("M2");
+  expect(play(plain, "stone", "check", "erase")).toBe(plain);
+  expect(play(plain, "digit0", "digit4", "digit5", "digit7", "erase").board?.digits).toBe("4");
+  for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 10, 16, 99]) {
+    const digits = [...String(n)].map((x) => "digit" + x);
+    const moving = play(plain, ...digits, "check");
+    expect(moving.phase).toBe("stones");
+    expect(play(moving, "digit4", "check", "help", "wheel")).toBe(moving);
+    const trace = stonePlay(moving.board!);
+    expect(trace.add).toHaveLength(Math.min(n, 4));
+    expect(trace.overflow).toBe(n > 4);
+    const checked = play(structuredClone(moving), "arrive");
+    expect(checked.board).toMatchObject({ answers: [n], solved: n === 4, alone: n === 4 });
     if (n === 4) {
-      expect(checked).toMatchObject({
-        phase: "fixed",
-        pins: "repair",
-        mark: "turtle",
-      });
+      expect(checked).toMatchObject({ phase: "fixed", pins: "repair", mark: "turtle" });
       expect(creekLine(checked)).toBe("poolFixed");
-      expect(play(checked, "undo", "check", "stone")).toBe(checked);
       const back = play(checked, "arrive", "pool");
-      expect(play(back, "check", "undo", "stone")).toBe(back);
+      expect(play(back, "check", "undo0", "stone")).toBe(back);
       expect(creekLine(back)).toBe("poolInvite");
     } else {
       expect(checked.miss).toBe(n < 4 ? "short" : "over");
-      expect(creekLine(checked)).toBe(n < 4 ? "poolShort" : "poolOver");
+      const hint = n === 3 ? "poolKeep" : [5, 6, 10, 16].includes(n)
+        ? "poolCount" : n < 4 ? "poolShort2" : "poolOver2";
+      expect(creekLine(checked)).toBe(hint);
       expect(checked.mark).toBeUndefined();
       expect(checked.pins).toBeUndefined();
-      const edit = play(checked, n < 4 ? "stone" : "undo");
-      expect(edit.miss).toBeUndefined();
-      expect(edit.fitted).toBe(n + (n < 4 ? 1 : -1));
+      expect(play(checked, "arrive").board).toMatchObject({ digits: "", placed: [] });
     }
   }
-  expect(play(asking, "undo")).toBe(asking);
-  expect(play(asking, ...Array(7).fill("stone")).fitted).toBe(6);
-  expect(creekLine(play(asking, "stone", "undo"))).toBeUndefined();
+});
+
+it("gives Help after two misses and counts all four from six after practice", () => {
+  const miss = ["digit3", "check", "arrive", "arrive"];
+  const spots = play(plain, ...miss, ...miss);
+  expect(creekLine(spots)).toBe("poolSpots");
+  expect(play(spots, "stone")).toBe(spots);
+  const two = play(spots, "help", "stone", "stone", "stone", "undo1");
+  expect(two.board?.placed).toEqual([0, 2]);
+  const wrong = play(two, "digit2", "check");
+  expect(stonePlay(wrong.board!).keep).toEqual([]);
+  const restored = play(structuredClone(wrong), "arrive", "arrive");
+  expect(restored.board?.placed).toEqual([0, 2]);
+  const replay = play(restored, "help");
+  expect(stonePlay(replay.board!)).toMatchObject({ keep: [], add: [0, 1, 2, 3] });
+  expect(play(replay, "undo0", "stone", "check")).toBe(replay);
+  const filled = play(replay, "arrive");
+  expect(creekLine(filled)).toBe("poolHowMany");
+  expect(play(filled, "stone", "check")).toBe(filled);
+  expect(filled.mark).toBeUndefined();
+  expect(play(filled, "digit4", "check", "arrive").board).toMatchObject({
+    answers: [3, 3, 2, 4], help: ["poolSpots", "poolPlace", "poolTogether"],
+    alone: false, solved: true,
+  });
+});
+
+it("offers practice right away at M1 and skips hints about gaps if full", () => {
+  const two = play(supported, "stone", "stone", "undo0", "stone");
+  expect(two.board?.level).toBe("M1");
+  expect(creekLine(play(two, "help"))).toBe("poolSpots");
+  const together = play(two, "help", "help");
+  expect(creekLine(together)).toBe("poolTogether");
+  expect([0, 350, 560, 1300, 2000, 2600].map((ms) =>
+    outsideStones(together.board!, ms))).toEqual([3, 5, 4, 3, 2, 1]);
+  const full = play(two, "stone", "stone");
+  expect(play(full, "check", "stone")).toBe(full);
+  expect(creekLine(play(full, "help"))).toBe("poolTogether");
+  const correct = play(two, "digit4", "check");
+  expect(stonePlay(correct.board!)).toMatchObject({ keep: [1, 0], add: [2, 3] });
+  expect(play(correct, "arrive").board?.alone).toBe(true);
 });
 
 it("distinguishes a B6 repair from four stones pending Check on resume", () => {
@@ -245,16 +318,10 @@ it("distinguishes a B6 repair from four stones pending Check on resume", () => {
   };
   expect(pool(old).sealed).toBe(true);
   expect(play(old, "undo", "stone", "check")).toBe(old);
-  const before = play(
-    first,
-    "high",
-    "arrive",
-    "tilt",
-    ...Array(4).fill("stone"),
-  );
-  const resumed = structuredClone(before);
+  const resumed = openPool({ ...old, mark: undefined, pins: undefined });
   expect(pool(resumed).sealed).toBe(false);
-  expect(play(resumed, "check", "arrive").phase).toBe("pins");
+  expect(play(resumed, "check")).toBe(resumed);
+  expect(play(resumed, "digit4", "check", "arrive", "arrive").phase).toBe("pins");
   const call = play(old, "book", "invite");
   expect(call.phase).toBe("call");
   expect(creekLine(call)).toBeUndefined();

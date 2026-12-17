@@ -3,7 +3,7 @@ import { starterCard, playPackGrowth } from "./packGrowth";
 import { growthArt } from "./growth";
 import { onRamp, drawRamp, rampUI } from "./rescueUI";
 import { rescueMarks } from "./rescue";
-import { creekRewards } from "./pins";
+import { creekRewards, pinArt } from "./pins";
 import { startArt } from "./startArt";
 import "./gate.css";
 import { catalog, bindCatalog } from "./catalog";
@@ -318,6 +318,14 @@ export class Interface {
       g.trail.act("lesson:1");
       return;
     }
+    if (this.panel === "bag" && (action === "shell:wear" || action === "shell:remove")) {
+      if (g.j.setShellPin(action === "shell:wear")) {
+        g.ui.render();
+        this.dialog("bag");
+        get("modal").querySelector<HTMLButtonElement>(".packShell button")?.focus();
+      }
+      return;
+    }
     if (
       [
         "bag",
@@ -424,7 +432,8 @@ export class Interface {
         "</i>",
     ).join("");
     const face =
-      '<span class="face">' + pic("hab"[g.j.run.skin] + "0") + "</span>";
+      '<span class="face">' + pic("hab"[g.j.run.skin] + "0") +
+      (g.j.run.reeds?.worn === "shell" ? pinArt("shell") : "") + "</span>";
     const shield =
       combat && f.shield
         ? "<em>" + icon("Shield", 14, "#51aedb") + f.shield + "</em>"
@@ -787,11 +796,15 @@ export class Interface {
         g,
         inner,
         voice(),
-        round("settings", "Settings", icon("Settings", 28)),
+        (g.j.canChangePin() ? round("bag", "Pack", pic("bag")) : "") +
+          round("settings", "Settings", icon("Settings", 28)),
       );
     else if (g.mode === "math")
       inner +=
         '<div class="floatInsights"><button class="chip" data-act="settings">Settings</button><button class="chip" data-act="insights">Insights</button></div>';
+    if (g.mode === "scene" && !rescue && g.j.canChangePin() &&
+        !(g.j.run.page === "creek" && g.j.run.creek?.atPool))
+      inner += round("bag", "Pack", pic("bag"), "scenePack");
     const prev = new globalThis.Map<string, DOMRect>();
     if (g.mode === "math" && pref.motion)
       get("ui")
@@ -1144,7 +1157,7 @@ export class Interface {
         ],
         [
           "medal",
-          "Ranger pin",
+          "Medal",
           g.dock
             ? "You found it down by the river!"
             : "Take a look around the dock.",
@@ -1152,7 +1165,7 @@ export class Interface {
       ];
       text =
         '<div class="inventory">' +
-        creekRewards(g.j.run.reeds, pic, "pack") +
+        creekRewards(g.j.run.reeds, pic, "pack", g.j.canChangePin(), g.j.run.skin) +
         items
           .map(
             ([k, n, d], i) =>
@@ -1176,7 +1189,7 @@ export class Interface {
             pic("pup") +
             "<b>" +
             g.j.run.name +
-            "</b><small>Use Pounce to knock down Brack’s bell.</small><small>" +
+            "</b><small>" +
             card.name +
             " ★ " +
             rescueMarks(g.j.run, g.jacket).starter +
@@ -1218,14 +1231,14 @@ export class Interface {
         [
           [g.glove, "Talk to Nell"],
           [g.secret, "Find the hidden trail"],
-          [g.dock, "Find the riverside pin"],
+          [g.dock, "Find the medal by the dock"],
           [g.wins, "Beat the Gate Beetle"],
           [g.seen.has("spring"), "Cross the rooftops"],
           [g.seen.has("mirror"), "Walk through the garden"],
           [g.j.run.crossed, "Cross Willow Creek"],
           [g.j.run.bunny, "Meet Dandelion"],
           [g.j.run.recruit, "Rescue Crumb"],
-          [g.j.run.safe, "Stop Brack"],
+          [g.j.run.safe, "Reach the lever"],
           [g.j.run.done, "Take the train to Eastbank"],
           [g.j.run.ribbon, "Win Pip’s gold star"],
         ]
@@ -1262,7 +1275,7 @@ export class Interface {
         icon("PawPrint") +
         " Pick Strike (1) or Snack (3), then choose your friend’s move (4 or 5). Tap Go or press Enter.</p><p>" +
         icon("Shield") +
-        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> You can try again at the gate and the lift. When you fight Brack, a wrong answer can cost you hearts. You can always ask for help before you answer.</p></section><div class="foot">' +
+        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> In a fight, a wrong answer can cost you hearts. You can always ask for help before you answer.</p></section><div class="foot">' +
         gold("close", "Got it!") +
         "</div>";
     }

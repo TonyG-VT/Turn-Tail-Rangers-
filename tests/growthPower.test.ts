@@ -78,11 +78,11 @@ it("keeps a return trip to the creek consistent from card to preview to paid hit
   const run = { ...grown("turtle"), skin: 0, done: true } as Run;
   let r: Reeds = { ...enterReeds(1), phase: "pool" };
   for (const id of ["rematch", "swimmer", "strike", "shove"])
-    r = atCreek(r, id, "turtle", run);
+    r = atCreek(r, id, "turtle", { growth: run });
   const cards = reedsScene(run, r, "");
   expect(cards).toContain("Tips the leaf, and they lose 2 ♥");
   expect(cards).toContain("They lose 4 ♥");
-  const paid = atCreek(r, "go", "turtle", run);
+  const paid = atCreek(r, "go", "turtle", { growth: run });
   expect(paid.reply?.bite).toBe(2);
   expect(paid.fight?.enemy).toBe(1);
   expect(reedsScene(run, paid, "")).toContain("Stoneback tipped the leaf!");

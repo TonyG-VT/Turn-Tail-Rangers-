@@ -14,6 +14,7 @@ export type Hero = "strike" | "guard" | "snack";
 export type Pet = "bite" | "flame" | "shove";
 export type Pin = "shell" | "hook";
 export type CreekTarget = "swimmer" | "leaf";
+export const bellMax = 9;
 export type Fight = {
   berry?: boolean;
   healed?: boolean;
@@ -28,6 +29,8 @@ export type Fight = {
   outcome?: "reflected" | "won" | "lost";
   boss: boolean;
   bell: number;
+  bounces?: number;
+  refillPaused?: boolean;
   aimBell: boolean;
   friendBell?: boolean;
   benchLeap?: boolean;
@@ -68,21 +71,23 @@ export function start(
     snack: true,
     leap: boss,
     boss,
-    bell: boss ? 3 : 0,
+    bell: boss ? bellMax : 0,
     aimBell: false,
     friend,
     switched: false,
     reflected: false,
-    ...(pin && { pin }),
+    ...(pin === "shell" && { pin, shellReady: true }),
     aimed: false,
-    ...(boss ? { friendBell: false, benchLeap: true } : { charm: shield > 0 }),
+    ...(boss
+      ? { bounces: 0, friendBell: false, benchLeap: true }
+      : { charm: shield > 0 }),
   };
 }
 
 const swimmerMax = 5;
-export function startCreek(friend: Friend): Fight {
+export function startCreek(friend: Friend, pin?: Pin): Fight {
   return {
-    ...start(true, 0, friend),
+    ...start(true, 0, friend, false, pin),
     enemy: swimmerMax,
     leaf: 3,
     round: 1,
@@ -139,6 +144,7 @@ export function needsRefill(f: Fight) {
     f.leaf === undefined &&
     !f.outcome &&
     !f.route &&
+    !f.refillPaused &&
     f.round >= 2 &&
     (!f.bell || !!f.legacyRefill)
   );
@@ -146,6 +152,17 @@ export function needsRefill(f: Fight) {
 
 // Restore the old implicit aim, without replaying even a single paid hit.
 export function restoreFight(f: Fight, bonus = f.boss ? 2 : 1): Fight {
+  // Keep already-paid hearts, remaining bell health and old shield balances.
+  // A B9c shell on an earned refill was already paid out as shields.
+  if (f.pin === "hook") f = { ...f, pin: undefined, shellReady: false };
+  if (
+    f.pin === "shell" &&
+    f.bounces === undefined &&
+    (f.shellReady === undefined || (f.boss && f.route && f.shellReady))
+  )
+    f = { ...f, shellReady: !f.route && f.round <= 1 };
+  if (f.boss && f.bounces === undefined)
+    f = { ...f, bounces: f.bell && f.round > 1 ? 1 : 0 };
   if (f.leaf !== undefined || f.aimed !== undefined) return f;
   if (f.boss) {
     // Before B7, round two offered a refill even with the bell still up.
@@ -180,12 +197,18 @@ export function opening(f: Fight): Fight {
   if (!f.aimed || f.round || f.outcome) throw Error("Flip unavailable");
   return { ...f, enemy: f.enemy - 3, round: 1 };
 }
-export function retry(f: Fight): Fight {
+export function retry(f: Fight, pin: Pin | null | undefined = f.pin): Fight {
   if (f.outcome !== "lost") throw Error("No defeat");
   if (f.leaf !== undefined)
-    return { ...startCreek(f.friend), losses: f.losses };
+    return { ...startCreek(f.friend, pin ?? undefined), losses: f.losses };
   return {
-    ...start(f.max === 10, 0, f.boss ? "pup" : f.friend, f.boss, f.pin),
+    ...start(
+      f.max === 10,
+      0,
+      f.boss ? "pup" : f.friend,
+      f.boss,
+      pin ?? undefined,
+    ),
     berry: f.berry,
     earned: f.earned ?? f.route,
     earnedBonus: f.earnedBonus,
@@ -197,7 +220,7 @@ export function takeJacket(f: Fight): Fight {
   return f.max === 10 ? f : { ...f, max: 10, hp: 10 };
 }
 
-// Shell, Mirror and Pebble share Brack's four shield slots.
+// Mirror and Pebble share Brack's four shield slots.
 function addShields(f: Fight, count: number) {
   return f.boss ? Math.min(4, f.shield + count) : f.shield + count;
 }
@@ -205,9 +228,7 @@ function addShields(f: Fight, count: number) {
 export function flip(f: Fight, route: Route, bonus = f.boss ? 2 : 1): Fight {
   if (!needsRefill(f) || !Number.isInteger(bonus) || bonus < 1 || bonus > 8)
     throw Error("Invalid power");
-  // The refill can only resolve once per attempt. Hook can't hit the body
-  // through a thin plate or if the bell already dropped.
-  const bell = f.pin === "hook" ? Math.max(0, f.bell - 2) : f.bell;
+  const bell = f.bell;
   const damage = route === "spring" && !bell ? bonus : 0;
   return {
     ...f,
@@ -215,14 +236,10 @@ export function flip(f: Fight, route: Route, bonus = f.boss ? 2 : 1): Fight {
     aimBell: !!bell && f.aimBell,
     route,
     mirrorRound: f.round,
-    enemy: Math.max(f.boss ? 1 : 0, f.enemy - damage),
-    shield: addShields(
-      f,
-      (route === "mirror" ? bonus : 0) + (f.pin === "shell" ? 2 : 0),
-    ),
+    enemy: Math.max(1, f.enemy - damage),
+    shield: addShields(f, route === "mirror" ? bonus : 0),
     earned: route,
     earnedBonus: bonus,
-    ...(f.boss && f.pin === "shell" && { shellReady: true }),
     ...(f.boss
       ? { friendBell: !!bell && !!f.friendBell, legacyRefill: false }
       : { rush: route === "mirror" }),
@@ -235,29 +252,61 @@ export const reflecting = (f: Fight) =>
 export function intent(f: Fight) {
   if (f.leaf !== undefined) return f.enemy ? 2 : 0;
   if (rushing(f)) return f.boss ? 5 : 3;
-  if (f.boss && f.bell) return 3;
-  return !f.boss && f.round >= 2 && !f.route ? 0 : 2;
+  if (f.boss) return f.bell ? ((f.bounces ?? 0) < 2 ? 2 : 3) : 1;
+  return f.round >= 2 && !f.route ? 1 : 2;
 }
 
-// A teaching guard catches every Gate refill miss, including after a reload.
-export const missCost = (step: number) => (step === 2 ? 2 : 0);
-export const brackMissCost = (f: Fight) =>
-  Math.min(f.hp, Math.max(0, missCost(2) - f.shield));
-// No move has been committed yet. Don't assume Strike or spend a shield.
-export const brackRisk = (f: Fight) =>
-  Math.min(f.hp, Math.max(0, intent(f) - f.shield));
+export function bellCue(f: Fight) {
+  if (!f.bell) return "again";
+  if (!f.bounces) return "newplan";
+  if (f.bell < bellMax) return "again";
+  return f.bounces > 1 && f.friend === "pup" && f.leap ? "bellPounce" : "bell";
+}
+export const lossCue = (f: Fight, missed = false) =>
+  f.bell
+    ? "lostBell"
+    : missed && f.boss
+      ? "lostCharge2"
+      : !f.boss
+        ? "lost"
+        : // No charge could have happened before the first power-up.
+          !f.route
+          ? "lostDrop"
+          : "lostBoss";
+
+// Guard and shields take the blow first. A fully blocked hit leaves the pin ready.
+function damageTaken(f: Fight, incoming: number) {
+  const absorb = Math.min(f.shield, incoming);
+  const saved =
+    f.pin === "shell" && f.shellReady ? Math.min(2, incoming - absorb) : 0;
+  const hurt = Math.min(f.hp, incoming - absorb - saved);
+  return {
+    hurt,
+    absorb,
+    saved,
+    shell: saved > 0,
+    cracked: !!f.charm && absorb > 0,
+  };
+}
+function takeHit(f: Fight, incoming: number) {
+  const d = damageTaken(f, incoming);
+  f.hp -= d.hurt;
+  f.shield -= d.absorb;
+  if (d.cracked) f.charm = false;
+  if (d.shell) f.shellReady = false;
+  return d;
+}
+export const missCost = (step: number) => (step === 1 ? 0 : step === 2 ? 2 : 1);
+export const missRisk = (f: Fight) => damageTaken(f, missCost(f.boss ? 2 : 0));
+export const brackMissCost = (f: Fight) => missRisk(f).hurt;
+export const brackRisk = (f: Fight) => damageTaken(f, intent(f)).hurt;
 export const snackHeal = (f: Fight) => Math.min(f.max - f.hp, f.berry ? 4 : 3);
 export function missedTurn(f: Fight): Fight {
   if (!needsRefill(f)) throw Error("No pending charge");
-  const hp = f.hp - (f.boss ? brackMissCost(f) : 0);
-  const shield = f.boss ? Math.max(0, f.shield - missCost(2)) : f.shield;
-  return {
-    ...f,
-    hp,
-    shield,
-    round: f.round + 1,
-    outcome: hp ? undefined : "lost",
-  };
+  const next = { ...f, round: f.round + 1, refillPaused: true };
+  takeHit(next, missCost(f.boss ? 2 : 0));
+  if (!next.hp) next.outcome = "lost";
+  return next;
 }
 
 type Hit = { target: "part" | "body"; damage: number; foe?: CreekTarget };
@@ -322,6 +371,7 @@ export function resolve(f: Fight, hero: Hero | "run", pet: Pet, run?: Growth) {
   const n = { ...f },
     special = pet === "flame" ? f.friend : null;
   if (f.boss) n.switched = false;
+  if (f.refillPaused) n.refillPaused = false;
   const heal = hero === "snack" ? snackHeal(f) : 0;
   if (hero === "snack") n.snack = false;
   if (special || shoved) n.leap = false;
@@ -379,23 +429,17 @@ export function resolve(f: Fight, hero: Hero | "run", pet: Pet, run?: Growth) {
   }
   const reflect = guarding && reflecting(f) && rushing(f);
   const skip = special === "bat";
-  // Dropping the bell softens this very reply. The scrape replaces it
-  // when Brack reaches ten, so the five is paid only on the next turn.
+  const progress = f.bell > n.bell;
+  const bounced = !!n.bell && arrows.some((a) => a.target === "body");
+  if (bounced) n.bounces = (f.bounces ?? 0) + 1;
   const scrape = f.boss && !rushing(f) && rushing(n);
-  const posted = !n.enemy || shoved || scrape ? 0 : intent(f.boss ? n : f);
+  const posted = !n.enemy || shoved || scrape ? 0 : progress ? 1 : intent(f);
   // On a failed escape even a lone leaf bearer can splash. The party
   // makes no attacks and the creatures only get the one free hit.
   const splash = caught ? 2 : wild ? posted : 0;
   const incoming = skip ? 0 : wild ? splash : posted;
   const block = guarding ? incoming : 0;
-  const absorb = Math.min(n.shield, incoming - block);
-  const hurt = Math.min(n.hp, incoming - block - absorb);
-  const cracked = !!f.charm && absorb > 0;
-  if (cracked) n.charm = false;
-  const shell = !!f.shellReady && absorb > 0;
-  if (shell) n.shellReady = false;
-  n.shield -= absorb;
-  n.hp -= hurt;
+  const { hurt, absorb, saved, shell, cracked } = takeHit(n, incoming - block);
 
   // The leaf supports only a living swimmer, after its splash. Dodge
   // avoids the water. Shove overturns the leaf and cancels both actions.
@@ -429,7 +473,8 @@ export function resolve(f: Fight, hero: Hero | "run", pet: Pet, run?: Growth) {
   if (!n.bell) n.aimBell = false;
   if (!n.enemy && !n.leaf) n.outcome = "won";
   else if (!n.hp) n.outcome = "lost";
-  else if (!n.outcome && (wild || !guarding || rushing(f))) n.round++;
+  else if (!n.outcome && (wild || !guarding || rushing(f) || f.refillPaused))
+    n.round++;
   const next =
     needsRefill(n) && n.earned ? flip(n, n.earned, n.earnedBonus) : n;
   return {
@@ -445,6 +490,8 @@ export function resolve(f: Fight, hero: Hero | "run", pet: Pet, run?: Growth) {
     block,
     absorb,
     shell,
+    saved,
+    bounced,
     hurt,
     cracked,
     hitsBell,

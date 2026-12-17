@@ -163,6 +163,9 @@
   gap: clamp(5px, 0.7vw, 12px);
   grid-template-columns: 0.73fr repeat(3, 1.25fr) 2fr;
 }
+.ramFirst [data-act="bite"] {
+  grid-column: span 2;
+}
 .ramRow strong {
   align-self: center;
   text-align: center;

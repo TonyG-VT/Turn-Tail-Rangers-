@@ -349,14 +349,17 @@ it.each(["Gate", "lift"])("plays through the %s board in the scene update", asyn
   tick();
   g.act("spark:0");
   g.act("spark:1");
-  if (gate) g.act("spark:2");
-  else {
+  if (gate) {
+    g.act("spark:2");
+    g.act("digit:3");
+  } else {
     g.act("digit:1");
     g.act("digit:3");
   }
   tick();
   g.act("check");
-  if (!gate) g.act("releasePower");
+  if (gate) g.j.tickBoard(2000);
+  else g.act("releasePower");
   expect(g.mode).toBe(gate ? "plan" : "scene");
   tick();
   expect(sound.step).toHaveBeenCalledTimes(4);
@@ -400,4 +403,43 @@ it("keeps Grow and shell controls together in both Packs between fights", async 
   pack.click("shell:remove");
   expect(trail.menuHTML()).toContain('data-x="shell:wear"');
   expect(trail.menuHTML()).toContain('data-x="grow"');
+});
+
+it("carries the earned shell through a failed Run and Continue once, then resets per fight", async () => {
+  const { g } = await resume("B6");
+  const { millbrookMusic } = await import("../src/music");
+  const { aim, opening, aimBrack, resolve } = await import("../src/battle");
+  g.act("brook:wear");
+  const r = g.j.run;
+  expect(r.reeds).toMatchObject({ pins: "repair", worn: "shell" });
+  // Revisit the reeds with the earned equipment and a losing roll.
+  r.seed = 2;
+  r.reeds = { ...r.reeds!, phase: "fork" };
+  g.act("brook:planks");
+  const advance = () => g.j.tickOuting(4000);
+  advance();
+  advance();
+  expect(millbrookMusic(g)).toBe("battle-2");
+  g.act("brook:run");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 1 });
+  expect(millbrookMusic(g)).toBe("battle-2");
+  g.j.restore("home");
+  advance();
+  expect(g.j.run.reeds).toMatchObject({
+    phase: "reply", reply: { shell: true, saved: 2, healed: 0, arrows: [] },
+    fight: { hp: 10, shellReady: false, round: 2 },
+  });
+  expect(millbrookMusic(g)).toBe("battle-2");
+  g.j.restore("home");
+  advance();
+  for (const id of ["leaf", "strike", "bite", "go"]) g.act("brook:" + id);
+  expect(g.j.run.reeds?.fight?.hp).toBe(8);
+  expect(millbrookMusic(g)).toBe("battle-2");
+  g.j.boss();
+  const bounce = resolve(aimBrack(g.fight, "boss"), "strike", "bite");
+  expect(bounce).toMatchObject({ bounced: true, saved: 2, hurt: 0 });
+  g.charm = false;
+  g.enterBattle(true);
+  expect(resolve(opening(aim(g.fight)), "strike", "bite"))
+    .toMatchObject({ saved: 2, hurt: 0 });
 });

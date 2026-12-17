@@ -17,6 +17,7 @@ import {
   transfer,
   type Task,
 } from "../src/learning";
+import { boardAction, chapterTask } from "../src/gloveLesson";
 import { missCost, start } from "../src/battle";
 import type { Millbrook } from "../src/main";
 import { board, story } from "../src/screens";
@@ -197,9 +198,9 @@ it("hides running sums on the rescue keypad and reveals the Gate equation only a
 it("posts the exact cost of a bell miss and takes a fresh independent seven and five", () => {
   const t = bell();
   expect(t.pair).toEqual([7, 5]);
-  expect(html(t)).toContain("If you miss, you lose 2 hearts.");
-  expect(html(t, 1)).toContain("If you miss, you lose 1 heart.");
-  expect(html(t, 2)).toContain("If you miss, your shield will protect you.");
+  expect(html(t)).toContain("If you get the number wrong, Brack hits you and your turn ends. You lose 2 hearts.");
+  expect(html(t, 1)).toContain("If you get the number wrong, Brack hits you and your turn ends. You lose 1 heart.");
+  expect(html(t, 2)).toContain("If you get the number wrong, Brack hits you and your turn ends. Your shield protects you.");
   for (const i of [1, 3, 4]) transfer(t, i);
   check(t, 12);
   expect(evidence(t, "home")).toMatchObject({
@@ -301,4 +302,37 @@ it("lays out both tablet keypads as two groups of five and a separate group of a
       "check",
     ]);
   }
+});
+
+it("keeps S2 opaque through overfill, then opens just the remainder", () => {
+  const t = chapterTask(1, "lift", "home", 1);
+  const pile = () => html(t).match(/<div class="loose closedPile">.*?<\/div>/s)?.[0];
+  const initial = pile();
+  expect(initial).toContain('data-act="pile"');
+  expect(html(t)).not.toContain('data-act="swap"');
+  expect(html(t)).not.toContain('data-act="spark:');
+  expect(html(t)).not.toContain("hole light");
+  for (let i = 0; i < 3; i++) {
+    boardAction(t, "pile");
+    expect(pile()).toBe(initial);
+  }
+  expect(t.prompt).toBe("extra");
+  boardAction(t, "tip");
+  expect(html(t).match(/class="orb newSpark"/g)).toHaveLength(3);
+  expect(html(t)).not.toContain('data-act="back:');
+  boardAction(t, "tip");
+  expect(html(t)).toContain('data-act="tip"');
+  expect(html(t)).not.toContain('data-act="digit:');
+});
+
+it("starts S3 with two labeled quantities and a disabled Check", () => {
+  const t = chapterTask(2, "spring", "home", 1);
+  const rendered = html(t);
+  expect(rendered).toContain("<strong>7</strong>");
+  expect(rendered).toContain("<strong>5</strong>");
+  expect(rendered).toContain('data-act="check" disabled');
+  expect(rendered).not.toMatch(/data-act="(swap|spark|pile)|class="tenGrid"/);
+  boardAction(t, "tip");
+  expect(html(t)).toContain('data-act="pile"');
+  expect(html(t)).toContain('class="tenGrid"');
 });

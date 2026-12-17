@@ -4,6 +4,8 @@ import {
   flip,
   intent,
   missCost,
+  needsRefill,
+  missRisk,
   missedTurn,
   opening,
   pairHits,
@@ -88,16 +90,38 @@ it("Guard blocks at once, never commands the friend or clears a quiet lock", () 
   });
 });
 
-it("posts the exact miss cost, spends a turn under teaching Guard and keeps it on reload", () => {
-  const f = refill();
-  expect(intent(f)).toBe(missCost(0));
-  expect(missCost(0)).toBe(0);
-  const first = missedTurn(f);
-  expect(first).toEqual({ ...f, round: 3 });
-  const resume = restoreFight(JSON.parse(JSON.stringify(first)));
-  expect(missedTurn(resume)).toEqual({ ...f, round: 4 });
-  expect(() => strike(resume)).toThrow();
-  expect(flip(resume, "mirror")).toMatchObject({ round: 3, hp: 7, shield: 1 });
+it("ends a miss once, survives two without a charm, and offers only after a normal turn", () => {
+  let f = strike(opening(aim(start()))).next;
+  expect(f.hp).toBe(6);
+  expect(missCost(0)).toBe(1);
+  for (const hp of [5, 3]) {
+    const first = missedTurn(f);
+    expect(first).toMatchObject({ hp, round: f.round + 1, refillPaused: true });
+    const resume = restoreFight(JSON.parse(JSON.stringify(first)));
+    expect(needsRefill(resume)).toBe(false);
+    expect(() => missedTurn(resume)).toThrow();
+    expect(() => flip(resume, "mirror")).toThrow();
+    f = strike(resume).next;
+    expect(needsRefill(f)).toBe(true);
+  }
+  expect(flip(f, "mirror")).toMatchObject({ round: 6, hp: 2, shield: 1 });
+  expect(guard(missedTurn(f)).next).toMatchObject({ hp: 1, refillPaused: false });
+  expect(missedTurn({ ...f, hp: 1 })).toMatchObject({ hp: 0, outcome: "lost" });
+});
+
+it("spends only the first damaging hit on the pin, after free Guard and shields", () => {
+  const f = opening(aim(start(false, 2, "fox", false, "shell")));
+  const blocked = strike(guard(f).next);
+  expect(blocked.next).toMatchObject({ hp: 8, shield: 0, shellReady: true });
+  expect(missRisk(blocked.next)).toMatchObject({ saved: 1, hurt: 0 });
+  const missed = missedTurn(blocked.next);
+  expect(missed).toMatchObject({ hp: 8, shellReady: false });
+  expect(strike(missed).hurt).toBe(1);
+  const hit = strike({ ...f, shield: 0 });
+  expect(hit).toMatchObject({ shell: true, saved: 2, hurt: 0 });
+  expect(flip(hit.next, "mirror").shield).toBe(1);
+  expect(missedTurn(hit.next).hp).toBe(7);
+  expect(retry({ ...missed, outcome: "lost" }).shellReady).toBe(true);
 });
 
 for (const pet of ["bat", "turtle", "fox"] as const)

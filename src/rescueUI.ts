@@ -2,6 +2,7 @@ import type { Millbrook } from "./main";
 import {
   aimBrack,
   brackRisk,
+  bellMax,
   friends,
   moveDamage,
   resolve,
@@ -49,6 +50,8 @@ export function drawRamp(g: Millbrook, canvas: HTMLCanvasElement) {
     u: 0,
     beat,
     bell: g.inFight ? !!f.bell : true,
+    bellHealth:
+      g.inFight && f.bounces ? (g.rescueMotion?.hud ?? f).bell / bellMax : 0,
     rush: g.inFight && rushing(f),
     demo: f.outcome === "lost",
     mirror: f.boss && f.route === "mirror",
@@ -74,6 +77,7 @@ function plans(g: Millbrook, voice: string) {
   const f = g.fight,
     r = g.j.run;
   const [, basic, special, , symbol] = friends[f.friend];
+  const hidden = !!f.bell && !f.bounces;
   const pup = f.friend === "pup",
     friend = pup ? r.name : growthName(f.friend, r);
   const bench = pup ? r.starter : "pup";
@@ -93,21 +97,27 @@ function plans(g: Millbrook, voice: string) {
         ? "He'll get ready to charge"
         : turn?.skip
           ? "You'll dodge his hit"
-          : "Your shields block his hit";
+          : (turn ? turn.shell : f.shellReady && !f.shield)
+            ? "Your shell pin protects you"
+            : "Your shields block his hit";
   const damage = moveDamage(f.aimed ? f : aimBrack(f, "boss"), g.hero, g.buddy, r);
   const effect = (bell: boolean, n: number) =>
-    rush && !n
-      ? "Tap Guard instead"
-      : !bell && f.bell && !n
-        ? "Bounces off Brack"
-        : loss(bell, n);
+    hidden
+      ? ""
+      : rush && !n
+        ? "Tap Guard instead"
+        : !bell && f.bell && !n
+          ? "Bounces off Brack"
+          : loss(bell, n);
   const specialHint =
     pup && !f.bell
       ? "The bell's already down"
       : !f.leap
         ? "Already used"
         : pup
-          ? "Knocks the bell down"
+          ? (f.bounces ?? 0) < 2
+            ? ""
+            : loss(true, Math.min(f.bell, 3))
           : (f.friend === "bat"
               ? "Helps you dodge<br>"
               : f.friend === "turtle"
@@ -157,7 +167,7 @@ function plans(g: Millbrook, voice: string) {
       !!f.aimed && (only ? f.friendBell : f.aimBell) === part,
     );
   const pick = !preview
-    ? f.bell
+    ? f.bell && !hidden
       ? "Tap Brack or the bell to aim"
       : "Tap Brack to aim"
     : !g.hero
@@ -166,13 +176,17 @@ function plans(g: Millbrook, voice: string) {
         ? "Now pick your friend's move"
         : rush
           ? "Tap Guard to stop his charge"
-          : (preview.heal ? `Snack: You get ${preview.heal} ♥   ` : "") +
-            preview.arrows
-              .map((a, i) => `${i + 1}: ${loss(a.target === "part", a.damage)}`)
-              .join("   ");
+          : hidden
+            ? "Tap Go."
+            : (preview.heal ? `Snack: You get ${preview.heal} ♥   ` : "") +
+              preview.arrows
+                .map(
+                  (a, i) => `${i + 1}: ${loss(a.target === "part", a.damage)}`,
+                )
+                .join("   ");
   return `<div class="ramAim">${arrows}
     <button data-act="target:boss" aria-label="Aim at Brack" class="ramTouch ${rush ? "high" : ""}"></button>
-    ${f.bell ? '<button data-act="target:bell" aria-label="Aim at bell" class="ramTouch bell"></button>' : ""}
+    ${f.bell && !hidden ? '<button data-act="target:bell" aria-label="Aim at bell" class="ramTouch bell"></button>' : ""}
     ${rush ? '<button data-act="guard" class="wallGuard">Guard</button>' : ""}</div>
     <section class="ramPlan"><article>
       <div class="ramCue">${voice}<span>${lines[g.line]}</span><b class="${!risk ? "protected" : ""}">${warning}</b></div>
@@ -180,13 +194,13 @@ function plans(g: Millbrook, voice: string) {
         ${choice("strike", "glove", "Strike", effect(f.aimBell, damage.strike))}
         ${choice("guard", "shield", "Guard", rush ? "Hold the wall" : "Blocks his hit")}
         ${choice("snack", "berry", "Snack", !f.snack ? "Already used" : f.hp === f.max ? "Your hearts are full" : `You get ${snackHeal(f)} ♥`, !f.snack || f.hp === f.max)}
-        <div class="ramTargets">${aim("target:boss", false)}${f.bell ? aim("target:bell", true) : ""}</div>
+        <div class="ramTargets">${aim("target:boss", false)}${f.bell && !hidden ? aim("target:bell", true) : ""}</div>
       </div>
-      <div class="ramRow"><strong>${friend}</strong>
+      <div class="ramRow${pup && hidden ? " ramFirst" : ""}"><strong>${friend}</strong>
         ${choice("bite", growthArt(f.friend, r), basic, effect(!!f.friendBell, damage.bite))}
-        ${choice("flame", symbol, special, specialHint, !f.leap || (pup && !f.bell))}
+        ${pup && hidden ? "" : choice("flame", pup ? "pup" : symbol, special, specialHint, !f.leap || (pup && !f.bell))}
         ${choice("switch", growthArt(bench, r), f.switched ? "Undo" : "Switch", bench === "pup" ? r.name : growthName(bench, r))}
-        <div class="ramTargets">${aim("petTarget:boss", false, true)}${f.bell ? aim("petTarget:bell", true, true) : ""}</div>
+        <div class="ramTargets">${aim("petTarget:boss", false, true)}${f.bell && !hidden ? aim("petTarget:bell", true, true) : ""}</div>
       </div>
       <div class="ramCommit"><span>${pick}</span><button data-act="go" class="gold" ${g.hero && g.buddy && f.aimed ? "" : "disabled"}>Go! ›</button></div>
     </article></section>`;

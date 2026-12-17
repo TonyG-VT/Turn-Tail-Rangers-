@@ -148,6 +148,13 @@ it.each(["fox", "bat", "turtle"] as const)(
     expect(preview.bite).toBe(pair.bite);
     expect(preview.strike).toBe(pair.hit);
     expect(pair.next.enemy).toBe(fight.enemy);
+    expect(preview.bite).toBe(2);
+    const second = resolve(pair.next, "strike", "bite", run);
+    const third = resolve(second.next, "strike", "bite", run);
+    expect([fight.bell, pair.next.bell, second.next.bell, third.next.bell])
+      .toEqual([9, 5, 1, 0]);
+    expect(third.next.enemy).toBe(fight.enemy);
+    expect(third.next.outcome).toBeUndefined();
     // No excess damage passes through even on a partial bell from an older save.
     const last = resolve({ ...bell, bell: 1 }, "strike", "bite", run);
     expect(last.next.bell).toBe(0);

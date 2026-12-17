@@ -118,6 +118,65 @@ it("places the leaf on a pad before the swimmer and keeps aim above the party", 
   expect(aimed).toContain("They lose 3 ♥<br>You lose 2 ♥");
 });
 
+it("shows and announces the worn shell at the first damaging splash, even if the leaf heals", () => {
+  const ready = arrive({ ...jump, pins: "fight", worn: "shell" }, "turtle");
+  const guarded = play(ready, "guard", "arrive");
+  expect(guarded.reply?.shell).toBeFalsy();
+  const aim = play(guarded, "swimmer", "strike", "bite");
+  // The portrait always wears the shell. Only a save flashes it in the stage.
+  const stage = (html: string) => html.split('<div class="brookStage">')[1];
+  expect(scene(aim)).toContain('class="pinPortrait"');
+  expect(stage(scene(aim))).not.toContain('class="brookPin"');
+  const paid = play(aim, "go");
+  expect(paid.reply).toMatchObject({ hurt: 0, absorb: 0, saved: 2, healed: 3 });
+  expect(paid.fight?.hp).toBe(10);
+  expect(creekLine(paid, 0.38)).toBeUndefined();
+  expect(creekLine(paid, 0.39)).toBe("shellSave");
+  const page = scene(paid, 0.6);
+  expect(page).toContain('data-cue="shellSave"');
+  expect(stage(page)).toContain('class="brookPin"');
+  expect(page).toContain("The leaf gave the swimmer 3 ♥");
+  expect(page).not.toContain(" shield");
+  const next = play(
+    JSON.parse(JSON.stringify(paid)),
+    "arrive",
+    "strike",
+    "bite",
+    "go",
+  );
+  expect(next.fight?.hp).toBe(8);
+  expect(stage(scene(next, 0.6))).not.toContain('class="brookPin"');
+  expect(creekLine(next, 0.6)).toBe("reedHeal");
+});
+
+it("reads the pin again on rematches and keeps the shell through a fully shielded splash", () => {
+  const pool: Reeds = { ...fork, phase: "pool", pins: "fight", worn: "shell" };
+  const ready = play(pool, "rematch", "swimmer", "strike", "flame", "go");
+  expect(ready.reply).toMatchObject({ hurt: 0, absorb: 2, shell: false });
+  const hit = play(ready, "arrive", "strike", "bite", "go");
+  expect(hit.reply).toMatchObject({ hurt: 0, absorb: 1, saved: 1 });
+  expect(creekLine(hit, 0.39)).toBe("shellOne");
+  expect(scene(hit)).toMatch(/beforeSplash.*10\/10 · 1 shield/);
+  const hook = play(
+    { ...pool, worn: "hook" },
+    "rematch",
+    "leaf",
+    "strike",
+    "bite",
+    "go",
+  );
+  expect(hook.fight?.hp).toBe(8);
+  expect(hook.reply?.shell).toBeFalsy();
+  // B9c copied no pin into an in-progress creek fight.
+  const lost: Reeds = {
+    ...decision,
+    worn: "shell",
+    fight: { ...decision.fight!, hp: 0, outcome: "lost" },
+  };
+  const again = play(lost, "retry", "leaf", "strike", "bite", "go");
+  expect(again.reply).toMatchObject({ hurt: 0, saved: 2 });
+});
+
 it("shows the exact preview, keeps the old hearts until impact, and never narrates a partial heal as three", () => {
   const aim = play(decision, "swimmer", "strike", "bite");
   expect(scene(aim)).toContain("The swimmer gets 3 ♥ back");

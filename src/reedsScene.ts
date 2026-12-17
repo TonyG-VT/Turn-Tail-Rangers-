@@ -159,6 +159,7 @@ function fight(
     paid && result
       ? `
     ${result.splash ? `<div class="splashBack">${splash()}<b>${result.hurt ? "You lost " + result.hurt + " ♥" : result.skip ? "You dodged it!" : "Blocked!"}</b></div>` : ""}
+    ${result.shell ? pinArt("shell") : ""}
     ${result.shoved ? `<div class="shoved">They can't splash or heal now</div>` : ""}`
       : "";
   const stage = `<div class="${paid && result?.arrows.length ? "strikePair" : ""}">${dock(run)}</div>${targets}${arrows ? `<svg aria-hidden="true" class="aimLines" viewBox="0 0 1000 600" preserveAspectRatio="none">${arrows}</svg>` : ""}

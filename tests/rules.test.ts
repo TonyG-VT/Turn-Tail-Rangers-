@@ -41,7 +41,7 @@ it("caps move labels at the health left after the preceding hit", () => {
 });
 it("updates previews when Strike finishes the bell without redirecting a second bell hit", () => {
   const f = aimBrack(start(true, 0, "fox", true), "bell");
-  expect(moveDamage(f, "strike").flame).toBe(1);
+  expect(moveDamage(f, "strike").flame).toBe(3);
   const bell = { ...f, bell: 1 };
   expect(moveDamage(bell, "strike")).toEqual({ strike: 1, bite: 0, flame: 0 });
   expect(resolve(bell, "strike", "flame")).toMatchObject({
@@ -99,18 +99,18 @@ it("enumerates the reachable Gate fight for all initial armor and shield combina
 });
 it("charges two for a bell miss and reserves Mirror for the actual rush", () => {
   const boss = resolve(
-    aimBrack(start(true, 0, "pup", true), "bell", true),
+    aimBrack({ ...start(true, 0, "pup", true), bell: 3 }, "bell", true),
     "strike",
     "flame",
   ).next;
   expect(missedTurn(boss).hp).toBe(boss.hp - 2);
   expect(
-    resolve(flip(missedTurn(boss), "mirror", 2), "guard", "bite"),
+    resolve(flip(resolve(missedTurn(boss), "guard", "bite").next, "mirror", 2), "guard", "bite"),
   ).toMatchObject({
     bite: 0,
     reflect: false,
-    block: 2,
-    next: { hp: 6, enemy: 22, shield: 2 },
+    block: 1,
+    next: { hp: 7, enemy: 22, shield: 2 },
   });
 });
 it("protects Brack's last heart even at an old checkpoint", () => {

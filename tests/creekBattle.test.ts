@@ -201,20 +201,28 @@ it("Guard blocks the splash immediately, preserving shields and the friend's mov
     ).toThrow();
 });
 
-const atRefill = (pin: Pin) =>
-  strike(aimBrack(start(true, 0, "pup", true, pin), "bell", true), "flame")
-    .next;
+const atRefill = (pin: Pin) => {
+  const bounced = strike(
+    aimBrack(start(true, 0, "pup", true, pin), "boss"),
+  ).next;
+  const first = strike(aimBrack(bounced, "bell")).next;
+  const last = strike(first).next;
+  return strike(aimBrack(aimBrack(last, "boss"), "bell", true), "flame").next;
+};
 
-it("shares four shield slots across saved shields, Shell, Mirror and Shell Guard", () => {
+it("shares four shield slots across saved shields, Mirror and Shell Guard, independently of the pin", () => {
   for (const shield of [1, 3]) {
     const ready = reload({ ...atRefill("shell"), shield });
     const charged = flip(ready, "mirror", 2);
-    expect(charged).toMatchObject({ shield: 4, shellReady: true });
+    expect(charged).toMatchObject({
+      shield: Math.min(4, shield + 2),
+      shellReady: false,
+    });
     const pebble = switchBrack(reload(charged), "turtle");
     expect(strike(pebble, "flame")).toMatchObject({
-      shell: true,
-      absorb: 2,
-      next: { shield: 2, shellReady: false },
+      shell: false,
+      absorb: 1,
+      next: { shield: 3, shellReady: false },
     });
   }
 });
@@ -245,38 +253,43 @@ it("shows earned creek rewards without awarding them on old or bypass saves", ()
 });
 
 for (const route of ["mirror", "spring"] as const) {
-  it(`Shell adds two only on the first solved ${route} refill`, () => {
+  it(`Shell never adds shields on a solved ${route} refill after a miss`, () => {
     const ready = atRefill("shell");
     expect(ready.shield).toBe(0);
     const missed = missedTurn(ready);
     expect(missed.shield).toBe(0);
-    const charged = flip(missed, route, 2);
-    expect(charged.shield).toBe(route === "mirror" ? 4 : 2);
+    const charged = flip(resolve(missed, "guard", "bite").next, route, 2);
+    expect(charged.shield).toBe(route === "mirror" ? 2 : 0);
     expect(reload(charged)).toEqual(charged);
     expect(() => flip(charged, route)).toThrow();
     const play =
       route === "mirror" ? resolve(charged, "guard", "bite").next : charged;
     expect(play.shield).toBe(charged.shield);
     const response = strike({ ...play, friend: "bat", switched: true });
-    expect(response.absorb).toBe(2);
+    expect(response.absorb).toBe(route === "mirror" ? 1 : 0);
     expect(response.next.shield).toBe(charged.shield - response.absorb);
   });
 
-  it(`Hook strips at most two from an old mid-refill bell on ${route}, never from the body`, () => {
+  it(`an old hook has no effect on an in-progress bell or a ${route} refill`, () => {
     const ready = atRefill("hook");
     expect(ready.bell).toBe(0);
+    expect(ready.pin).toBeUndefined();
     for (const bell of [3, 2, 1, 0]) {
       const saved = reload({
         ...ready,
+        pin: "hook",
+        bounces: undefined,
         aimed: undefined,
         bell,
         aimBell: !!bell,
       });
+      expect(saved.pin).toBeUndefined();
+      expect(saved.bell).toBe(bell);
       const charged = flip(saved, route, 2);
       expect(charged).toMatchObject({
-        bell: Math.max(0, bell - 2),
-        aimBell: bell > 2,
-        enemy: ready.enemy - (route === "spring" && bell <= 2 ? 2 : 0),
+        bell,
+        aimBell: !!bell,
+        enemy: ready.enemy - (route === "spring" && !bell ? 2 : 0),
       });
       expect(() => flip(reload(charged), route)).toThrow();
     }

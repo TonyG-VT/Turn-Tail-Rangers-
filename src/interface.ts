@@ -159,7 +159,7 @@ export class Interface {
       if (g.mode !== "math" || g.paused || g.j.run.task?.stage !== "sum")
         return;
       const el = (e.target as HTMLElement).closest<HTMLElement>(".newSpark");
-      if (el)
+      if (el?.dataset.act && !el.closest("[inert]"))
         drag = {
           i: Number(el.dataset.act!.split(":")[1]),
           x: e.clientX,
@@ -654,6 +654,22 @@ export class Interface {
         break;
       case "busy":
       case "choose":
+        if (g.mode === "busy" && (g.fightCaption || g.gateReply)) {
+          const text = g.fightCaption ? lines[g.fightCaption] : g.gateReply;
+          const speaker = g.fightCaption ? voice() : "";
+          inner += g.fight.boss
+            ? `<div class="ramAction"><div class="ramCue">${speaker}<strong>${text}</strong></div></div>`
+            : `<div class="prompt"><div class="gate-coach">${speaker}<span>${text}</span></div></div>`;
+          break;
+        }
+        if (
+          g.mode === "busy" &&
+          !g.fight.boss &&
+          (g.line === "shellOne" || g.line === "shellSave")
+        ) {
+          inner += `<div class="prompt"><div class="gate-coach">${pinArt("shell")}${voice()}<span>${lines[g.line]}</span></div></div>`;
+          break;
+        }
         if (g.charmResult) {
           inner += `<div class="prompt"><div class="gate-coach">${voice()}<span>${lines.charmCrack.split(". ")[0]}.</span></div></div>`;
           break;
@@ -753,7 +769,9 @@ export class Interface {
                 ? g.fight.boss
                   ? sub(
                       "assist",
-                      g.fight.bell ? "Show me Pounce" : "Show me how to guard",
+                      g.fight.bell || g.line === "lostDrop"
+                        ? "Show me Pounce"
+                        : "Show me how to guard",
                     )
                   : sub("guardDemo", "Show me Guard")
                 : "") +
@@ -823,7 +841,7 @@ export class Interface {
       get("ui").querySelector<HTMLCanvasElement>(".rescueScene canvas") ??
       undefined;
     if (
-      (rescue || g.j.run.page === "meet" || g.line === "charmCrack") &&
+      (rescue || g.mode === "math" || g.j.run.page === "meet" || g.line === "charmCrack") &&
       sound.speaking
     )
       sound.rebindReader(get("ui").querySelector<HTMLButtonElement>(".voice"));
@@ -1275,7 +1293,7 @@ export class Interface {
         icon("PawPrint") +
         " Pick Strike (1) or Snack (3), then choose your friend’s move (4 or 5). Tap Go or press Enter.</p><p>" +
         icon("Shield") +
-        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> In a fight, a wrong answer can cost you hearts. You can always ask for help before you answer.</p></section><div class="foot">' +
+        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> In a fight, a wrong answer ends your turn and can cost you hearts. You can ask for help without losing a heart.</p></section><div class="foot">' +
         gold("close", "Got it!") +
         "</div>";
     }

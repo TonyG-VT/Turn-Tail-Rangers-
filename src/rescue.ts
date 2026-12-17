@@ -37,7 +37,6 @@ const followUp: Partial<Record<Line, Line>> = {
   momBark: "crumbTeam",
   crumbTeam: "homeGoal",
   rampGoal: "brack",
-  bell: "bellPounce",
   bellSpill: "chooseBoss",
 };
 export const rescueNext = (line: Line) => followUp[line];

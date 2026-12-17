@@ -106,6 +106,13 @@ class Sound {
   }
   fx(name: string, gain = 1) {
     if (!preferences.effects) return;
+    if (name === "clang") {
+      // Inharmonic overtones ring out together on the shield flash.
+      this.tone(79, 0.86, 0.12);
+      this.tone(93.5, 0.57, 0.075);
+      this.tone(104, 0.28, 0.04);
+      return;
+    }
     if (
       ["turtleCall", "batCall", "foxCall", "plates", "paddle"].includes(name)
     ) {

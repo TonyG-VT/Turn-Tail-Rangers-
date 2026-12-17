@@ -49,7 +49,7 @@ function sayNumber(n: number): string {
   );
 }
 const digitTiles = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-function turn(code: string, seed: number) {
+export function turn(code: string, seed: number) {
   let z = seed >>> 0;
   for (const s of code) z = Math.imul(z ^ s.charCodeAt(0), 0x01000193) >>> 0;
   return (lo: number, hi: number) => {

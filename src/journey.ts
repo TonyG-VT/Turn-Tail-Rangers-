@@ -6,6 +6,7 @@ import {
   enterReeds,
   followLine,
   healBeat,
+  landBeat,
   splashBeat,
   type Reeds,
 } from "./reeds";
@@ -180,6 +181,24 @@ export class Journey {
   get title() {
     return this.g.mode === "scene" && this.run.page === "title";
   }
+  canChangePin() {
+    const { page, reeds } = this.run;
+    if (!reeds?.pins || this.g.inFight || page === "duel") return false;
+    // The reeds encounter runs on the creek page, outside g.inFight.
+    return (
+      page !== "creek" ||
+      !["lunge", "fight", "roll", "reply"].includes(reeds.phase)
+    );
+  }
+  setShellPin(wear: boolean) {
+    const r = this.run.reeds;
+    const pin = wear ? "shell" : undefined;
+    if (!r || !this.canChangePin() || r.worn === pin) return false;
+    r.worn = pin;
+    sound.fx("equip");
+    this.save();
+    return true;
+  }
   save() {
     const g = this.g;
     if (!this.initialized || this.title || g.mode === "busy") return;
@@ -221,6 +240,14 @@ export class Journey {
       )
         throw Error();
       const { data, run, seen } = structuredClone(s);
+      // B9's pins field records how the pair was earned. Keep that source
+      // for the shell, and retire the hook even in a saved fight.
+      if (run.reeds?.phase === "strap") run.reeds.phase = "pool";
+      if (run.reeds?.selected === "hook") run.reeds.selected = "shell";
+      if (run.reeds?.worn === "hook") delete run.reeds.worn;
+      if (run.reeds?.fight?.pin === "hook") delete run.reeds.fight.pin;
+      if (data.fight?.pin === "hook") delete data.fight.pin;
+      if (data.line === "pinHook") data.line = "pinShell";
       // B5 could save either on the walk to the fence or in its close-up.
       // Taking the charm now opens the Gate encounter directly. Its spent
       // state is separate, so losing the shield never reopens the chest.
@@ -708,10 +735,12 @@ export class Journey {
     const g = this.g;
     g.setArea("bridge", pos(927, 550));
     g.pet = pos(1005, 586);
+    // After a loss the child can leave, change the pin and come back.
+    const pin = this.run.reeds?.worn;
     g.fight =
       g.fight.boss && g.fight.outcome === "lost"
-        ? retry(g.fight)
-        : start(true, 0, "pup", true, this.run.reeds?.worn);
+        ? retry({ ...g.fight, pin })
+        : start(true, 0, "pup", true, pin);
     g.fight.shield = Number(!!g.store);
     g.fight.berry = g.berry;
     this.run.millHp = g.fight.max;
@@ -792,15 +821,21 @@ export class Journey {
     if (this.animation?.state !== state) this.animation = { state, elapsed: 0 };
     const a = this.animation;
     const length =
-      pref.motion || state.phase === "call" || state.phase === "fixed"
+      pref.motion || state.phase === "call" || state.phase === "fixed" || state.phase === "roll"
         ? duration(state)
         : state.phase === "lunge"
           ? 1200
           : 450;
     const previous = a.elapsed / length;
+    // Finish explaining the winning faces before the die starts to move.
+    if (state.phase === "roll" && previous < landBeat && sound.speaking) return;
     a.elapsed += dt;
     const t = Math.min(1, a.elapsed / length);
     const passed = (beat: number) => previous < beat && t >= beat;
+    if (state.phase === "roll" && passed(landBeat)) {
+      sound.fx("move");
+      this.showCreekLine(creekLine(state, t));
+    }
     if (state.phase === "reply" && state.reply) {
       const hit = state.reply;
       if (passed(0.21) && hit.bite) sound.fx("bite");
@@ -812,6 +847,12 @@ export class Journey {
     // Keep the page clock in charge of the paid actions, even across pauses.
     const stage = document.querySelector<HTMLElement>(".reeds");
     stage?.style.setProperty("--progress", String(t));
+    if (stage && state.phase === "roll") {
+      const landed = t >= landBeat;
+      const spin = pref.motion ? Math.max(0, (t - 0.2) / (landBeat - 0.2)) : 0;
+      stage.dataset.landed = String(landed);
+      stage.style.setProperty("--roll", String(landed ? 1 : spin));
+    }
     if (stage && (state.phase === "reply" || state.example)) {
       stage.dataset.impact =
         t >= healBeat ? "heal" : t >= splashBeat ? "splash" : "strike";
@@ -848,9 +889,10 @@ export class Journey {
       old &&
       g.mode === "scene" &&
       this.run.page === "creek" &&
-      creekLine(old) === cue &&
-      (old.phase === state.phase ||
-        (old.phase === "pool" && state.phase === "book"))
+      ((state.phase === "roll" && this.creekCue === "reedRun") ||
+        (creekLine(old) === cue &&
+          (old.phase === state.phase ||
+            (old.phase === "pool" && state.phase === "book"))))
     ) {
       // Aiming or selecting a move must not restart the pair of prompts.
       g.ui.render();
@@ -867,7 +909,11 @@ export class Journey {
       this.creek(r.creek?.roof);
       return;
     }
-    const next = atCreek(state, action, r.starter);
+    // Scene preview only. A regular save always draws from the run seed.
+    const forcedRoll = this.slot === "preview" && action === "run"
+      ? Number(new URLSearchParams(location.search).get("creekRoll"))
+      : undefined;
+    const next = atCreek(state, action, r.starter, r.seed, forcedRoll);
     if (next === state) return;
     if (!state.dived && next.dived) this.g.trail.s.coins += 25;
     sound.fx(

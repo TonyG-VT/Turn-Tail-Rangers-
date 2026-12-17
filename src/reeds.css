@@ -33,7 +33,6 @@
 .brookLine,
 .foeLabel,
 .findPins,
-.effectPanel,
 .countStone,
 .splitAim,
 .trailSign,
@@ -49,9 +48,7 @@
 .brookLine,
 .findPins,
 .brookHealth,
-.effectPanel div,
 .pinRow,
-.teamStrap,
 .pageTools {
   display: flex;
   align-items: center;
@@ -79,7 +76,7 @@
   border: 2px solid #ffdb82;
   box-shadow: 0 1px 5px #311406;
 }
-.brookTeam img + img {
+.brookTeam .pinPortrait + img {
   margin-left: -8px;
 }
 .brookHealth {
@@ -184,14 +181,12 @@
     0 3px #b5671e;
   border-radius: 14px;
 }
-.brookMove small,
-.earnedPin small {
+.brookMove small {
   display: block;
   font: 900 0.74em Text;
   white-space: nowrap;
 }
-.reeds .chosen,
-.reeds .earnedPin[aria-pressed="true"] {
+.reeds .chosen {
   background: linear-gradient(#ffed88, #ffb83b);
   border-color: #522716;
   box-shadow:
@@ -231,6 +226,9 @@
   height: 1.48em;
 }
 .brookActions .escape {
+  flex-direction: column;
+  gap: 0.3em;
+  white-space: nowrap;
   background: #ffe1c7;
   border-color: #bc643c;
 }
@@ -1044,7 +1042,7 @@
     opacity: 1;
   }
 }
-.reeds:is([data-phase="pins"], [data-phase="strap"])::before {
+.reeds[data-phase="pins"]::before {
   background: #001e2b61;
 }
 .pinPanel {
@@ -1061,96 +1059,90 @@
   width: 100%;
   gap: 1.3em;
 }
-.earnedPin {
-  padding: 0.25em 0.5em 0.55em;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  border-radius: 18px;
-  border: 2px solid #985c2a;
-  background: linear-gradient(#fffcef, #ffe19c);
+.pinPortrait {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
 }
-.earnedPin svg {
-  height: min(9vh, 11vw);
-  width: 100%;
+.pinPortrait > .brookPin {
+  position: absolute;
+  width: 30%;
+  height: auto;
+  left: 33%;
+  top: 47%;
+  filter: drop-shadow(1px 2px 1px #301708) drop-shadow(0 0 4px #fffaa0);
 }
-.pinPrize .earnedPin {
-  width: 39%;
-  padding: 1.3em 0.6em;
-  box-shadow:
-    inset 0 0 0 3px #fff9db,
-    0 4px #b5671e;
-  background: radial-gradient(closest-side, #ffe992, #fff7d9);
+.pinRow .pinPortrait img {
+  height: min(36vh, 36vw);
+  filter: drop-shadow(0 6px 4px #5c291748);
 }
-.pinPrize .earnedPin svg {
-  height: min(23vh, 20vw);
-  filter: drop-shadow(1px 7px 2px #9e622855);
-  margin-bottom: 1em;
-}
-.pinPrize .earnedPin strong {
-  font-size: 1.54em;
-}
-.pinPrize .earnedPin small {
-  font-size: 1.08em;
-}
-.effectPanel {
-  padding: 0.68em 0.98em;
-  color: #fff4d0;
-  text-align: center;
-  max-width: 43%;
-}
-.effectPanel div {
-  margin-top: 0.4em;
-  gap: 0.18em;
-  min-height: 2.5em;
-  font: 800 0.92em Text;
-}
-.effectPanel img {
-  height: 2.5em;
-}
-.teamStrap {
-  width: 76%;
-  height: 9vh;
-  justify-content: space-between;
-  padding: 0 2.3em;
-  background:
-    radial-gradient(ellipse at center, #481f0f 9%, #d49351 12%, transparent 18%)
-      center/1.7em 1.7em repeat-x,
-    linear-gradient(#e1974e, #8a3b1c 55%, #5a2110);
-  border-radius: 2em;
-  border: 4px solid #542610;
-  box-shadow:
-    inset 0 0 0 3px #fbb960,
-    inset 0 -8px 0 0 #733019,
-    0 8px 4px #70411940;
-  margin: 4vh auto;
-}
-.teamStrap .medallion {
-  height: min(13vh, 14vw);
-  width: auto;
-  box-shadow: var(--outline);
-}
-.buckle {
-  width: min(15vh, 16vw);
-  padding: 0.27em;
-  border-radius: 20%;
-  background: linear-gradient(#194953, #002335);
-  box-shadow: var(--outline);
-  opacity: 0.76;
-}
-.buckle.worn {
-  opacity: 1;
-  box-shadow:
-    var(--outline),
-    0 0 2em 1em #ffe975;
+.pinRow .pinPortrait .brookPin {
   animation: fit 0.45s;
 }
-.buckle svg {
-  width: 100%;
-  display: block;
+.pinLesson {
+  width: 52%;
+  display: grid;
+  justify-items: center;
+  gap: 1.2em;
+  font: 800 1.23em/1.25 Text, sans-serif;
+  text-align: center;
 }
-
+.pinLesson b {
+  color: #126253;
+}
+.pinLesson .brookPin {
+  width: min(18vh, 17vw);
+  filter: drop-shadow(1px 7px 2px #9e622855);
+}
+.reeds header .creekPack {
+  font-size: 0.91em;
+  padding: 0.2em 0.65em;
+  min-height: 44px;
+}
+.creekPack img {
+  height: 1.85em;
+}
+.dieTray {
+  --size: min(18vh, 23vw);
+  position: absolute;
+  inset: -12vh -4vw -40vh;
+  display: flex;
+  justify-content: center;
+  padding-top: calc(43vh - var(--size) / 2);
+  perspective: 110vh;
+  perspective-origin: 50% 43vh;
+  background: radial-gradient(circle at 50% 43vh, #013b48b8, #06223170 44%);
+  z-index: 5;
+}
+.creekDie {
+  width: var(--size);
+  height: var(--size);
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--roll, 0) * var(--x))) rotateY(calc(var(--roll, 0) * var(--y)));
+}
+.creekDie > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-items: center;
+  padding: 10%;
+  backface-visibility: hidden;
+  border-radius: 19%;
+  background: linear-gradient(135deg, #fffef3 30%, #fff2bf 75%, #ffc36c);
+  box-shadow: inset 0 0 0 3px #713612, inset 0 0 0 7px #f6bc62,
+    inset 0 0 0 10px #fffbce, 0 6px 0 #b05d28;
+}
+.creekDie i {
+  width: 73%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 55% 70%, #195764, #051e31);
+  border-radius: 50%;
+  box-shadow: inset 0 3px 3px #061828, 0 2px white;
+}
+.reeds[data-landed="true"] .creekDie > span {
+  outline: 3px solid #ffe492;
+}
 @media (max-aspect-ratio: 6/5) {
   .reeds {
     font-size: clamp(14px, 2.34vw, 20px);
@@ -1259,9 +1251,6 @@
   }
   .brookActions .fitStone {
     min-width: 12em;
-  }
-  .effectPanel div {
-    flex-wrap: wrap;
   }
   .brookActions .escape,
   .brookActions [data-act="brook:go"] {
@@ -1393,22 +1382,12 @@
     right: 57%;
     width: 43%;
   }
-  .teamStrap {
-    width: 91%;
-    padding: 0 1em;
-  }
   .pinPanel {
     padding: 1em;
     gap: 2vh;
   }
-  .effectPanel {
-    font-size: 0.83em;
-  }
   .pinRow {
     gap: 0.54em;
-  }
-  .earnedPin {
-    padding: 0.25em;
   }
   .pinPanel h2 {
     font-size: 1.38em;
@@ -1426,6 +1405,7 @@ body.still .jumpOut .boards {
 /* Leave the same floor under the feet through cuts between planning and impact. */
 .reeds:is(
     [data-phase="fight"],
+    [data-phase="roll"],
     [data-phase="reply"],
     [data-phase="pool"],
     [data-phase="fixed"],
@@ -1624,7 +1604,7 @@ body.still .jumpOut .boards {
   .reeds .footbridge {
     width: 100%;
   }
-  .reeds:is([data-phase="fight"], [data-phase="reply"]) .brookStage {
+  .reeds:is([data-phase="fight"], [data-phase="roll"], [data-phase="reply"]) .brookStage {
     bottom: 33%;
   }
   .reeds:is([data-phase="pool"], [data-phase="fixed"]) .brookStage {
@@ -1638,7 +1618,7 @@ body.still .jumpOut .boards {
   }
 }
 @media (max-width: 660px), (max-height: 610px) {
-  .reeds:is([data-phase="fight"], [data-phase="reply"]) .brookStage {
+  .reeds:is([data-phase="fight"], [data-phase="roll"], [data-phase="reply"]) .brookStage {
     bottom: 29%;
   }
   .reeds .creekWheel {

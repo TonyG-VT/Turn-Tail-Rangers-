@@ -1,6 +1,7 @@
 import { friends, type Pin } from "./battle";
 import type { Reeds } from "./reeds";
 import { animal, creekDefs } from "./reedsArt";
+import lines from "./lines.json";
 
 // The pack can sit over the battle. Keep both copies of the swimmer's
 // gradient IDs private to their image, using the creek's own portrait.
@@ -11,10 +12,16 @@ const swimmer =
   ) +
   '">';
 
+export function pinPortrait(ranger: string, worn: boolean) {
+  return `<span class="pinPortrait">${ranger}${worn ? pinArt("shell") : ""}</span>`;
+}
+
 export function creekRewards(
   r: Reeds | undefined,
   pic: (id: string) => string,
   view: "pack" | "hud",
+  canChange = false,
+  skin = 0,
 ) {
   if (!r) return "";
   const mark = r.mark ? friends[r.mark][0] + " earned a mark for helping" : "";
@@ -27,9 +34,16 @@ export function creekRewards(
         : "")
     );
   }
+  const worn = r.worn === "shell";
+  const toggle = canChange
+    ? `<button class="${worn ? "sub" : "gold"}" data-act="shell:${worn ? "remove" : "wear"}">${worn ? "Take it off" : "Put it on"}</button>`
+    : "";
   return (
-    (r.worn
-      ? `<div>${pinArt(r.worn)}<b>${r.worn === "shell" ? "Shell" : "Hook"} pin</b><small>You're wearing it ✓</small></div>`
+    (r.pins
+      ? `<div class="packShell">${pinPortrait(pic("hab"[skin] + "0"), worn)}
+        ${pinArt("shell")}<span><b>Shell pin</b>
+        <strong>${worn ? "You're wearing it ✓" : "In your pack"}</strong>
+        <small>${lines.pinShell}</small></span>${toggle}</div>`
       : "") +
     (r.invited
       ? `<div>${swimmer}<b>The swimmer</b><small>Lives in Willow Creek and dives for coins</small></div>`

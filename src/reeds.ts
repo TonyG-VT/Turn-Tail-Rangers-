@@ -1,4 +1,5 @@
 import type { Line } from "./sound";
+import { turn as seededTurn } from "./numberTrails";
 import {
   aimCreek,
   intent,
@@ -17,6 +18,7 @@ export type Phase =
   | "walk"
   | "lunge"
   | "fight"
+  | "roll"
   | "reply"
   | "pins"
   | "pool"
@@ -34,6 +36,8 @@ export type Reeds = {
   high?: boolean;
   seen?: boolean;
   fight?: Fight;
+  rolls?: number;
+  die?: number;
   strike?: boolean;
   move?: Pet;
   split?: boolean;
@@ -76,13 +80,14 @@ export const pool = (r: Reeds) => ({
 const linkedPrompts: Partial<Record<Line, Line>> = {
   reedMill: "reedFork",
   reedLunge: "reedRun",
-  reedPins: "pinWear",
+  reedPins: "pinShell",
   poolTilt: "poolTip",
   poolFit: "poolMore",
 };
 export const followLine = (cue: Line) => linkedPrompts[cue];
 export const splashBeat = 0.39;
 export const healBeat = 0.51;
+export const landBeat = 0.5;
 
 export function creekLine(r: Reeds, progress = 0) {
   switch (r.phase) {
@@ -98,13 +103,16 @@ export function creekLine(r: Reeds, progress = 0) {
       if (r.fight?.outcome === "lost") return "reedLost";
       if (r.reply?.healed) return "reedFirst";
       return r.fight?.round === 1 ? "reedLunge" : "again";
+    case "roll":
+      if (progress < landBeat) return "reedRun";
+      return r.die! >= 4 ? "reedAway" : "reedCaught";
     case "reply":
       if (progress >= healBeat && r.reply?.healed === 3) return "reedHeal";
       if (progress >= splashBeat && r.fight?.outcome === "won")
         return "reedWon";
       return;
     case "pins":
-      return "reedPins";
+      return r.worn === "shell" ? "pinWear" : "reedPins";
     case "fixed":
       return "poolFixed";
     case "pool":
@@ -118,8 +126,6 @@ export function creekLine(r: Reeds, progress = 0) {
       if (r.fitted === 3) return "poolSpurt";
       if (!r.fitted && !r.triedStones) return "poolFit";
       return;
-    case "strap":
-      return r.selected === "shell" ? "pinShell" : "pinHook";
     case "wheel":
       return "reedWheel";
   }
@@ -141,6 +147,8 @@ export function duration(r: Reeds) {
       return r.high ? 2000 : 1300 + 550 * r.spot;
     case "lunge":
       return 1850;
+    case "roll":
+      return 3400;
     case "reply":
       return r.reply?.healed ? 2650 : r.fight?.outcome === "won" ? 2000 : 1500;
     case "crossing":
@@ -159,6 +167,12 @@ export function arrive(r: Reeds, friend: Friend): Reeds {
     return { ...r, seen: true, phase: r.high ? "pool" : "lunge" };
   if (r.phase === "lunge")
     return { ...r, phase: "fight", fight: startCreek(friend) };
+  if (r.phase === "roll") {
+    if (r.die! >= 4)
+      return { ...r, die: undefined, fight: undefined, phase: "pool" };
+    const reply = resolve(r.fight!, "run", "bite");
+    return { ...r, die: undefined, phase: "reply", reply, fight: reply.next };
+  }
   if (r.phase === "reply") {
     if (r.fight?.outcome === "won")
       return {
@@ -182,7 +196,7 @@ export function shownFight(r: Reeds) {
   return f;
 }
 
-function turn(r: Reeds, action: string): Reeds {
+function turn(r: Reeds, action: string, seed: number, forcedRoll?: number): Reeds {
   const f = r.fight!;
   const clear = {
     strike: false,
@@ -191,8 +205,14 @@ function turn(r: Reeds, action: string): Reeds {
     split: false,
     reply: undefined,
   };
-  if (action === "run")
-    return { ...r, ...clear, fight: undefined, phase: "pool" };
+  if (action === "run" && !f.outcome) {
+    // Store the face on the tap. Reloading the animation never rolls again.
+    const rolls = (r.rolls ?? 0) + 1;
+    const die = forcedRoll && Number.isInteger(forcedRoll) && forcedRoll >= 1 && forcedRoll <= 6
+      ? forcedRoll
+      : seededTurn("creek-run-" + rolls, seed)(1, 6);
+    return { ...r, ...clear, phase: "roll", rolls, die };
+  }
   if (
     f.outcome === "lost" &&
     (f.losses ?? 0) >= 2 &&
@@ -235,7 +255,7 @@ function turn(r: Reeds, action: string): Reeds {
   return r;
 }
 
-export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
+export function atCreek(r: Reeds, action: string, friend: Friend, seed = 0, forcedRoll?: number): Reeds {
   switch (r.phase) {
     case "fork":
       if (action === "reveal") return { ...r, revealed: !r.revealed };
@@ -243,10 +263,10 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
         return { ...r, phase: "walk", high: action === "high" };
       break;
     case "fight":
-      return turn(r, action);
+      return turn(r, action, seed, forcedRoll);
     case "pins":
-      if (r.pins && (action === "shell" || action === "hook"))
-        return { ...r, phase: "strap", selected: action };
+      if (r.pins && action === "wear" && r.worn !== "shell")
+        return { ...r, worn: "shell" };
       if (action === "pool") return { ...r, phase: "pool" };
       break;
     case "pool":
@@ -296,21 +316,13 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
         return { ...r, dived: true, diveResult: r.dived ? "empty" : "coins" };
       if (action === "pool") return { ...r, phase: "pool" };
       break;
-    case "strap":
-      if (action === "hook" || action === "shell")
-        return { ...r, selected: action };
-      if (action === "wear") return { ...r, worn: r.selected };
-      if (action === "pool") return { ...r, phase: "pool" };
-      break;
     case "wheel":
       if (action === "pool") return { ...r, phase: "pool" };
       if (action === "follow") return { ...r, phase: "crossing" };
       break;
   }
-  if (["pool", "book", "strap", "pins"].includes(r.phase)) {
+  if (["pool", "book", "pins"].includes(r.phase)) {
     if (action === "wheel") return { ...r, phase: "wheel" };
-    if (r.pins && action === "strap")
-      return { ...r, phase: "strap", selected: r.worn ?? "shell" };
   }
   return r;
 }

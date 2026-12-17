@@ -76,28 +76,28 @@ it("places all six candidates on the lower rim and seats four without moving the
 });
 
 it.each(["fight", "repair"] as const)(
-  "lets either award tile open its own preview after %s",
+  "shows the shell and lets the child put it on at the %s award",
   (pins) => {
     const reward: Reeds = { ...fork, phase: "pins", pins };
     const page = scene(reward);
-    expect(page).toContain("See your pins");
-    for (const pin of ["shell", "hook"] as const) {
-      expect(page).toContain(
-        `<button class="earnedPin" data-act="brook:${pin}"`,
-      );
-      const preview = play(reward, pin);
-      expect(preview).toMatchObject({ phase: "strap", selected: pin, pins });
-      expect(preview.worn).toBeUndefined();
-      const screen = scene(preview);
-      expect(screen).not.toContain("Put it on");
-      expect(screen).toContain("Unavailable here");
-      expect(screen.includes('data-act="brook:wear"')).toBe(pin === "shell");
-      if (pin === "hook") expect(screen).toContain("Try the shell pin.");
-      // Saved hook equipment and its battle effect are still supported.
-      expect(play(preview, "wear", "pool")).toMatchObject({ worn: pin, pins });
-    }
+    expect(page).toContain('data-act="brook:wear"');
+    expect(page).toContain("protects two hearts");
+    expect(page).not.toMatch(/Hook|Unavailable|Brack|strap|two pins/);
+    const worn = play(reward, "wear");
+    expect(worn.worn).toBe("shell");
+    expect(scene(worn)).toContain("You're wearing it");
+    expect(scene(worn)).not.toContain('data-act="brook:wear"');
+    expect(scene(play(worn, "pool"))).toContain('data-act="bag"');
   },
 );
+
+it("puts the six dotted faces on the die and hides actions until it lands", () => {
+  const roll = atCreek(decision, "run", "turtle", 8, 3);
+  expect(scene(roll)).toContain('class="creekDie" data-face="3"');
+  expect(scene(roll)).not.toContain('data-act="brook:');
+  expect(scene(roll, 1)).toContain("They caught you!");
+  expect(scene(decision)).toContain("Win a shell pin");
+});
 
 it("places the leaf on a pad before the swimmer and keeps aim above the party", () => {
   const lunge = scene(jump);

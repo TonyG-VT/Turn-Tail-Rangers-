@@ -43,12 +43,14 @@ it("draws both spots on entry and revealing or reloading does not draw again", (
   }
 });
 
-it("one tap escapes before a decision or between turns and a rematch is optional", () => {
-  for (const decision of [
-    fight,
-    play(fight, "swimmer", ...pair, "leaf", "strike"),
-  ]) {
-    const r = play(decision, "run");
+it.each([4, 5, 6])("a forced %i lands, then escapes with no free pin", (die) => {
+  for (const decision of [fight, play(fight, "swimmer", ...pair, "leaf", "strike")]) {
+    const roll = atCreek(decision, "run", "turtle", 8, die);
+    expect(roll).toMatchObject({ phase: "roll", die, rolls: 1 });
+    expect(creekLine(roll)).toBe("reedRun");
+    expect(creekLine(roll, 1)).toBe("reedAway");
+    expect(play(roll, "go", "run", "guard")).toBe(roll);
+    const r = play(structuredClone(roll), "arrive");
     expect(r).toMatchObject({ seen: true, spot: first.spot, phase: "pool" });
     expect(r.pins).toBeUndefined();
     expect(r.fight).toBeUndefined();
@@ -58,8 +60,46 @@ it("one tap escapes before a decision or between turns and a rematch is optional
   }
 });
 
-it("the signed high path and Run both allow a peaceful seal and a single pair of pins", () => {
-  for (const r of [play(first, "high", "arrive"), play(fight, "run")]) {
+it.each([1, 2, 3])("a forced %i costs one turn, then Run works again", (die) => {
+  const chosen = play(fight, "swimmer", "strike", "flame");
+  const roll = atCreek(chosen, "run", "turtle", 8, die);
+  expect(roll.fight?.hp).toBe(10);
+  expect(creekLine(roll, 1)).toBe("reedCaught");
+  const reply = play(structuredClone(roll), "arrive");
+  expect(reply).toMatchObject({
+    phase: "reply",
+    reply: { arrows: [], splash: 2, hurt: 2, healed: 0 },
+    fight: { hp: 8, leaf: 3, enemy: 5, round: 2, leap: true },
+  });
+  expect(play(reply, "run", "go")).toBe(reply);
+  const next = play(structuredClone(reply), "arrive");
+  expect(next.phase).toBe("fight");
+  expect(next.move).toBeUndefined();
+  expect(play(next, "go")).toBe(next);
+  expect(play(next, "leaf", ...pair).fight?.leaf).toBe(0);
+  expect(play(atCreek(next, "run", "turtle", 8, 4), "arrive").phase).toBe("pool");
+});
+
+it("uses the run seed and saved attempt number independently of aim and reload", () => {
+  const roll = (r: Reeds) => atCreek(r, "run", "fox", 2);
+  expect(roll(fight).die).toBe(1);
+  const next = play(roll(play(fight, "leaf")), "arrive", "arrive");
+  expect(roll(structuredClone(next))).toMatchObject({ rolls: 2, die: 5 });
+  expect(roll(next)).toEqual(roll(structuredClone(next)));
+});
+
+it("a failed Run spends shields first, can exhaust hearts and cannot run after losing", () => {
+  const f = { ...fight.fight!, shield: 1, hp: 1 };
+  const roll = atCreek({ ...fight, fight: f }, "run", "turtle", 0, 1);
+  const lost = play(roll, "arrive", "arrive");
+  expect(lost.reply).toMatchObject({ absorb: 1, hurt: 1 });
+  expect(lost.fight).toMatchObject({ hp: 0, outcome: "lost" });
+  expect(play(lost, "run")).toBe(lost);
+  expect(play(lost, "retry", "run").rolls).toBe(2);
+});
+
+it("the high path and escape both allow a peaceful seal and one shell pin", () => {
+  for (const r of [play(first, "high", "arrive"), play(fight, "run", "arrive")]) {
     expect(r.phase).toBe("pool");
     expect(play(r, "stone", "invite", "wear")).toBe(r);
     expect(play(r, "book", "invite").invited).toBeFalsy();
@@ -90,21 +130,19 @@ it("the signed high path and Run both allow a peaceful seal and a single pair of
   }
 });
 
-it("battle pins stay on the strap through a repair, a late invitation and a dive", () => {
+it("the shell pin stays on through a repair, a late invitation and a dive", () => {
   expect(victory).toMatchObject({
     phase: "pins",
     pins: "fight",
     fight: { hp: 6 },
   });
   expect(victory.mark).toBeUndefined();
-  const gear = play(victory, "strap");
-  expect(gear.worn).toBeUndefined();
-  expect(creekLine(gear)).toBe("pinShell");
-  expect(creekLine(play(gear, "hook"))).toBe("pinHook");
+  expect(play(victory, "hook", "strap")).toBe(victory);
+  expect(victory.worn).toBeUndefined();
+  const gear = play(victory, "wear");
+  expect(creekLine(gear)).toBe("pinWear");
   const sealed = play(
     gear,
-    "hook",
-    "wear",
     "pool",
     "tilt",
     "stone",
@@ -118,14 +156,14 @@ it("battle pins stay on the strap through a repair, a late invitation and a dive
     phase: "pool",
     pins: "fight",
     mark: "turtle",
-    worn: "hook",
+    worn: "shell",
   });
   const book = play(sealed, "book", "pool", "wheel", "pool", "book");
   expect(play(book, "dive")).toBe(book);
   const friend = play(book, "invite", "arrive", "dive");
   expect(pool(friend).coins).toBe(25);
   expect(play(friend, "dive", "invite")).toBe(friend);
-  expect(play(friend, "strap", "shell", "wear", "wheel")).toMatchObject({
+  expect(play(friend, "wheel")).toMatchObject({
     worn: "shell",
     invited: true,
   });

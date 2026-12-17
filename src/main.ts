@@ -490,7 +490,7 @@ export class Millbrook extends Phaser.Scene {
       if (this.goal === "thorns")
         add("thorns", "Clear the vines", 131, 149, 460, pathMouth);
       add("fountain", "Look in the fountain", 87, 396, 685);
-      if (!this.dock) add("dock", "Pick up the pin", 52, 1295, 817);
+      if (!this.dock) add("dock", "Pick up the medal", 52, 1295, 817);
       if (!this.store && this.jacket)
         add("crystal", "Pick up the shield crystal", 60, 806, 507);
       if (this.goal === "battle")
@@ -572,7 +572,10 @@ export class Millbrook extends Phaser.Scene {
       return;
     }
     if (e.repeat) return;
-    if ((c === "KeyB" || c === "KeyM") && this.mode === "roam") {
+    if (
+      ((c === "KeyB" || c === "KeyM") && this.mode === "roam") ||
+      (c === "KeyB" && this.j.canChangePin())
+    ) {
       this.ui.dialog(c === "KeyB" ? "bag" : "map");
       return;
     }

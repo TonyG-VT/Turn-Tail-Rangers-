@@ -1160,7 +1160,10 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           expect(r.reeds!.fight!.friend).toBe(starter);
           if (choice === "run") {
             const before = structuredClone(g.fight);
+            r.seed = 8;
             tap("swimmer", "strike", "run");
+            expect(phase()).toBe("roll");
+            finish();
             expect(g.fight).toEqual(before);
             expect(r.reeds!.pins).toBeUndefined();
           } else {
@@ -1171,7 +1174,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
             }
             expect(phase()).toBe("pins");
             expect(r.reeds!.fight!.hp).toBe(6);
-            tap("pool");
+            tap("wear", "pool");
           }
         }
         expect(phase()).toBe("pool");
@@ -1188,7 +1191,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           finish();
           if (choice === "run") {
             expect(phase()).toBe("pins");
-            tap("pool");
+            tap("wear", "pool");
           }
           expect(r.reeds!.mark).toBe(starter);
           expect(r.reeds!.pins).toBe(choice === "run" ? "repair" : "fight");
@@ -1197,11 +1200,10 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           expect(phase()).toBe("call");
           finish();
           expect(g.line).toBe("poolDive");
-          tap("dive", "dive", "strap");
+          tap("dive", "dive");
           expect(g.trail.s.coins).toBe(coins + 25);
           expect(g.j.active).toBe(starter);
-          expect(g.line).toBe("pinShell");
-          tap("wear");
+          expect(r.reeds?.worn).toBe("shell");
         }
         tap("wheel");
         expect(g.line).toBe("reedWheel");
@@ -1643,7 +1645,12 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   expect(speak).toHaveBeenCalledTimes(1);
   tick(1500);
   expect(g.j.creekCue).toBe("reedFirst");
-  tap("run", "tilt");
+  g.j.run.seed = 8;
+  tap("run");
+  tick(1800);
+  expect(g.j.creekCue).toBe("reedAway");
+  tick(1700);
+  tap("tilt");
   expect(g.j.creekCue).toBe("poolFit");
   tick(3200);
   expect(g.j.creekCue).toBe("poolMore");
@@ -1653,6 +1660,8 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   expect(g.j.creekCue).toBe("reedPins");
   expect(sound.fx).toHaveBeenCalledWith("win", 0.13);
   tick(3200);
+  expect(g.j.creekCue).toBe("pinShell");
+  tap("wear");
   expect(g.j.creekCue).toBe("pinWear");
   tap("pool");
   expect(g.j.creekCue).toBe("poolInvite");

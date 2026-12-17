@@ -1,8 +1,14 @@
 # Turntail lead state (read this first after a context reset)
 
-Updated 16 Dec 2026, 10:10 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
+Updated 16 Dec 2026, 10:54 PM, by the Turntail lead (Claude Opus 5.5, thread started 11:47 AM in ~/Code/nerdy-games). Read the game's `CLAUDE.md` and `docs/STATUS.md` too.
 
-## PAUSED about 9:59 PM, 16 Dec (the owner's word, to switch accounts)
+## PAUSED about 9:59 PM, 16 Dec (the owner's word, to switch accounts) - RESUMED 10:53 PM (owner: "Resume")
+- **RESUME LOG:**
+  - At about 10:52 PM the owner said "Resume" in this thread, after the lead told him the switch covers the whole studio.
+  - 10:53 PM: the lead turned the studio's PAUSE switch off. The file is renamed `~/ai-runs/studio/PAUSE-ended-20261216-2253`, with a line saying who and why. The fix job's starter carried on at 10:52:56 PM: fresh session 2, AI pid 86074, with the pick-up note in `LEAD-NOTES.md`. At 10:53:26 PM it began recording the wide film from B9c (sha e3972690…). The guard's "PROGRESS.md unchanged for 54 minutes" flag at 10:52:56 PM is the pause itself, not a stall.
+  - The hourly check is back: cron 73f31709, every hour at :17, the words in `docs/lead/hourly-check.md`. The waiter on the job's ENDED is bivhql50q, and the Mac is kept awake.
+  - The Studio thread and WildSky's Game Director were told at 10:56 PM.
+  - Per the Game Director, the app now runs on Claude slot 4. Helper Claude jobs stay off slots 1 to 5 and use 7, 6 and 8; Fable goes to slots 6 and 8. Turntail's next check runs on Gemini, which these slots don't affect.
 - **The owner's words**, to the WildSky demo lead at about 9:58 PM and to this thread at about 10:04 PM: "Pause everything and save all the work so we don't lose anything. We need to switch to a new account."
 - **The studio's PAUSE switch** (`~/ai-runs/studio/PAUSE`) was turned on by the demo lead [e30014] at 9:58 PM. Its note says to remove it only at the owner's word to resume.
 - **The B9c fix job** (`/Users/tony.guillaro/ai-runs/turntail/ch1-demo-fix-2026-12-16`, PIECE=turntail/ch1-demo, Codex 2):

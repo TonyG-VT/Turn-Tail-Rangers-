@@ -1,10 +1,10 @@
 # Turntail Rangers: status
 
-Updated 16 Dec 2026, 10:10 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
+Updated 16 Dec 2026, 10:54 PM, by the lead (Claude). Keep this to one page: where things stand, what's next, what's blocked. Details live in the other files.
 
 ## Where things stand
 
-- **Paused** at about 9:59 PM, 16 Dec, at the owner's word: "Pause everything and save all the work so we don't lose anything. We need to switch to a new account." The resume steps are in `docs/lead/LEAD-STATE.md`, "PAUSED".
+- **Resumed** at 10:53 PM, 16 Dec, at the owner's "Resume". He had paused everything at about 9:59 PM to switch accounts. The fix job is recording B9c's films.
 - **The goal now** (owner, 16 Dec, about 4:55 PM): a complete, playable first 15 minutes, live on Netlify by 9:00 AM, 17 Dec.
 - **The story** (owner, "Yes, change the story", 16 Dec, about 4:57 AM): the whole game is Crumb's trip home to his mom, and Brack is the final boss. Chapter one is "The Bridge That Barked". The story file is `~/ai-runs/turntail/story-fix4-2026-12-16/STORY.md`.
 - **Chapter one** is built on branch `ch1-demo` (worktree `~/Code/nerdy-games/.helpers/turntail-ch1-demo`), not merged into `main` yet:
@@ -28,7 +28,7 @@ Updated 16 Dec 2026, 10:10 PM, by the lead (Claude). Keep this to one page: wher
 
 ## Blocked
 
-Paused for the owner's account switch.
+Nothing.
 
 ## Where everything is
 

@@ -2,7 +2,7 @@
 
 The studio's `lead_resume.py` hook prints this file into the Turntail lead thread's context after each compaction (registered 16 Dec 2026). Keep it short. Live state goes in LEAD-STATE.md, not here.
 
-**PAUSED, 16 Dec about 10 PM, for the owner's account switch.** LEAD-STATE.md's first part, "PAUSED", says what stopped and lists the resume steps. Resume only at the owner's word.
+**Paused 16 Dec at about 10 PM for the owner's account switch, and resumed at 10:53 PM at his "Resume".** LEAD-STATE.md's first part has the resume log.
 
 1. **Read first:** `~/Code/nerdy-games/turntail-rangers/docs/lead/LEAD-STATE.md` (what's done, running and next, and the time of the last owner update), then `docs/DECISIONS.md` (the owner's own words, newest first).
 2. **The owner's rules now in force (16 Dec 2026):**

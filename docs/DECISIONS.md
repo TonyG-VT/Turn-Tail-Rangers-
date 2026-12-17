@@ -4,6 +4,14 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 16 Dec 2026, about 7:00 PM: "Pick your Ranger" sounds like "Pick your Ranga" (owner, in the Claude app)
+
+Typed after the lead's 6:55 PM message about the three fix checks:
+
+> Also, the voice that reads "Pick your Ranger" sounds like "Pick your Ranga."
+
+Claude's note: the line is `ranger` ("Pick your ranger.", `public/snd/ranger.mp3`), read by the narrator, Kokoro af_heart. The shipped file is byte for byte what the game's `tools/voices.mjs` makes today, so it came from Kokoro's default path. That path spells "ranger" as `ɹˈeɪndʒɚ`, in the older espeak sound symbols, not in the ones Kokoro 1.0 was trained on (`ɹˈAnʤəɹ`). The lead re-records the line in the same voice with the r spelled out, checks it by a blind listen on another AI, and hands it to the final chapter job before the whole-chapter films. The same narrator says "ranger" in `pin` and `lodge`; those get the same fix only if they drop the r the same way. His words open a fresh set of rounds for `turntail/ranger-voice` (rounds.py owner).
+
 ### 16 Dec 2026, about 5:25 PM: do the fixing that's needed (owner, in the Claude app)
 
 Typed after the 5:21 PM hourly update, which said that joining the first five minutes fix into the chapter had broken 22 of the game's tests and that Codex had already brought them up to date. The lead's question from about 5:07 PM was still open: "If tonight's final check finds problems, may I keep fixing past the one-round rule?" (options "Keep fixing" and "One round only").

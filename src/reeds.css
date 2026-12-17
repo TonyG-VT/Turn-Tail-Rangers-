@@ -1098,6 +1098,10 @@
 }
 .dieTray {
   --size: min(18vh, 23vw);
+  /* The clock holds --roll at zero through the rule. With motion off it
+     jumps straight to one at landing. With motion on, reveal the pips in
+     the first 1% of the spin, keeping the cube itself opaque throughout. */
+  --show-pips: clamp(0, calc(var(--roll, 0) * 100), 1);
   position: absolute;
   inset: -12vh -4vw -40vh;
   display: flex;
@@ -1117,17 +1121,38 @@
 .creekDie > span {
   position: absolute;
   inset: 0;
+  backface-visibility: hidden;
+}
+.creekDie > span,
+.winningFaces > span {
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   place-items: center;
   padding: 10%;
-  backface-visibility: hidden;
   border-radius: 19%;
   background: linear-gradient(135deg, #fffef3 30%, #fff2bf 75%, #ffc36c);
   box-shadow: inset 0 0 0 3px #713612, inset 0 0 0 7px #f6bc62,
     inset 0 0 0 10px #fffbce, 0 6px 0 #b05d28;
 }
 .creekDie i {
+  opacity: var(--show-pips);
+}
+.winningFaces {
+  position: absolute;
+  top: calc(43vh + var(--size) * 0.67);
+  display: flex;
+  gap: calc(var(--size) * 0.08);
+  opacity: calc(1 - var(--show-pips));
+}
+.winningFaces > span {
+  width: calc(var(--size) * 0.46);
+  aspect-ratio: 1;
+  padding: calc(var(--size) * 0.05);
+  box-shadow: inset 0 0 0 2px #713612, inset 0 0 0 4px #f6bc62,
+    0 3px 0 #b05d28;
+}
+.creekDie i,
+.winningFaces i {
   width: 73%;
   aspect-ratio: 1;
   background: radial-gradient(circle at 55% 70%, #195764, #051e31);

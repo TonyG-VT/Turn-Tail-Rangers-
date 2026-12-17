@@ -194,6 +194,7 @@ export class Journey {
   canChangePin() {
     const { page, reeds } = this.run;
     if (!reeds?.pins || this.g.inFight || page === "duel" || this.run.expedition?.clash) return false;
+    if (page === "creek" && reeds.phase === "pins" && this.waitingForQuestion) return false;
     // The reeds encounter runs on the creek page, outside g.inFight.
     return (
       page !== "creek" ||
@@ -878,11 +879,7 @@ export class Journey {
       const queued = this.queuedCreekLine;
       if (queued && !sound.speaking && (queued.wait -= dt) <= 0)
         this.showCreekLine(queued.id);
-      if (
-        this.creekCue === "poolMore2" &&
-        !sound.speaking &&
-        this.waitingForQuestion
-      ) {
+      if (this.waitingForQuestion && !this.queuedCreekLine && !sound.speaking) {
         this.waitingForQuestion = false;
         this.g.ui.render();
       }
@@ -918,7 +915,10 @@ export class Journey {
   private showCreekLine(cue?: Line) {
     this.run.page = "creek";
     this.creekCue = cue;
-    this.waitingForQuestion = cue === "poolMore2";
+    // The pin explanation spans two recordings. Keep both the prize and
+    // the Pack locked between them. With voices off the panel says it all.
+    this.waitingForQuestion = cue === "poolMore2" ||
+      (pref.voice && (cue === "reedPins" || cue === "pinShell"));
     this.g.show("scene", cue);
     const next = cue && followLine(cue);
     this.queuedCreekLine = next
@@ -1040,17 +1040,20 @@ export class Journey {
   private playReeds(action: string) {
     const r = this.run,
       state = r.reeds!;
+    if (state.phase === "pins" && this.waitingForQuestion) return;
     if (action === "back" && r.done && !duration(state)) {
       this.creek(r.creek?.roof);
       return;
     }
-    // Scene preview only. A regular save always draws from the run seed.
+    // Show both outcomes in a demo (seed 2 rolls 1, then 5). Leave the
+    // route and other draws alone. A preview can still request a face.
+    const demo = this.slot === "demo" || this.slot === "preview";
     const forcedRoll = this.slot === "preview" && action === "run"
       ? Number(new URLSearchParams(location.search).get("creekRoll"))
       : undefined;
     const next = atCreek(state, action, r.starter, {
       growth: r,
-      seed: r.seed,
+      seed: demo ? 2 : r.seed,
       forcedRoll,
       lastAlone: r.lastAlone,
     });

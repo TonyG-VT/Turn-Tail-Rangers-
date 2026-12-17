@@ -1343,6 +1343,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
             }
             expect(phase()).toBe("pins");
             expect(r.reeds!.fight!.hp).toBe(6);
+            finish();
             tap("wear", "pool");
           }
         }
@@ -1363,6 +1364,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           finish();
           if (choice === "run") {
             expect(phase()).toBe("pins");
+            finish();
             tap("wear", "pool");
           }
           expect(r.reeds!.mark).toBe(starter);
@@ -1850,11 +1852,30 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   tap("digit4", "check");
   tick(4000);
   expect(g.j.creekCue).toBe("poolFixed");
-  tick(3500);
-  expect(g.j.creekCue).toBe("reedPins");
-  expect(sound.fx).toHaveBeenCalledWith("win", 0.13);
-  tick(3200);
-  expect(g.j.creekCue).toBe("pinShell");
+  const startVoice = () => { sound.speaking = true; };
+  speak.mockImplementationOnce(startVoice).mockImplementationOnce(startVoice);
+  try {
+    tick(3500);
+    expect(sound.fx).toHaveBeenCalledWith("win", 0.13);
+    for (const cue of ["reedPins", "pinShell"]) {
+      expect(g.j.creekCue).toBe(cue);
+      expect(speak).toHaveBeenLastCalledWith(cue, expect.anything());
+      const screen = story(g, "");
+      for (const action of ["brook:wear", "brook:wheel", "brook:pool", "bag"])
+        expect(screen).toContain(`data-act="${action}" disabled`);
+      tap("wear", "pool", "wheel");
+      expect(g.j.setShellPin(true)).toBe(false);
+      tick(5000);
+      expect(g.j.creekCue).toBe(cue);
+      expect(g.j.run.reeds?.phase).toBe("pins");
+      sound.speaking = false;
+      tick(1);
+    }
+  } finally {
+    sound.speaking = false;
+  }
+  expect(story(g, "")).not.toContain('data-act="brook:wear" disabled');
+  expect(g.j.canChangePin()).toBe(true);
   tap("wear");
   expect(g.j.creekCue).toBe("pinWear");
   tap("pool");
@@ -1898,6 +1919,12 @@ it.each([
       if (way === "alone") tick();
     }
     g.j.restore("home");
+    if (way === "alone") {
+      tap("wheel");
+      expect(g.j.run.reeds?.phase).toBe("pins");
+      tick();
+      expect(g.j.creekCue).toBe("pinShell");
+    }
     tap("wheel");
     expect(g.j.run.reeds?.phase).toBe("wheel");
     expect(g.j.run.lastAlone).toBe(result);

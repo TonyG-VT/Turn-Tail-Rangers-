@@ -223,6 +223,39 @@ it("the Pack cannot equip an unearned pin or change it during a creek turn", asy
   }
 });
 
+it.each(["demo", "preview"] as const)("shows a splash then an escape in %s", async slot => {
+  const { g } = await resume("B6b");
+  g.j.slot = slot;
+  g.j.run.seed = 8;
+  g.j.run.reeds = enterReeds(8);
+  const finish = () => g.j.tickOuting(4000);
+  g.act("brook:planks");
+  finish();
+  finish();
+  g.act("brook:run");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 1, rolls: 1 });
+  finish();
+  finish();
+  expect(g.j.run.reeds?.fight).toMatchObject({ hp: 8, round: 2 });
+  g.act("brook:run");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 5, rolls: 2 });
+  finish();
+  expect(g.j.run.reeds?.phase).toBe("pool");
+  expect(g.j.run.seed).toBe(8);
+});
+
+it("still honors an explicit face in Scene preview", async () => {
+  const { g } = await resume("B6b");
+  location.search = "?canvas&creekRoll=6";
+  g.j.slot = "preview";
+  g.j.run.reeds = enterReeds(8);
+  g.act("brook:planks");
+  g.j.tickOuting(4000);
+  g.j.tickOuting(4000);
+  g.act("brook:run");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 6, rolls: 1 });
+});
+
 it("resumes a failed roll and its free hit once, ignoring preview overrides on home saves", async () => {
   const { g } = await resume("B6b");
   location.search = "?creekRoll=6";
@@ -371,6 +404,22 @@ it("continues the first walk saved by frozen B9c (36bce59) after choosing Whisk"
   expect(g.j.run).toMatchObject({ skin: 2, starter: "bat", done: false });
   expect(g.area).toBe("village");
   expect(g.j.run.seed).toBe(checkpoints.B9c.run.seed);
+});
+
+it("keeps the Pack off the ending and Lodge seal while leaving it on friend choices", async () => {
+  const { g } = await resume("B6");
+  const { Interface } = await import("../src/interface");
+  const ui = Object.assign(Object.create(Interface.prototype), { g }) as InstanceType<typeof Interface>;
+  g.mode = "scene";
+  expect(g.j.run.reeds?.pins).toBeTruthy();
+  for (const page of ["title", "story", "victory", "lodge", "home", "duel"] as const) {
+    g.j.run.page = page;
+    expect(ui.scenePack).toBe(false);
+  }
+  for (const page of ["pip", "crew"] as const) {
+    g.j.run.page = page;
+    expect(ui.scenePack).toBe(true);
+  }
 });
 
 it("keeps Grow and shell controls together in both Packs between fights", async () => {

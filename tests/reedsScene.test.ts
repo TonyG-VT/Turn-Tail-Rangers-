@@ -49,6 +49,19 @@ it("hides countable hints until Help on M2 and waits for a typed answer", () => 
   expect(fixed).not.toContain("waterThread");
 });
 
+it.each(["3", "10"])("removes the submitted %s from the equation during the pool hint", (digits) => {
+  const typed = play(fork, "high", "arrive", "tilt", ...[...digits].map(n => "digit" + n));
+  expect(scene(typed)).toContain(`6 + ${digits} = 10`);
+  const checking = play(typed, "check");
+  const miss = arrive(checking, "turtle");
+  expect(miss.miss).toBe(digits === "3" ? "short" : "over");
+  expect(miss.board?.answers).toEqual([Number(digits)]);
+  for (const state of [checking, miss, arrive(miss, "turtle")]) {
+    expect(scene(state)).toContain("6 + ? = 10");
+    expect(scene(state)).not.toContain(`6 + ${digits} = 10`);
+  }
+});
+
 it("shows five loose stones with four gaps on M1 and one bounce on overflow", () => {
   const r = atCreek(play(fork, "high", "arrive"), "tilt", "turtle", { lastAlone: false });
   const page = scene(r);
@@ -96,11 +109,17 @@ it.each(["fight", "repair"] as const)(
   },
 );
 
-it("puts the six dotted faces on the die and hides actions until it lands", () => {
-  const roll = atCreek(decision, "run", "turtle", { forcedRoll: 3 });
-  expect(scene(roll)).toContain('class="creekDie" data-face="3"');
-  expect(scene(roll)).not.toContain('data-act="brook:');
-  expect(scene(roll, 1)).toContain("They caught you!");
+it.each([1, 2, 3, 4, 5, 6])("shows four, five and six as examples before rolling %i", (face) => {
+  const roll = atCreek(decision, "run", "turtle", { forcedRoll: face });
+  const page = scene(roll);
+  const examples = page.match(/class="winningFaces">(.+?)<\/div>/)![1];
+  const pipCounts = [...examples.matchAll(/<span>(.+?)<\/span>/g)].map(
+    ([, pips]) => pips.match(/<i /g)?.length,
+  );
+  expect(pipCounts).toEqual([4, 5, 6]);
+  expect(page).toContain(`class="creekDie" data-face="${face}"`);
+  expect(page).not.toContain('data-act="brook:');
+  expect(scene(roll, 1)).toContain(face < 4 ? "They caught you!" : "You got away!");
   expect(scene(decision)).toContain("Win a shell pin");
 });
 

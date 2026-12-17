@@ -600,6 +600,15 @@ export class Interface {
       </section>`;
   }
   rescueCanvas?: HTMLCanvasElement;
+  get scenePack() {
+    const { j, mode } = this.g;
+    const { page, creek } = j.run;
+    // The pool and the rescue use their own controls. Never float a Pack
+    // above the ending, Lodge seal or opening pictures.
+    return mode === "scene" &&
+      (page === "pip" || page === "crew" || (page === "creek" && !creek?.atPool)) &&
+      j.canChangePin();
+  }
   render() {
     const g = this.g;
     const was = document.activeElement as HTMLElement;
@@ -823,8 +832,7 @@ export class Interface {
     else if (g.mode === "math")
       inner +=
         '<div class="floatInsights"><button class="chip" data-act="settings">Settings</button><button class="chip" data-act="insights">Insights</button></div>';
-    if (g.mode === "scene" && !rescue && g.j.canChangePin() &&
-        !(g.j.run.page === "creek" && g.j.run.creek?.atPool))
+    if (this.scenePack)
       inner += round("bag", "Pack", pic("bag"), "scenePack");
     const prev = new globalThis.Map<string, DOMRect>();
     if (g.mode === "math" && pref.motion)
@@ -1259,7 +1267,7 @@ export class Interface {
           [g.j.run.crossed, "Cross Willow Creek"],
           [g.j.run.bunny, "Meet Dandelion"],
           [g.j.run.recruit, "Rescue Crumb"],
-          [g.j.run.safe, "Reach the lever"],
+          [g.j.run.safe, "Clear the ramp"],
           [g.j.run.done, "Take the train to Eastbank"],
           [g.j.run.ribbon, "Win Pip’s gold star"],
         ]

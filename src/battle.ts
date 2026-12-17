@@ -263,8 +263,8 @@ export function bellCue(f: Fight) {
 export const lossCue = (f: Fight, missed = false) =>
   f.bell
     ? "lostBell"
-    : missed
-      ? "lostCharge"
+    : missed && f.boss
+      ? "lostCharge2"
       : !f.boss
         ? "lost"
         : // No charge could have happened before the first power-up.

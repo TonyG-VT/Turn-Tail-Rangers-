@@ -20,6 +20,7 @@ import { effects, trainVolume } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
 import { load, save } from "../src/saves";
+import { gateRefill, rescueTask } from "../src/learning";
 import { board, story } from "../src/screens";
 import { preferences, sound } from "../src/sound";
 import lines from "../src/lines.json";
@@ -660,13 +661,20 @@ function plaza() {
     pad: prop,
     objects: { reflect: {}, boost: {} },
     animate(_ms: number, tick: (t: number) => void, end: () => void) {
-      if (g.rescueMotion?.caption) g.show("busy", g.rescueMotion.caption);
+      if (g.fightCaption) g.show("busy", g.fightCaption);
+      else if (g.rescueMotion?.caption) g.show("busy", g.rescueMotion.caption);
       else g.mode = "busy";
       tick(1);
       end();
     },
   });
   return g;
+}
+
+// Advance through the queued narration and the Gate's solved equation.
+// Battle motions themselves use the impact and completion callbacks above.
+function settleBoard(g: Millbrook) {
+  for (let i = 0; i < 6 && g.mode === "math"; i++) g.j.tickBoard(10000);
 }
 
 it("replays the first five minutes on a new home game without resetting opening or later voices", () => {
@@ -809,35 +817,46 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       expect(g.charmResult).toBe(false);
       g.act(route);
       const t = g.j.run.task!;
-      expect(t.pair).toEqual([7, 4]);
-      g.act("spark:0");
-      g.act("spark:3");
-      g.act("back:0");
-      g.act("spark:2");
+      expect(t).toMatchObject({ pair: [7, 4], boardLevel: "M1" });
+      settleBoard(g);
+      for (const id of ["spark:0", "spark:3", "back:0", "spark:2"]) g.act(id);
+      expect(t.moved).toEqual([3, 2]);
+      g.act("digit:2");
       g.act("check");
-      expect(t.responses[0]).toMatchObject({
-        moved: [3, 2],
+      expect(g.j.run.task).toBeUndefined();
+      expect(g.j.run.mathAttempts?.at(-1)).toMatchObject({
         pair: [7, 4],
-        correct: false,
+        answers: [2],
+        alone: false,
+        outcome: "miss",
+        hint: "hintFill",
       });
+      expect(g.j.run.lastAlone).toBe(false);
       expect(g.fight).toMatchObject({ hp: 6, round: 3, refillPaused: true });
       expect(g.mode).toBe("plan");
       expect(g.fight.route).toBeUndefined();
       strike();
       expect(g.mode).toBe("choose");
+      expect(g.line).toBe("chargeChance");
       g.act(route);
-      expect(t.pair[0]).not.toBe(7);
-      const retryPrompt = t.prompt;
-      const group = Array.from({ length: 10 - t.pair[0] }, (_, i) => i);
-      for (const i of group) g.act("spark:" + i);
-      g.act("check");
-      g.act("check");
+      expect(g.line).toBe("hintFill");
+      settleBoard(g);
+      expect(g.line).toBe("pair8");
+      expect(g.j.run.task).toMatchObject({ pair: [8, 3], boardLevel: "M1" });
+      for (const id of ["spark:2", "spark:0", "digit:2", "check"]) g.act(id);
+      expect(g.line).toBe("gloveWorking");
+      expect(g.mode).toBe("math");
+      expect(g.fight.route).toBeUndefined();
+      settleBoard(g);
       expect(g.j.run.rows).toHaveLength(1);
       expect(g.j.run.rows[0]).toMatchObject({
-        outside: t.pair[1] - group.length,
-        grouped: group,
-        initial: false,
+        outside: 1,
+        grouped: [2, 0],
+        initial: true,
+        independent: true,
       });
+      expect(g.j.run.mathAttempts).toHaveLength(2);
+      expect(g.j.run.lastAlone).toBe(true);
       expect(g.fight.route).toBe(route);
       if (route === "spring") strike();
       g.act("guard");
@@ -871,8 +890,14 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         "newplan",
         "charmCrack",
         "pair",
-        "choosePower",
-        retryPrompt,
+        "answerHow",
+        "missFight",
+        "turnOver",
+        "chargeAgain",
+        "chargeChance",
+        "hintFill",
+        "pair8",
+        "gloveWorking",
         ...(route === "mirror" ? ["mirrorLock"] : ["spring", "gateRush"]),
         "won",
         "jacket",
@@ -903,7 +928,9 @@ it.each([
       g.cameraFrame(16);
       g.j.jump("split");
       for (let i = 0; i < 3; i++) g.act("spark:" + i);
+      g.act("digit:3");
       g.act("check");
+      settleBoard(g);
       expect(g.line).toBe("mirrorLock");
       const controls = Interface.prototype.gatePlans.call({ g } as Interface);
       expect(controls).toContain("pointGuard");
@@ -923,16 +950,16 @@ it.each([
   },
 );
 
-it("keeps the Gate sum hidden even after a miss and gives only the Gate overfill hint", () => {
+it("keeps the Gate sum hidden after a miss and gives only the Gate overfill hint", () => {
   const g = plaza();
   g.j.jump("split");
   const checkQuestion = () => {
     expect(g.mode).toBe("math");
     const html = board(g, "");
     const base = g.j.run.task!.pair[0];
-    expect(html).toContain(`<h1>${base} + ? = 10</h1>`);
-    expect(html).toContain("<b>Glove</b>");
-    expect(html).not.toMatch(/Glove ·|[0-9] \+ [0-9]/);
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`${base} + ? = 10`);
+    expect(html).toContain("Glove");
+    expect(html).not.toMatch(/Glove ·|[0-9] outside|[0-9] \+ [0-9]/);
   };
   checkQuestion();
   for (const act of ["spark:0", "spark:1"]) {
@@ -940,25 +967,30 @@ it("keeps the Gate sum hidden even after a miss and gives only the Gate overfill
     checkQuestion();
   }
   g.act("check");
+  expect(g.mode).toBe("math");
+  g.act("digit:2");
+  g.act("check");
   expect(g.mode).toBe("plan");
   g.act("guard");
   g.act("mirror");
-  const need = 10 - g.j.run.task!.pair[0];
-  expect(need).not.toBe(3);
-  for (let i = 0; i <= need; i++) {
-    g.act("spark:" + i);
+  settleBoard(g);
+  for (const id of ["spark:0", "spark:1", "spark:2"]) {
+    g.act(id);
     checkQuestion();
   }
-  expect(g.j.run.task?.moved).toHaveLength(need);
-  expect(g.j.run.task?.responses).toHaveLength(1);
-  expect(g.line).toBe("gateExtra");
-  expect(board(g, "")).toContain(lines.gateExtra);
+  expect(g.j.run.task?.moved).toEqual([0, 1]);
+  expect(g.j.run.task?.responses).toHaveLength(0);
+  expect(g.line).toBe("gateExtra2");
+  expect(board(g, "")).toContain(lines.gateExtra2);
   expect(sound.readAloud).toHaveBeenLastCalledWith(
-    "gateExtra",
+    "gateExtra2",
     expect.anything(),
   );
+  g.act("digit:2");
   g.act("check");
+  settleBoard(g);
   expect(g.fight.route).toBe("mirror");
+  expect(g.j.run.lastAlone).toBe(true);
 });
 
 it.each(["latchHint", "latchTry"])(
@@ -1008,14 +1040,20 @@ it("resumes B5 overfill and rewards, keeping the B5b jacket offer after the win"
     run.heard = ["pair", line];
     g.j.restore("preview");
   };
-  for (let i = 0; i < 4; i++) g.act("spark:" + i);
-  const task = g.j.available.preview.run.task;
-  task.prompt = "extra";
-  task.hints = ["extra"];
+  const task = gateRefill("mirror", g.j.run.session, g.j.run.seed);
+  Object.assign(task, { moved: [0, 1, 2], prompt: "extra", hints: ["extra"] });
+  g.j.available.preview.run.task = task;
   resumeB5("extra");
-  expect(g.line).toBe("gateExtra");
-  expect(g.j.run.task).toMatchObject({ prompt: "gateExtra", moved: [0, 1, 2] });
+  expect(g.line).toBe("gateExtra2");
+  expect(g.j.run.task).toMatchObject({
+    prompt: "gateExtra2",
+    moved: [0, 1, 2],
+    boardLevel: "M1",
+    digits: "",
+  });
+  g.act("digit:3");
   g.act("check");
+  settleBoard(g);
   g.act("guard");
   // B5 showed "jacket" first, then "won" once the jacket was equipped.
   resumeB5("jacket");
@@ -1136,20 +1174,77 @@ it.each(["opening", "nell", "plan", "math", "past"])(
   },
 );
 
+it("keeps help across Continue and replays the whole Gate addition before the child answers", async () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.j.jump("split");
+  settleBoard(g);
+  const before = structuredClone(g.fight);
+  g.act("tip");
+  expect(g.line).toBe("helpSpots");
+  g.act("tip");
+  expect(g.line).toBe("helpOne");
+  expect(g.j.run.task?.moved).toHaveLength(1);
+  g.act("tip");
+  expect(g.line).toBe("helpTogether");
+  expect(g.j.run.task?.moved).toEqual([]);
+  g.act("spark:3");
+  expect(g.j.run.task?.moved).toEqual([]);
+  settleBoard(g);
+  expect(g.line).toBe("helpHowMany");
+  expect(g.j.run.task?.moved).toEqual([0, 1, 2]);
+  expect(g.fight).toEqual(before);
+  g.act("digit:3");
+  const h = plaza();
+  h.j.available.preview = await load("preview");
+  h.j.restore("preview");
+  expect(h.j.run.task).toMatchObject({
+    digits: "3",
+    locked: true,
+    moved: [0, 1, 2],
+  });
+  h.act("tip");
+  expect(h.line).toBe("helpHowMany");
+  h.act("check");
+  settleBoard(h);
+  expect(h.fight.route).toBe("mirror");
+  expect(h.j.run.mathAttempts?.at(-1)).toMatchObject({
+    answers: [3],
+    alone: false,
+    outcome: "solved",
+  });
+  expect(h.j.run.lastAlone).toBe(false);
+  h.j.ask(1, "lift");
+  expect(h.j.run.task).toMatchObject({ boardLevel: "S1", pair: [8, 5] });
+  h.act("swap");
+  expect(h.j.run.task).toMatchObject({ swapped: true, reverse: false });
+  for (const id of ["spark:4", "spark:1", "digit:1", "digit:3", "check"])
+    h.act(id);
+  expect(h.j.run.lastAlone).toBe(true);
+  expect(h.j.run.rows.at(-1)).toMatchObject({
+    pair: [8, 5],
+    grouped: [4, 1],
+    outside: 3,
+  });
+});
+
 it("keeps the paid Gate miss and saved response, then offers a fresh charge after a normal turn", async () => {
   const g = plaza();
   g.j.initialized = true;
   g.j.jump("split");
   g.act("spark:2");
+  g.act("digit:1");
   g.act("check");
   const h = plaza();
   h.j.available.preview = await load("preview");
   h.j.restore("preview");
   expect(h.mode).toBe("plan");
-  expect(h.j.run.task?.responses[0]).toMatchObject({
-    moved: [2],
+  expect(h.j.run.task).toBeUndefined();
+  expect(h.j.run.mathAttempts?.at(-1)).toMatchObject({
+    answers: [1],
     pair: [7, 4],
-    correct: false,
+    alone: false,
+    outcome: "miss",
   });
   expect(h.fight).toMatchObject({ round: 3, hp: 6, refillPaused: true });
   h.act("check");
@@ -1159,14 +1254,14 @@ it("keeps the paid Gate miss and saved response, then offers a fresh charge afte
   h.act("mirror");
   expect(h.mode).toBe("math");
   expect(h.j.run.task?.moved).toEqual([]);
-  const [base, extra] = h.j.run.task!.pair;
-  expect(base).not.toBe(7);
-  for (let i = 0; i < 10 - base; i++) h.act("spark:" + i);
+  expect(h.j.run.task!.pair).toEqual([8, 3]);
+  h.act("digit:2");
   h.act("check");
+  settleBoard(h);
   expect(h.fight).toMatchObject({
     round: 4,
     hp: 6,
-    shield: extra - (10 - base),
+    shield: 1,
     route: "mirror",
   });
   expect(h.j.run.rows).toHaveLength(1);
@@ -1274,12 +1369,15 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         expect(r.task).toBeUndefined();
         g.advanceCue();
         expect(g.line).toBe("liftSparks");
-        act("spark:0", "spark:1", "digit:1", "digit:5", "check");
-        expect(g.line).toBe("doubleTwo");
+        settleBoard(g);
+        expect(r.task?.boardLevel).toBe("S2");
+        act("pile", "pile", "digit:1", "digit:5", "check");
+        expect(g.line).toBe("hintOnce");
         expect(r.millHp).toBe(10);
         expect(r.task?.responses).toHaveLength(1);
-        act("spark:2", "spark:3", "spark:4", "digit:1", "digit:3", "check");
+        act("digit:1", "digit:3", "check");
         expect(r.task?.stage).toBe("done");
+        expect(r.lastAlone).toBe(false);
         act("releasePower");
         expect(g.line).toBe("lever");
         expect(r.lifted).toBe(true);
@@ -1334,7 +1432,9 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
           enemy: 22,
           bell: 0,
         });
-        act("spring", "spark:0", "spark:1", "spark:2", "spark:3");
+        act("spring");
+        expect(r.task?.boardLevel).toBe("S2");
+        act("pile", "pile", "pile", "pile");
         expect(g.line).toBe("extra");
         expect(sound.readAloud).toHaveBeenLastCalledWith(
           "extra",
@@ -1515,14 +1615,15 @@ it("keeps a B7 bell refill's exact draft, then reuses its charge once on a fresh
     bounces: undefined,
   });
   g.show("choose", "chooseBoss");
-  for (const id of ["spring", "spark:0", "spark:1", "spark:2", "digit:1"])
-    g.act(id);
+  const old = rescueTask(2, "spring", g.j.run.session, g.j.run.seed);
+  Object.assign(old, { prompt: "retryTotal", moved: [0, 1, 2], digits: "1" });
+  g.j.run.task = old;
+  g.show("math", "retryTotal");
   const h = plaza();
-  expect(g.line).toBe("retryTotal");
   h.j.available.home = await loadBeforeJoin(g);
   h.j.restore("home");
   expect(h.mode).toBe("math");
-  expect(h.line).toBe(g.line);
+  expect(h.line).toBe("tenGlove");
   expect(h.fight).toMatchObject({ hp: 9, enemy: 22, bell: 0 });
   expect(h.j.run.task).toMatchObject({ digits: "1", moved: [0, 1, 2] });
   for (const id of ["digit:2", "check", "releasePower"]) h.act(id);
@@ -1552,8 +1653,8 @@ it("counts the two independent frame strategies in the combined report without d
   g.act("powerLift");
   g.advanceCue();
   for (const id of [
-    "spark:0",
-    "spark:1",
+    "pile",
+    "pile",
     "digit:1",
     "digit:3",
     "check",
@@ -1568,14 +1669,24 @@ it("counts the two independent frame strategies in the combined report without d
     "face",
     ...dropBell,
     "spring",
-    "spark:0",
-    "spark:1",
-    "spark:2",
     "digit:1",
-    "digit:2",
+    "digit:0",
+    "check",
+    "guard",
+    "spring",
+    "pile",
+    "digit:1",
+    "digit:4",
     "check",
   ])
     g.act(id);
+  expect(
+    g.j.run.mathAttempts?.map((a) => [a.boardLevel, a.outcome, a.alone]),
+  ).toEqual([
+    ["S2", "solved", true],
+    ["S3", "miss", false],
+    ["S2", "solved", true],
+  ]);
   const report = Object.create(Trail.prototype) as InstanceType<typeof Trail>;
   const overview = report.reportOverview(structuredClone(g.j.run));
   expect(overview.checked).toHaveLength(2);
@@ -1756,14 +1867,15 @@ it("lets the child leave, retry or watch Guard after a lost Gate charge", () => 
   g.j.jump("split");
   g.losses = 1;
   g.fight.hp = 1;
+  g.act("digit:9");
   g.act("check");
   expect(g.mode).toBe("lost");
-  expect(g.line).toBe("lostCharge");
+  expect(g.line).toBe("lost");
   expect(g.losses).toBe(2);
   const dead = structuredClone(g.fight);
   g.act("guardDemo");
   expect(g.fight).toEqual(dead);
-  expect(g.line).toBe("lostCharge");
+  expect(g.line).toBe("lost");
   g.act("leave");
   expect(g.inFight).toBe(false);
   expect(g.mode).toBe("roam");
@@ -1777,20 +1889,17 @@ it("keeps Brack's paid miss off the board through Continue and offers a new pair
   g.j.initialized = true;
   g.j.boss();
   for (const id of [...dropBell, "spring"]) g.act(id);
-  const pair = g.j.run.task!.pair;
+  expect(g.j.run.task).toMatchObject({
+    pair: [7, 5],
+    boardLevel: "S3",
+    support: "S3",
+  });
   const saved = structuredClone(g.fight);
-  for (const id of [
-    "tip",
-    "voice",
-    "swap",
-    "swap",
-    "digit:9",
-    "erase",
-    "check",
-  ])
+  for (const id of ["tip", "voice", "pile", "digit:9", "erase", "check"])
     g.act(id);
   expect(g.fight).toEqual(saved);
   expect(g.mode).toBe("math");
+  expect(g.j.run.task?.support).toBe("S2");
   g.act("digit:9");
   g.act("check");
   expect(g.mode).toBe("plan");
@@ -1804,19 +1913,30 @@ it("keeps Brack's paid miss off the board through Continue and offers a new pair
   h.act("guard");
   expect(h.mode).toBe("choose");
   h.act("mirror");
-  expect(h.j.run.task!.pair).not.toEqual(pair);
-  expect(h.j.run.task!.responses[0].correct).toBe(false);
-  expect(h.j.run.task!.digits).toBe("");
+  expect(h.j.run.mathAttempts?.at(-1)).toMatchObject({
+    pair: [7, 5],
+    answers: [9],
+    outcome: "miss",
+    alone: false,
+  });
+  expect(h.j.run.task).toMatchObject({
+    pair: [9, 5],
+    boardLevel: "S2",
+    responses: [],
+    digits: "",
+  });
   h.fight.hp = 1;
   h.losses = 1;
   h.act("digit:9");
   h.act("check");
-  expect(h.line).toBe("lostCharge");
+  expect(h.line).toBe("lostCharge2");
   h.act("assist");
-  expect(h.line).toBe("lostCharge");
+  expect(h.line).toBe("lostCharge2");
   h.act("retry");
   expect(h.fight.hp).toBe(10);
   expect(h.line).toBe("newplan");
+  for (const id of [...dropBell, "spring"]) h.act(id);
+  expect(h.j.run.task).toMatchObject({ pair: [8, 3], boardLevel: "S2" });
 });
 
 it("gives Pounce advice when the bell and final heart fall together", async () => {
@@ -2031,7 +2151,11 @@ it("keeps the same damage totals and gives the scrape no damage number", () => {
     ["guard", "You're holding the wall"],
   ]);
   expect(beat.mock.calls[1][4]).toMatchObject({ shell: true, saved: 2 });
-  expect(g.j.run.rows.at(-1)?.demonstratedSkills).toEqual([]);
+  expect(g.j.run.rows.at(-1)).toMatchObject({
+    demonstratedSkills: [],
+    strategy: null,
+    independent: true,
+  });
   expect(g.j.run.safe).toBe(true);
 });
 
@@ -2075,18 +2199,49 @@ it("separates a Snack from the friend's hit on the result banner", () => {
   });
 });
 
-it("reads the total once at the lift and once at the bell, even after undo", () => {
+it("reads each movable frame's ten prompt once, even after undo", () => {
   const g = plaza();
   vi.mocked(sound.readAloud).mockClear();
   g.j.ask(1, "lift");
-  for (const action of ["spark:0", "spark:1", "back:1", "spark:1"])
-    g.act(action);
-  expect(g.line).toBe("retryTotal");
+  settleBoard(g);
+  for (const action of ["pile", "pile", "back:1", "pile"]) g.act(action);
+  g.j.run.lastAlone = false;
   g.j.ask(2, "spring");
-  for (const action of ["spark:0", "spark:1", "spark:2", "back:2", "spark:2"])
+  for (const action of ["pile", "pile", "pile", "back:2", "pile"])
     g.act(action);
-  expect(g.line).toBe("retryTotal");
-  expect(
-    vi.mocked(sound.readAloud).mock.calls.filter(([id]) => id === "retryTotal"),
-  ).toHaveLength(2);
+  const calls = vi.mocked(sound.readAloud).mock.calls.map(([id]) => id);
+  expect(calls.filter((id) => id === "tenWheel")).toHaveLength(1);
+  expect(calls.filter((id) => id === "tenGlove")).toHaveLength(1);
+  expect(calls).not.toContain("retryTotal");
+});
+
+it("gives the next lift help after two misses before a quick third answer, even across Continue", async () => {
+  const g = plaza();
+  g.j.initialized = true;
+  g.area = "mill";
+  g.j.page("lift");
+  g.j.ask(1, "lift");
+  const hearts = g.j.run.millHp;
+  for (const id of ["digit:3", "check", "digit:1", "digit:5", "check"])
+    g.act(id);
+  expect(g.line).toBe("hintOnce");
+  expect(g.j.run.task).toMatchObject({
+    hints: ["helpFillWheel"],
+    queued: ["helpFillWheel"],
+    glow: true,
+  });
+  const h = plaza();
+  h.j.available.home = await load("home");
+  h.j.restore("home");
+  settleBoard(h);
+  expect(h.line).toBe("helpFillWheel");
+  for (const id of ["digit:3", "check", "digit:1", "digit:3", "check"])
+    h.act(id);
+  expect(h.j.run.millHp).toBe(hearts);
+  expect(h.j.run.mathAttempts?.at(-1)).toMatchObject({
+    alone: false,
+    answers: [3, 15, 3, 13],
+    help: ["helpFillWheel", "helpCountOn"],
+    outcome: "solved",
+  });
 });

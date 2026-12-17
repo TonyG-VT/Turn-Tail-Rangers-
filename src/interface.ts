@@ -156,7 +156,7 @@ export class Interface {
       if (g.mode !== "math" || g.paused || g.j.run.task?.stage !== "sum")
         return;
       const el = (e.target as HTMLElement).closest<HTMLElement>(".newSpark");
-      if (el)
+      if (el?.dataset.act && !el.closest("[inert]"))
         drag = {
           i: Number(el.dataset.act!.split(":")[1]),
           x: e.clientX,
@@ -632,6 +632,14 @@ export class Interface {
         break;
       case "busy":
       case "choose":
+        if (g.mode === "busy" && (g.fightCaption || g.gateReply)) {
+          const text = g.fightCaption ? lines[g.fightCaption] : g.gateReply;
+          const speaker = g.fightCaption ? voice() : "";
+          inner += g.fight.boss
+            ? `<div class="ramAction"><div class="ramCue">${speaker}<strong>${text}</strong></div></div>`
+            : `<div class="prompt"><div class="gate-coach">${speaker}<span>${text}</span></div></div>`;
+          break;
+        }
         if (
           g.mode === "busy" &&
           !g.fight.boss &&
@@ -807,7 +815,7 @@ export class Interface {
       get("ui").querySelector<HTMLCanvasElement>(".rescueScene canvas") ??
       undefined;
     if (
-      (rescue || g.j.run.page === "meet" || g.line === "charmCrack") &&
+      (rescue || g.mode === "math" || g.j.run.page === "meet" || g.line === "charmCrack") &&
       sound.speaking
     )
       sound.rebindReader(get("ui").querySelector<HTMLButtonElement>(".voice"));

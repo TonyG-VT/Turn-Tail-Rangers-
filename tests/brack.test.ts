@@ -26,6 +26,13 @@ import {
   rescueTask,
   transfer,
 } from "../src/learning";
+import {
+  attempt,
+  award,
+  boardAction,
+  chapterTask,
+  type MathAttempt,
+} from "../src/gloveLesson";
 import { drawRamp, rampUI } from "../src/rescueUI";
 import type { Millbrook } from "../src/main";
 
@@ -356,7 +363,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
   }
 }
 
-it("seven and three light Springboard once, two sparks hit Brack and the pin never refills", () => {
+it("a legacy seven and five draft lights Springboard once without refilling the pin", () => {
   const t = rescueTask(2, "spring", "mill", 7);
   expect(t.pair).toEqual([7, 5]);
   for (const i of [3, 0, 1]) transfer(t, i);
@@ -400,6 +407,56 @@ it("seven and three light Springboard once, two sparks hit Brack and the pin nev
   }
 });
 
+it.each(["spring", "mirror"] as const)(
+  "keeps %s at the first board's strength across every retry and replay",
+  (power) => {
+    const misses: MathAttempt[] = [];
+    const rows = [
+      [7, 5, 12, 2],
+      [9, 5, 14, 4],
+      [8, 3, 11, 1],
+      [8, 7, 15, 5],
+      [9, 5, 14, 4],
+    ];
+    for (const [a, b, sum, outside] of rows) {
+      const task = chapterTask(2, power, "ramp", 0, !misses.length, misses);
+      const level = misses.length ? "S2" : "S3";
+      expect(task).toMatchObject({
+        pair: [a, b],
+        boardLevel: level,
+        support: level,
+      });
+      const wrong = structuredClone(task);
+      boardAction(wrong, "digit:0");
+      boardAction(wrong, "check");
+      misses.push(attempt(wrong));
+      if (level === "S2")
+        for (let i = a; i < 10; i++) boardAction(task, "pile");
+      for (const n of String(sum)) boardAction(task, "digit:" + n);
+      boardAction(task, "check");
+      const row = evidence(task, "ramp");
+      expect(row).toMatchObject({
+        outside,
+        total: sum,
+        independent: true,
+        strategy: level === "S3" ? null : true,
+      });
+      const charged = flip(open(fresh()), power, award(task, row.outside));
+      const expected = {
+        route: power,
+        earnedBonus: 2,
+        enemy: power === "spring" ? 20 : 22,
+        shield: power === "mirror" ? 2 : 0,
+      };
+      expect(charged).toMatchObject(expected);
+      expect(pair(charged).hit).toBe(power === "spring" ? 4 : 3);
+      const again = retry(reload({ ...charged, hp: 0, outcome: "lost" }));
+      expect(open(again)).toMatchObject(expected);
+    }
+    expect(new Set(misses.map((m) => m.id)).size).toBe(rows.length);
+  },
+);
+
 it("a Brack miss pays exactly once through shields, then a normal move reopens the offer", () => {
   const f = open(fresh("shell"));
   expect(brackMissCost(f)).toBe(2);
@@ -420,7 +477,7 @@ it("a Brack miss pays exactly once through shields, then a normal move reopens t
   }
   const lost = missedTurn({ ...f, hp: 1 });
   expect(lost).toMatchObject({ hp: 0, outcome: "lost" });
-  expect(lossCue(lost, true)).toBe("lostCharge");
+  expect(lossCue(lost, true)).toBe("lostCharge2");
 });
 
 it("repeats a five-heart rush until Guard, or restores a full retry and one earned refill", () => {

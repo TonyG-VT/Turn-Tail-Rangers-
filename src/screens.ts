@@ -11,10 +11,11 @@ import {
   type Evidence,
 } from "./learning";
 import { image, type Line } from "./sound";
-import { missRisk, friends, type Friend } from "./battle";
+import { friends, type Friend } from "./battle";
 import { volatile } from "./saves";
 import lines from "./lines.json";
 import "./rescueMath.css";
+import { gloveBoard, riskLine } from "./gloveBoard";
 const pic = (id: string, cls = "") =>
   `<img draggable="false" alt="" class="${cls}" src="${image(id)}">`;
 const btn = (cmd: string, label: string, cls = "sub", primary = false) =>
@@ -138,6 +139,7 @@ export function story(g: Millbrook, voice: string) {
 }
 const labels = { spring: "Springboard", mirror: "Mirror", lift: "Rescue lift" };
 export function board(g: Millbrook, voice: string) {
+  if (g.j.run.task?.boardLevel) return gloveBoard(g, voice);
   const t = g.j.run.task!,
     d = shape(t),
     { total, base, extra, need, left } = d;
@@ -155,17 +157,7 @@ export function board(g: Millbrook, voice: string) {
   const phrase = lines[t.prompt as Line],
     id = t.move === "lift" ? "wheel" : t.move;
   const hp = t.step === 1 ? g.j.run.millHp : g.fight.hp;
-  const risk = t.step === 1 ? undefined : missRisk(g.fight);
-  const warning =
-    !risk || done
-      ? ""
-      : risk.hurt
-        ? "If you miss, you lose your turn and " +
-          risk.hurt +
-          (risk.hurt === 1 ? " heart." : " hearts.")
-        : "If you miss, you lose your turn. Your " +
-          (risk.shell ? "shell pin" : "shield") +
-          " protects you.";
+  const warning = t.step === 1 || done ? "" : riskLine(g);
   const side =
     t.step === 2 ? "stageBoard" : t.step === 1 ? "liftBoard" : "gateBoard";
   const formula = `${t.pair[0]} + ${t.pair[1]} = ${done ? total : "?"}`;
@@ -305,7 +297,7 @@ export function controls(g: Millbrook) {
  <p>Presentation uses fixed questions. Adaptive play picks new ones. Sample history uses four simulated successes from yesterday.</p>
  ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resumeProfile", "Resume") : ""}` : ""}
  <h3>Preview a scene</h3><p>Jumps use a separate practice slot. Your run stays saved.</p><div class="links">${["Village", "Gate", "Split", "Creek", "Mill", "Bridge", "Boss", "Lodge"].map((n) => btn("jump:" + n.toLowerCase(), n)).join("")}</div>
- <p>Split opens the Gate question. Tap Check before you fill the glove to see what happens when you miss. Play another turn to try a new question.</p></div>`;
+ <p>Split opens the Gate question. To see what happens when you miss, enter a wrong number and tap Check. Play another turn to try a new question.</p></div>`;
 }
 function groupedReport(e: Evidence) {
   if (!e.grouped.length) return "The learner gave the total directly.";
@@ -330,31 +322,36 @@ export function report(g: Millbrook) {
     n = r.rows.length,
     skill = lesson.skills.find((k) => k.id === lesson.primary)!;
   const good = r.rows.filter((e) => e.independent).length;
-  const rate = n
-    ? Math.round((100 * r.rows.filter((e) => e.initial).length) / n) + "%"
+  const misses = r.mathAttempts?.filter((a) => a.outcome === "miss") ?? [];
+  const attempts = n + misses.length;
+  const rate = attempts
+    ? Math.round((100 * r.rows.filter((e) => e.initial).length) / attempts) + "%"
     : "—";
   const fixed = r.rows.findIndex((e) => e.hints.length > 0);
   const double = r.rows.find((e) =>
-    e.responses.some((x) => x.pattern === "Possible double count"),
+    e.responses.some((x) => x.pattern === "Possible double count" || x.pattern === "double-count"),
   );
-  const hints = r.rows.reduce((n, row) => n + row.hints.length, 0);
+  const hints = r.rows.reduce((n, row) => n + row.hints.length, 0) +
+    misses.reduce((n, a) => n + a.help.length, 0);
   return `<div class="report">
  <b class="crumb">${slotNames[j.slot]} · Grade 1 · ${j.slot === "sample" ? "SIMULATED PRIOR HISTORY" : j.slot === "preview" ? "PREVIEW ONLY" : "Millbrook Valley"}</b>
  ${j.title ? g.trail.reportOverview(r).html : ""}
  <h3>${skill.name}</h3><div class="statsRow">${[
    [n + "/3", "Completed"],
    [rate, "First try"],
-   [good, "Independent sums"],
+   [good, "Independent answers"],
    [r.rows.filter((e) => e.strategy).length, "Independent splits"],
  ]
    .map(([v, k]) => `<div><strong>${v}</strong>${k}</div>`)
    .join("")}</div>
  <h3>${n ? "Practicing with the glove" : "Glove practice"} · ${n - good} assisted · ${hints} hint${hints === 1 ? "" : "s"}</h3>
  <p>${double ? "On " + double.pair.join(" + ") + ", the learner may have counted the moved sparks twice. " : ""}${fixed >= 0 && r.rows.slice(fixed + 1).some((x) => x.strategy) ? "After help, the learner split a new group and added independently. " : ""}${n ? recommend(h) : "Play a charge to collect evidence."}</p>
- ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? x.pair[0] + " + " + (10 - x.pair[0]) + " = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => (b.pair ? b.pair.join(" + ") + " · " : "") + b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${groupedReport(x)}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
- ${r.task && r.task.stage !== "done" ? "<p>In progress · " + r.task.pair.join(" + ") + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
+ <p>${attempts} attempts · ${n} solved</p>
+ ${misses.map((a) => `<details><summary>${a.step === 0 ? a.pair[0] + " + ? = 10" : a.pair.join(" + ") + " = ?"} · Missed · ${a.boardLevel}</summary><p>Answer · ${a.answers.join(" → ")} · ${a.mistakes.join(", ")}</p><p>Hints (${a.help.length}) ${a.help.map((key) => lines[key as Line]).join(" ")}</p></details>`).join("")}
+ ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? x.pair[0] + " + " + (10 - x.pair[0]) + " = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.boardLevel ? x.boardLevel + " · " : ""}${x.strategy === null ? "Strategy not observed" : x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${groupedReport(x)}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
+ ${r.task && r.task.stage !== "done" ? "<p>In progress · " + (r.task.makeTen ? r.task.pair[0] + " + ? = 10" : r.task.pair.join(" + ")) + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
  <p>${r.history.length} prior observations · ${j.slot === "home" ? "Next tier " + tier(h, r.level) : "Fixed presentation order"} · ${r.warm.length ? "Readiness " + r.warm.map((x, i) => ["Pairs", "Split", "Teens"][i] + " " + (x === [3, 3, 14][i] ? "✓" : "needs review")).join(" · ") : "No warm-up"}</p>
- <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. A retry stays assisted. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>
+ <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. You can solve a new question on your own after a miss. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>
  </div>
  <div class="foot">${btn("beyondReport", "First six lessons")}${btn("catalog", "K–5 curriculum")}${btn("demo", "Demo controls")}${btn("close", "Back to game", "gold")}</div>`;
 }

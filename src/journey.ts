@@ -27,9 +27,9 @@ import {
   rushing,
   reflecting,
   restoreFight,
-  type Route,
 } from "./battle";
 import * as learn from "./learning";
+import * as glove from "./gloveLesson";
 import { readiness, signature, sumKey } from "./academy";
 import { ProblemSession } from "./problemSession";
 import type { Task, Step, Level, Evidence, Move } from "./learning";
@@ -67,6 +67,10 @@ export type Run = {
   rows: Evidence[];
   history: Evidence[];
   task?: Task;
+  lastAlone?: boolean;
+  mathAttempts?: glove.MathAttempt[];
+  keypadShown?: boolean;
+  pileShown?: boolean;
   heard: string[];
   region: number;
   lifted: boolean;
@@ -278,7 +282,7 @@ export class Journey {
           run.rows?.find((row: Evidence) => row.step === 2)?.outside,
         );
         if (data.mode === "lost")
-          data.line = lossCue(data.fight, data.line === "lostCharge");
+          data.line = lossCue(data.fight, ["lostCharge", "lostCharge2"].includes(data.line));
         if (data.mode === "plan") {
           if (
             data.buddy === "flame" &&
@@ -298,12 +302,16 @@ export class Journey {
         }
       }
       if (run.task?.step === 1 || run.task?.step === 2) {
-        learn.resumeRescueTask(run.task);
+        if (!run.task.boardLevel) learn.resumeRescueTask(run.task);
         if (data.mode === "math") data.line = run.task.prompt;
         if (run.task.step === 1 && data.mode === "lost") {
           data.mode = "math";
           data.line = run.task.prompt;
         }
+      }
+      if (run.task) {
+        glove.resumeChapter(run.task);
+        if (data.mode === "math") data.line = run.task.prompt;
       }
       // A legacy wheel could be powered with Crumb waiting below.
       if (
@@ -532,10 +540,16 @@ export class Journey {
       id === "wonBoss" ||
       !pref.voice ||
       (!creek &&
+        (this.g.mode !== "math" || id === "tenWheel" || id === "tenGlove") &&
         this.run.heard.includes(id) &&
         !nextCue(id) &&
         !rescueNext(id) &&
         ![
+          "missFight",
+          "turnOver",
+          "chargeAgain",
+          "chargeChance",
+          "lostCharge2",
           "shellOne",
           "shellSave",
           "heavyA",
@@ -580,7 +594,7 @@ export class Journey {
         this.page("lift", "lever");
         return;
       }
-      this.g.power(move, earned.outside);
+      this.g.power(move, glove.award(earned, earned.outside));
       return;
     }
     if (r.task?.step === step) {
@@ -590,19 +604,57 @@ export class Journey {
       this.g.show("math", r.task.prompt as Line);
       return;
     }
-    r.task =
-      step === 0
-        ? learn.gateRefill(move as Route, r.session, r.seed)
-        : learn.rescueTask(step, move, r.session, r.seed);
-    // Filling ten starts a fresh counting step at both the lift and
-    // the bell. Keep the heard flag through undo, retries and Continue.
-    if (r.task.digits !== undefined)
-      r.heard = r.heard.filter((id) => id !== "retryTotal");
-    // The optional warm-up uses the same question without the glove.
-    // Let the player hear it once on the Gate board too.
-    if (r.task.makeTen && r.warm.length)
-      r.heard = r.heard.filter((id) => id !== "pair");
-    this.g.show("math", r.task.prompt as Line);
+    const t = glove.chapterTask(
+      step, move, r.session, r.seed, r.lastAlone, r.mathAttempts,
+    );
+    r.task = t;
+    if (step === 1 || step === 2) {
+      const ten = step === 1 ? "tenWheel" : "tenGlove";
+      r.heard = r.heard.filter(id => id !== ten);
+    }
+    if (!r.keypadShown) {
+      t.queued!.push("answerHow");
+      r.keypadShown = true;
+    }
+    this.queuePile(t);
+    this.boardElapsed = 0;
+    this.g.show("math", t.prompt as Line);
+  }
+  private queuePile(t: Task) {
+    if (t.support !== "S2" || this.run.pileShown) return;
+    this.run.pileShown = true;
+    (t.queued ??= []).push(t.step === 1 ? "pileTap" : "pileTapGlove");
+  }
+  private boardElapsed = 0;
+  tickBoard(delta: number) {
+    const t = this.run.task;
+    if (!t?.boardLevel) return;
+    this.boardElapsed += delta;
+    if (t.modeling) {
+      if (this.boardElapsed < 440) return;
+      this.boardElapsed = 0;
+      glove.modelStep(t);
+      sound.fx("move", 0.5);
+      if (!t.modeling && t.stage !== "done") {
+        (t.queued ??= []).push("helpHowMany");
+        this.boardElapsed = 2350;
+      }
+      this.g.ui.render();
+      this.save();
+      return;
+    }
+    if (sound.speaking) return;
+    if (t.stage === "done") {
+      if (t.makeTen && this.boardElapsed >= 1500) this.moveSpark("releasePower");
+      return;
+    }
+    if (this.boardElapsed < 2600) return;
+    const next = t.queued?.shift();
+    if (next) {
+      this.boardElapsed = 0;
+      t.prompt = next;
+      this.g.show("math", next as Line);
+    }
   }
   moveSpark(action: string) {
     const g = this.g,
@@ -623,14 +675,22 @@ export class Journey {
           },
           { bonus: learn.shape(t).left },
         );
-      } else g.power(move, learn.shape(t).left);
+      } else g.power(move, glove.award(t, learn.shape(t).left));
       return;
     }
     const [cmd, val] = action.split(":");
     const n = Number(val);
     const before = t.prompt;
     const submissions = t.responses.length;
-    if (cmd === "spark") {
+    let announce = false;
+    if (t.boardLevel) {
+      announce = glove.boardAction(t, action);
+      if (announce) {
+        this.boardElapsed = 0;
+        t.queued = [];
+        this.queuePile(t);
+      }
+    } else if (cmd === "spark") {
       if (t.stage === "count") learn.outside(t, n);
       else learn.transfer(t, n);
     } else if (cmd === "back") learn.transfer(t, n, true);
@@ -642,43 +702,61 @@ export class Journey {
     else if (cmd === "swap") learn.reverse(t);
     else if (cmd === "tip") learn.help(t);
     else return;
-    if (t.step === 0 || before !== t.prompt) sound.hush();
+    if (announce || before !== t.prompt) sound.hush();
     if (
       (cmd === "answer" || cmd === "check") &&
       t.responses.length > submissions &&
       !t.responses.at(-1)!.correct
     ) {
-      t.returning = false;
-      if (t.step !== 1) {
-        learn.retryQuestion(t);
-        r.heard = r.heard.filter(
-          (id) => id !== t.prompt && id !== "retryTotal",
-        );
+      if (t.step === 1) {
+        // Record the next support immediately, even if a child types the
+        // next answer before the feedback has finished playing.
+        if (t.autoHelp) {
+          const feedback = t.prompt;
+          glove.boardHelp(t);
+          t.queued = [t.prompt];
+          t.prompt = feedback;
+        }
+        g.show("math", t.prompt as Line);
+      } else {
+        r.lastAlone = false;
+        (r.mathAttempts ??= []).push(glove.attempt(t));
+        r.task = undefined;
+        g.missedAnswer();
       }
-      g.missedAnswer();
       return;
     }
     if ((t as Task).stage === "done") {
       if (!r.rows.some((e) => e.id === t.id)) {
         const e = learn.evidence(t, r.session);
         r.rows.push(e);
+        const result = glove.attempt(t);
+        (r.mathAttempts ??= []).push(result);
+        r.lastAlone = result.alone;
         // Building ten is evidence of grouping, not of answering 7 + 4.
         if (!t.makeTen) this.problems.remember(sumKey(...e.pair));
         const follow = g.trail.s;
-        if (!e.strategy && !follow.review.includes(1)) follow.review.push(1);
+        if (e.strategy === false && !follow.review.includes(1)) follow.review.push(1);
         follow.reviewAt[1] = e.at + 86400000;
       }
       sound.fx("win");
-      if (t.makeTen) {
+      if (t.makeTen && !t.boardLevel) {
         this.save();
         this.moveSpark("releasePower");
         return;
       }
     } else sound.fx(cmd === "answer" ? "guard" : "equip");
-    const reannounce = t.prompt !== before;
+    const reannounce = announce || t.prompt !== before;
     g.line = t.prompt as Line;
     g.ui.render();
-    if (reannounce) {
+    if (pref.motion && announce && (cmd === "spark" || cmd === "pile") &&
+      (t.prompt === "gateExtra2" || t.prompt === "extra")) {
+      document.querySelector<HTMLElement>(`[data-act="${action}"]`)?.animate?.(
+        [{ transform: "translateY(0)" }, { transform: "translateY(-16px)" }, { transform: "translateY(0)" }],
+        { duration: 380, easing: "ease-out" },
+      );
+    }
+    if (reannounce && cmd !== "back") {
       g.ui.announce(g.line);
       this.first(g.line);
     }

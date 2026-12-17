@@ -1700,7 +1700,7 @@ export class Trail {
   }
   baseRows(run = this.r): RecordRow[] {
     return [...run.history, ...run.rows].map((e) => ({
-      ...question(1, "sum", e.pair[0], e.pair[1]),
+      ...question(1, "sum", e.pair[0], e.boardLevel === "M1" ? 10 - e.pair[0] : e.pair[1]),
       demonstratedSkills: e.demonstratedSkills,
       id: e.id,
       session: e.session,
@@ -1780,7 +1780,7 @@ export class Trail {
          .reverse()
          .map(
            (e) =>
-             `<p><strong>${e.ref} · ${e.a}${e.b ? " + " + e.b : ""} · ${e.form}</strong> · ${e.example ? "Worked example" : e.strategy ? "Independent" : e.independent ? "Total only" : "Assisted"}<br>${e.errors.length ? "Observed pattern · " + e.errors.join(", ") + "<br>" : ""}First to last response · ${e.inputs.map((a) => a.join(", ")).join(" → ")}<br>${e.hints} hints · ${Math.round(e.duration / 1000)}s · ${e.source}<br>${e.steps.slice(-20).join(" · ")}</p>`,
+             `<p><strong>${e.ref} · ${e.a}${e.b ? " + " + e.b : ""} · ${e.form}</strong> · ${e.example ? "Worked example" : e.strategy === null ? "Strategy not observed" : e.strategy ? "Independent" : e.independent ? "Total only" : "Assisted"}<br>${e.errors.length ? "Observed pattern · " + e.errors.join(", ") + "<br>" : ""}First to last response · ${e.inputs.map((a) => a.join(", ")).join(" → ")}<br>${e.hints} hints · ${Math.round(e.duration / 1000)}s · ${e.source}<br>${e.steps.slice(-20).join(" · ")}</p>`,
          )
          .join("") || "No observations."
      }</details>`;

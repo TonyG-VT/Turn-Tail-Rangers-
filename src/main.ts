@@ -1066,10 +1066,10 @@ export class Millbrook extends Phaser.Scene {
     if (holdScene) {
       sound.hush();
       this.mode = "busy";
-    } else this.show("busy", this.rescueMotion?.caption);
+    } else this.show("busy", this.rescueMotion?.caption ?? this.fightCaption);
     // Keep the pin at contact through its short line even with motion off.
     // The lunge itself still runs at the normal battle speed.
-    const motion = pref.motion ? duration : Math.min(duration, 190);
+    const motion = pref.motion || this.fightCaption ? duration : Math.min(duration, 190);
     const hold = pinContact ? 2600 : 0;
     this.active = {
       at: this.timeNow,
@@ -1241,7 +1241,7 @@ export class Millbrook extends Phaser.Scene {
       this.store = true;
       sound.fx("equip");
       this.sparks(pos(848, 470), 0x73faff, 35);
-      this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+      this.show("choose", this.powerOffer());
       return;
     }
     if (
@@ -1390,12 +1390,16 @@ export class Millbrook extends Phaser.Scene {
       extra.shell ? at + 0.04 : undefined,
     );
   }
+  fightCaption?: Line;
+  gateReply?: string;
+  private fightCue(id: Line, end: () => void) {
+    this.fightCaption = id;
+    this.animate(id === "chargeAgain" ? 3400 : 2000, () => {}, () => {
+      this.fightCaption = undefined;
+      end();
+    });
+  }
   missedAnswer() {
-    const task = this.j.run.task!;
-    if (task.step === 1) {
-      this.show("math", task.prompt as Line);
-      return;
-    }
     const before = this.fight;
     const next = missedTurn(before);
     const hit = missRisk(before);
@@ -1416,36 +1420,42 @@ export class Millbrook extends Phaser.Scene {
       if (next.outcome) {
         sound.fx("lose");
         this.show("lost", lossCue(next, true));
-      } else this.afterTurn();
+      } else {
+        this.fightCue("turnOver", () =>
+          this.fightCue("chargeAgain", () => this.afterTurn()),
+        );
+      }
     };
     this.fight = before;
-    if (!before.boss) {
-      this.receive(
+    this.fightCue("missFight", () => {
+      if (!before.boss) {
+        this.receive(
+          before,
+          {
+            ...hit,
+            next,
+            reflect: false,
+            bite: 0,
+            bitesBell: false,
+            block: 0,
+          },
+          false,
+          finish,
+        );
+        return;
+      }
+      this.rescueBeat("reply", 1560, hit.hurt ? "hurt" : "guard", finish, {
         before,
-        {
-          ...hit,
-          next,
-          reflect: false,
-          bite: 0,
-          bitesBell: false,
-          block: 0,
-        },
-        false,
-        finish,
-      );
-      return;
-    }
-    this.rescueBeat("reply", 1560, hit.hurt ? "hurt" : "guard", finish, {
-      before,
-      after: next,
-      saved: hit.saved,
-      shell: hit.shell,
-      blocking: !hit.hurt && !hit.shell,
-      detail: hit.hurt
-        ? "Brack hit you. You lost " + hit.hurt + " ♥"
-        : hit.shell
-          ? undefined
-          : "You blocked his hit and saved 2 ♥",
+        after: next,
+        saved: hit.saved,
+        shell: hit.shell,
+        blocking: !hit.hurt && !hit.shell,
+        detail: hit.hurt
+          ? "Brack hit you. You lost " + hit.hurt + " ♥"
+          : hit.shell
+            ? undefined
+            : "You blocked his hit and saved 2 ♥",
+      });
     });
   }
   private brackTurn(hero: Hero, pet: Pet, hit: ReturnType<typeof resolve>) {
@@ -1839,6 +1849,10 @@ export class Millbrook extends Phaser.Scene {
             hp: hit.next.hp,
             shield: gateMirror ? f.shield : hit.next.shield,
           };
+          if (finish && !hit.shell)
+            this.gateReply = hit.hurt
+              ? "The beetle hit you. You lost " + hit.hurt + " ♥"
+              : "Your shield blocked the hit.";
           if (hit.shell) {
             this.show("busy", hit.saved === 1 ? "shellOne" : "shellSave");
           } else if (hit.cracked) {
@@ -1899,7 +1913,10 @@ export class Millbrook extends Phaser.Scene {
           );
           return;
         }
-        if (finish) return finish();
+        if (finish) {
+          this.gateReply = undefined;
+          return finish();
+        }
         this.fight = hit.next;
         this.afterTurn(hit.cracked && !hit.shell);
       },
@@ -1922,6 +1939,11 @@ export class Millbrook extends Phaser.Scene {
     this.charmResult = result;
     this.ui.render();
   }
+  private powerOffer() {
+    if (this.fight.boss) return "chooseBoss";
+    return this.j.run.mathAttempts?.some(a => a.step === 0 && a.outcome === "miss")
+      ? "chargeChance" : "choosePower";
+  }
   afterTurn(cracked = false) {
     if (this.fight.outcome) this.finishBattle();
     else if (needsRefill(this.fight)) {
@@ -1931,7 +1953,7 @@ export class Millbrook extends Phaser.Scene {
         this.ui.render();
         this.j.save();
       } else
-        this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+        this.show("choose", this.powerOffer());
     } else if (!this.fight.boss)
       this.show(
         "plan",
@@ -2009,11 +2031,7 @@ export class Millbrook extends Phaser.Scene {
         this.show(
           lost ? "lost" : "reward",
           lost
-            ? missed
-              ? "lostCharge"
-              : this.fight.boss
-                ? "lostBoss"
-                : "lost"
+            ? lossCue(this.fight, missed)
             : !this.jacket
               ? "won"
               : this.mirrored
@@ -2623,6 +2641,7 @@ export class Millbrook extends Phaser.Scene {
         !document.hidden
       )
         this.j.run.task.duration += delta;
+      if (this.mode === "math" && !document.hidden) this.j.tickBoard(delta);
       this.timeNow += delta;
       this.syncCharm();
       const rescue = this.mode !== "busy" && rescueNext(this.line);
@@ -2663,6 +2682,8 @@ export class Millbrook extends Phaser.Scene {
     }
     const seq = this.active;
     if (seq) {
+      if (this.fightCaption && sound.speaking && !this.paused)
+        seq.at = Math.max(seq.at, this.timeNow - seq.duration + 160);
       const u = clamp((this.timeNow - seq.at) / seq.duration, 0, 1);
       seq.tick(u);
       if (u >= 1) {

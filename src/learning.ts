@@ -7,7 +7,6 @@ export type Step = 0 | 1 | 2;
 export type Move = "mirror" | "spring" | "lift";
 export type Level = 1 | 2 | 3;
 export type Response = {
-  pair?: Pair;
   kind: "sum" | "remainder" | "warmup" | "overfill" | "short" | "makeTen";
   answer: number;
   moved: number[];
@@ -28,7 +27,8 @@ export type Evidence = {
   duration: number;
   initial: boolean;
   independent: boolean;
-  strategy: boolean;
+  strategy: boolean | null;
+  boardLevel?: BoardLevel;
   transfer: boolean;
   mode: "independent" | "guided" | "demonstrated";
   at: number;
@@ -39,7 +39,17 @@ export type Evidence = {
   grouped: number[];
   demonstratedSkills?: ("P.11" | "P.12")[];
 };
+export type BoardLevel = "M1" | "S1" | "S2" | "S3";
 export type Task = {
+  // Absent on older saves. Numeric level still belongs to the curriculum.
+  boardLevel?: BoardLevel;
+  support?: BoardLevel;
+  swapped?: boolean;
+  glow?: boolean;
+  locked?: boolean;
+  modeling?: boolean;
+  autoHelp?: boolean;
+  queued?: string[];
   makeTen?: boolean;
   // Rescue tasks use a keypad. "" means no answer yet, "0" is an answer.
   digits?: string;
@@ -76,6 +86,7 @@ export function tier(history: Evidence[], start: Level = 1) {
     wrong = 0,
     tier = Number(start);
   for (const r of history) {
+    if (r.strategy === null) continue;
     right = r.strategy ? right + 1 : 0;
     wrong = r.initial ? 0 : wrong + 1;
     if (right >= 2) {
@@ -177,37 +188,13 @@ export function rescueTask(
   return resumeRescueTask(t);
 }
 function question(t: Task) {
-  if (t.makeTen)
-    return t.pair[0] === 6 ? "gateSix" : t.pair[0] === 8 ? "gateEight" : "pair";
+  if (t.makeTen) return "pair";
   if (t.digits !== undefined) {
     const [a, b] = t.pair;
     if (t.step === 1 && a === 8 && b === 5) return "liftSparks";
     if (t.step === 2 && a === 7 && b === 5) return "bellSparks";
   }
   return askTotal(t.step, t.pair);
-}
-// Placeholder variants until the checked math set arrives.
-export function retryQuestion(t: Task) {
-  if (t.step === 1) return;
-  const variants: Pair[] =
-    t.step === 0
-      ? [
-          [6, 5],
-          [8, 3],
-        ]
-      : [
-          [8, 4],
-          [6, 6],
-        ];
-  t.responses.at(-1)!.pair = t.pair;
-  t.pair = variants.find((p) => pairKey(p) !== pairKey(t.pair))!;
-  t.reverse = false;
-  t.moved = [];
-  t.touched = [];
-  t.stage = "sum";
-  if (t.step === 0) t.makeTen = true;
-  else t.digits = "";
-  t.prompt = question(t);
 }
 // Keep a pre-rescue save's pair, pieces and help history. A former
 // multiple-choice demonstration returns to its actual sum on the keypad.
@@ -494,7 +481,7 @@ export function evidence(t: Task, session: string, at = Date.now()): Evidence {
     initial = responses[0]?.correct === true;
   const independent =
     initial && !hints.length && responses.every((r) => r.correct);
-  const strategy = independent && t.moved.length === d.need;
+  const strategy = t.boardLevel === "S3" ? null : independent && t.moved.length === d.need;
   return {
     id,
     skill: lesson.primary,
@@ -510,9 +497,10 @@ export function evidence(t: Task, session: string, at = Date.now()): Evidence {
     initial,
     independent,
     strategy,
+    ...(t.boardLevel && { boardLevel: t.boardLevel }),
     ...(t.digits !== undefined
       ? {
-          demonstratedSkills: strategy
+          demonstratedSkills: strategy && !t.makeTen
             ? (["P.11", "P.12"] as ("P.11" | "P.12")[])
             : [],
         }
@@ -533,7 +521,7 @@ export function evidence(t: Task, session: string, at = Date.now()): Evidence {
 export function mastery(history: Evidence[]) {
   const list = [
     ...new Map(
-      history.filter((x) => x.skill === lesson.primary).map((r) => [r.id, r]),
+      history.filter((x) => x.skill === lesson.primary && x.strategy !== null).map((r) => [r.id, r]),
     ).values(),
   ];
   const recent = list.slice(-6).filter((e) => e.strategy);
@@ -565,7 +553,8 @@ export function recommend(rows: Evidence[]) {
     misses.filter((x) => x && s.includes(x)).length >= 2;
   if (mastery(rows) === "Mastered")
     return "Try making ten in an addition story problem.";
-  if (rows.at(-1)?.strategy && rows.at(-2)?.strategy)
+  const observed = rows.filter(r => r.strategy !== null);
+  if (observed.at(-1)?.strategy && observed.at(-2)?.strategy)
     return "Check again after a day with new numbers and real objects.";
   if (often(["Too many for ten", "Incomplete group"]))
     return "Practice pairs that make ten with a ten-frame.";

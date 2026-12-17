@@ -32,6 +32,7 @@ import { stops, reward } from "./expedition";
 import { pathway, lessons, refs, objectives } from "./academy";
 import { Arcade } from "./arcade";
 import * as duel from "./guardian";
+import { growthBonus } from "./growth";
 import "./range.css";
 import { gate } from "./gates";
 import { calls, dispatch, rescueHint } from "./fieldwork";
@@ -376,6 +377,10 @@ export class Range {
     this.t.keys.clear();
     this.path = [];
     this.grid = undefined;
+    // The Friends page must not offer the same growth a second time.
+    const { starter } = this.t.r;
+    if (growthBonus(starter, this.t.r) && !this.a.evolved.includes(starter))
+      this.a.evolved.push(starter);
     if (!this.team.includes(this.a.pet)) this.a.pet = this.s.pet;
     this.pet = pos(this.a.x - 65, this.a.y + 32);
     if (view !== "restore") this.a.view = view;
@@ -683,7 +688,7 @@ export class Range {
   guardian(value: string) {
     const m = this.m,
       f = m.fight!;
-    const action = duel.act(f, value);
+    const action = duel.act(f, value, this.t.r);
     if (this.team.includes(f.pet)) this.a.pet = f.pet;
     if (action === "power") {
       this.math(this.storyCode(2), "battle");
@@ -1021,6 +1026,9 @@ export class Range {
       case "evolve":
         if (this.bond >= 10 && !a.evolved.includes(a.pet)) {
           a.evolved.push(a.pet);
+          const r = this.t.r;
+          if (r.done && a.pet === r.starter)
+            r.longWay = { beat: "trainOut", ...r.longWay, choice: "grow" };
           sound.fx("win");
         }
         break;
@@ -1191,7 +1199,7 @@ export class Range {
         );
       case "fight":
         this.audio = m.fight!.log;
-        return duel.display(m.fight!, this.t.hero, this.team);
+        return duel.display(m.fight!, this.t.hero, this.team, this.t.r);
       case "break":
         this.audio = "The fight is paused.";
         return this.panel(

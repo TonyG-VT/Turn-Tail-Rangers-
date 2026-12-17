@@ -1,3 +1,5 @@
+import { growthBonus, type Growth } from "./growth";
+
 export const mates = {
   fox: ["Sizzle", "Flame Leap"],
   turtle: ["Pebble", "Shell Guard"],
@@ -87,7 +89,7 @@ export function penalty(b: Clash) {
   b.log = "You lost three hearts. Let’s look at the cargo together.";
   b.last = "miss";
 }
-export function turn(before: Clash, hero: Action, power: boolean) {
+export function turn(before: Clash, hero: Action, power: boolean, run?: Growth) {
   const b = structuredClone(before);
   if (
     b.won ||
@@ -101,12 +103,11 @@ export function turn(before: Clash, hero: Action, power: boolean) {
   let notes: string[] = [];
   const target = b.target;
   const attacking = b.round % 3 === 2;
-  function hurt(t: Target, n: number, pierce = false) {
+  function hurt(t: Target, n: number, pierce = false, bonus = 0) {
     if (!b[t]) return;
-    const amount = Math.min(
-      b[t],
-      t === "main" && !pierce ? Math.max(1, n - b.armor) : n,
-    );
+    // Apply growth after armor, so even a one-point team hit gets stronger.
+    const base = t === "main" && !pierce ? Math.max(1, n - b.armor) : n;
+    const amount = Math.min(b[t], base + bonus);
     b[t] -= amount;
     notes.push(
       (t === "main"
@@ -122,8 +123,9 @@ export function turn(before: Clash, hero: Action, power: boolean) {
   }
   let dodge = false;
   const ally = () => {
+    const bonus = growthBonus(b.mate, run);
     if (!power) {
-      hurt(b[target] ? target : "main", 2);
+      hurt(b[target] ? target : "main", 2, false, bonus);
       return;
     }
     b.specials.push(b.mate);
@@ -134,19 +136,19 @@ export function turn(before: Clash, hero: Action, power: boolean) {
         notes.push("Armor off");
         break;
       case "fox":
-        hurt(target, 6);
+        hurt(target, 6, false, bonus);
         break;
       case "turtle":
         b.shield += 5;
         notes.push("+5 shield");
-        hurt(target, 2);
+        hurt(target, 2, false, bonus);
         break;
       case "pup":
         hurt(target, 5, true);
         break;
       case "bat":
         dodge = true;
-        hurt(target, 3, true);
+        hurt(target, 3, true, bonus);
         break;
       case "bun":
         b.hp = Math.min(b.max, b.hp + 5);

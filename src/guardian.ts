@@ -1,5 +1,7 @@
+import { portrait } from "./portraits";
 import { crew, valley } from "./valley";
-import { image, preferences, sound } from "./sound";
+import { growthArt, growthBonus, growthName, type Growth } from "./growth";
+import { preferences, sound } from "./sound";
 import "./guardian.css";
 
 type Terrain = "mirror" | "spring";
@@ -232,12 +234,13 @@ function restore(f: Fight) {
   f.healed = Math.min(3, f.max - f.hp);
   f.hp += f.healed;
 }
-function face(f: Fight, move: Move, special = false) {
+function face(f: Fight, move: Move, special = false, run?: Growth) {
   clear(f);
   f.stage = "choose";
   const intent = next(f);
   const name = valley[f.index].enemy;
   const friend = crew[f.pet];
+  const who = growthName(f.pet, run);
   const ability = special ? friend[3] : "";
   const bellTarget = move === "hit" && f.aiming && f.bell;
   f.aiming = false;
@@ -256,7 +259,8 @@ function face(f: Fight, move: Move, special = false) {
     const extra =
       ability === "Hit twice" ? 3 : ability === "Break their armor" ? 2 : 0;
     const force =
-      (f.terrain === "spring" ? 6 : 3) + extra + (f.boosted ? 2 : 0);
+      (f.terrain === "spring" ? 6 : 3) + extra + (f.boosted ? 2 : 0)
+      + growthBonus(f.pet, run);
     if (bellTarget) {
       f.rung = Math.min(force, bellTarget);
       f.bell = bellTarget - f.rung;
@@ -318,10 +322,10 @@ function face(f: Fight, move: Move, special = false) {
   else if (f.rung)
     f.log = `The bell still has ${f.bell} ${f.bell === 1 ? "heart" : "hearts"} left.`;
   else if (f.boosted)
-    f.log = `${friend[0]} did two extra damage with ${affinity[f.pet].toLowerCase()}!`;
-  else if (dodged) f.log = `${friend[0]} dodged the hit for you!`;
-  else if (bounced) f.log = `${friend[0]} sent the hit back!`;
-  else if (special) f.log = `${friend[0]} used ${friend[2]}!`;
+    f.log = `${who} did two extra damage with ${affinity[f.pet].toLowerCase()}!`;
+  else if (dodged) f.log = `${who} dodged the hit for you!`;
+  else if (bounced) f.log = `${who} sent the hit back!`;
+  else if (special) f.log = `${who} used ${friend[2]}!`;
   else if (f.blocked) f.log = "The armor blocked part of your hit.";
   else if (f.mended) f.log = `${name} got some hearts back.`;
   else if (f.hurt) f.log = `${name} hit back!`;
@@ -366,7 +370,7 @@ function power(f: Fight) {
   if (!f.won) fx("flip");
 }
 // The app owns saving, the question and the retry checkpoint. Events may safely arrive late.
-export function act(f: Fight, value: string): Decision {
+export function act(f: Fight, value: string, run?: Growth): Decision {
   if (f.won) return value === "win" ? "win" : "play";
   if (value === "leave") return "leave";
   if (f.lost) return value === "retry" ? "retry" : "play";
@@ -387,14 +391,14 @@ export function act(f: Fight, value: string): Decision {
       f.pet = id;
       f.move = "swap";
       f.stage = "choose";
-      f.log = `${crew[id][0]} is here to help.`;
+      f.log = `${growthName(id, run)} is here to help.`;
     }
   } else if (f.stage === "partner") {
     if (
       value === "assist" ||
       (value === "special" && !f.used.includes(f.pet))
     ) {
-      face(f, "hit", value === "special");
+      face(f, "hit", value === "special", run);
     }
   } else if (value === "hit" || (value === "bell" && f.bell)) {
     clear(f);
@@ -403,8 +407,8 @@ export function act(f: Fight, value: string): Decision {
     f.log = f.aiming
       ? "Break the bell to stop this hit and weaken charges."
       : strong(f)
-        ? `${crew[f.pet][0]} can do two extra damage with ${affinity[f.pet].toLowerCase()}.`
-        : `How should ${crew[f.pet][0]} help you?`;
+        ? `${growthName(f.pet, run)} can do two extra damage with ${affinity[f.pet].toLowerCase()}.`
+        : `How should ${growthName(f.pet, run)} help you?`;
   } else if (value === "guard") face(f, "guard");
   else if (value === "snack" && f.snack && f.hp < f.max) face(f, "heal");
   else if (value === "swap") {
@@ -420,7 +424,7 @@ export function act(f: Fight, value: string): Decision {
   }
   return "play";
 }
-const art = (id: string) => `<img src="${image(id)}" draggable="false" alt="">`;
+const art = (id: string) => `<img src="${portrait(id)}" draggable="false" alt="">`;
 const button = (id: string, body: string, cls = "", params = "") =>
   `<button class="guard-btn ${cls}" data-x="g:${id}" ${params}>${body}</button>`;
 const command = (icon: string, title: string, caption = "") =>
@@ -434,8 +438,10 @@ const pill = (
 ) =>
   `<div class="guard-meter" style="--guard-color:${color}"><b>${title}</b><span>♥ ${hp} / ${max}</span><div><i style="width:${(100 * hp) / max}%"></i></div>${badge ? `<small>${badge}</small>` : ""}</div>`;
 const read = `<button data-x="read" class="circle" aria-label="Read aloud"><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" fill="none" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3Z M16 9q3 3 0 6 M19 5q7 7 0 14"/></svg></button>`;
-function commands(f: Fight, team: string[]) {
+function commands(f: Fight, team: string[], run?: Growth) {
   const pet = crew[f.pet];
+  const icon = growthArt(f.pet, run);
+  const bonus = growthBonus(f.pet, run);
   const allies = team.filter((id) => id !== f.pet && Object.hasOwn(crew, id));
   const danger = next(f) === "rush";
   const back = button("back", "‹ Back");
@@ -449,7 +455,7 @@ function commands(f: Fight, team: string[]) {
         .map((id) =>
           button(
             "pick-" + id,
-            command(id, crew[id][0], strength(f, id)),
+            command(growthArt(id, run), growthName(id, run), strength(f, id)),
             strong(f, id) ? "guard-strong" : "",
           ),
         )
@@ -461,18 +467,18 @@ function commands(f: Fight, team: string[]) {
       button(
         "assist",
         command(
-          f.pet,
+          icon,
           f.aiming ? "Hit bell" : "Team hit",
-          `${f.terrain === "spring" ? 6 : 3} damage`,
+          `${(f.terrain === "spring" ? 6 : 3) + bonus} damage`,
         ),
         "primary",
       ) +
       button(
         "special",
         command(
-          f.pet,
+          icon,
           pet[2] + (strong(f) ? " +2" : ""),
-          f.used.includes(f.pet) ? "Used" : pet[3],
+          f.used.includes(f.pet) ? "Used" : pet[3] + (bonus ? ` · +${bonus} damage` : ""),
         ),
         strong(f) ? "guard-strong" : "",
         f.used.includes(f.pet) ? "disabled" : "",
@@ -509,7 +515,7 @@ function commands(f: Fight, team: string[]) {
       ? button(
           "swap",
           command(
-            f.pet,
+            icon,
             "Switch",
             allies.some((id) => strong(f, id)) ? "Find +2" : "",
           ),
@@ -521,7 +527,7 @@ const float = (n: number, where: string, bonus = false) =>
   n
     ? `<span class="guard-float guard-${where} ${bonus ? "guard-plus" : ""}">${bonus ? "+" : "−"}${n}</span>`
     : "";
-export function display(f: Fight, hero: string, team: string[]) {
+export function display(f: Fight, hero: string, team: string[], run?: Growth) {
   const enemy = valley[f.index].enemy;
   const intent = next(f);
   const { name } = moves[intent];
@@ -563,7 +569,7 @@ export function display(f: Fight, hero: string, team: string[]) {
     <div class="guard-shadow guard-left"></div><div class="guard-shadow guard-right"></div>
     ${f.terrain && (f.terrain === "spring" || f.ready) ? `<div class="guard-item guard-item-${f.terrain}">${art(f.terrain)}</div>` : ""}
     <div class="guard-sprite guard-hero">${art(hero + pose)}</div>
-    <div class="guard-sprite guard-pet">${art(f.pet)}</div>
+    <div class="guard-sprite guard-pet">${art(growthArt(f.pet, run))}</div>
     <div class="guard-sprite guard-boss">${art("f" + f.index)}</div>
     ${defended ? `<div class="guard-barrier">${art("shield")}</div>` : ""}
     ${f.boosted ? `<span class="guard-bonus">${affinity[f.pet]} +2</span>` : ""}
@@ -575,7 +581,7 @@ export function display(f: Fight, hero: string, team: string[]) {
      ${over ? "" : button("leave", "‹ Leave", "guard-leave")}
      <span aria-live="polite">${last ? `<b>${last}</b>` : ""}${f.log}</span>${read}
     </div>
-    <div class="guard-options ${f.stage === "change" ? "guard-swap" : ""}">${commands(f, team)}</div>
+    <div class="guard-options ${f.stage === "change" ? "guard-swap" : ""}">${commands(f, team, run)}</div>
    </div>
  </section>`;
 }

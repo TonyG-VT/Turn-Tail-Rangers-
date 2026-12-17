@@ -3,7 +3,9 @@ import { bakeryVisible, endingFrame, endingLines } from "./ending";
 import { ease, progress } from "./opening";
 import { drawMap, mapMarks, traceMap } from "./longwayMap";
 import { creekTargets, farTail, paintCreek } from "./longwayCreek";
-import { image, preferences, sound } from "./sound";
+import { preferences, sound } from "./sound";
+import { portrait } from "./portraits";
+import { jobFriend, paintJob } from "./longwayJobs";
 import type { Input, LongWay } from "./longway";
 import labels from "./longwayScreen.json";
 import "./longway.css";
@@ -80,7 +82,7 @@ function marks(c: Ink, count: number, w: number, h: number, time: number) {
   c.restore();
 }
 
-function growth(c: Ink, art: Art, way: LongWay, elapsed: number, time: number) {
+export function growth(c: Ink, art: Art, way: Pick<LongWay, "run" | "starter" | "beat" | "marks">, elapsed: number, time: number) {
   const { width: w, height: h } = c.canvas;
   const { starter, beat } = way;
   const tall = w < h,
@@ -231,17 +233,7 @@ export class LongWayStage {
       const pic = document.createElement("img");
       pic.alt = "";
       const key = (id === "grow" ? "longway/" : "") + way.starter;
-      if (key === "longway/fox") {
-        const fox = art(key);
-        const icon = document.createElement("canvas");
-        icon.width = 168;
-        icon.height = 128;
-        const c = icon.getContext("2d")!;
-        c.translate(98, 128);
-        farTail(c, fox, 136, 128, 0);
-        c.drawImage(fox, -68, -128, 136, 128);
-        pic.src = icon.toDataURL();
-      } else pic.src = image(key);
+      pic.src = portrait(key);
       button.prepend(pic);
       button.onclick = () => action(id);
       this.choices.append(button);
@@ -257,6 +249,9 @@ export class LongWayStage {
         this.pointer = e.pointerId;
         canvas.setPointerCapture(e.pointerId);
         this.trace(p, true);
+      } else if (way.beat === "ovens" || way.beat === "beam") {
+        const { x, y, size } = jobFriend(canvas.clientWidth, canvas.clientHeight);
+        if (Math.hypot(p.x - x, p.y - y) <= size * 0.86) action("help");
       } else if (way.beat === "tap") {
         const { friend } = creekTargets(canvas);
         const range = Math.max(
@@ -308,7 +303,7 @@ export class LongWayStage {
       if (
         preferences.motion &&
         this.previous &&
-        ["earned", "one", "few", "bank", "steady", "tracks"].includes(beat)
+        ["earned", "one", "few", "bank", "steady", "ovens", "beam", "tracks"].includes(beat)
       ) {
         this.outgoing = canvas.cloneNode(false) as HTMLCanvasElement;
         this.outgoing.getContext("2d")!.drawImage(canvas, 0, 0);
@@ -370,11 +365,14 @@ export class LongWayStage {
       "grow",
       "grew",
       "stay",
+      "later",
+      "job",
     ].includes(beat);
+    const jobScene = ["ovens", "lighting", "lit", "beam", "echo", "found"].includes(beat);
     // The cliff painter also fits the backing canvas to the window.
     // Refit on rotation even while the meadow fills the whole frame.
     if (
-      !growthScene ||
+      (!growthScene && !jobScene) ||
       Math.abs(
         canvas.width / canvas.height - canvas.clientWidth / canvas.clientHeight,
       ) > 0.005
@@ -385,6 +383,7 @@ export class LongWayStage {
     c.save();
     c.imageSmoothingQuality = "high";
     if (growthScene) growth(c, art, way, elapsed, time);
+    else if (jobScene) paintJob(c, art, beat, elapsed, time, preferences.motion);
     else if (["map", "road", "trace", "train", "bakery"].includes(beat)) {
       const open =
         beat === "map"

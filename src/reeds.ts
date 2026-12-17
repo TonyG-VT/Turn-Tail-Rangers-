@@ -1,4 +1,5 @@
 import type { Line } from "./sound";
+import type { Growth } from "./growth";
 import {
   aimCreek,
   intent,
@@ -174,15 +175,15 @@ export function arrive(r: Reeds, friend: Friend): Reeds {
 
 // Show three ordinary turns after repeated losses, without touching the
 // attempt, paying rewards or advancing the child past the decision.
-export function shownFight(r: Reeds) {
+export function shownFight(r: Reeds, run?: Growth) {
   if (!r.example) return r.fight!;
   let f = aimCreek(retry(r.fight!), "leaf");
   for (let i = 1; i < r.example; i++)
-    f = aimCreek(resolve(f, "strike", "bite").next, "swimmer");
+    f = aimCreek(resolve(f, "strike", "bite", run).next, "swimmer");
   return f;
 }
 
-function turn(r: Reeds, action: string): Reeds {
+function turn(r: Reeds, action: string, run?: Growth): Reeds {
   const f = r.fight!;
   const clear = {
     strike: false,
@@ -229,13 +230,13 @@ function turn(r: Reeds, action: string): Reeds {
     const reply =
       action === "guard"
         ? resolve(f, "guard", "bite")
-        : resolve(f, "strike", r.move!);
+        : resolve(f, "strike", r.move!, run);
     return { ...r, ...clear, phase: "reply", reply, fight: reply.next };
   }
   return r;
 }
 
-export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
+export function atCreek(r: Reeds, action: string, friend: Friend, run?: Growth): Reeds {
   switch (r.phase) {
     case "fork":
       if (action === "reveal") return { ...r, revealed: !r.revealed };
@@ -243,7 +244,7 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
         return { ...r, phase: "walk", high: action === "high" };
       break;
     case "fight":
-      return turn(r, action);
+      return turn(r, action, run);
     case "pins":
       if (r.pins && (action === "shell" || action === "hook"))
         return { ...r, phase: "strap", selected: action };

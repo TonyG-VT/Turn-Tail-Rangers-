@@ -1,6 +1,8 @@
 import type { Run } from "./journey";
 import { rescueMarks } from "./rescue";
 import { crew } from "./valley";
+import { createExpedition, reward } from "./expedition";
+import { growthBonus } from "./growth";
 import type lines from "./longwayLines.json";
 
 export type Cue = keyof typeof lines;
@@ -20,7 +22,9 @@ export type Beat =
   | "grow"
   | "grew"
   | "stay"
+  | "later"
   | "one"
+  | "job"
   | "few"
   | "steady"
   | "tap"
@@ -28,14 +32,21 @@ export type Beat =
   | "ready"
   | "bank"
   | "walk"
+  | "ovens"
+  | "lighting"
+  | "lit"
+  | "beam"
+  | "echo"
+  | "found"
   | "tracks"
   | "latch"
   | "door"
   | "call"
   | "trainOut";
 export type Way = { beat: Beat; choice?: "grow" | "stay" };
-export type Input = "next" | "traced" | "grow" | "stay" | "brace";
+export type Input = "next" | "traced" | "grow" | "stay" | "brace" | "help";
 export type Starter = "fox" | "turtle" | "bat";
+export const growthSeconds = 2.12;
 
 export function cueFor(beat: Beat, starter: Starter): Cue | undefined {
   switch (beat) {
@@ -44,6 +55,8 @@ export function cueFor(beat: Beat, starter: Starter): Cue | undefined {
     case "unfold":
     case "ready":
     case "walk":
+    case "lighting":
+    case "echo":
     case "call":
     case "trainOut":
       return;
@@ -59,7 +72,7 @@ export function cueFor(beat: Beat, starter: Starter): Cue | undefined {
   }
 }
 
-// The three interactive stops never advance just because a line has ended.
+// Interactive stops never advance just because a line has ended.
 // Each transition produces the next resumable beat, never an elapsed timer.
 const next: Partial<Record<Beat, Beat>> = {
   cliff: "lever",
@@ -71,14 +84,19 @@ const next: Partial<Record<Beat, Beat>> = {
   train: "bakery",
   earned: "choice",
   grow: "grew",
-  stay: "bank",
-  one: "bank",
+  stay: "later",
+  later: "bank",
+  one: "job",
+  job: "bank",
   few: "bank",
   steady: "tap",
   unfold: "walk",
   ready: "walk", // B8 saved here, after unfolding the plates.
   bank: "walk",
-  walk: "tracks",
+  lighting: "lit",
+  lit: "tracks",
+  echo: "found",
+  found: "tracks",
   tracks: "latch",
   latch: "door",
   door: "call",
@@ -105,7 +123,16 @@ export function advanceWay(
     choice === "grow"
   )
     return { ...state, beat: "unfold" };
+  if (input === "help" && choice === "grow") {
+    if (beat === "ovens" && starter === "fox") return { ...state, beat: "lighting" };
+    if (beat === "beam" && starter === "bat") return { ...state, beat: "echo" };
+  }
   if (input !== "next") return state;
+  if (beat === "walk") {
+    if (choice === "grow" && starter === "fox") return { ...state, beat: "ovens" };
+    if (choice === "grow" && starter === "bat") return { ...state, beat: "beam" };
+    return { ...state, beat: "tracks" };
+  }
   if (beat === "bakery")
     return { beat: marks >= 10 ? "earned" : marks === 9 ? "one" : "few" };
   if (beat === "grew")
@@ -115,6 +142,26 @@ export function advanceWay(
     };
   const to = next[beat];
   return to ? { ...state, beat: to } : state;
+}
+
+// The two Packs share this check. A bag can also open over a battle.
+export function packAction(run: Run, jacket: boolean, fighting: boolean) {
+  const trip = run.expedition;
+  if (!run.done || run.starter === "pup" || growthBonus(run.starter, run) ||
+      fighting || run.page === "duel" || trip?.clash ||
+      (run.page === "creek" && run.creek?.atPool &&
+        ["fight", "reply", "lunge"].includes(run.reeds?.phase ?? "")) ||
+      (trip?.view && trip.view !== "world")) return;
+  const count = rescueMarks(run, jacket).starter;
+  if (count >= 10) return "grow";
+  if (count === 9) return "job";
+}
+
+export function growFromPack(run: Run, jacket: boolean, fighting: boolean) {
+  if (packAction(run, jacket, fighting) !== "grow") return false;
+  // Keep the departure checkpoint intact. The Pack plays only the transformation.
+  run.longWay = { beat: "trainOut", ...run.longWay, choice: "grow" };
+  return true;
 }
 
 export class LongWay {
@@ -153,6 +200,10 @@ export class LongWay {
     const state = advanceWay(previous, input, this.starter, this.marks);
     if (state === previous) return false;
     this.run.longWay = state;
+    if (state.beat === "lit" || state.beat === "found") {
+      const trip = (this.run.expedition ??= createExpedition(this.starter));
+      reward(trip, "longway:" + state.beat, 0, 5);
+    }
     this.save();
     return true;
   }

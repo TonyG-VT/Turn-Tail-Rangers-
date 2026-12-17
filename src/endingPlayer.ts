@@ -14,10 +14,11 @@ import { EndingStage } from "./endingStage";
 import { sound, preferences, url } from "./sound";
 import lines from "./lines.json";
 import { LongWayStage } from "./longwayStage";
-import type { Input, LongWay } from "./longway";
+import { growthSeconds, type Input, type LongWay } from "./longway";
 import dialogue from "./longwayLines.json";
 
 export const endingArt = [
+  "bakery",
   "longway/turtle",
   "longway/fox",
   "longway/bat",
@@ -120,21 +121,24 @@ export class EndingPlayer {
         sound.readAloud(`longway/${cue}`, this.button);
       if (beat === "grow") sound.fx(starter + "Call");
       if (beat === "unfold") sound.fx("plates");
+      if (beat === "lighting" || beat === "echo") sound.fx(starter + "Call");
+      if (beat === "lit" || beat === "found") sound.fx("found");
     }
     this.elapsed += dt;
     this.insert.paint(this.elapsed, dt);
     const duration = cue
       ? dialogue[cue].ms / 1000 + (beat === "earned" ? 0.55 : 0.25)
       : beat === "grow"
-        ? 2.12
+        ? growthSeconds
         : beat === "unfold"
           ? 1.15
           : beat === "walk"
             ? plank
               ? 5
               : 7
-            : 0; // Resume a B8 "ready" save without a second tap.
-    if (beat === "trace" || beat === "choice" || beat === "tap") return;
+            : beat === "lighting" || beat === "echo" ? 1.6 : 0;
+    if (beat === "trace" || beat === "choice" || beat === "tap" ||
+        beat === "ovens" || beat === "beam") return;
     if (this.elapsed >= duration && !sound.speaking) this.act("next");
   }
 

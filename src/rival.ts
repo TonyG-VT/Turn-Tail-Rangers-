@@ -1,4 +1,5 @@
 import type { Friend } from "./battle";
+import { growthBonus, type Growth } from "./growth";
 export type Move = "pounce" | "parry" | "rest";
 export type Duel = {
   hearts: number;
@@ -33,7 +34,7 @@ export const warning = (d: Duel) =>
             { stomp: "stompPip", rush: "chargePip", hide: "shieldPip" } as const
           )[intent(d)];
 // The shield round rewards refilling. Spending both charges on a jump leaves no counter.
-export function spar(d: Duel, act: Move, useFriend: boolean) {
+export function spar(d: Duel, act: Move, useFriend: boolean, run?: Growth) {
   const rival = intent(d),
     t = { ...d },
     spend = act === "pounce" ? 2 : act === "parry" ? 1 : 0;
@@ -56,6 +57,7 @@ export function spar(d: Duel, act: Move, useFriend: boolean) {
   } else if (rival !== "hide") deal = 2;
   if (useFriend) {
     t.support = false;
+    deal += growthBonus(t.friend, run);
     if (t.friend === "fox") deal += 5;
     if (t.friend === "pup") {
       deal += 3;

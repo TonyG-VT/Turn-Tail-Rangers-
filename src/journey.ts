@@ -873,7 +873,7 @@ export class Journey {
       this.creek(r.creek?.roof);
       return;
     }
-    const next = atCreek(state, action, r.starter);
+    const next = atCreek(state, action, r.starter, r);
     if (next === state) return;
     if (!state.dived && next.dived) this.g.trail.s.coins += 25;
     sound.fx(
@@ -1093,7 +1093,7 @@ export class Journey {
       cmd === "spar" &&
       (value === "pounce" || value === "parry" || value === "rest")
     ) {
-      const result = spar(d, value, !!r.callMate);
+      const result = spar(d, value, !!r.callMate, r);
       if (result === d) return true;
       sound.hush();
       sound.fx(

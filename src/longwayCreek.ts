@@ -223,7 +223,7 @@ function bridge(c: Brush, art: Art, f: CreekFrame, brace: boolean) {
   c.restore();
 }
 
-function cue(c: Brush, x: number, y: number, r: number, t: number) {
+export function cue(c: Brush, x: number, y: number, r: number, t: number) {
   c.save();
   c.translate(x, y);
   c.scale(1, 0.8);

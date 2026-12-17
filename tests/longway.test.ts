@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { packedAudio } from "../tools/packed-audio.mjs";
 import {
   LongWay,
+  growFromPack,
+  packAction,
   type Starter,
   type Way,
   type Input,
@@ -15,6 +17,9 @@ import type { Run } from "../src/journey";
 import lines from "../src/longwayLines.json";
 import { crew } from "../src/valley";
 import { enterReeds } from "../src/reeds";
+import { createExpedition } from "../src/expedition";
+import { collectBakeryMark, rescueMarks } from "../src/rescue";
+import { lessons, work } from "../src/academy";
 
 function setup(
   starter: Starter,
@@ -77,7 +82,7 @@ const path = [
   "train",
   "bakery",
 ];
-const fence = ["walk", "tracks", "latch", "door", "call"];
+const fence = ["tracks", "latch", "door", "call"];
 function play(way: LongWay, choice: Input) {
   const beats: Beat[] = [];
   for (let i = 0; i < 30; i++) {
@@ -91,6 +96,8 @@ function play(way: LongWay, choice: Input) {
           ? choice
           : beat === "tap"
             ? "brace"
+            : beat === "ovens" || beat === "beam"
+              ? "help"
             : "next";
     if (input !== "next") expect(way.act("next")).toBe(false);
     expect(way.act(input)).toBe(true);
@@ -105,7 +112,9 @@ for (const starter of ["turtle", "fox", "bat"] as const) {
       const { way, saves } = setup(starter);
       expect(way.marks).toBe(10);
       const route =
-        starter === "turtle" ? ["steady", "tap", "unfold"] : ["bank"];
+        starter === "turtle" ? ["steady", "tap", "unfold", "walk"] :
+        starter === "fox" ? ["bank", "walk", "ovens", "lighting", "lit"] :
+        ["bank", "walk", "beam", "echo", "found"];
       const beats = play(way, "grow");
       expect(beats).toEqual([
         ...path,
@@ -147,7 +156,9 @@ for (const starter of ["turtle", "fox", "bat"] as const) {
       "earned",
       "choice",
       "stay",
+      "later",
       "bank",
+      "walk",
       ...fence,
     ]);
     const restored = setup(
@@ -158,7 +169,7 @@ for (const starter of ["turtle", "fox", "bat"] as const) {
     ).way;
     expect(restored.grown).toBe(false);
     expect(restored.act("grow")).toBe(false);
-    expect(play(restored, "grow")).toEqual(["stay", "bank", ...fence]);
+    expect(play(restored, "grow")).toEqual(["stay", "later", "bank", "walk", ...fence]);
   });
   it(small + " takes the bank without a growth offer below ten marks", () => {
     for (const jacket of [true, false]) {
@@ -166,8 +177,9 @@ for (const starter of ["turtle", "fox", "bat"] as const) {
       expect(way.marks).toBe(jacket ? 9 : 5);
       expect(play(way, "grow")).toEqual([
         ...path,
-        jacket ? "one" : "few",
+        ...(jacket ? ["one", "job"] : ["few"]),
         "bank",
+        "walk",
         ...fence,
       ]);
       expect(way.grown).toBe(false);
@@ -187,7 +199,7 @@ it.each(["ready", "unfold", "bank"] as const)(
 
 it("packs every new caption's recording with the standalone game", () => {
   const audio = packedAudio({}, lines);
-  expect(Object.keys(lines)).toHaveLength(32);
+  expect(Object.keys(lines)).toHaveLength(38);
   for (const [cue, line] of Object.entries(lines)) {
     expect(line.ms).toBeGreaterThan(500);
     const path = "longway/" + cue + ".mp3";
@@ -313,4 +325,68 @@ describe("the train party at Eastbank", () => {
       trailParty(run, { map: "east", pet: "pup" }, false).crumb,
     ).toBeUndefined();
   });
+});
+
+it.each(["fox", "bat"] as const)("saves the %s job and its five coins once, even on reload", starter => {
+  const { way } = setup(starter, true, true, {beat: "walk", choice: "grow"});
+  const trip = way.run.expedition = createExpedition(starter);
+  expect(way.act("next")).toBe(true);
+  expect(way.act("next")).toBe(false);
+  expect(way.act("brace")).toBe(false);
+  expect(way.act("help")).toBe(true);
+  expect(way.act("help")).toBe(false);
+  expect(trip.coins).toBe(10);
+  const action = way.run.longWay;
+  const resumed = new LongWay(way.run, true, vi.fn());
+  expect(resumed.act("next")).toBe(true);
+  expect(trip.coins).toBe(15);
+  expect(trip.xp).toBe(0);
+  way.run.longWay = action;
+  expect(resumed.act("next")).toBe(true);
+  expect(trip.coins).toBe(15);
+  expect(play(resumed, "stay").slice(1)).toEqual(fence);
+});
+
+it.each(["fox", "bat", "turtle"] as const)("lets %s grow once from the Pack after staying little", starter => {
+  const { way } = setup(starter, true, true, {beat: "trainOut", choice: "stay"});
+  const run = way.run;
+  expect(growFromPack(run, true, false)).toBe(false);
+  run.done = true;
+  run.page = "home";
+  run.expedition = createExpedition(starter);
+  expect(growFromPack(run, true, true)).toBe(false);
+  run.expedition.view = "battle";
+  expect(growFromPack(run, true, false)).toBe(false);
+  run.expedition.view = "world";
+  expect(packAction(run, true, false)).toBe("grow");
+  expect(growFromPack(run, true, false)).toBe(true);
+  expect(run.longWay).toEqual({beat: "trainOut", choice: "grow"});
+  const restored = structuredClone(run);
+  expect(growFromPack(restored, true, false)).toBe(false);
+  expect(trailParty(restored, restored.expedition!, false).grown).toBe(true);
+});
+
+it("credits one completed bakery job at nine marks without inventing a pool repair", () => {
+  const { way } = setup("turtle", false, true, { beat: "trainOut" });
+  const run = way.run;
+  run.done = true;
+  const trip = run.expedition = createExpedition("turtle");
+  trip.view = "world";
+  // Journey.begin copies past schoolwork, but not past rewards.
+  trip.book.push({lesson: 1, source: "delivery"} as typeof trip.book[number]);
+  expect(packAction(run, true, false)).toBe("job");
+  expect(growFromPack(run, true, false)).toBe(false);
+  const order = work(lessons[1][0], "delivery");
+  expect(collectBakeryMark(run, true, order)).toBe(false);
+  order.done = true;
+  expect(collectBakeryMark(run, true, {...order, source: "review"})).toBe(false);
+  expect(collectBakeryMark(run, true, {...order, q: lessons[0][0]})).toBe(false);
+  expect(collectBakeryMark(run, true, order)).toBe(true);
+  expect(collectBakeryMark(run, true, order)).toBe(false);
+  expect(rescueMarks(run, true).starter).toBe(10);
+  expect(run.reeds?.mark).toBeUndefined();
+  const saved = structuredClone(run);
+  expect(growFromPack(saved, true, false)).toBe(true);
+  run.reeds!.mark = "turtle";
+  expect(rescueMarks(run, true).starter).toBe(10);
 });

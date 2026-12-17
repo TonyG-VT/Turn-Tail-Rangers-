@@ -1,3 +1,5 @@
+import { growthBonus, type Growth } from "./growth";
+
 export type Route = "mirror" | "spring";
 export type Friend = "fox" | "turtle" | "bat" | "pup";
 export const friends: Record<Friend, [string, string, string, string, string]> =
@@ -292,7 +294,7 @@ export function pairHits(
   return arrows;
 }
 
-export function resolve(f: Fight, hero: Hero, pet: Pet) {
+export function resolve(f: Fight, hero: Hero, pet: Pet, run?: Growth) {
   const wild = f.leaf !== undefined;
   const guarding = hero === "guard";
   const shoved = pet === "shove";
@@ -350,7 +352,8 @@ export function resolve(f: Fight, hero: Hero, pet: Pet) {
             },
         {
           target: bitesBell ? "part" : "body",
-          damage: special === "fox" || (special === "pup" && bitesBell) ? 3 : 1,
+          damage: (special === "fox" || (special === "pup" && bitesBell) ? 3 : 1)
+            + growthBonus(f.friend, run),
           ...(wild && { foe: f.friendTarget }),
         },
         true,

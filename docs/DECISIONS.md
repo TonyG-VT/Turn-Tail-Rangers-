@@ -4,6 +4,16 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 17 Dec 2026, about 4:59 AM and 5:00 AM: bedtime, then "make sure B10 goes live" (owner, in the Claude app)
+
+> I'm going to bed. I'll be up at 9:30.
+
+Then, after Claude said B10 would go live only if Gemini's check found nothing that would embarrass the demo, and would otherwise wait for him:
+
+> Make the corrections if something comes up, with your best judgment and make sure B10 goes live. I need that for when I wake up.
+
+Claude's note: this is the owner's word on ch1-demo's round cap. If the check finds something, Claude makes the corrections in one more round, which opens with `rounds.py owner turntail/ch1-demo words` after round 1's check. B10 then goes live on Netlify before 9:30 AM.
+
 ### 17 Dec 2026, about 1:00 AM and 1:51 AM: nine points on B9c, then "Go ahead" to the corrections (owner, in the Claude app)
 
 Typed at about 1 AM, after watching the B9c films:

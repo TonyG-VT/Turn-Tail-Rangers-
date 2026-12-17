@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import checkpoints from "./fixtures/ch1DemoSaves.json";
-import { pool } from "../src/reeds";
+import { enterReeds, pool } from "../src/reeds";
 import type { Millbrook } from "../src/main";
 
 // Each fixture is a home slot produced by that revision's Journey.save and
@@ -221,6 +221,29 @@ it("the Pack cannot equip an unearned pin or change it during a creek turn", asy
     expect(g.j.setShellPin(true)).toBe(false);
     expect(r.worn).toBeUndefined();
   }
+});
+
+it("resumes a failed roll and its free hit once, ignoring preview overrides on home saves", async () => {
+  const { g } = await resume("B6b");
+  location.search = "?creekRoll=6";
+  g.j.run.seed = 2;
+  g.j.run.reeds = enterReeds(2);
+  const finish = () => g.j.tickOuting(4000);
+  g.act("brook:planks");
+  finish();
+  finish();
+  g.act("brook:run");
+  g.j.restore("home");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 1, rolls: 1 });
+  finish();
+  g.j.restore("home");
+  expect(g.j.run.reeds).toMatchObject({ phase: "reply", fight: { hp: 8 } });
+  finish();
+  expect(g.j.run.reeds?.fight).toMatchObject({ hp: 8, round: 2 });
+  g.act("brook:run");
+  expect(g.j.run.reeds).toMatchObject({ phase: "roll", die: 5, rolls: 2 });
+  finish();
+  expect(g.j.run.reeds?.phase).toBe("pool");
 });
 
 it("B6b creek fix keeps four stones pending Check", async () => {

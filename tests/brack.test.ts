@@ -1,9 +1,12 @@
 import { expect, it, vi } from "vitest";
 import {
   aimBrack,
+  bellCue,
   brackMissCost,
   flip,
   intent,
+  lossCue,
+  missRisk,
   missedTurn,
   needsRefill,
   reflecting,
@@ -37,6 +40,10 @@ const pair = (f: Fight) => resolve(f, "strike", "bite");
 const guard = (f: Fight) => resolve(f, "guard", "bite");
 const pounce = (f: Fight) =>
   resolve(aimBrack(aimBrack(f, "boss"), "bell", true), "strike", "flame");
+const bounce = (f: Fight) => pair(aimBrack(f, "boss")).next;
+const lastBell = (f: Fight) =>
+  pair(pair(aimBrack(bounce(f), "bell")).next).next;
+const open = (f: Fight) => pounce(lastBell(f)).next;
 
 function scene(fight: Fight, state: Partial<Millbrook> = {}) {
   return {
@@ -51,24 +58,34 @@ function scene(fight: Fight, state: Partial<Millbrook> = {}) {
 const plan = (f: Fight, state?: Partial<Millbrook>) =>
   rampUI(scene(f, state), "", "", "");
 
-it("labels the bell, blocked moves and Pounce in the order the child will see", () => {
-  expect(plan(fresh())).toContain("Tap Brack or the bell to aim");
+it("reveals the bell only after a bounce, with no blocked-hit spoilers even before Go", () => {
+  expect(plan(fresh())).toContain("Tap Brack to aim");
   const body = aimBrack(fresh(), "boss");
-  expect(plan(body)).toContain("Strike<small>Bounces off Brack");
+  for (const page of [
+    plan(fresh()),
+    plan(body),
+    plan(body, { hero: "strike", buddy: "bite" }),
+    plan(switchBrack(body, "bat"), { hero: "strike", buddy: "flame" }),
+  ]) {
+    expect(page).not.toMatch(/bell|pounce|bounc|Brack loses 0/i);
+  }
   expect(plan(body)).toContain("Your hearts are full");
-  expect(plan(body)).toContain("Knocks the bell down");
-  expect(plan(aimBrack(fresh(), "bell"))).toContain(
+  const revealed = bounce(fresh());
+  expect(plan(revealed)).toContain('data-act="target:bell"');
+  expect(plan(revealed)).toContain('data-act="petTarget:bell"');
+  expect(plan(revealed)).not.toContain("Knocks the bell down");
+  expect(plan(aimBrack(revealed, "bell"))).toContain(
     "Strike<small>The bell loses 2 ♥",
   );
-  const split = aimBrack(body, "bell", true);
+  const split = aimBrack(aimBrack(lastBell(fresh()), "boss"), "bell", true);
   expect(plan(split, { hero: "strike" })).toContain(
     "Now pick your friend's move",
   );
   const ready = plan(split, { hero: "strike", buddy: "flame" });
   expect(ready).toContain("Strike<small>Brack loses 2 ♥");
   expect(ready).toContain("1: The bell loses 3 ♥   2: Brack loses 2 ♥");
-  expect(ready).toContain("Brack's next hit: 2 ♥");
-  const refill = plan(pounce(fresh()).next, { mode: "choose" });
+  expect(ready).toContain("Brack's next hit: 1 ♥");
+  const refill = plan(open(fresh()), { mode: "choose" });
   expect(refill).toContain(
     "Your extra sparks hit Brack. Strike hits him for 4 ♥.",
   );
@@ -78,15 +95,15 @@ it("labels the bell, blocked moves and Pounce in the order the child will see", 
 });
 
 it("keeps the current threat at 15 hearts until a full plan, and only warns after the scrape", () => {
-  const full = flip(pounce(fresh("shell")).next, "spring");
-  expect(plan(full)).toContain("Your shields block his hit");
-  expect(plan(full)).toContain("The bell's already down");
-  expect(plan({ ...full, shield: 1 })).toContain("Brack's next hit: 1 ♥");
+  const full = flip(open(fresh("shell")), "spring");
+  expect(plan(full)).toContain("Brack's next hit: 1 ♥");
+  expect(plan(full)).not.toContain('data-act="target:bell"');
+  expect(plan({ ...full, shield: 1 })).toContain("Your shields block his hit");
   const at15 = pair(full).next;
   expect(at15.enemy).toBe(15);
   for (const state of [{}, { hero: "strike" }, { buddy: "bite" }] as const) {
     const card = plan(at15, state);
-    expect(card).toContain("Brack's next hit: 2 ♥");
+    expect(card).toContain("Brack's next hit: 1 ♥");
     expect(card).not.toContain("about to charge");
   }
   const ready = plan(at15, { hero: "strike", buddy: "bite" });
@@ -107,7 +124,7 @@ it("keeps the current threat at 15 hearts until a full plan, and only warns afte
 });
 
 it("shows the defenses and the hit of a starter special before Go", () => {
-  const f = flip(pounce(fresh()).next, "spring");
+  const f = flip(open(fresh()), "spring");
   for (const [key, effect] of [
     ["bat", "Helps you dodge"],
     ["turtle", "You get 3 shields"],
@@ -126,7 +143,7 @@ it("shows the defenses and the hit of a starter special before Go", () => {
 });
 
 it("separates the actual Snack heal from the single friend arrow, even at the bell", () => {
-  const f = flip(pounce(fresh()).next, "spring");
+  const f = flip(open(fresh()), "spring");
   for (const [hp, berry, heal] of [
     [8, false, 2],
     [5, false, 3],
@@ -143,10 +160,10 @@ it("separates the actual Snack heal from the single friend arrow, even at the be
     expect(card).toContain(">1</i>");
     expect(card).not.toContain(">2</i>");
   }
-  const bell = aimBrack({ ...fresh(), hp: 7 }, "bell");
+  const bell = aimBrack({ ...bounce(fresh()), hp: 7 }, "bell");
   const hit = resolve(bell, "snack", "flame");
   expect(hit.arrows).toEqual([{ source: "friend", target: "part", damage: 3 }]);
-  expect(hit.next).toMatchObject({ enemy: 24, hp: 8, bell: 0 });
+  expect(hit.next).toMatchObject({ enemy: 24, hp: 9, bell: 6 });
   expect(plan(bell, { hero: "snack", buddy: "flame" })).toContain(
     "Snack: You get 3 ♥   1: The bell loses 3 ♥",
   );
@@ -182,27 +199,82 @@ it("keeps the basket visible for liftIn and opens the full frame for Guard only 
   expect(style.setProperty).toHaveBeenLastCalledWith("--open", "0");
 });
 
-it("keeps the bell locked through a body-only pair or repeated Guard", () => {
+it("keeps the bell secret through Guard, then hints only after a bounced turn", () => {
   let f = fresh();
-  expect(f).toMatchObject({ hp: 10, max: 10, enemy: 24, bell: 3 });
+  expect(f).toMatchObject({ hp: 10, max: 10, enemy: 24, bell: 9 });
   expect(() => pair(f)).toThrow();
   for (let i = 0; i < 4; i++) f = guard(f).next;
   expect(f).toEqual(fresh());
-  expect(intent(f)).toBe(3);
+  expect(intent(f)).toBe(2);
+  expect(bellCue(f)).toBe("newplan");
   const bounced = pair(aimBrack(f, "boss"));
   expect(bounced).toMatchObject({
     hit: 0,
     bite: 0,
-    hurt: 3,
-    next: { hp: 7, enemy: 24, bell: 3 },
+    bounced: true,
+    hurt: 2,
+    next: { hp: 8, enemy: 24, bell: 9, bounces: 1 },
   });
   expect(needsRefill(bounced.next)).toBe(false);
   expect(() => flip(bounced.next, "spring")).toThrow();
-  expect(pounce(bounced.next).next).toMatchObject({
-    enemy: 22,
-    hp: 5,
-    bell: 0,
+  expect(bellCue(reload(bounced.next))).toBe("bell");
+  const stuck = bounce(bounced.next);
+  expect(bellCue(stuck)).toBe("bellPounce");
+  expect(bellCue(switchBrack(stuck, "bat"))).not.toBe("bellPounce");
+  const progress = pounce(stuck);
+  expect(progress).toMatchObject({
+    bite: 3,
+    hit: 0,
+    hurt: 1,
+    next: { enemy: 24, hp: 5, bell: 6, leap: false },
   });
+  expect(needsRefill(progress.next)).toBe(false);
+  expect(bellCue(progress.next)).toBe("again");
+  expect(bellCue(pair(aimBrack(stuck, "bell")).next)).toBe("again");
+  expect(() => pounce(progress.next)).toThrow();
+});
+
+for (const pin of [undefined, "shell"] as const) {
+  it(`loses on body-only turn ${pin ? 5 : 4} with ${pin ?? "no pin"} and gives the last bell hint`, () => {
+    let f = fresh(pin);
+    for (const hp of pin ? [10, 8, 5, 2, 0] : [8, 6, 3, 0]) {
+      expect(f.outcome).toBeUndefined();
+      f = bounce(reload(f));
+      expect(f).toMatchObject({ hp, bell: 9, enemy: 24 });
+    }
+    expect(f.outcome).toBe("lost");
+    expect(lossCue(f)).toBe("lostBell");
+    expect(bellCue(retry(f))).toBe("newplan");
+  });
+
+  for (const attempts of [1, 2]) {
+    it(`wins after ${attempts} bounced turns with ${pin ?? "no pin"} and three turns on the bell`, () => {
+      let f = fresh(pin);
+      for (let i = 0; i < attempts; i++) f = bounce(f);
+      for (const bell of [6, 3]) {
+        f = pair(aimBrack(f, "bell")).next;
+        expect(f.bell).toBe(bell);
+        expect(needsRefill(f)).toBe(false);
+      }
+      f = pounce(f).next;
+      expect(f.bell).toBe(0);
+      expect(needsRefill(f)).toBe(true);
+      const charged = flip(f, "spring");
+      const rush = pair(pair(charged).next).next;
+      expect(rushing(rush)).toBe(true);
+      expect(guard(rush).next).toMatchObject({
+        outcome: "won",
+        hp: 6 - 2 * attempts + (pin ? 2 : 0),
+      });
+    });
+  }
+}
+
+it("uses the final bell state on the loss card when the last hit drops it", () => {
+  const lost = pair({ ...lastBell(fresh()), hp: 1 }).next;
+  expect(lost).toMatchObject({ outcome: "lost", hp: 0, bell: 0 });
+  expect(needsRefill(lost)).toBe(false);
+  expect(lossCue(lost)).toBe("lostBoss");
 });
 
 for (const starter of ["fox", "turtle", "bat"] as const) {
@@ -211,17 +283,18 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
     const swapped = switchBrack(f, starter);
     expect(swapped.friend).toBe(starter);
     expect(switchBrack(reload(swapped), starter)).toEqual(f);
-    const preview = pounce(f);
+    const weakened = lastBell(f);
+    const preview = pounce(weakened);
     expect(preview.arrows).toEqual([
       { source: "friend", target: "part", damage: 3 },
       { source: "ranger", target: "body", damage: 2 },
     ]);
-    expect(pounce(f)).toEqual(preview);
+    expect(pounce(weakened)).toEqual(preview);
     expect(f.enemy).toBe(24);
     const opened = preview.next;
     expect(opened).toMatchObject({
       enemy: 22,
-      hp: 8,
+      hp: 7,
       bell: 0,
       leap: false,
       aimed: true,
@@ -234,7 +307,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       friend: starter,
       leap: true,
       enemy: 15,
-      hp: 8,
+      hp: 6,
     });
     const back = switchBrack(first, starter);
     expect(back).toMatchObject({ friend: "pup", leap: false });
@@ -243,19 +316,19 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
 
   for (const route of ["spring", "mirror"] as const) {
     it(`also wins with both at the bell, ${starter} and ${route}`, () => {
-      const f = aimBrack(switchBrack(fresh(), starter), "bell");
-      const open = pair(f);
-      expect(open.arrows).toEqual([
+      const f = switchBrack(aimBrack(bounce(bounce(fresh())), "bell"), starter);
+      const dropped = pair(pair(pair(f).next).next);
+      expect(dropped.arrows).toEqual([
         { source: "ranger", target: "part", damage: 2 },
         { source: "friend", target: "part", damage: 1 },
       ]);
-      expect(open.next).toMatchObject({
+      expect(dropped.next).toMatchObject({
         enemy: 24,
         bell: 0,
-        hp: 8,
+        hp: 3,
         aimed: false,
       });
-      let charged = flip(open.next, route);
+      let charged = flip(dropped.next, route);
       expect(() => pair(charged)).toThrow();
       expect(() => aimBrack(charged, "bell")).toThrow();
       charged = aimBrack(charged, "boss");
@@ -271,13 +344,17 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         reflect: route === "mirror",
         block: 5,
         hurt: 0,
-        next: { hp: 4, enemy: route === "mirror" ? 4 : 7, outcome: "won" },
+        next: {
+          hp: route === "mirror" ? 2 : 1,
+          enemy: route === "mirror" ? 4 : 7,
+          outcome: "won",
+        },
       });
     });
   }
 }
 
-it("seven and three light Springboard once, two sparks hit Brack and Shell catches one reply", () => {
+it("seven and three light Springboard once, two sparks hit Brack and the pin never refills", () => {
   const t = rescueTask(2, "spring", "mill", 7);
   expect(t.pair).toEqual([7, 5]);
   for (const i of [3, 0, 1]) transfer(t, i);
@@ -292,22 +369,23 @@ it("seven and three light Springboard once, two sparks hit Brack and Shell catch
     strategy: true,
   });
   for (const pin of [undefined, "shell"] as const) {
-    const f = flip(pounce(fresh(pin)).next, "spring", solved.outside);
-    expect(f).toMatchObject({ enemy: 20, hp: 8, shield: pin ? 2 : 0 });
+    const f = flip(open(fresh(pin)), "spring", solved.outside);
+    const hp = pin ? 7 : 5;
+    expect(f).toMatchObject({ enemy: 20, hp, shield: 0 });
     expect(() => flip(reload(f), "spring")).toThrow();
     const first = pair(reload(f));
     expect(first).toMatchObject({
       hit: 4,
       bite: 1,
-      hurt: pin ? 0 : 2,
-      absorb: pin ? 2 : 0,
-      next: { enemy: 15, hp: pin ? 8 : 6, shield: 0 },
+      hurt: 1,
+      absorb: 0,
+      next: { enemy: 15, hp: hp - 1, shield: 0 },
     });
     const second = pair(first.next);
     expect(second).toMatchObject({
       hurt: 0,
       absorb: 0,
-      next: { enemy: 10, hp: pin ? 8 : 6 },
+      next: { enemy: 10, hp: hp - 1 },
     });
     const rush = reload(second.next);
     expect(intent(rush)).toBe(5);
@@ -315,32 +393,43 @@ it("seven and three light Springboard once, two sparks hit Brack and Shell catch
       block: 5,
       hurt: 0,
       arrows: [],
-      next: { hp: pin ? 8 : 6, enemy: 7, outcome: "won" },
+      next: { hp: hp - 1, enemy: 7, outcome: "won" },
     });
   }
 });
 
-it("shows the actual bell miss cost, applies one reply through shields and never awards a pin for a miss", () => {
-  const f = pounce(fresh("shell")).next;
+it("a Brack miss pays exactly once through shields, then a normal move reopens the offer", () => {
+  const f = open(fresh("shell"));
   expect(brackMissCost(f)).toBe(2);
-  expect(missedTurn(f)).toMatchObject({ hp: 6, shield: 0, round: f.round + 1 });
+  expect(missedTurn(f)).toMatchObject({ hp: 5, shield: 0, round: f.round + 1 });
   const shielded = { ...f, shield: 1 };
   expect(brackMissCost(shielded)).toBe(1);
-  const missed = missedTurn(shielded);
-  expect(missed).toMatchObject({ hp: 7, shield: 0 });
-  expect(flip(missed, "mirror")).toMatchObject({ hp: 7, shield: 4 });
-  expect(missedTurn({ ...f, hp: 1 })).toMatchObject({ hp: 0, outcome: "lost" });
+  const missed = reload(missedTurn(shielded));
+  expect(missed).toMatchObject({ hp: 6, shield: 0 });
+  expect(missed.earned).toBeUndefined();
+  expect(missed.route).toBeUndefined();
+  expect(needsRefill(missed)).toBe(false);
+  expect(() => missedTurn(missed)).toThrow();
+  expect(() => flip(missed, "mirror")).toThrow();
+  for (const next of [pair(missed).next, guard(missed).next]) {
+    expect(needsRefill(next)).toBe(true);
+    expect(next.round).toBe(missed.round + 1);
+    expect(flip(next, "mirror").shield).toBe(2);
+  }
+  const lost = missedTurn({ ...f, hp: 1 });
+  expect(lost).toMatchObject({ hp: 0, outcome: "lost" });
+  expect(lossCue(lost, true)).toBe("lostCharge");
 });
 
 it("repeats a five-heart rush until Guard, or restores a full retry and one earned refill", () => {
-  const f = flip(pounce(fresh("shell")).next, "spring");
+  const f = flip(open(fresh("shell")), "spring");
   const warning = pair(pair(f).next).next;
   const ignored = pair(warning);
   expect(ignored).toMatchObject({
     hit: 0,
     bite: 0,
     hurt: 5,
-    next: { hp: 3, enemy: 10 },
+    next: { hp: 1, enemy: 10 },
   });
   expect(intent(ignored.next)).toBe(5);
   expect(guard(ignored.next).next.outcome).toBe("won");
@@ -352,19 +441,19 @@ it("repeats a five-heart rush until Guard, or restores a full retry and one earn
   expect(again).toMatchObject({
     hp: 10,
     enemy: 24,
-    bell: 3,
+    bell: 9,
     shield: 0,
     earned: "spring",
     snack: true,
   });
-  const earned = pounce(again).next;
+  const earned = open(again);
   expect(earned).toMatchObject({
-    hp: 8,
+    hp: 7,
     enemy: 20,
     route: "spring",
-    shield: 2,
+    shield: 0,
   });
-  expect(pair(earned).next).toMatchObject({ hp: 8, enemy: 15, shield: 0 });
+  expect(pair(earned).next).toMatchObject({ hp: 6, enemy: 15, shield: 0 });
   expect(() => flip(earned, "spring")).toThrow();
 });
 
@@ -403,14 +492,90 @@ it("resumes the old Brack with exact hearts, shields and food even below the new
   expect(reload(resumed)).toEqual(resumed);
 });
 
-it("shows Shell on just the first shielded hit even when Mirror supplies two more", () => {
-  const charged = flip(pounce(fresh("shell")).next, "mirror", 2);
-  expect(charged.shield).toBe(4);
-  const first = pair(reload(guard(charged).next));
-  expect(first).toMatchObject({ absorb: 2, shell: true, next: { shield: 2 } });
-  expect(pair(reload(first.next))).toMatchObject({
-    absorb: 2,
+it("preserves the shell through Guard, shields and dodge, spends it only once, then resets on retry", () => {
+  const blocked = guard({ ...fresh("shell"), shield: 2 });
+  expect(blocked).toMatchObject({
     shell: false,
-    next: { shield: 0 },
+    block: 2,
+    next: { shield: 2 },
   });
+  const shielded = pair(aimBrack(blocked.next, "boss"));
+  expect(shielded).toMatchObject({
+    absorb: 2,
+    saved: 0,
+    next: { hp: 10, shield: 0 },
+  });
+  const dodge = resolve(switchBrack(shielded.next, "bat"), "strike", "flame");
+  expect(dodge).toMatchObject({ skip: true, saved: 0, next: { hp: 10 } });
+  const first = pair(reload(dodge.next));
+  expect(first).toMatchObject({
+    absorb: 0,
+    saved: 2,
+    shell: true,
+    hurt: 1,
+    next: { hp: 9 },
+  });
+  const second = pair(reload(first.next));
+  expect(second).toMatchObject({ hurt: 3, shell: false, next: { hp: 6 } });
+  const lost = pair(pair(second.next).next).next;
+  expect(bounce(retry(lost)).hp).toBe(10);
+  expect(bounce(retry(lost, null)).hp).toBe(8);
+});
+
+it("uses a still-ready shell on a missed charge even after a reload", () => {
+  const bat = switchBrack(
+    aimBrack({ ...fresh("shell"), shield: 3 }, "boss"),
+    "bat",
+  );
+  const dodged = resolve(bat, "strike", "flame").next;
+  const bell = aimBrack(switchBrack(dodged, "bat"), "bell");
+  const board = pounce(pair(pair(bell).next).next).next;
+  expect(board).toMatchObject({ hp: 10, shellReady: true, shield: 0 });
+  const charged = reload(flip(board, "spring"));
+  expect(pair(charged)).toMatchObject({
+    hurt: 0,
+    saved: 1,
+    next: { shellReady: false },
+  });
+  expect(missRisk(board)).toMatchObject({ hurt: 0, saved: 2, shell: true });
+  const missed = missedTurn(reload(board));
+  expect(missed).toMatchObject({ hp: 10, shellReady: false });
+  expect(pair(missed).hurt).toBe(1);
+});
+
+it("keeps B9c's paid shell shields and never grants the same protection twice", () => {
+  const old = {
+    ...flip(open(fresh("shell")), "mirror"),
+    bounces: undefined,
+    shellReady: true,
+    shield: 4,
+  };
+  const resumed = reload(old);
+  expect(resumed).toMatchObject({
+    shield: 4,
+    shellReady: false,
+    hp: old.hp,
+    enemy: old.enemy,
+  });
+  expect(reload(resumed)).toEqual(resumed);
+  expect(pair(resumed)).toMatchObject({
+    absorb: 1,
+    shell: false,
+    next: { shield: 3 },
+  });
+});
+
+it("resumes a B9c fight with the original partial bell and paid hearts intact", () => {
+  const old = {
+    ...aimBrack(fresh(), "bell"),
+    bell: 2,
+    hp: 7,
+    round: 2,
+    bounces: undefined,
+  };
+  const resumed = reload(old);
+  expect(resumed).toMatchObject({ bell: 2, hp: 7, enemy: 24 });
+  expect(plan(resumed)).toContain('data-act="target:bell"');
+  expect(reload(resumed)).toEqual(resumed);
+  expect(pair(resumed).next).toMatchObject({ bell: 0, enemy: 24, hp: 6 });
 });

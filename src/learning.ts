@@ -7,6 +7,7 @@ export type Step = 0 | 1 | 2;
 export type Move = "mirror" | "spring" | "lift";
 export type Level = 1 | 2 | 3;
 export type Response = {
+  pair?: Pair;
   kind: "sum" | "remainder" | "warmup" | "overfill" | "short" | "makeTen";
   answer: number;
   moved: number[];
@@ -176,13 +177,27 @@ export function rescueTask(
   return resumeRescueTask(t);
 }
 function question(t: Task) {
-  if (t.makeTen) return "pair";
+  if (t.makeTen) return t.pair[0] === 6 ? "gateSix" : t.pair[0] === 8 ? "gateEight" : "pair";
   if (t.digits !== undefined) {
     const [a, b] = t.pair;
     if (t.step === 1 && a === 8 && b === 5) return "liftSparks";
     if (t.step === 2 && a === 7 && b === 5) return "bellSparks";
   }
   return askTotal(t.step, t.pair);
+}
+// Placeholder variants until the checked math set arrives.
+export function retryQuestion(t: Task) {
+  if (t.step === 1) return;
+  const variants: Pair[] = t.step === 0 ? [[6, 5], [8, 3]] : [[8, 4], [6, 6]];
+  t.responses.at(-1)!.pair = t.pair;
+  t.pair = variants.find(p => pairKey(p) !== pairKey(t.pair))!;
+  t.reverse = false;
+  t.moved = [];
+  t.touched = [];
+  t.stage = "sum";
+  if (t.step === 0) t.makeTen = true;
+  else t.digits = "";
+  t.prompt = question(t);
 }
 // Keep a pre-rescue save's pair, pieces and help history. A former
 // multiple-choice demonstration returns to its actual sum on the keypad.
@@ -307,7 +322,7 @@ export function transfer(t: Task, i: number, undo = false) {
   }
   t.moved.push(i);
   t.moves.push("Moved spark #" + (i + 1));
-  if (t.makeTen) t.prompt = "pair";
+  if (t.makeTen) t.prompt = question(t);
   else if (t.moved.length === need) t.prompt = totalPrompt(t);
 }
 export function reverse(t: Task) {

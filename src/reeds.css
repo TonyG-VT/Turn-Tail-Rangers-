@@ -685,6 +685,13 @@
   left: 119%;
   font-size: 1.62em;
 }
+.brookStage > .brookPin {
+  position: absolute;
+  bottom: 9%;
+  left: 21%;
+  width: min(14%, 16vh);
+  filter: drop-shadow(0 0 6px #ffe789);
+}
 .shoved {
   left: 53%;
   top: 50%;
@@ -714,6 +721,7 @@
   :is(
     .beforeSplash + .afterSplash,
     .splashBack,
+    .brookStage > .brookPin,
     .shoved,
     .brookActions:has(.impactText)
   ),

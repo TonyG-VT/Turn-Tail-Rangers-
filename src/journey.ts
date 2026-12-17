@@ -19,6 +19,8 @@ import {
   type Friend,
   start,
   aimBrack,
+  bellCue,
+  lossCue,
   switchBrack,
   retry,
   rushing,
@@ -274,8 +276,8 @@ export class Journey {
           data.fight,
           run.rows?.find((row: Evidence) => row.step === 2)?.outside,
         );
-        if (data.mode === "lost" && data.fight.bell && data.line === "lostBoss")
-          data.line = "lostBell";
+        if (data.mode === "lost")
+          data.line = lossCue(data.fight, data.line === "lostCharge");
         if (data.mode === "plan") {
           if (
             data.buddy === "flame" &&
@@ -287,8 +289,8 @@ export class Journey {
             ? reflecting(data.fight)
               ? "heavyB"
               : "heavyA"
-            : data.fight.bell
-              ? "bell"
+            : data.fight.bell || !data.fight.route
+              ? bellCue(data.fight)
               : data.fight.route === "mirror"
                 ? "mirrorReady"
                 : "spring";
@@ -533,7 +535,10 @@ export class Journey {
         !nextCue(id) &&
         !rescueNext(id) &&
         ![
+          "bell",
           "bellPounce",
+          "shellOne",
+          "shellSave",
           "heavyA",
           "heavyB",
           "lostBell",
@@ -645,6 +650,10 @@ export class Journey {
       !t.responses.at(-1)!.correct
     ) {
       t.returning = false;
+      if (t.step !== 1) {
+        learn.retryQuestion(t);
+        r.heard = r.heard.filter(id => id !== t.prompt && id !== "retryTotal");
+      }
       g.missedAnswer();
       return;
     }
@@ -710,7 +719,7 @@ export class Journey {
     g.pet = pos(1005, 586);
     g.fight =
       g.fight.boss && g.fight.outcome === "lost"
-        ? retry(g.fight)
+        ? retry(g.fight, this.run.reeds?.worn ?? null)
         : start(true, 0, "pup", true, this.run.reeds?.worn);
     g.fight.shield = Number(!!g.store);
     g.fight.berry = g.berry;
@@ -721,7 +730,7 @@ export class Journey {
     g.buddy = undefined;
     g.first = true;
     sound.fx("alarm");
-    g.show("plan", "bell");
+    g.show("plan", bellCue(g.fight));
   }
   outing?: {
     run: Run;
@@ -792,7 +801,8 @@ export class Journey {
     if (this.animation?.state !== state) this.animation = { state, elapsed: 0 };
     const a = this.animation;
     const length =
-      pref.motion || state.phase === "call" || state.phase === "fixed"
+      pref.motion || state.phase === "call" || state.phase === "fixed" ||
+      (state.phase === "reply" && state.reply?.shell)
         ? duration(state)
         : state.phase === "lunge"
           ? 1200
@@ -1390,7 +1400,7 @@ export class Journey {
           if (cmd === "switch") {
             g.fight = switchBrack(g.fight, r.starter);
             g.buddy = undefined;
-          } else if (value === "boss" || (value === "bell" && g.fight.bell)) {
+          } else if (value === "boss" || (value === "bell" && g.fight.bell && g.fight.bounces)) {
             g.fight = aimBrack(g.fight, value, cmd === "petTarget");
             if (
               !g.fight.friendBell &&
@@ -1421,6 +1431,7 @@ export class Journey {
         g.inFight = false;
         this.page("meet", "homeGoal");
       } else if (id === "assist" && g.losses >= 2) {
+        const loss = g.line;
         if (g.fight.bell) {
           g.rescueBeat(
             "pounce",
@@ -1429,10 +1440,11 @@ export class Journey {
             () => g.show("lost", "lostBell"),
             {
               title: "Pounce!",
-              detail: "The bell's down!",
+              detail: "Aim at the bell and tap Pounce.",
               active: "pup",
+              aimBell: true,
               friendBell: true,
-              dropped: true,
+              dropped: g.fight.bell <= 5,
             },
           );
         } else
@@ -1440,7 +1452,7 @@ export class Journey {
             "guard",
             2400,
             "guard",
-            () => g.show("lost", "lostBoss"),
+            () => g.show("lost", loss),
             {
               title: "Guard",
               detail: "You're holding the wall",

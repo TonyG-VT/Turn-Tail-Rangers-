@@ -85,6 +85,10 @@ const archived = new Map([
   ["won.mp3", "b5/"],
 ]);
 const added = new Set([
+  "shellOne.mp3",
+  "shellSave.mp3",
+  "gateEight.mp3",
+  "gateSix.mp3",
   "liftIn.mp3",
   "lostBell.mp3",
   "momBark.mp3",
@@ -205,6 +209,10 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    shellOne: "412d91685643615760685f3bff66ca5caaffb4ac09a68e928d197ef9016f30e2",
+    shellSave: "0bc3e0cc470f92b5dccaf037d03859795beae694a535f85d21ea783ad0575e49",
+    gateEight: "b0fd12bc9d7e0994bd6a8a26af377e9dd86c7dc4327fc825587beabf4591d960",
+    gateSix: "30887663c804c0e2ab50c41d794f775184d94e99dffbde4e62322091ad52788f",
     ranger: "6dcab976cef814a9ab1dc006c46098729fbaf11b36e6c1d5219346b73dfb0829",
     liftIn: "5a6cce157e1f32a88f27b4b8c2d6725ff3057be5d4e4e5d25fd82714e0498608",
     meet: "01e9c970412589cbdbe93a9eb31900ece5f875b81d15e16fecf2be5db16bc7e3",
@@ -215,9 +223,8 @@ it("keeps each new Millbrook recording with its verified caption", () => {
       "7b6854d87ed2eb6518130a24bd7392e57e6e4ade1a4d31270e09dbedae0c26fb",
     rampGoal:
       "5d356e85f7b7cb823bd9e3138581d4967873210dd80c07c752d8f62acf2b24ef",
-    bell: "3135647aa3c66f8a04af02822b507e18909fa077cacdb7729a26c4528dffd629",
-    bellPounce:
-      "1bec5a2f02be1ed0135b2c13298d9ca25c8909e020bc3f3071d9b00e3f57caa3",
+    bell: "9b65af5480cbd67d270f1daae96b803bdedce2032872a50e7025d86f6b3e8086",
+    bellPounce: "b26200d67b05a7124c6865565075b9f5e490d69fe3904009f6f58fc5aa93648c",
     bellSpill:
       "3e418900b43bdae6d65713e301d59710d71f6506be434e20d0f3826921caf95b",
     chooseBoss:
@@ -270,8 +277,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     jacket: "6849df505ca97b7308632db679a9eda0f34f549ef931b56d5e35b0cb8b365911",
     aimBeetle:
       "fba6756703fee964a7ad3da5aca90ea5381ab71c675febfa7fc14ed724498af6",
-    gateCheck:
-      "5bc73ea8854ca0217850b8d93a842553578e5dde8f168b08ece210f19403ea1e",
+    gateCheck: "2b455e31d4865ea0f10abe29010e7a1e5cedf8da61f4d6d951cc0a998e77cbfb",
     mirrorLock:
       "25d7c26f73923c3b77f58ae17ff54fbc74ea2055386aaa6fcdd205e09bf705db",
     gateRush:

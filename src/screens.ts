@@ -11,7 +11,7 @@ import {
   type Evidence,
 } from "./learning";
 import { image, type Line } from "./sound";
-import { brackMissCost, friends, type Friend, missCost } from "./battle";
+import { missRisk, friends, type Friend } from "./battle";
 import { volatile } from "./saves";
 import lines from "./lines.json";
 import "./rescueMath.css";
@@ -155,24 +155,10 @@ export function board(g: Millbrook, voice: string) {
   const phrase = lines[t.prompt as Line],
     id = t.move === "lift" ? "wheel" : t.move;
   const hp = t.step === 1 ? g.j.run.millHp : g.fight.hp;
-  const warning =
-    t.step === 0
-      ? "Miss? The glove blocks the hit. You lose 0 hearts."
-      : t.returning
-        ? "Let’s pick up where we left off."
-        : guided
-          ? "Let’s finish this one together."
-          : t.responses.at(-1)?.correct === false &&
-              t.responses.at(-1)?.kind !== "overfill"
-            ? (t.step === 2 ? "Brack" : "The beetle") +
-              " hit you! You lost " +
-              missCost(t.step) +
-              " hearts."
-            : "If you get it wrong, " +
-              (t.step === 2 ? "Brack" : "the beetle") +
-              " takes " +
-              missCost(t.step) +
-              " hearts.";
+  const risk = t.step === 1 ? undefined : missRisk(g.fight);
+  const warning = !risk || done ? "" : risk.hurt
+    ? "If you miss, you lose your turn and " + risk.hurt + (risk.hurt === 1 ? " heart." : " hearts.")
+    : "If you miss, you lose your turn. Your " + (risk.shell ? "shell pin" : "shield") + " protects you.";
   const side =
     t.step === 2 ? "stageBoard" : t.step === 1 ? "liftBoard" : "gateBoard";
   const formula = `${t.pair[0]} + ${t.pair[1]} = ${done ? total : "?"}`;
@@ -209,7 +195,6 @@ export function board(g: Millbrook, voice: string) {
   ).join("");
   if (t.digits !== undefined) {
     const lift = t.move === "lift";
-    const cost = lift ? 0 : brackMissCost(g.fight);
     const frameTitle =
       t.reverse && !done
         ? lift
@@ -218,9 +203,7 @@ export function board(g: Millbrook, voice: string) {
         : lift
           ? "Wheel"
           : "Glove";
-    const risk = lift
-      ? ""
-      : `<small>♥ ${hp} · ${cost ? "If you miss, you lose " + cost + (cost === 1 ? " heart." : " hearts.") : "If you miss, your shield will protect you."}</small>`;
+    const caution = lift ? "" : `<small>♥ ${hp} · ${warning}</small>`;
     const last = t.responses.at(-1);
     const mistake = counting && last?.correct === false;
     const answer = done ? total : mistake ? last.answer : t.digits || "?";
@@ -239,7 +222,7 @@ export function board(g: Millbrook, voice: string) {
     return `<section class="rescueMath"><article class="sparkCase">
       <div class="rescueHeading"><div><span>${labels[t.move]}</span>
         <b>${base} + ${extra} ${mistake ? "isn't" : "="} <output class="${mistake ? "missedTotal" : ""}">${answer}</output></b>
-      </div><p aria-live="polite">${phrase}${!done && !counting ? risk : ""}</p>${voice}</div>
+      </div><p aria-live="polite">${phrase}${!done && !counting ? caution : ""}</p>${voice}</div>
       <div class="toolsBoard ${lift ? "liftBoard" : "bellBoard"}">
         <div class="cluster"><b>${frameTitle}</b><div class="tenGrid" id="frame">${first}</div></div>
         <div class="transfer">${!done && !counting && !m ? btn("swap", "⇄<small>Swap</small>", "switchSide") : "<strong>+</strong>"}</div>
@@ -315,7 +298,7 @@ export function controls(g: Millbrook) {
  <p>Presentation uses fixed questions. Adaptive play picks new ones. Sample history uses four simulated successes from yesterday.</p>
  ${j.title ? `<div class="links">${btn("checkReady", "Warm-up " + (r.ready ? "on" : "off"))}${j.slot === "home" ? [1, 2, 3].map((i) => btn("level:" + i, "Tier " + i, r.level === i ? "gold" : "sub")).join("") : ""}</div>${go("begin", "Start fresh")}${j.available[j.slot] ? btn("resumeProfile", "Resume") : ""}` : ""}
  <h3>Preview a scene</h3><p>Jumps use a separate practice slot. Your run stays saved.</p><div class="links">${["Village", "Gate", "Split", "Creek", "Mill", "Bridge", "Boss", "Lodge"].map((n) => btn("jump:" + n.toLowerCase(), n)).join("")}</div>
- <p>Split opens 8 + 5 with the mirror selected. Move two sparks and pick 15. You lose your turn and the beetle hits you. Your friend then helps you count the sparks.</p></div>`;
+ <p>Split opens 8 + 5 with the mirror selected. Move two sparks and pick 15. You lose your turn and the beetle hits you. Play another turn to try a new question.</p></div>`;
 }
 function groupedReport(e: Evidence) {
   if (!e.grouped.length) return "The learner gave the total directly.";
@@ -361,7 +344,7 @@ export function report(g: Millbrook) {
    .join("")}</div>
  <h3>${n ? "Practicing with the glove" : "Glove practice"} · ${n - good} assisted · ${hints} hint${hints === 1 ? "" : "s"}</h3>
  <p>${double ? "On " + double.pair.join(" + ") + ", the learner may have counted the moved sparks twice. " : ""}${fixed >= 0 && r.rows.slice(fixed + 1).some((x) => x.strategy) ? "After help, the learner split a new group and added independently. " : ""}${n ? recommend(h) : "Play a charge to collect evidence."}</p>
- ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? "7 + 3 = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${groupedReport(x)}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
+ ${r.rows.map((x) => `<details><summary>${x.responses.some((b) => b.kind === "makeTen") ? x.pair[0] + " + " + (10 - x.pair[0]) + " = 10" : x.pair.join(" + ") + " = " + x.total} · ${x.strategy ? "Independent strategy" : x.independent ? "Total only" : "Assisted"}${x.transfer ? " · Transfer" : ""}</summary><p>${lesson.stages[x.step]} · ${labels[x.move]} · Tier ${x.level} · ${x.mode} · ${Math.round(x.duration / 1000)}s active</p><p>${x.responses.map((b) => (b.pair ? b.pair.join(" + ") + " · " : "") + b.kind + " " + b.answer + " (" + (b.correct ? "correct" : b.pattern) + ")").join(" → ")}</p><p>${x.moves.join(" → ") || "No spark movements"}</p><p>${groupedReport(x)}</p><p>Hints (${x.hints.length}) ${x.hints.map((s) => lines[s as Line]).join(" ")}</p></details>`).join("")}
  ${r.task && r.task.stage !== "done" ? "<p>In progress · " + r.task.pair.join(" + ") + " · " + r.task.hints.length + " hints. " + lines[r.task.prompt as Line] + "</p>" : ""}
  <p>${r.history.length} prior observations · ${j.slot === "home" ? "Next tier " + tier(h, r.level) : "Fixed presentation order"} · ${r.warm.length ? "Readiness " + r.warm.map((x, i) => ["Pairs", "Split", "Teens"][i] + " " + (x === [3, 3, 14][i] ? "✓" : "needs review")).join(" · ") : "No warm-up"}</p>
  <details><summary>How progress is measured</summary><p>This page shows the three glove charges. Open All six lessons for combined progress. Mastery needs six independent tasks out of seven, a transfer task, every reference verified and an independent check after 24 hours in another session. A retry stays assisted. A correct sum alone does not show the strategy.</p><p>${skill.standards.join(" · ")} · IXL P.11 / P.12 · Addition and Subtraction Fluency. Only the making-ten strategy was assessed. Nerdy reference ${skill.nerdySkillIds[0]}</p></details>

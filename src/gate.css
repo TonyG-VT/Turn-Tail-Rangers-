@@ -175,3 +175,8 @@
     left: 0;
   }
 }
+
+.gate-coach .brookPin {
+  width: clamp(52px, 8vmin, 84px);
+  flex: none;
+}

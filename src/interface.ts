@@ -1,6 +1,6 @@
 import { onRamp, drawRamp, rampUI } from "./rescueUI";
 import { rescueMarks } from "./rescue";
-import { creekRewards } from "./pins";
+import { creekRewards, pinArt } from "./pins";
 import { startArt } from "./startArt";
 import "./gate.css";
 import { catalog, bindCatalog } from "./catalog";
@@ -632,6 +632,11 @@ export class Interface {
         break;
       case "busy":
       case "choose":
+        if (g.mode === "busy" && !g.fight.boss &&
+            (g.line === "shellOne" || g.line === "shellSave")) {
+          inner += `<div class="prompt"><div class="gate-coach">${pinArt("shell")}${voice()}<span>${lines[g.line]}</span></div></div>`;
+          break;
+        }
         if (g.charmResult) {
           inner += `<div class="prompt"><div class="gate-coach">${voice()}<span>${lines.charmCrack.split(". ")[0]}.</span></div></div>`;
           break;
@@ -1160,7 +1165,7 @@ export class Interface {
             pic("pup") +
             "<b>" +
             g.j.run.name +
-            "</b><small>Use Pounce to knock down Brack’s bell.</small><small>" +
+            "</b><small>" +
             friends[g.j.run.starter][0] +
             " ★ " +
             rescueMarks(g.j.run, g.jacket).starter +
@@ -1246,7 +1251,7 @@ export class Interface {
         icon("PawPrint") +
         " Pick Strike (1) or Snack (3), then choose your friend’s move (4 or 5). Tap Go or press Enter.</p><p>" +
         icon("Shield") +
-        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> You can try again at the gate and the lift. When you fight Brack, a wrong answer can cost you hearts. You can always ask for help before you answer.</p></section><div class="foot">' +
+        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> In a fight, a wrong answer ends your turn and can cost you hearts. You can ask for help without losing a heart.</p></section><div class="foot">' +
         gold("close", "Got it!") +
         "</div>";
     }

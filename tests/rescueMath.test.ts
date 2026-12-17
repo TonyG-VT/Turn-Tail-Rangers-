@@ -197,9 +197,9 @@ it("hides running sums on the rescue keypad and reveals the Gate equation only a
 it("posts the exact cost of a bell miss and takes a fresh independent seven and five", () => {
   const t = bell();
   expect(t.pair).toEqual([7, 5]);
-  expect(html(t)).toContain("If you miss, you lose 2 hearts.");
-  expect(html(t, 1)).toContain("If you miss, you lose 1 heart.");
-  expect(html(t, 2)).toContain("If you miss, your shield will protect you.");
+  expect(html(t)).toContain("If you miss, you lose your turn and 2 hearts.");
+  expect(html(t, 1)).toContain("If you miss, you lose your turn and 1 heart.");
+  expect(html(t, 2)).toContain("If you miss, you lose your turn. Your shield protects you.");
   for (const i of [1, 3, 4]) transfer(t, i);
   check(t, 12);
   expect(evidence(t, "home")).toMatchObject({

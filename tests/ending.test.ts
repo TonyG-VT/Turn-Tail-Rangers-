@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { rescueMarks } from "../src/rescue";
+import { enterReeds } from "../src/reeds";
 import { rampUI } from "../src/rescueUI";
 import { aimBrack, flip, resolve, start } from "../src/battle";
 import {
@@ -160,20 +161,32 @@ it("replays each of Nell's four lines before the child takes her glove", () => {
   expect(spoken).toEqual([...nellCues, "gloveSparks"]);
 });
 
+// Reveal the bell with a bounce, soften it twice, then aim the ranger at
+// Brack as Crumb knocks the last three hearts off the bell.
+const bounce = ["target:boss", "strike", "bite", "go"];
+const weakenBell = [
+  "target:bell", "strike", "bite", "go",
+  "strike", "bite", "go",
+];
+const pounce = ["target:boss", "strike", "flame", "go"];
+const dropBell = [...bounce, ...weakenBell, ...pounce];
+
 it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the latch and train to Otto", () => {
   const { g, spoken, canvas } = game();
   g.j.run.recruit = true;
   g.j.page("brack");
   expect(story(g, "")).toContain("Brack's blocking the ramp!");
   g.act("face");
-  expect(g.fight).toMatchObject({ hp: 10, boss: true, bell: 3 });
-  const pounce = resolve(
-    aimBrack(g.fight, "bell", true),
+  expect(g.fight).toMatchObject({ hp: 10, boss: true, bell: 9 });
+  for (const target of ["boss", "bell", "bell"] as const)
+    g.fight = resolve(aimBrack(g.fight, target), "strike", "bite").next;
+  const finalHit = resolve(
+    aimBrack(aimBrack(g.fight, "boss"), "bell", true),
     "strike",
     "flame",
   ).next;
-  expect(pounce.bell).toBe(0);
-  g.fight = flip(pounce, "mirror", 2);
+  expect(finalHit.bell).toBe(0);
+  g.fight = flip(finalHit, "mirror", 2);
   for (let i = 0; i < 3; i++) g.fight = resolve(g.fight, "strike", "bite").next;
   g.fight = resolve(g.fight, "guard", "bite").next;
   expect(g.fight.outcome).toBe("won");
@@ -231,7 +244,7 @@ it("Pounce, Mirror and the wall Guard lead through the two hinges, Nell, the lat
     "mom",
     "train",
   ]);
-  expect(spoken).toEqual(["brack", "bell", "wonBoss"]);
+  expect(spoken).toEqual(["brack", "newplan", "wonBoss"]);
   expect(vi.mocked(sound.readAloud).mock.calls.map(([key]) => key)).toEqual([
     "wonBoss",
     "nellCliff",
@@ -797,16 +810,25 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       g.act("back:0");
       g.act("spark:2");
       g.act("check");
-      expect(t.moved).toEqual([3, 2]);
-      expect(g.fight).toMatchObject({ hp: 7, round: 3 });
-      expect(g.line).toBe("gateCheck");
-      g.act("spark:1");
+      expect(t.responses[0]).toMatchObject({
+        moved: [3, 2], pair: [7, 4], correct: false,
+      });
+      expect(g.fight).toMatchObject({ hp: 6, round: 3, refillPaused: true });
+      expect(g.mode).toBe("plan");
+      expect(g.fight.route).toBeUndefined();
+      strike();
+      expect(g.mode).toBe("choose");
+      g.act(route);
+      expect(t.pair[0]).not.toBe(7);
+      const retryPrompt = t.prompt;
+      const group = Array.from({ length: 10 - t.pair[0] }, (_, i) => i);
+      for (const i of group) g.act("spark:" + i);
       g.act("check");
       g.act("check");
       expect(g.j.run.rows).toHaveLength(1);
       expect(g.j.run.rows[0]).toMatchObject({
-        outside: 1,
-        grouped: [3, 2, 1],
+        outside: t.pair[1] - group.length,
+        grouped: group,
         initial: false,
       });
       expect(g.fight.route).toBe(route);
@@ -842,7 +864,8 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         "newplan",
         "charmCrack",
         "pair",
-        "gateCheck",
+        "choosePower",
+        retryPrompt,
         ...(route === "mirror" ? ["mirrorLock"] : ["spring", "gateRush"]),
         "won",
         "jacket",
@@ -897,17 +920,30 @@ it("keeps the Gate sum hidden even after a miss and gives only the Gate overfill
   const g = plaza();
   g.j.jump("split");
   const checkQuestion = () => {
+    expect(g.mode).toBe("math");
     const html = board(g, "");
-    expect(html).toContain("<h1>7 + ? = 10</h1>");
+    const base = g.j.run.task!.pair[0];
+    expect(html).toContain(`<h1>${base} + ? = 10</h1>`);
     expect(html).toContain("<b>Glove</b>");
-    expect(html).not.toMatch(/Glove ·|7 \+ [0-9]/);
+    expect(html).not.toMatch(/Glove ·|[0-9] \+ [0-9]/);
   };
   checkQuestion();
-  for (const act of ["spark:0", "spark:1", "check", "spark:2", "spark:3"]) {
+  for (const act of ["spark:0", "spark:1"]) {
     g.act(act);
     checkQuestion();
   }
-  expect(g.j.run.task?.moved).toEqual([0, 1, 2]);
+  g.act("check");
+  expect(g.mode).toBe("plan");
+  g.act("guard");
+  g.act("mirror");
+  const need = 10 - g.j.run.task!.pair[0];
+  expect(need).not.toBe(3);
+  for (let i = 0; i <= need; i++) {
+    g.act("spark:" + i);
+    checkQuestion();
+  }
+  expect(g.j.run.task?.moved).toHaveLength(need);
+  expect(g.j.run.task?.responses).toHaveLength(1);
   expect(g.line).toBe("gateExtra");
   expect(board(g, "")).toContain(lines.gateExtra);
   expect(sound.readAloud).toHaveBeenLastCalledWith(
@@ -1093,7 +1129,7 @@ it.each(["opening", "nell", "plan", "math", "past"])(
   },
 );
 
-it("keeps the moved sparks, teaching Guard and charge when resuming after a miss", async () => {
+it("keeps the paid Gate miss and saved response, then offers a fresh charge after a normal turn", async () => {
   const g = plaza();
   g.j.initialized = true;
   g.j.jump("split");
@@ -1102,18 +1138,26 @@ it("keeps the moved sparks, teaching Guard and charge when resuming after a miss
   const h = plaza();
   h.j.available.preview = await load("preview");
   h.j.restore("preview");
-  expect(h.mode).toBe("math");
-  expect(h.j.run.task?.moved).toEqual([2]);
-  expect(h.fight).toMatchObject({ round: 3, hp: 7 });
+  expect(h.mode).toBe("plan");
+  expect(h.j.run.task?.responses[0]).toMatchObject({
+    moved: [2], pair: [7, 4], correct: false,
+  });
+  expect(h.fight).toMatchObject({ round: 3, hp: 6, refillPaused: true });
   h.act("check");
-  expect(h.fight).toMatchObject({ round: 4, hp: 7 });
-  h.act("spark:0");
-  h.act("spark:3");
+  expect(h.fight).toMatchObject({ round: 3, hp: 6 });
+  h.act("guard");
+  expect(h.mode).toBe("choose");
+  h.act("mirror");
+  expect(h.mode).toBe("math");
+  expect(h.j.run.task?.moved).toEqual([]);
+  const [base, extra] = h.j.run.task!.pair;
+  expect(base).not.toBe(7);
+  for (let i = 0; i < 10 - base; i++) h.act("spark:" + i);
   h.act("check");
   expect(h.fight).toMatchObject({
     round: 4,
-    hp: 7,
-    shield: 1,
+    hp: 6,
+    shield: extra - (10 - base),
     route: "mirror",
   });
   expect(h.j.run.rows).toHaveLength(1);
@@ -1267,15 +1311,18 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         act("face");
         expect(g.fight.pin).toBe(choice === "high" ? undefined : "shell");
         expect(g.fight).toMatchObject({ hp: 10, enemy: 24, friend: "pup" });
+        expect(g.line).toBe("newplan");
+        act(...bounce);
         expect(g.line).toBe("bell");
-        g.advanceCue();
-        expect(g.line).toBe("bellPounce");
-        act("target:boss", "strike", "flame", "go");
+        expect(g.fight.hp).toBe(choice === "high" ? 8 : 10);
+        act(...weakenBell, ...pounce);
         expect(g.line).toBe("bellSpill");
         g.advanceCue();
         expect(g.line).toBe("chooseBoss");
         expect(g.mode).toBe("choose");
-        expect(g.fight).toMatchObject({ hp: 8, enemy: 22, bell: 0 });
+        expect(g.fight).toMatchObject({
+          hp: choice === "high" ? 5 : 7, enemy: 22, bell: 0,
+        });
         act("spring", "spark:0", "spark:1", "spark:2", "spark:3");
         expect(g.line).toBe("extra");
         expect(sound.readAloud).toHaveBeenLastCalledWith(
@@ -1290,7 +1337,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         });
         act("strike", "bite", "go");
         expect(g.fight).toMatchObject({
-          hp: choice === "high" ? 6 : 8,
+          hp: choice === "high" ? 4 : 6,
           enemy: 15,
           shield: 0,
         });
@@ -1444,12 +1491,14 @@ it("keeps a B7 bell refill's exact draft, then reuses its charge once on a fresh
   g.j.run.starter = "turtle";
   g.j.page("brack");
   g.j.initialized = true;
+  g.act("face");
+  // B7 went straight from its three-heart bell to this paid reply.
+  Object.assign(g.fight, {
+    hp: 9, enemy: 22, shield: 0, round: 2, bell: 0, aimed: true,
+    leap: false, bounces: undefined,
+  });
+  g.show("choose", "chooseBoss");
   for (const id of [
-    "face",
-    "target:boss",
-    "strike",
-    "flame",
-    "go",
     "spring",
     "spark:0",
     "spark:1",
@@ -1472,9 +1521,9 @@ it("keeps a B7 bell refill's exact draft, then reuses its charge once on a fresh
   expect(h.mode).toBe("lost");
   h.act("retry");
   expect(h.fight).toMatchObject({ hp: 10, enemy: 24, shield: 1 });
-  for (const id of ["target:boss", "strike", "flame", "go"]) h.act(id);
+  for (const id of dropBell) h.act(id);
   expect(h.fight).toMatchObject({
-    hp: 9,
+    hp: 6,
     enemy: 20,
     route: "spring",
     shield: 0,
@@ -1506,10 +1555,7 @@ it("counts the two independent frame strategies in the combined report without d
   for (const id of [
     "toBridge",
     "face",
-    "target:boss",
-    "strike",
-    "flame",
-    "go",
+    ...dropBell,
     "spring",
     "spark:0",
     "spark:1",
@@ -1694,19 +1740,20 @@ it.each(["mirror", "spring"] as const)(
   },
 );
 
-it("repeats the bell explanation after a blocked turn, then returns a defeated team to the goal", () => {
+it("waits for a bounce before the hint and a second bounce before Pounce, then returns a defeated team to the goal", () => {
   const g = plaza();
   g.j.run.recruit = true;
   g.j.boss();
   g.advanceCue();
+  expect(g.line).toBe("newplan");
   vi.mocked(sound.readAloud).mockClear();
-  g.act("target:boss");
-  g.act("strike");
-  g.act("bite");
-  g.act("go");
-  expect(g.fight.bell).toBe(3);
+  for (const id of bounce) g.act(id);
+  expect(g.fight.bell).toBe(9);
   expect(g.line).toBe("bell");
   g.advanceCue();
+  expect(g.line).toBe("bell");
+  for (const id of bounce) g.act(id);
+  expect(g.line).toBe("bellPounce");
   expect(vi.mocked(sound.readAloud).mock.calls.map(([id]) => id)).toEqual([
     "bell",
     "bellPounce",
@@ -1737,14 +1784,15 @@ it.each([
     const g = plaza();
     g.j.initialized = true;
     g.j.run.recruit = true;
+    // The pin gives enough room to survive one ignored charge.
+    g.j.run.reeds = { ...enterReeds(0), phase: "wheel", worn: "shell" };
     g.j.page("meet", "crumbTeam");
     g.act("nickname:" + nickname);
     g.advanceCue();
     g.act("toBridge");
     g.act("face");
-    const pounce = ["target:boss", "strike", "flame", "go"];
     for (const id of [
-      ...pounce,
+      ...dropBell,
       route,
       "digit:1",
       "digit:2",
@@ -1774,7 +1822,7 @@ it.each([
     attack(h);
     expect(h.mode).toBe("lost");
     voice.mockClear();
-    for (const id of ["retry", ...pounce]) h.act(id);
+    for (const id of ["retry", ...dropBell]) h.act(id);
     for (let i = 0; i < 3 && h.fight.enemy > 10; i++) attack(h);
     expect(h.line).toBe(warning);
     expect(voice.mock.calls.filter(([id]) => id === warning)).toHaveLength(1);
@@ -1797,7 +1845,24 @@ it("reveals both hits on contact and carries a single bell line into the choice"
     g.active = undefined;
     action.end();
   };
-  for (const id of ["target:boss", "strike", "flame", "go"]) g.act(id);
+  for (const id of bounce) g.act(id);
+  frame(0.47);
+  expect(fx).not.toHaveBeenCalledWith("clang");
+  frame(0.48);
+  expect(fx).toHaveBeenCalledWith("clang");
+  finish();
+  finish();
+  for (const id of weakenBell) {
+    g.act(id);
+    if (id === "go") {
+      finish();
+      finish();
+    }
+  }
+  expect(g.fight).toMatchObject({ bell: 3, hp: 6 });
+  voice.mockClear();
+  fx.mockClear();
+  for (const id of pounce) g.act(id);
   const leap = frame(0.47);
   expect(leap).toContain("Pounce!");
   expect(leap).toContain("♥ 24 / 24");
@@ -1810,12 +1875,12 @@ it("reveals both hits on contact and carries a single bell line into the choice"
   finish();
   const approach = frame(0.51);
   expect(approach).toContain(lines.bellSpill);
-  expect(approach).toContain("♥ 10 / 10");
+  expect(approach).toContain("♥ 6 / 10");
   expect(approach).not.toContain("Brack hit you");
   expect(fx).not.toHaveBeenCalledWith("hurt");
   const reply = frame(0.52);
-  expect(reply).toContain("♥ 8 / 10");
-  expect(reply).toContain("Brack hit you. You lost 2 ♥");
+  expect(reply).toContain("♥ 5 / 10");
+  expect(reply).toContain("Brack hit you. You lost 1 ♥");
   expect(fx).toHaveBeenCalledWith("hurt");
   finish();
   expect(g.mode).toBe("choose");
@@ -1829,14 +1894,11 @@ it("reveals both hits on contact and carries a single bell line into the choice"
 it("keeps the same damage totals and gives the scrape no damage number", () => {
   const g = plaza();
   g.j.run.recruit = true;
+  g.j.run.reeds = { ...enterReeds(0), phase: "wheel", worn: "shell" };
   g.j.boss();
-  g.fight.pin = "shell";
   const beat = vi.spyOn(g, "rescueBeat");
   for (const id of [
-    "target:boss",
-    "strike",
-    "flame",
-    "go",
+    ...dropBell,
     "spring",
     "digit:1",
     "digit:2",
@@ -1854,15 +1916,22 @@ it("keeps the same damage totals and gives the scrape no damage number", () => {
   expect(
     beat.mock.calls.map(([key, , , , extra]) => [key, extra?.detail]),
   ).toEqual([
+    ["pair", "The bell blocked your hit"],
+    ["reply", undefined],
+    ["pair", "The bell lost 3 ♥"],
+    ["reply", "Brack hit you. You lost 1 ♥"],
+    ["pair", "The bell lost 3 ♥"],
+    ["reply", "Brack hit you. You lost 1 ♥"],
     ["pounce", "Brack lost 2 ♥"],
-    ["reply", "Brack hit you. You lost 2 ♥"],
+    ["reply", "Brack hit you. You lost 1 ♥"],
     ["refill", "Your extra sparks hit Brack. He lost 2 ♥"],
     ["pair", "You hit Brack. He lost 5 ♥"],
-    ["reply", "Your shell pin saved 2 ♥"],
+    ["reply", "Brack hit you. You lost 1 ♥"],
     ["pair", "You hit Brack. He lost 5 ♥"],
     ["scrape", "Brack's getting ready to charge at Crumb!"],
     ["guard", "You're holding the wall"],
   ]);
+  expect(beat.mock.calls[1][4]).toMatchObject({ shell: true, saved: 2 });
   expect(g.j.run.rows.at(-1)?.demonstratedSkills).toEqual([]);
   expect(g.j.run.safe).toBe(true);
 });
@@ -1888,10 +1957,7 @@ it("separates a Snack from the friend's hit on the result banner", () => {
   g.j.boss();
   const beat = vi.spyOn(g, "rescueBeat");
   for (const id of [
-    "target:boss",
-    "strike",
-    "flame",
-    "go",
+    ...dropBell,
     "mirror",
     "digit:1",
     "digit:2",
@@ -1903,10 +1969,10 @@ it("separates a Snack from the friend's hit on the result banner", () => {
   ])
     g.act(id);
   expect(
-    beat.mock.calls.find(([action]) => action === "pair")?.[4],
+    beat.mock.calls.find(([, , , , extra]) => extra?.snack)?.[4],
   ).toMatchObject({
     title: "Snack",
-    detail: "You got 2 ♥ back\nBrack lost 1 ♥",
+    detail: "You got 3 ♥ back\nBrack lost 1 ♥",
   });
 });
 

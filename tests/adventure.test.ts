@@ -195,12 +195,14 @@ it("allows two strategies with every starter and a guardian win with every spark
       for (const boss of [true, false])
         for (let b = 1; b <= 8; b++) {
           let f = boss
-            ? aimBrack(start(true, 0, "pup", true), "bell", true)
+            ? aimBrack(start(true, 0, "pup", true), "boss")
             : opening(aim(start(false, 0, pet)));
-          f = resolve(f, "strike", boss ? "flame" : "bite").next;
+          f = resolve(f, "strike", "bite").next;
           if (boss) {
+            for (const move of ["flame", "bite", "bite"] as const)
+              f = resolve(aimBrack(f, "bell"), "strike", move).next;
             expect(f.bell).toBe(0);
-            f = switchBrack(f, pet);
+            f = aimBrack(switchBrack(f, pet), "boss");
           }
           f = flip(f, route, b);
           for (let i = 0; i < 12 && !f.outcome; i++) {
@@ -232,6 +234,7 @@ it("checks the guardian tree through defeat or victory for all starters and both
         f.hp,
         f.enemy,
         f.bell,
+        Math.min(2, f.bounces ?? 0),
         f.shield,
         f.snack,
         f.route,

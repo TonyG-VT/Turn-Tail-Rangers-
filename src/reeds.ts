@@ -99,6 +99,9 @@ export function creekLine(r: Reeds, progress = 0) {
       if (r.reply?.healed) return "reedFirst";
       return r.fight?.round === 1 ? "reedLunge" : "again";
     case "reply":
+      // Keep the pin's line through the leaf's heal. Its hearts still rise on screen.
+      if (progress >= splashBeat && r.reply?.shell)
+        return r.reply.saved === 1 ? "shellOne" : "shellSave";
       if (progress >= healBeat && r.reply?.healed === 3) return "reedHeal";
       if (progress >= splashBeat && r.fight?.outcome === "won")
         return "reedWon";
@@ -158,7 +161,7 @@ export function arrive(r: Reeds, friend: Friend): Reeds {
   if (r.phase === "walk")
     return { ...r, seen: true, phase: r.high ? "pool" : "lunge" };
   if (r.phase === "lunge")
-    return { ...r, phase: "fight", fight: startCreek(friend) };
+    return { ...r, phase: "fight", fight: startCreek(friend, r.worn) };
   if (r.phase === "reply") {
     if (r.fight?.outcome === "won")
       return {
@@ -176,7 +179,7 @@ export function arrive(r: Reeds, friend: Friend): Reeds {
 // attempt, paying rewards or advancing the child past the decision.
 export function shownFight(r: Reeds) {
   if (!r.example) return r.fight!;
-  let f = aimCreek(retry(r.fight!), "leaf");
+  let f = aimCreek(retry(r.fight!, r.worn), "leaf");
   for (let i = 1; i < r.example; i++)
     f = aimCreek(resolve(f, "strike", "bite").next, "swimmer");
   return f;
@@ -202,7 +205,7 @@ function turn(r: Reeds, action: string): Reeds {
     return { ...r, ...clear, example: (r.example ?? 0) + 1 };
   if (f.outcome)
     return f.outcome === "lost" && action === "retry"
-      ? { ...r, ...clear, fight: retry(f) }
+      ? { ...r, ...clear, fight: retry(f, r.worn) }
       : r;
   if ((action === "swimmer" && f.enemy) || (action === "leaf" && f.leaf))
     return {
@@ -282,7 +285,7 @@ export function atCreek(r: Reeds, action: string, friend: Friend): Reeds {
         return {
           ...r,
           phase: "fight",
-          fight: startCreek(friend),
+          fight: startCreek(friend, r.worn),
           reply: undefined,
         };
       if (action === "book")

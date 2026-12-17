@@ -27,8 +27,10 @@ export type RescueFrame = {
     | "rush"
     | "scrape";
   bell?: boolean;
+  bellHealth?: number;
   bonus?: number;
   shell?: boolean;
+  saved?: number;
   rush?: boolean;
   spring?: boolean;
   mirror?: boolean;
@@ -557,7 +559,7 @@ export function paintRescue(
       }
       if (shell.complete && shell.naturalWidth)
         c.drawImage(shell, -82, -48, 89, 89);
-      for (const side of [-1, 1]) {
+      for (const side of f.saved === 1 ? [0] : [-1, 1]) {
         c.save();
         c.translate(19 + p * 21, side * (35 + 28 * p));
         c.rotate(0.48 * p * side);
@@ -753,6 +755,14 @@ export function paintRescue(
       by = mix(53, 79, fall) - arc(fall, 0, 1) * 14;
     shade(c, bx, mix(54, 91, fall), 91);
     pose("bell", bx, by, 121 - 52 * fall, false, -fall * 0.87);
+    if (bell && f.bellHealth && (!dropping || u < contact)) {
+      c.save();
+      c.fillStyle = "#352440";
+      c.fillRect(bx - 51, by - 144, 102, 18);
+      c.fillStyle = "#ffcb44";
+      c.fillRect(bx - 48, by - 141, 96 * f.bellHealth, 12);
+      c.restore();
+    }
     if (dropping) {
       burst(c, 542, 2, progress(u, 0.42, 0.72), 73);
       for (let i = 0; i < 5; i++) {

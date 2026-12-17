@@ -10,7 +10,8 @@ Updated 17 Dec 2026, 12:47 AM, by the lead (Claude). Keep this to one page: wher
 - **Chapter one** is built on branch `ch1-demo` (worktree `~/Code/nerdy-games/.helpers/turntail-ch1-demo`), not merged into `main` yet:
   - **B9b** (commit `1b6aec1`): the whole chapter, about 15 minutes, from the title to the train and the first look at Eastbank. Astra's final check (9:19 PM) found one must and 11 smaller points, so B9b was held. The must: a friend the child grows turns little again at Eastbank.
   - **B9c** (commits `8286d7d` and `36bce59`, frozen 9:41 PM): B9b with all 12 points fixed. Tests, the build, the lints and the route runs pass. Its films were made after the pause, and Gemini's check said SOUND (12:45 AM): all 12 fixed, three small polish points.
-- **On the web:** B9c, the whole first chapter, has been live since 12:46 AM, 17 Dec.
+  - **B10** (commit `01fa047`, frozen 6:25 AM, SHA-256 `55d0bb8d…`): B9c with the owner's nine points of about 1 AM, 17 Dec, corrected (he pressed "Go ahead" at about 1:51 AM). Four lanes built the corrections and one job joined them. Gemini's check (5:56 AM) found two musts: Pounce's blank label, and "That's ten" going quiet. One fix round fixed those, five smaller points and two from the lead's look (the blink before the creek fade, and a hint saying "start at ten" over nine sparks). Gemini's fix check said SOUND (7:17 AM). The owner's 5:00 AM words: "make sure B10 goes live. I need that for when I wake up."
+- **On the web:** B10, the whole first chapter with the owner's nine points corrected, has been live since 7:18 AM, 17 Dec (deploy `6b23cb2fdde6c02c364dad22`). B9c stays in `b9c/`.
 - **GitHub:** `main` was last pushed 15 Dec at 4:28 PM (`f690571`). Everything since is on this Mac only, until the owner says to push.
 - **The owner's rules in force (16 Dec):**
   - one round of checks and fixes per piece, then the owner decides;
@@ -20,8 +21,8 @@ Updated 17 Dec 2026, 12:47 AM, by the lead (Claude). Keep this to one page: wher
 
 ## Next
 
-1. The owner's word on B9c: a pass, or fixes. Gemini's three small points (Brack is named before he's introduced, Eastbank's cart crosses the plaza, "Unavailable here") are ready to fix if he wants.
-2. Done: both films went to the owner (12:38 AM), and B9c is live.
+1. The owner's word on B10: a pass, or fixes. Left for the next build: the bakery oven's mirror seam, the lift's twin hint ("Start at ten" before the wheel is full), the Nip label's wrap on an upright screen, and the smaller points from the lead's look (in `~/ai-runs/turntail/b10-fixcheck-2026-12-17/CHECK.md` and LEAD-STATE.md).
+2. Both whole-chapter films of B10 go to the owner once the fix job has re-recorded them from the live build.
 3. Merge `ch1-demo` into `main`, and add the chapter-one builds' play notes to `docs/BUILDS.md`.
 4. Chapter two (Eastbank, "The Runaway Mine Carts") isn't built yet. After the train, the game still shows Codex's original Eastbank.
 5. Pushing to GitHub waits for the owner's OK.

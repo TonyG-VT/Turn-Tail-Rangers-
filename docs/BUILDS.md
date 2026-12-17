@@ -22,7 +22,7 @@ Then add a row here and the play notes (what changed, what to try, known limits)
 
 ## On the web
 
-- Since 17 Dec 2026, 12:46 AM, B9c is live (deploy `6b236e973ba3e5ae46546a61`): the whole first chapter. B3 was live from 16 Dec at 4:12 AM. B9b's draft (`6b233fbf7cbe8890a54ca7be`) was never published. `deploy/netlify/README.md`'s Deploys table lists every deploy.
+- Since 17 Dec 2026, 7:18 AM, B10 is live (deploy `6b23cb2fdde6c02c364dad22`): the whole first chapter, with the corrections for the owner's nine points. B9c was live from 17 Dec at 12:46 AM, and B3 from 16 Dec at 4:12 AM. B9b's draft (`6b233fbf7cbe8890a54ca7be`) and B10's first draft (`6b23b85c176095fa5fb055fa`) were never published. `deploy/netlify/README.md`'s Deploys table lists every deploy.
 - B1d has been live since 15 Dec 2026, 11:29 PM, at https://turntail-rangers.netlify.app (the owner's standing word of about 9:00 PM): the same bytes in the site's `b1d/` folder, behind a loading screen that saves it once per device. B1c was live there from 5:52 PM (the owner's 5:17 PM request) and stays in `b1c/`. Since some time after 5:52 PM the site asks for a Netlify team sign-in first (not changed by Claude); noindex. Deploys and how to put up a newer build: `deploy/netlify/README.md`.
 
 ## B1c play notes

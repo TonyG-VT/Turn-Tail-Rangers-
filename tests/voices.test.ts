@@ -172,17 +172,21 @@ it("preserves every original character recording", () => {
   );
 });
 
-it("preserves all other B1c recordings, including narration and creature cards", () => {
+it("preserves the B1c narration and creature cards outside the replacement takes", () => {
   const cast = new Set(
     Object.values(dialogue)
       .flat()
       .map((key) => key + ".mp3"),
   );
   const other = readdirSync("public/snd").filter(
-    (file) => file.endsWith(".mp3") && !cast.has(file) && !added.has(file),
+    (file) =>
+      file.endsWith(".mp3") &&
+      file !== "ranger.mp3" &&
+      !cast.has(file) &&
+      !added.has(file),
   );
   expect(originalFingerprint(other)).toBe(
-    "9356ff313a10d5a8a955e67a8198a9b2f8385fce45da76d7dffb80ee846376ab",
+    "e136685f2d47424b8b326253a7dea3eeb045c62f41941aca3e931163817dccad",
   );
 });
 
@@ -200,6 +204,7 @@ it("preserves Nell's B4 greeting", () => {
 
 it("keeps each new Millbrook recording with its verified caption", () => {
   const takes = {
+    ranger: "6dcab976cef814a9ab1dc006c46098729fbaf11b36e6c1d5219346b73dfb0829",
     liftIn: "5a6cce157e1f32a88f27b4b8c2d6725ff3057be5d4e4e5d25fd82714e0498608",
     meet: "01e9c970412589cbdbe93a9eb31900ece5f875b81d15e16fecf2be5db16bc7e3",
     momBark: "bc398d1aba763fbf31a36a3362705e7e1f171091439cc2d4a461966d8a3e256f",

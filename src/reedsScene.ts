@@ -1,5 +1,7 @@
+import { portrait } from "./portraits";
 import { friends, intent, resolve, type CreekTarget, type Pin } from "./battle";
 import type { Run } from "./journey";
+import { growthArt, growthBonus, growthName } from "./growth";
 import { image, type Line } from "./sound";
 import lines from "./lines.json";
 import { looseStones, pool, shownFight, type Reeds } from "./reeds";
@@ -15,20 +17,20 @@ import { pinArt } from "./pins";
 import "./reeds.css";
 
 const pic = (id: string, cls = "") =>
-  `<img alt="" class="${cls}" draggable="false" src="${image(id)}">`;
+  `<img alt="" class="${cls}" draggable="false" src="${portrait(id)}">`;
 const action = (id: string, text: string, cls = "sub", attrs = "") =>
   `<button class="${cls}" data-act="brook:${id}" ${attrs}>${text}</button>`;
 const go = (id: string, text: string) => action(id, text, "gold");
 const wheel = () => action("wheel", pic("wheel") + "Go to the mill", "sub");
 const hero = (run: Run, frame = 0) => "hab"[run.skin] + frame;
 const pair = (run: Run) =>
-  `<span class="brookTeam">${pic(hero(run, 0))}${pic(run.starter)}</span>`;
+  `<span class="brookTeam">${pic(hero(run, 0))}${pic(growthArt(run.starter, run))}</span>`;
 const hearts = (hp: number, max: number) =>
   `<span class="brookHearts" aria-label="${hp} of ${max} hearts">${"♥".repeat(hp)}<i>${"♥".repeat(max - hp)}</i></span>`;
 
 function dock(run: Run, walk = false) {
   return `<div class="boards">${pic("ending/post", "stump")}${pic("ending/deck", "jetty")}
-    <div class="walkers">${pic(hero(run, walk ? 12 : 4), "scout")}${pic(run.starter, "partner")}</div></div>`;
+    <div class="walkers">${pic(hero(run, walk ? 12 : 4), "scout")}${pic(growthArt(run.starter, run), "partner")}</div></div>`;
 }
 
 function walkers(run: Run) {
@@ -96,9 +98,11 @@ function fight(
   result?: Reeds["reply"],
 ) {
   const paid = !!result;
-  const [name, basic, power] = friends[f.friend];
+  const [, basic, power] = friends[f.friend];
+  const name = growthName(f.friend, run);
+  const extra = growthBonus(f.friend, run);
   const aim = f.aimed && !paid && !f.outcome;
-  const preview = aim ? resolve(f, "strike", r.move ?? "bite") : undefined;
+  const preview = aim ? resolve(f, "strike", r.move ?? "bite", run) : undefined;
   const targets = (["leaf", "swimmer"] as const)
     .map((id: CreekTarget) => {
       const leaf = id === "leaf",
@@ -181,7 +185,7 @@ function fight(
       f.outcome === "won"
         ? "You won!"
         : result.shoved
-          ? "Pebble tipped the leaf!"
+          ? name + " tipped the leaf!"
           : result.hurt
             ? `Splash! You lost ${result.hurt} ♥`
             : "You're safe";
@@ -210,17 +214,17 @@ function fight(
   const special = f.friend === "bat" ? "Dodge" : power;
   const desc =
     f.friend === "turtle"
-      ? "Blocks 3 ♥, and they lose 1 ♥"
+      ? `Blocks 3 ♥, and they lose ${1 + extra} ♥`
       : f.friend === "bat"
-        ? "You don't get hit, and they lose 1 ♥"
-        : "They lose 3 ♥";
+        ? `You don't get hit, and they lose ${1 + extra} ♥`
+        : `They lose ${3 + extra} ♥`;
   const canShove = f.friend === "turtle" && f.leap && f.leaf && f.enemy;
   const ready = !!(r.strike && r.move && !r.split && preview);
   const forecast = ready && preview ? turnPreview(preview) : "";
   const orders =
     cmd("strike", "Strike", "They lose 2 ♥", "glove", r.strike) +
     cmd("guard", "Guard", "Blocks the splash", "shield", false, intent(f) > 0) +
-    cmd("bite", basic, "They lose 1 ♥", f.friend, r.move === "bite") +
+    cmd("bite", basic, `They lose ${1 + extra} ♥`, growthArt(f.friend, run), r.move === "bite") +
     (f.leap
       ? cmd("flame", special, desc, friends[f.friend][4], r.move === "flame")
       : "") +
@@ -228,8 +232,8 @@ function fight(
       ? cmd(
           "shove",
           "Shove",
-          "Tips the leaf, and they lose 1 ♥",
-          "runturtle",
+          `Tips the leaf, and they lose ${1 + extra} ♥`,
+          extra ? "longway/turtle" : "runturtle",
           r.move === "shove",
         )
       : "") +
@@ -392,10 +396,10 @@ export function reedsScene(
   let stage = "",
     controls = "";
   const encounter = r.phase === "fight" || r.phase === "reply";
-  const f = encounter ? shownFight(r) : undefined;
+  const f = encounter ? shownFight(r, run) : undefined;
   const result =
     r.example && f
-      ? resolve(f, "strike", "bite")
+      ? resolve(f, "strike", "bite", run)
       : r.phase === "reply"
         ? r.reply
         : undefined;

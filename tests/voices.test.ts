@@ -365,11 +365,23 @@ it("keeps the growth and crossing prompts paired with their recorded takes", () 
     choiceWhisk:
       "345f9edd8c239cbd9abd4e07e6407a3f78e55aba5a66c92d09558526fe4945f4",
     onePebble:
-      "97c7f693ef9517a0b392322dbe385331f9240c6ef48f31ec74ba125b48c6487e",
+      "9d8add519cf1cc1d5be97f78aabed0bf1b5b2eba150c3ee9f1e686b8a6362f64",
     oneSizzle:
-      "419f27ac1b87eb39c1fbabaa5970e985bba366b0e444f77e796b55532d26660d",
+      "f7bb0b7d4c2c4cabae533d09404b634f221e39e147c4ae280776f75eb1968c27",
     oneWhisk:
-      "4cc9dc2e6890d115e3b4fbc29d78ef0ee56fff4d483a844cca73e4d4d0dc15a7",
+      "15ce6eeeb9e98e171245196c661a4761678acd4daea6c31a03f463cac3b15943",
+    job:
+      "813c56cdd12965ff6229c191ad5e22776de24fd5f0f0e9f60f5f341a6f58c675",
+    later:
+      "5a3f1fce699642f951e2dd01124544dffe1f80001ad6863e0cb53770f1bc5d33",
+    ovens:
+      "a06673e43b12f37344764ae9ed826b4a12d7fcbfbcbca7ab1b8275e6b49fcc19",
+    lit:
+      "c16f810fdb643c47f0be1a01955f563bd781e7a1d8a137eeace1069700c2a341",
+    beam:
+      "6414ce7793936c051e266f05ded3ce57000d5af4e993a035794bef45169106b7",
+    found:
+      "fb660ac5a98994debeeed1277c4a18792c25fcf6a362c71365e4df435f4bb27f",
     fewPebble:
       "427ff5f33ce45769382c9bf310a41d91c32308415c01ac447e15b69185e92b83",
     fewSizzle:

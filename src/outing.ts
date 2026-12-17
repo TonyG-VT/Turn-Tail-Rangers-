@@ -1,14 +1,16 @@
+import { portrait } from "./portraits";
 import { reedsScene } from "./reedsScene";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
-import { friends, type Friend } from "./battle";
+import type { Friend } from "./battle";
+import { growthArt, growthBonus, growthName } from "./growth";
 import { reachable, fixed } from "./creek";
 import { intent } from "./rival";
 import { image } from "./sound";
 import lines from "./lines.json";
 
 const pic = (id: string, cls = "") =>
-  `<img alt="" class="${cls}" draggable="false" src="${image(id)}">`;
+  `<img alt="" class="${cls}" draggable="false" src="${portrait(id)}">`;
 const button = (cmd: string, text: string, cls = "sub") =>
   `<button class="${cls}" data-act="${cmd}">${text}</button>`;
 const avatar = (r: Run, i = 0) => pic("hab"[r.skin] + i, "walkHero");
@@ -83,27 +85,27 @@ export function creek(g: Millbrook, voice: string) {
  <div class="boardGrid">${cells}<div class="crossWalker" aria-hidden="true">${avatar(r)}${pic(r.walkWith || r.starter, "walkPet")}${pic("runbun", "walkBun")}</div></div>
  <div class="riverActions">${r.done && r.reeds ? button("brook:pool", "Swimmer’s pool") : ""}${r.done ? button("lodge", "Back to Lodge") : ""}${button("clue", "Hint")}${button("rewind", "Reset")}${paths.has(0) && !r.bunny ? button("befriend", "Meet Dandelion", "gold") : ""}${paths.has(3) && !r.done ? button("cross", "Cross to the mill", "gold") : ""}</div></div>`;
 }
-const powers = {
-  fox: "Hit for 5 more",
-  turtle: "Block and hit for 2",
-  bat: "Dodge and refill",
-  pup: "Fill glove + hit for 3",
-};
-const name = (k: Friend, r: Run) => (k === "pup" ? r.name : friends[k][0]);
 export function club(g: Millbrook, voice: string) {
   const r = g.j.run;
+  const name = (k: Friend) => k === "pup" ? r.name : growthName(k, r);
+  const powers = {
+    fox: `Hit for ${5 + growthBonus("fox", r)} more`,
+    turtle: `Block and hit for ${2 + growthBonus("turtle", r)}`,
+    bat: growthBonus("bat", r) ? "Dodge, refill and hit for 1" : "Dodge and refill",
+    pup: "Fill glove + hit for 3",
+  };
   const box = (hero: string, body: string) =>
     `<div class="club"><section>${pic(hero, "friendArt")}<div><div class="clubTitle"><h1>${r.page === "crew" ? "Your friends" : r.page === "duel" ? (r.duel!.hp ? "Try again?" : "You beat Pip!") : "Pip & Rumble"}</h1>${voice}</div><p>${lines[g.line]}</p>${body}</div></section></div>`;
   const back = button("lodge", "Back to Lodge");
   if (r.page === "crew")
     return box(
       r.bunny ? "bun" : "pup",
-      `<div class="mates">${[r.starter, "pup" as const].map((k) => button("mate:" + k, pic(k) + `<span>${name(k, r)}<small>${powers[k]}</small></span>`, r.walkWith === k || (!r.walkWith && k === r.starter) ? "gold" : "sub")).join("")}</div><p>${r.bunny ? "Dandelion can heal you once in each fight." : "There’s a bunny on an island in the creek. Look through the telescope to find her."}</p>${back}`,
+      `<div class="mates">${[r.starter, "pup" as const].map((k) => button("mate:" + k, pic(growthArt(k, r)) + `<span>${name(k)}<small>${powers[k]}</small></span>`, r.walkWith === k || (!r.walkWith && k === r.starter) ? "gold" : "sub")).join("")}</div><p>${r.bunny ? "Dandelion can heal you once in each fight." : "There’s a bunny on an island in the creek. Look through the telescope to find her."}</p>${back}`,
     );
   if (r.page === "pip")
     return box(
       "pip",
-      `<div class="mates">${[r.starter, "pup" as const].map((k) => button("duel:" + k, pic(k) + `<span>Team up with ${name(k, r)}<small>${powers[k]}</small></span>`, k === (r.walkWith || r.starter) ? "gold" : "sub")).join("")}</div>${back}`,
+      `<div class="mates">${[r.starter, "pup" as const].map((k) => button("duel:" + k, pic(growthArt(k, r)) + `<span>Team up with ${name(k)}<small>${powers[k]}</small></span>`, k === (r.walkWith || r.starter) ? "gold" : "sub")).join("")}</div>${back}`,
     );
   const d = r.duel!,
     what = intent(d),
@@ -127,9 +129,9 @@ export function club(g: Millbrook, voice: string) {
   return `<div class="match" style="--bg:url(${image("lodge")})">
  <div class="matchTop">${hp(d.hearts, 10, "Rangers")}${button("lodge", "Leave")}${hp(d.hp, 24, "Rumble")}</div>
  <div class="promptBar"><div role="status"><b>${{ stomp: "Stomp · 4", rush: "Charge · 6", hide: "Wing shield" }[what]}</b> ${lines[g.line]}</div>${voice}</div>
- <div class="sparArt"><div class="rangerTeam">${avatar(r, 12)}${pic(d.friend, "mate " + d.friend)}</div><div class="pipTeam">${pic("pipready", "coach")}${pic(flash, "rumble")}${what === "hide" ? pic("shield", "wingGuard") : ""}</div></div>
+ <div class="sparArt"><div class="rangerTeam">${avatar(r, 12)}${pic(growthArt(d.friend, r), "mate " + d.friend)}</div><div class="pipTeam">${pic("pipready", "coach")}${pic(flash, "rumble")}${what === "hide" ? pic("shield", "wingGuard") : ""}</div></div>
  <div class="sparBar"><div class="powerLine"><span>Glove ${[1, 2, 3].map((k) => (k <= d.charge ? "◆" : "◇")).join(" ")}</span>
- ${d.support ? `<button class="sub" data-act="assistPip" aria-pressed="${!!r.callMate}">${pic(d.friend)}${r.callMate ? "✓ " : ""}${powers[d.friend]}</button>` : ""}
+ ${d.support ? `<button class="sub" data-act="assistPip" aria-pressed="${!!r.callMate}">${pic(growthArt(d.friend, r))}${r.callMate ? "✓ " : ""}${powers[d.friend]}</button>` : ""}
  ${r.bunny && !d.healed && d.hearts < 10 ? button("bunHeal", pic("bun") + " +3 ♥") : ""}</div>
  <div class="powerMoves">${action("pounce", "Jump", what === "hide" ? "Use 2 ◆ · Hit for 1" : "Use 2 ◆ · Hit for 7", "spring", 2)}${action("parry", "Mirror", what === "rush" ? "Use 1 ◆ · Hit for 7" : "Use 1 ◆ · Block", "mirror", 1)}${action("rest", d.charge === 3 ? (what === "hide" ? "Wait" : "Strike") : "Refill", d.charge === 3 ? (what === "hide" ? "Save power" : "Hit for 2") : (d.charge === 2 ? "+1 ◆" : "+2 ◆") + (what === "hide" ? "" : " · Hit for 2"), "glove", 0)}</div></div></div>`;
 }

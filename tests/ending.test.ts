@@ -59,6 +59,7 @@ vi.mock("../src/longwayStage", () => ({
       if (beat === "trace") this.act("traced");
       if (beat === "choice") this.act("grow");
       if (beat === "tap") this.act("brace");
+      if (beat === "ovens" || beat === "beam") this.act("help");
     }
   },
 }));
@@ -1574,7 +1575,7 @@ it.each(["fox", "bat", "turtle"] as const)(
       const beat = g.j.available.home?.run.longWay?.beat;
       if (
         !restored.has(beat) &&
-        (beat === "tap" || beat === "door" || beat === "trainOut")
+        ["tap", "ovens", "beam", "door", "trainOut"].includes(beat)
       ) {
         const resumed = game();
         resumed.g.j.available.home = await loadBeforeJoin(g);
@@ -1589,7 +1590,7 @@ it.each(["fox", "bat", "turtle"] as const)(
       }
     }
     expect([...restored]).toEqual(
-      starter === "turtle" ? ["tap", "door", "trainOut"] : ["door", "trainOut"],
+      [starter === "turtle" ? "tap" : starter === "fox" ? "ovens" : "beam", "door", "trainOut"],
     );
     expect(beats.has("unfold")).toBe(starter === "turtle");
     expect(beats.has("bank")).toBe(starter !== "turtle");

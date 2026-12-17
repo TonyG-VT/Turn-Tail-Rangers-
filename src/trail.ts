@@ -1,4 +1,6 @@
 import { farTail } from "./longwayCreek";
+import { growthArt, growthName } from "./growth";
+import { playPackGrowth, starterCard } from "./packGrowth";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import {
@@ -84,6 +86,13 @@ type Spot = {
 };
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
+// Bottom centre of the wheels on east.webp, from the mine to the bridge.
+const railPath = [
+  [1390, 305], [1320, 359], [1240, 400], [1150, 417], [1060, 425],
+  [970, 434], [880, 444], [790, 456], [700, 475], [618, 501],
+  [561, 529], [514, 568], [496, 616], [510, 669], [548, 736],
+  [583, 810], [606, 891], [627, 980], [650, 1070], [676, 1160], [705, 1250],
+];
 const names: Record<string, string> = {
   square: "Village square",
   lodge: "Ranger Lodge",
@@ -255,6 +264,7 @@ export class Trail {
       "keydown",
       (e) => {
         if (!this.active) return;
+        if ((e.target as HTMLElement).closest?.(".packGrowth")) return;
         if (this.s.view === "range") {
           if (this.range.arcade) return;
           e.stopImmediatePropagation();
@@ -1175,7 +1185,7 @@ export class Trail {
     const s = this.s,
       b = s.clash!;
     if (!b || b.lost || b.won) return;
-    s.clash = turn(b, hero, pet);
+    s.clash = turn(b, hero, pet, this.r);
     if (hero === "snack" && s.rest > 0) {
       s.rest--;
       s.clash.snack = true;
@@ -1360,6 +1370,10 @@ export class Trail {
       return;
     }
     reward(s, "order:" + s.book.length, 8, s.earned.includes("buy1") ? 6 : 5);
+    if (w.source === "delivery" && w.q.lesson === 1 && this.r.done &&
+        !this.r.reeds?.mark && s.book.filter(row => row.source === "delivery" && row.lesson === 1).length === 1) {
+      this.popup = "menu";
+    }
     this.toast("Delivery complete! +8 XP");
     this.world();
   }
@@ -1388,6 +1402,10 @@ export class Trail {
       b = s.clash;
     if (id === "read") {
       this.speak(this.readText, false);
+      return;
+    }
+    if (id === "grow" && (this.popup === "menu" || this.popup === "team")) {
+      if (playPackGrowth(this.g)) this.draw();
       return;
     }
     if (["left", "right", "brake", "fast", "flip"].includes(id) && s.ride) {
@@ -1790,6 +1808,12 @@ export class Trail {
  ${btn("index", "All 357 references")}</div>`,
     );
   }
+  private friendCard() {
+    if (!this.r.done) return "";
+    const card = starterCard(this.g);
+    const button = card.action ? btn(card.action === "job" ? "lesson:1" : "grow", card.label, "primary") : "";
+    return `<div class="xentry">${pic(growthArt(this.r.starter, this.r))}<span><b>${card.name}</b><small>${card.detail}</small></span>${button}</div>`;
+  }
   menuHTML() {
     const s = this.s;
     switch (this.popup) {
@@ -1844,7 +1868,7 @@ export class Trail {
           this.members
             .map(
               (m) =>
-                `<div class="xentry">${pic(m)}<span><b>${m === "pup" ? this.r.name : mates[m][0]}</b><small>${mates[m][1]} · Bond ${s.bond[m] || 0}</small></span>${btn("walkWith:" + m, s.pet === m ? "With you" : "Choose", s.pet === m ? "primary" : "")}</div>`,
+                `<div class="xentry">${pic(growthArt(m, this.r))}<span><b>${m === "pup" ? this.r.name : growthName(m, this.r)}</b><small>${mates[m][1]} · Bond ${s.bond[m] || 0}</small></span>${btn("walkWith:" + m, s.pet === m ? "With you" : "Choose", s.pet === m ? "primary" : "")}</div>`,
             )
             .join(""),
         );
@@ -1890,7 +1914,7 @@ export class Trail {
       default:
         return panel(
           "Ranger pack",
-          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(s.pet)}</div><div class="xgear">${[
+          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(growthArt(s.pet, this.r))}</div>${this.friendCard()}<div class="xgear">${[
             this.g.glove ? "glove" : "",
             this.g.jacket ? "jacket" : "",
             this.r.recruit ? "pup" : "",
@@ -1959,7 +1983,7 @@ export class Trail {
           ).replace(/<button data-x="back"[^>]*>×<\/button>/, "");
           break;
         case "battle":
-          html = battleUI(s.clash!, this.members, this.r.name);
+          html = battleUI(s.clash!, this.members, this.r.name, this.r);
           this.readText =
             s.clash!.mirror && s.clash!.round % 3 === 2
               ? "Watch out! Tap Guard to turn the charge back on him."
@@ -2158,7 +2182,9 @@ export class Trail {
     if (bg.naturalWidth) c.drawImage(bg, 0, 0, 1536, 1024);
     if (s.map === "east" && s.step < 2) {
       const z = (t * 0.21) % 1;
-      this.sprite("cart", 1390 - 1300 * z, 489 + 460 * z, 85 + 68 * z);
+      const step = z * (railPath.length - 1), i = Math.floor(step);
+      const [ax, ay] = railPath[i], [bx, by] = railPath[i + 1];
+      this.sprite("cart", ax + (bx - ax) * (step - i), ay + (by - ay) * (step - i), 85 + 68 * z);
     }
     if (s.map === "east" && s.step >= 2) this.sprite("cart", 325, 727, 142);
     if (s.map === "repair" && s.step >= 9) {
@@ -2341,7 +2367,7 @@ export class Trail {
         span * 0.187,
       );
       this.sprite(
-        b.mate,
+        growthArt(b.mate, this.r),
         teamX + span * 0.105,
         mid + span * 0.038,
         span * 0.127,

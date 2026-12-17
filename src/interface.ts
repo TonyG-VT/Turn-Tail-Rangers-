@@ -1,3 +1,6 @@
+import { portrait } from "./portraits";
+import { starterCard, playPackGrowth } from "./packGrowth";
+import { growthArt } from "./growth";
 import { onRamp, drawRamp, rampUI } from "./rescueUI";
 import { rescueMarks } from "./rescue";
 import { creekRewards } from "./pins";
@@ -44,7 +47,7 @@ import {
   Sparkles,
 } from "lucide";
 import type { Millbrook } from "./main";
-import { image, sound, preferences as pref, type Line } from "./sound";
+import { sound, preferences as pref, type Line } from "./sound";
 import { type Point, pos } from "./navigation";
 import { intent, resolve, rushing } from "./battle";
 import lines from "./lines.json";
@@ -87,7 +90,7 @@ const icon = (key: Icon, n = 23, fill = "none") =>
   createElement(icons[key], { width: n, height: n, "stroke-width": 2.65, fill })
     .outerHTML;
 const pic = (id: string, cl = "") =>
-  '<img draggable="false" class="' + cl + '" src="' + image(id) + '" alt="">';
+  '<img draggable="false" class="' + cl + '" src="' + portrait(id) + '" alt="">';
 const get = (id: string) => document.getElementById(id)!;
 const button = (
   act: string,
@@ -303,6 +306,16 @@ export class Interface {
     }
     if (action === "close") {
       this.close();
+      return;
+    }
+    if (action === "grow" && this.panel === "bag") {
+      if (playPackGrowth(g)) this.dialog("bag");
+      return;
+    }
+    if (action === "job" && this.panel === "bag" && starterCard(g).action === "job") {
+      this.close();
+      g.trail.start("east");
+      g.trail.act("lesson:1");
       return;
     }
     if (
@@ -1089,11 +1102,12 @@ export class Interface {
         "</div>";
     } else if (id === "bag") {
       title = "Ranger pack";
+      const card = starterCard(g);
       const items = [
         [
-          g.j.run.starter,
-          friends[g.j.run.starter][0],
-          friends[g.j.run.starter][2] + " · " + friends[g.j.run.starter][3],
+          growthArt(g.j.run.starter, g.j.run),
+          card.name,
+          g.j.run.done ? card.detail : friends[g.j.run.starter][2] + " · " + friends[g.j.run.starter][3],
         ],
         [
           "glove",
@@ -1152,7 +1166,9 @@ export class Interface {
               n +
               "</b><small>" +
               d +
-              "</small></div>",
+              "</small>" +
+              (!i && card.action ? gold(card.action, card.label, "Star") : "") +
+              "</div>",
           )
           .join("") +
         (g.j.run.recruit
@@ -1161,7 +1177,7 @@ export class Interface {
             "<b>" +
             g.j.run.name +
             "</b><small>Use Pounce to knock down Brack’s bell.</small><small>" +
-            friends[g.j.run.starter][0] +
+            card.name +
             " ★ " +
             rescueMarks(g.j.run, g.jacket).starter +
             " · " +

@@ -101,18 +101,18 @@
   },
   "onePebble": {
     "speaker": "Narrator",
-    "text": "Pebble earned nine marks for helping you. Just one more mark and Pebble can grow!",
-    "ms": 5325
+    "text": "Pebble has nine marks. A job at Nell's bakery will earn him one more.",
+    "ms": 4826
   },
   "oneSizzle": {
     "speaker": "Narrator",
-    "text": "Sizzle earned nine marks for helping you. Just one more mark and Sizzle can grow!",
-    "ms": 5375
+    "text": "Sizzle has nine marks. A job at Nell's bakery will earn one more.",
+    "ms": 4775
   },
   "oneWhisk": {
     "speaker": "Narrator",
-    "text": "Whisk earned nine marks for helping you. Just one more mark and Whisk can grow!",
-    "ms": 5275
+    "text": "Whisk has nine marks. A job at Nell's bakery will earn one more.",
+    "ms": 4700
   },
   "fewPebble": {
     "speaker": "Narrator",
@@ -158,5 +158,35 @@
     "speaker": "Narrator",
     "text": "But look, there's a little dog door! Crumb's small enough to fit through it.",
     "ms": 4226
+  },
+  "job": {
+    "speaker": "Narrator",
+    "text": "After the train ride, open your pack and tap Bakery job.",
+    "ms": 4200
+  },
+  "later": {
+    "speaker": "Narrator",
+    "text": "When you're ready, open your pack and tap Grow.",
+    "ms": 2975
+  },
+  "ovens": {
+    "speaker": "Narrator",
+    "text": "Tap your friend to light both of Nell's ovens.",
+    "ms": 3000
+  },
+  "lit": {
+    "speaker": "Narrator",
+    "text": "Nell gave you five coins for lighting her ovens!",
+    "ms": 3275
+  },
+  "beam": {
+    "speaker": "Narrator",
+    "text": "Tap Nightwing to find the hollow beam.",
+    "ms": 2750
+  },
+  "found": {
+    "speaker": "Narrator",
+    "text": "There were five coins inside that beam!",
+    "ms": 2700
   }
 }

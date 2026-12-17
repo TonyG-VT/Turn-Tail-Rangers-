@@ -1,6 +1,10 @@
 {
   "grow": "Grow now",
   "stay": "Stay little",
+  "packGrow": "Grow",
+  "packJob": "Bakery job",
+  "lastMark": "Earn the last mark at Nell’s bakery.",
+  "marks": "marks",
   "town": "Millbrook",
   "bakery": "Bakery",
   "hall": "Hall",

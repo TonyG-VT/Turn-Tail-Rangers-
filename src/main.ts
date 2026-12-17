@@ -1,3 +1,4 @@
+import { prepareBlazetail } from "./portraits";
 import { rampContact, type RescueFrame } from "./rescueStage";
 import { LongWay } from "./longway";
 import { EndingPlayer, endingArt } from "./endingPlayer";
@@ -243,6 +244,7 @@ export class Millbrook extends Phaser.Scene {
     for (const key of preloadNames) this.load.image(key, image(key));
   }
   create() {
+    prepareBlazetail(this.textures.get("longway/fox").getSourceImage() as HTMLImageElement);
     // The SVG overlays use image() URLs. Warm those exact URLs too,
     // even when Phaser made its own temporary URL for the same WebP.
     this.dialogueArt = startPictures.map((key) => {

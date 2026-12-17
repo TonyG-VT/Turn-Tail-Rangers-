@@ -8,8 +8,12 @@ export function rescueMarks(run: Run, jacket: boolean) {
   const gate = jacket ? 4 : Number(earned(0));
   const lift = Number(run.lifted || run.recruit || earned(1));
   const ramp = run.safe ? 4 : Number(earned(2));
+  // Either repair the pool or finish a delivery for Nell after the train.
+  // The saved work record survives reloads and repeated orders pay no extra marks.
+  const helped = run.reeds?.mark === run.starter ||
+    (run.done && run.expedition?.book.some(row => row.source === "delivery" && row.lesson === 1));
   return {
-    starter: gate + Number(run.reeds?.mark === run.starter) + lift + ramp,
+    starter: gate + Number(!!helped) + lift + ramp,
     pup: ramp,
   };
 }

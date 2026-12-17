@@ -2,7 +2,8 @@ import { friends, intent, resolve, type CreekTarget } from "./battle";
 import type { Run } from "./journey";
 import { image, type Line } from "./sound";
 import lines from "./lines.json";
-import { looseStones, pool, shownFight, type Reeds } from "./reeds";
+import { canPlace, outsideStones } from "./pool";
+import { pool, shownFight, type Reeds } from "./reeds";
 import {
   animal,
   creekDefs,
@@ -13,6 +14,7 @@ import {
 } from "./reedsArt";
 import { pinArt, pinPortrait } from "./pins";
 import "./reeds.css";
+import "./pool.css";
 
 const pic = (id: string, cls = "") =>
   `<img alt="" class="${cls}" draggable="false" src="${image(id)}">`;
@@ -275,34 +277,54 @@ function turnPreview(result: ReturnType<typeof resolve>) {
   return `<small>They lose ${damage} ♥<br>${reply}${heal}</small>`;
 }
 
-function poolView(run: Run, r: Reeds) {
-  const { sealed } = pool(r);
-  return `${dock(run)}<div class="poolGroup">${stoneRim(r.fitted, !!r.tilted && r.miss !== "over", sealed)}
-    ${animal("swimmer")}${animal("leaf")}
-    <div class="countStone">${sealed ? "6 + 4 = 10 ✓" : "6 + ? = 10"}</div>
+// One uncounted mound in M2. Only the full board shows a countable
+// supply, including one spare, before any Help is given.
+function stonePile(r: Reeds, locked: boolean) {
+  const b = r.board!;
+  const outside = r.phase === "stones" ? 5 : r.miss ? outsideStones(b, Infinity) : 5 - r.fitted;
+  const supply = b.level === "M1"
+    ? `<b>Outside</b><span class="stoneTray">${Array.from({ length: outside }, looseRock).join("")}</span>`
+    : `<svg class="stoneHeap" viewBox="0 0 210 118" aria-hidden="true">
+      <ellipse cx="105" cy="98" rx="99" ry="16" fill="#08253277"/>
+      <path d="M8 86L29 60L48 59L66 32L89 27L103 9L133 13L156 36L158 51L182 54L204 81L198 99L134 109L41 104L7 96Z" stroke="#512913" stroke-width="5" stroke-linejoin="round" fill="url(#cr-amber)"/>
+      <path d="M8 86L48 88L72 78L81 99L115 92L122 103L161 83L183 91L202 84L198 99L134 109L41 104L7 96Z" fill="#a35022"/>
+      <path d="M32 62L50 65L68 38L92 35L107 15L132 18M152 53L176 61L184 71M42 82L67 75L90 81M106 52L127 43L149 51" fill="none" stroke="#fff4af" stroke-linecap="round" stroke-width="6"/>
+      <path d="M96 72L110 59L124 72L110 86Z" fill="#48dacf" stroke="#7e431d" stroke-width="5"/></svg>`;
+  return canPlace(b)
+    ? action("stone", supply, "poolPile", `aria-label="Put a stone in the gap" ${locked ? "disabled" : ""}`)
+    : `<div class="poolPile">${supply}</div>`;
+}
+
+function poolKeys(r: Reeds, locked: boolean) {
+  const disabled = locked ? "disabled" : "";
+  const keys = [1,2,3,4,5,6,7,8,9,0].map(n =>
+    action("digit" + n, String(n), "sub", disabled)).join("");
+  return `<div class="poolKeys">${keys}
+    ${action("erase", "⌫", "sub", `aria-label="Erase digit" ${disabled}`)}
+    ${action("help", "Help", "sub", disabled)}
+    ${action("check", "Check", "gold", locked || !r.board!.digits ? "disabled" : "data-primary")}
   </div>`;
+}
+
+function poolView(run: Run, r: Reeds, locked = true) {
+  const { sealed } = pool(r);
+  const solving = r.board && !sealed && (r.phase === "pool" || r.phase === "stones");
+  const answer = sealed ? "4" : r.board?.digits || "?";
+  return `${dock(run)}<div class="poolGroup">${stoneRim(r.fitted, !!r.tilted, sealed, solving ? r : undefined)}
+    ${animal("swimmer")}${animal("leaf")}
+    <div class="countStone" aria-live="polite">6 + ${answer} = 10${sealed ? " ✓" : ""}</div>
+  </div>${solving ? stonePile(r, locked) : ""}`;
 }
 
 function repair(run: Run, r: Reeds, asking: boolean) {
   const { sealed } = pool(r);
-  const parts = Array.from({ length: looseStones - r.fitted }, looseRock).join(
-    "",
-  );
+  const locked = asking || r.phase === "stones" || !!r.miss;
   let tool = go("tilt", "Tilt the edge");
   if (sealed)
     tool = go("book", r.invited ? "The swimmer's page" : "Invite the swimmer");
-  else if (r.tilted)
-    tool =
-      action(
-        "stone",
-        `<span class="looseStones">${parts}</span>Add a stone`,
-        "gold fitStone",
-        !parts || asking ? "disabled" : "",
-      ) +
-      action("undo", "Undo", "sub", r.fitted ? "" : "disabled") +
-      action("check", "Check", "gold", asking ? "disabled" : "");
+  else if (r.board) tool = poolKeys(r, locked);
   return [
-    poolView(run, r),
+    poolView(run, r, locked),
     (r.phase === "fixed" ? "" : tool) +
       (r.mark ? `<b>${friends[r.mark][0]} earned a mark for helping</b>` : "") +
       (r.phase === "fixed"
@@ -407,6 +429,7 @@ export function reedsScene(
     case "pins":
       [stage, controls] = gear(run, r, cue);
       break;
+    case "stones":
     case "fixed":
     case "pool":
       [stage, controls] = repair(
@@ -442,7 +465,7 @@ export function reedsScene(
       : "";
   const gate = r.phase === "approach";
   const setting = gate ? (run.creek?.roof ? "roof" : "village") : "creek";
-  return `<section class="reeds" style="--bg:url('${image(setting)}');--progress:0" data-stride="0" data-phase="${r.phase}" data-impact="strike" ${r.phase === "call" ? "inert" : ""}>
+  return `<section class="reeds" style="--bg:url('${image(setting)}');--progress:0" data-stride="0" data-phase="${r.phase}" ${r.board?.prompt === "poolTogether" ? 'data-together="true"' : ""} data-impact="strike" ${r.phase === "call" ? "inert" : ""}>
     ${creekDefs()}
     <header>${pair(run, r)}${gate ? `<b>${run.creek?.roof ? "Rooftops" : "Mill Gardens"}</b>` : label}${find}
       ${!encounter && r.pins ? `<button class="sub creekPack" data-act="bag">${pic("bag")}Pack</button>` : ""}
@@ -451,6 +474,6 @@ export function reedsScene(
     <div class="brookStage">${stage}</div>
     <div class="brookControls">
     ${cue ? `<div class="brookLine" role="status" data-cue="${cue}">${voice}<span>${lines[cue]}</span></div>` : ""}
-    ${controls ? `<div class="brookActions">${controls}</div>` : ""}
+    ${controls ? `<div class="brookActions" ${r.phase === "stones" ? "inert" : ""}>${controls}</div>` : ""}
     </div></section>`;
 }

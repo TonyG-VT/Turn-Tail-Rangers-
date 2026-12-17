@@ -1,3 +1,6 @@
+import { canPlace, stonePlay } from "./pool";
+import type { Reeds } from "./reeds";
+
 // Original creek residents. Keep the silhouettes readable even at book size:
 // a ribbed paddle and webbed feet, or round ears beneath a cupped leaf.
 const paint = (id: string, a: string, b: string, c: string) =>
@@ -151,9 +154,8 @@ export const looseRock = () =>
   `<svg aria-hidden="true" viewBox="-82 -62 164 132">${stone(true, 9)}</svg>`;
 
 function spill(fitted: number) {
-  // At three the remaining opening is on the right. With five the
-  // middle stone is centred, so keep the jet just beside it.
-  const x = fitted === 3 ? 441 : fitted === 5 ? 425 : 365;
+  // The third stone leaves an opening on the right.
+  const x = fitted === 3 ? 441 : 365;
   const spurt = fitted >= 3;
   return `<g class="${spurt ? "spurt" : "leak"}" transform="translate(${x} 405)">
     <ellipse cy="106" rx="110" ry="29" fill="#b6fffc" opacity=".3" />
@@ -173,25 +175,62 @@ function spill(fitted: number) {
   </g>`;
 }
 
-export function stoneRim(fitted: number, tilted: boolean, sealed: boolean) {
-  const stones = Array.from({ length: 6 + fitted }, (_, i) => {
-    // Positive SVG angles run down the screen. Work from the two ends
-    // towards the middle, keeping every overfilled stone countable.
-    const slots = Math.max(4, fitted);
-    const edge = slots === 4 ? 36 : 32;
-    const step = (180 - 2 * edge) / (slots - 1);
-    const inset = edge + Math.floor((i - 6) / 2) * step;
-    const angle = i < 6 ? -i * 36 : i % 2 ? inset : 180 - inset;
-    const scale = i < 6 || sealed ? 1 : Math.min(0.96, 4 / slots);
-    const a = (angle * Math.PI) / 180;
-    const x = 365 + 248 * Math.cos(a),
-      y = 236 + 164 * Math.sin(a);
+// The six original stones stay still. Slot numbers run from the two
+// ends into the middle, so the gap narrows as the stones go in.
+function rimSlot(i: number) {
+  const angle = i < 6 ? -i * 36 : [144, 36, 108, 72][i - 6];
+  const a = (angle * Math.PI) / 180;
+  return {
+    x: 365 + 248 * Math.cos(a),
+    y: 236 + 164 * Math.sin(a),
+    rotate: `scale(1 0.72) rotate(${angle + 90})`,
+  };
+}
+
+function practiceRim(r: Reeds) {
+  const b = r.board!;
+  const play = stonePlay(b);
+  const showing = r.phase === "stones";
+  const returning = !!r.miss;
+  const active = !showing && !returning && canPlace(b);
+  const spots = b.level === "M1" || b.help.length > 0;
+  const pieces = [0, 1, 2, 3].map(i => {
+    const { x, y, rotate } = rimSlot(i + 6);
+    const occupied = b.placed.includes(i);
+    const still = showing || returning ? play.keep.includes(i) : occupied;
+    const order = play.add.indexOf(i);
+    const rock = `<g transform="${rotate}">${stone(true, i + 6)}</g>`;
+    const drift = `--dx:${26 - x}px;--dy:${394 - y}px`;
+    const mark = spots && !still
+      ? `<ellipse class="poolGap${b.help.length ? " lit" : ""}" rx="60" ry="41" />`
+      : "";
+    const undo = active && still
+      ? `<foreignObject x="-58" y="-44" width="116" height="88"><button xmlns="http://www.w3.org/1999/xhtml" class="undoStone" aria-label="Take this stone out" data-act="brook:undo${i}"></button></foreignObject>`
+      : "";
+    const back = showing && occupied && !still
+      ? `<g class="stoneBack" style="${drift};--at:0ms">${rock}</g>` : "";
+    const moving = order >= 0 && (showing || returning)
+      ? `<g class="${returning ? "stoneBack" : "stoneIn"}" style="${drift};--at:${returning ? 1260 : play.first + order * play.pace}ms">${rock}</g>` : "";
+    if (!mark && !still && !back && !moving) return "";
+    return `<g transform="translate(${x} ${y})">${mark}${back}${moving}${still ? rock : ""}${undo}</g>`;
+  }).join("");
+  const extra = play.overflow && (showing || returning)
+    ? `<g transform="translate(365 430)"><g class="${returning ? "stoneExtra" : "stoneBounce"}" style="--at:${play.first + 4 * play.pace}ms">
+      <g transform="scale(.88 .67)">${stone(true, 10)}</g></g></g>` : "";
+  return pieces + extra;
+}
+
+export function stoneRim(fitted: number, tilted: boolean, sealed: boolean, r?: Reeds) {
+  const board = r?.board && !sealed;
+  const stones = Array.from({ length: 6 + (board ? 0 : Math.min(4, fitted)) }, (_, i) => {
+    const { x, y, rotate } = rimSlot(i);
     return {
       y,
-      art: `<g transform="translate(${x} ${y}) scale(${scale} ${0.72 * scale}) rotate(${angle + 90})"><g class="${i === 5 + fitted && fitted ? "setStone" : ""}">${stone(i >= 6, i)}</g></g>`,
+      art: `<g transform="translate(${x} ${y}) ${rotate}">${stone(i >= 6, i)}</g>`,
     };
   }).sort((a, b) => a.y - b.y);
-  return `<svg aria-hidden="true" class="stoneRim ${tilted ? "level" : "tipped"}" viewBox="0 0 730 558">
+  const leak = r?.miss ? Math.min(4, Number(r.board!.digits)) : fitted;
+  return `<svg ${board ? "" : 'aria-hidden="true"'} class="stoneRim ${tilted ? "level" : "tipped"}" viewBox="0 0 730 558">
     <ellipse cx="365" cy="251" rx="301" ry="199" fill="#002937" opacity=".58"/>
     <ellipse cx="365" cy="236" rx="258" ry="169" fill="url(#cr-reflection)" opacity="${sealed ? 0.86 : 0.62}"/>
     <g fill="none" stroke="#b8fff4" opacity=".54" stroke-width="3">
@@ -199,8 +238,9 @@ export function stoneRim(fitted: number, tilted: boolean, sealed: boolean) {
       <ellipse cx="365" cy="235" rx="183" ry="109" stroke-dasharray="17 40 55 10"/>
       <path d="M251 173q16 9 32 0t34 0m55 96q33 10 50 0m19 -88q18 7 26 0"/>
     </g>
-    ${sealed ? "" : spill(fitted)}
+    ${sealed ? "" : spill(leak)}
     ${stones.map((s) => s.art).join("")}
+    ${board ? practiceRim(r) : ""}
   </svg>`;
 }
 

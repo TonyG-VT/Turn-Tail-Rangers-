@@ -829,13 +829,13 @@
   white-space: nowrap;
   padding: 0.28em 0.75em;
 }
-.reeds:is([data-phase="pool"], [data-phase="fixed"]) .boards,
+.reeds:is([data-phase="pool"], [data-phase="stones"], [data-phase="fixed"]) .boards,
 .homeView .boards {
   width: 44%;
   bottom: 4%;
   height: 40%;
 }
-.reeds:is([data-phase="pool"], [data-phase="fixed"]) .walkers,
+.reeds:is([data-phase="pool"], [data-phase="stones"], [data-phase="fixed"]) .walkers,
 .homeView .walkers {
   left: 42%;
 }
@@ -849,15 +849,6 @@
 .countStone {
   text-align: center;
 }
-.looseStones {
-  display: grid;
-  grid-template-columns: repeat(3, 1.45em);
-  min-height: 2.35em;
-}
-.fitStone svg {
-  width: 1.45em;
-  height: 1.17em;
-}
 .waterThread {
   stroke-dasharray: 18 12 40 10;
   animation: runoff 0.74s linear infinite;
@@ -870,11 +861,6 @@
 }
 .spoutDrop {
   animation-name: spout;
-}
-.setStone {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: fit 0.36s ease-out;
 }
 @keyframes fit {
   from {
@@ -1241,16 +1227,8 @@
     grid-column: 4;
     grid-row: 2;
   }
-  .brookActions:has(.fitStone) {
-    display: grid;
-    grid-template-columns: auto auto auto;
-    width: 94vw;
-  }
   .pageTools {
     flex-wrap: wrap;
-  }
-  .brookActions .fitStone {
-    min-width: 12em;
   }
   .brookActions .escape,
   .brookActions [data-act="brook:go"] {
@@ -1268,7 +1246,7 @@
   .poolGroup .resident {
     top: -1%;
   }
-  .reeds:is([data-phase="pool"], [data-phase="fixed"]) .boards,
+  .reeds:is([data-phase="pool"], [data-phase="stones"], [data-phase="fixed"]) .boards,
   .homeView .boards {
     width: 64%;
     left: -24%;
@@ -1345,15 +1323,6 @@
   .brookMove img {
     display: none;
   }
-  .brookActions .fitStone {
-    min-width: 0;
-  }
-  .brookActions:has(.fitStone) {
-    font-size: 0.9em;
-  }
-  .looseStones {
-    grid-template-columns: repeat(3, 1.2em);
-  }
   .brookHealth > span {
     flex-direction: column;
     gap: 0;
@@ -1408,6 +1377,7 @@ body.still .jumpOut .boards {
     [data-phase="roll"],
     [data-phase="reply"],
     [data-phase="pool"],
+    [data-phase="stones"],
     [data-phase="fixed"],
     [data-phase="book"],
     [data-phase="call"],
@@ -1607,7 +1577,7 @@ body.still .jumpOut .boards {
   .reeds:is([data-phase="fight"], [data-phase="roll"], [data-phase="reply"]) .brookStage {
     bottom: 33%;
   }
-  .reeds:is([data-phase="pool"], [data-phase="fixed"]) .brookStage {
+  .reeds:is([data-phase="pool"], [data-phase="stones"], [data-phase="fixed"]) .brookStage {
     bottom: 26%;
   }
   .reeds .foeLabel {

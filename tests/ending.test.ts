@@ -19,7 +19,7 @@ import { effects, trainVolume } from "../src/endingPlayer";
 import { createExpedition, stops } from "../src/expedition";
 import { Interface } from "../src/interface";
 import { load, save } from "../src/saves";
-import { board, story } from "../src/screens";
+import { board, report, story } from "../src/screens";
 import { preferences, sound } from "../src/sound";
 import lines from "../src/lines.json";
 import type { Millbrook } from "../src/main";
@@ -1182,12 +1182,15 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         expect(r.reeds!.spot).toBe(spot);
         expect(r.crossed).toBeFalsy();
         if (choice !== "high") {
-          tap("tilt", "stone", "stone", "stone");
-          expect(g.line).toBe("poolSpurt");
-          tap("stone");
+          tap("tilt");
+          finish();
+          tap("digit4");
           expect(r.reeds!.mark).toBeUndefined();
           tap("check");
+          expect(phase()).toBe("stones");
+          finish();
           expect(g.line).toBe("poolFixed");
+          expect(r.lastAlone).toBe(true);
           finish();
           if (choice === "run") {
             expect(phase()).toBe("pins");
@@ -1653,8 +1656,10 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   tap("tilt");
   expect(g.j.creekCue).toBe("poolFit");
   tick(3200);
-  expect(g.j.creekCue).toBe("poolMore");
-  tap("stone", "stone", "stone", "stone", "check");
+  expect(g.j.creekCue).toBe("poolMore2");
+  expect(g.j.waitingForQuestion).toBe(false);
+  tap("digit4", "check");
+  tick(4000);
   expect(g.j.creekCue).toBe("poolFixed");
   tick(3500);
   expect(g.j.creekCue).toBe("reedPins");
@@ -1674,6 +1679,50 @@ it("holds creek prompts through speech and starts the full heal on the stream be
   tick(100);
   expect(g.j.creekCue).toBe("poolDive");
 });
+
+it.each([
+  ["skip", true, true],
+  ["skip", false, false],
+  ["help", true, false],
+  ["miss", true, false],
+  ["alone", false, true],
+] as const)(
+  "keeps lastAlone across a reload at the pool (%s, Gate %s, result %s)",
+  (way, gate, result) => {
+    const g = plaza();
+    g.j.initialized = true;
+    g.j.run.lastAlone = gate;
+    g.j.creek();
+    const tick = () => g.j.tickOuting(4000);
+    const tap = (...actions: string[]) =>
+      actions.forEach((a) => g.act("brook:" + a));
+    tap("high");
+    tick();
+    if (way !== "skip") {
+      tap("tilt");
+      tick();
+      expect(g.j.run.reeds?.board?.level).toBe(gate ? "M2" : "M1");
+      if (way === "help") tap("help");
+      if (way === "miss") tap("digit3", "check");
+      if (way === "alone") tap("stone", "undo0", "digit4", "check");
+      tick();
+      if (way === "alone") tick();
+    }
+    g.j.restore("home");
+    tap("wheel");
+    expect(g.j.run.reeds?.phase).toBe("wheel");
+    expect(g.j.run.lastAlone).toBe(result);
+    const page = report(g);
+    if (way === "skip") expect(page).not.toContain("Willow Creek ·");
+    if (way === "alone")
+      expect(page).toContain("Willow Creek · 6 + 4 = 10 · Solved independently");
+    if (way === "miss") {
+      expect(page).toContain("Willow Creek · 6 + ? = 10 · In progress");
+      expect(page).toContain("M2 · Answers (1) 3");
+    }
+    if (way === "help") expect(page).toContain("Hints (1) " + lines.poolSpots);
+  },
+);
 
 it.each(["mirror", "spring"] as const)(
   "keeps the crossing visible until the mill replaces the village on the %s route",

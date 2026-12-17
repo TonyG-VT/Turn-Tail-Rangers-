@@ -1,3 +1,11 @@
+import {
+  finishStones,
+  openPool,
+  poolAction,
+  retryPool,
+  stonePlay,
+  type PoolBoard,
+} from "./pool";
 import type { Line } from "./sound";
 import { turn as seededTurn } from "./numberTrails";
 import {
@@ -22,6 +30,7 @@ export type Phase =
   | "reply"
   | "pins"
   | "pool"
+  | "stones"
   | "fixed"
   | "call"
   | "book"
@@ -46,6 +55,7 @@ export type Reeds = {
   pins?: "fight" | "repair";
   tilted?: boolean;
   fitted: number;
+  board?: PoolBoard;
   triedStones?: boolean;
   miss?: "short" | "over";
   mark?: Friend;
@@ -67,7 +77,6 @@ export function enterReeds(seed: number): Reeds {
   };
 }
 
-export const looseStones = 6;
 export const pool = (r: Reeds) => ({
   total: 6 + r.fitted,
   spurting: !r.mark && r.fitted >= 3,
@@ -82,7 +91,7 @@ const linkedPrompts: Partial<Record<Line, Line>> = {
   reedLunge: "reedRun",
   reedPins: "pinShell",
   poolTilt: "poolTip",
-  poolFit: "poolMore",
+  poolFit: "poolMore2",
 };
 export const followLine = (cue: Line) => linkedPrompts[cue];
 export const splashBeat = 0.39;
@@ -121,11 +130,10 @@ export function creekLine(r: Reeds, progress = 0) {
       if (r.invited) return r.phase === "book" ? "poolDive" : undefined;
       if (pool(r).sealed) return "poolInvite";
       if (r.phase === "book") return;
-      if (r.miss) return r.miss === "short" ? "poolShort" : "poolOver";
       if (!r.tilted) return "poolTilt";
-      if (r.fitted === 3) return "poolSpurt";
-      if (!r.fitted && !r.triedStones) return "poolFit";
-      return;
+      return r.board?.prompt;
+    case "stones":
+      return r.board?.prompt;
     case "wheel":
       return "reedWheel";
   }
@@ -135,6 +143,10 @@ export function creekLine(r: Reeds, progress = 0) {
 // mid-action contains its settled result, so reloading can't spend it twice.
 export function duration(r: Reeds) {
   switch (r.phase) {
+    case "pool":
+      return r.miss ? 1800 : 0;
+    case "stones":
+      return stonePlay(r.board!).end;
     case "fixed":
       return 3300;
     case "call":
@@ -159,6 +171,8 @@ export function duration(r: Reeds) {
 }
 
 export function arrive(r: Reeds, friend: Friend): Reeds {
+  if (r.phase === "stones") return finishStones(r, friend);
+  if (r.phase === "pool" && r.miss) return retryPool(r);
   if (r.phase === "call") return { ...r, phase: "book" };
   if (r.phase === "fixed")
     return { ...r, phase: r.pins === "repair" ? "pins" : "pool" };
@@ -255,7 +269,12 @@ function turn(r: Reeds, action: string, seed: number, forcedRoll?: number): Reed
   return r;
 }
 
-export function atCreek(r: Reeds, action: string, friend: Friend, seed = 0, forcedRoll?: number): Reeds {
+export function atCreek(
+  r: Reeds,
+  action: string,
+  friend: Friend,
+  options: { seed?: number; forcedRoll?: number; lastAlone?: boolean } = {},
+): Reeds {
   switch (r.phase) {
     case "fork":
       if (action === "reveal") return { ...r, revealed: !r.revealed };
@@ -263,40 +282,17 @@ export function atCreek(r: Reeds, action: string, friend: Friend, seed = 0, forc
         return { ...r, phase: "walk", high: action === "high" };
       break;
     case "fight":
-      return turn(r, action, seed, forcedRoll);
+      return turn(r, action, options.seed ?? 0, options.forcedRoll);
     case "pins":
       if (r.pins && action === "wear" && r.worn !== "shell")
         return { ...r, worn: "shell" };
       if (action === "pool") return { ...r, phase: "pool" };
       break;
     case "pool":
-      if (action === "tilt" && !r.tilted) return { ...r, tilted: true };
-      if (r.tilted && !pool(r).sealed) {
-        if (action === "stone" && r.fitted < looseStones)
-          return {
-            ...r,
-            fitted: r.fitted + 1,
-            triedStones: true,
-            miss: undefined,
-          };
-        if (action === "undo" && r.fitted)
-          return {
-            ...r,
-            fitted: r.fitted - 1,
-            triedStones: true,
-            miss: undefined,
-          };
-        if (action === "check") {
-          const { total } = pool(r);
-          if (total !== 10)
-            return { ...r, miss: total < 10 ? "short" : "over" };
-          return {
-            ...r,
-            mark: friend,
-            pins: r.pins ?? "repair",
-            phase: "fixed",
-          };
-        }
+      if (action === "tilt" && !r.tilted) return openPool(r, options.lastAlone);
+      if (r.board && !r.mark) {
+        const next = poolAction(r, action);
+        if (next !== r) return next;
       }
       if (action === "rematch" && !r.mark && r.fight?.outcome !== "won")
         return {

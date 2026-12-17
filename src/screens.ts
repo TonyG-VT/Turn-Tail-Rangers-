@@ -1,5 +1,6 @@
 import { club, creek } from "./outing";
 import type { Millbrook } from "./main";
+import type { PoolBoard } from "./pool";
 import { slotNames, type Slot } from "./journey";
 import {
   lesson,
@@ -333,6 +334,15 @@ function groupedReport(e: Evidence) {
     credit
   );
 }
+function poolReport(board?: PoolBoard) {
+  if (!board) return "";
+  const status = board.solved
+    ? board.alone ? "Solved independently" : "Solved after help or another try"
+    : "In progress";
+  return `<details><summary>Willow Creek · 6 + ${board.solved ? "4" : "?"} = 10 · ${status}</summary>
+    <p>${board.level} · Answers (${board.answers.length}) ${board.answers.map(Number).join(" → ")}</p>
+    <p>Hints (${board.help.length}) ${board.help.map((id) => lines[id]).join(" ")}</p></details>`;
+}
 export function report(g: Millbrook) {
   const j = g.j,
     r = j.reportRun,
@@ -351,6 +361,7 @@ export function report(g: Millbrook) {
   return `<div class="report">
  <b class="crumb">${slotNames[j.slot]} · Grade 1 · ${j.slot === "sample" ? "SIMULATED PRIOR HISTORY" : j.slot === "preview" ? "PREVIEW ONLY" : "Millbrook Valley"}</b>
  ${j.title ? g.trail.reportOverview(r).html : ""}
+ ${poolReport(r.reeds?.board)}
  <h3>${skill.name}</h3><div class="statsRow">${[
    [n + "/3", "Completed"],
    [rate, "First try"],

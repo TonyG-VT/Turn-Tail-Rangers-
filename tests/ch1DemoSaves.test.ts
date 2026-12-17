@@ -246,11 +246,16 @@ it("resumes a failed roll and its free hit once, ignoring preview overrides on h
   expect(g.j.run.reeds?.phase).toBe("pool");
 });
 
-it("B6b creek fix keeps four stones pending Check", async () => {
+it("B6b keeps the four practice stones but needs a typed answer", async () => {
   const { g } = await resume("B6b");
   expect(g.j.run.reeds).toMatchObject({ phase: "pool", fitted: 4 });
-  expect(pool(g.j.run.reeds!).sealed).toBe(false);
   g.act("brook:check");
+  expect(pool(g.j.run.reeds!).sealed).toBe(false);
+  expect(g.j.run.reeds?.phase).toBe("pool");
+  g.act("brook:digit4");
+  g.act("brook:check");
+  expect(g.j.run.reeds?.phase).toBe("stones");
+  g.j.tickOuting(4000);
   expect(g.j.run.reeds).toMatchObject({ phase: "fixed", mark: "turtle" });
 });
 

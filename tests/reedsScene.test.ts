@@ -30,32 +30,37 @@ function scene(r: Reeds, t = 0, starter: Friend = "turtle") {
   return reedsScene({ starter, skin: 0 } as Run, r, "", creekLine(r, t));
 }
 
-it("keeps six loose candidates and a question through every unsubmitted answer", () => {
+it("hides countable hints until Help on M2 and waits for a typed answer", () => {
   const tilted = play(fork, "high", "arrive", "tilt");
-  for (let n = 0; n <= 6; n++) {
-    const state = play(tilted, ...Array(n).fill("stone"));
-    const page = scene(state);
-    expect(page).toContain("6 + ? = 10");
-    expect(page).not.toMatch(/6 \+ \d|6 \/ 10|6 \+ 4 = 10|four more stones/);
-    expect(page.match(/viewBox="-82 -62 164 132"/g) ?? []).toHaveLength(6 - n);
-    expect(page).toContain("waterThread");
-    const checked = scene(play(state, "check"));
-    if (n === 4) {
-      expect(checked).toContain("6 + 4 = 10 ✓");
-      expect(checked).not.toContain("waterThread");
-    } else {
-      expect(checked).toContain("6 + ? = 10");
-      const cue = n < 4 ? "poolShort" : "poolOver";
-      expect(checked).toContain(`data-cue="${cue}"`);
-      expect(checked).toContain(
-        n < 4 ? "Try adding more stones." : "Tap Undo until you have ten.",
-      );
-      expect(checked).not.toContain("Take one out.");
-      expect(checked).toContain(n < 4 ? "stoneRim level" : "stoneRim tipped");
-    }
-  }
+  const page = scene(tilted);
+  expect(page).toContain("6 + ? = 10");
+  expect(page).toContain("stoneHeap");
+  expect(page).not.toMatch(/poolGap|stoneTray|brook:stone|6 \+ 4/);
+  expect(page).toMatch(/brook:check"[^>]*disabled/);
+  expect(scene(play(tilted, "help")).match(/class="poolGap lit"/g)).toHaveLength(4);
+  const placing = play(tilted, "help", "help", "stone");
+  expect(scene(placing)).toContain('data-act="brook:undo0"');
+  expect(scene(placing)).toContain('data-act="brook:stone"');
+  const attempt = play(placing, "digit4");
+  expect(scene(attempt)).toContain("6 + 4 = 10");
+  expect(scene(attempt)).toContain("waterThread");
+  const fixed = scene(play(attempt, "check", "arrive"));
+  expect(fixed).toContain("6 + 4 = 10 ✓");
+  expect(fixed).not.toContain("waterThread");
 });
-it("places all six candidates on the lower rim and seats four without moving them", () => {
+
+it("shows five loose stones with four gaps on M1 and one bounce on overflow", () => {
+  const r = atCreek(play(fork, "high", "arrive"), "tilt", "turtle", { lastAlone: false });
+  const page = scene(r);
+  expect(page.match(/class="poolGap"/g)).toHaveLength(4);
+  expect(page.match(/viewBox="-82 -62 164 132"/g)).toHaveLength(5);
+  expect(page).toContain("Outside");
+  expect(page).toContain("brook:stone");
+  const overflow = scene(play(r, "digit9", "digit9", "check"));
+  expect(overflow.match(/class="stoneBounce"/g)).toHaveLength(1);
+  expect(overflow.match(/class="stoneIn"/g)).toHaveLength(4);
+});
+it("fits four on the lower rim and seats them without moving them", () => {
   const positions = (n: number, sealed = false) =>
     Array.from(
       stoneRim(n, true, sealed).matchAll(
@@ -63,7 +68,7 @@ it("places all six candidates on the lower rim and seats four without moving the
       ),
       ([, x, y]) => [Number(x), Number(y)],
     );
-  for (let n = 1; n <= 6; n++) {
+  for (let n = 1; n <= 4; n++) {
     const stones = positions(n);
     expect(stones).toHaveLength(n + 6);
     expect(stones.filter(([, y]) => y > 310)).toHaveLength(n);
@@ -92,7 +97,7 @@ it.each(["fight", "repair"] as const)(
 );
 
 it("puts the six dotted faces on the die and hides actions until it lands", () => {
-  const roll = atCreek(decision, "run", "turtle", 8, 3);
+  const roll = atCreek(decision, "run", "turtle", { forcedRoll: 3 });
   expect(scene(roll)).toContain('class="creekDie" data-face="3"');
   expect(scene(roll)).not.toContain('data-act="brook:');
   expect(scene(roll, 1)).toContain("They caught you!");

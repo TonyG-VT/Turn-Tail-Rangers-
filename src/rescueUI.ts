@@ -197,8 +197,8 @@ export function rampUI(
   settings: string,
 ) {
   const r = g.j.run,
-    f = g.fight,
-    m = g.rescueMotion;
+    m = g.rescueMotion,
+    f = m?.hud ?? g.fight;
   const marks = rescueMarks(r, g.jacket);
   const badge = (key: string, value: string) =>
     `<span>${pic(key)}${value}</span>`;
@@ -223,7 +223,10 @@ export function rampUI(
           : m.beat === "power"
             ? "The wheel's turning"
             : m.title;
-    inner = `<div class="ramAction">${label ? `<strong>${label}</strong>` : ""}${m.detail ? `<b>${m.detail}</b>` : ""}</div>`;
+    const caption = m.caption
+      ? `<div class="ramCue">${voice}<strong>${lines[m.caption]}</strong></div>`
+      : "";
+    inner = `<div class="ramAction">${caption}${label ? `<strong>${label}</strong>` : ""}${m.detail ? `<b>${m.detail}</b>` : ""}</div>`;
   }
   return `<div class="rescueScene">
     <canvas aria-hidden="true"></canvas>

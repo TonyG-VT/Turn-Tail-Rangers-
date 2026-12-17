@@ -89,6 +89,12 @@
     inset 0 0 0 3px #80ffe8,
     0 3px #723f22;
 }
+.gate-plans.pointGuard [data-act="guard"] {
+  outline: 4px solid #fff9c3;
+  outline-offset: 1px;
+  background: linear-gradient(#006a60, #06363b);
+  box-shadow: inset 0 0 0 3px #ffdc62, 0 0 20px 7px #ffa100;
+}
 .gate-intent.rush ~ .gate-plans [data-act="guard"] {
   box-shadow:
     inset 0 0 0 4px #fff49c,

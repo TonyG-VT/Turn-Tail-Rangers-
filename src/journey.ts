@@ -337,6 +337,7 @@ export class Journey {
         data.line = "brack";
       }
       if (data.line === "wood") data.line = "follow";
+      if (run.page === "meet" && data.line === "follow") data.line = "homeGoal";
       if (data.mode === "plan" && data.hero === "guard") {
         data.hero = data.buddy = undefined;
         // Brack's prompt already accounts for the bell and the next charge.
@@ -589,6 +590,10 @@ export class Journey {
       step === 0
         ? learn.gateRefill(move as Route, r.session, r.seed)
         : learn.rescueTask(step, move, r.session, r.seed);
+    // Filling ten starts a fresh counting step at both the lift and
+    // the bell. Keep the heard flag through undo, retries and Continue.
+    if (r.task.digits !== undefined)
+      r.heard = r.heard.filter((id) => id !== "retryTotal");
     // The optional warm-up uses the same question without the glove.
     // Let the player hear it once on the Gate board too.
     if (r.task.makeTen && r.warm.length)
@@ -1350,13 +1355,18 @@ export class Journey {
           });
         return true;
       case "nickname":
-        if (r.page !== "meet" || !["Crumb", "Biscuit", "Scout"].includes(value))
+        if (
+          r.page !== "meet" ||
+          !["crumbTeam", "homeGoal"].includes(g.line) ||
+          !["Crumb", "Biscuit", "Scout"].includes(value)
+        )
           return true;
         r.name = value;
-        this.page("meet", "homeGoal");
+        g.ui.render();
+        this.save();
         return true;
       case "toBridge":
-        this.goBridge();
+        if (r.page === "meet" && g.line === "homeGoal") this.goBridge();
         return true;
       case "face":
         this.boss();

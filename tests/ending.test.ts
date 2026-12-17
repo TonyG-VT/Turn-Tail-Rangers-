@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { rescueMarks } from "../src/rescue";
+import { rampUI } from "../src/rescueUI";
 import { aimBrack, flip, resolve, start } from "../src/battle";
 import {
   arrival,
@@ -87,6 +88,11 @@ beforeAll(async () => {
   );
   vi.stubGlobal("document", {
     hidden: false,
+    createElementNS: () => ({
+      setAttribute() {},
+      appendChild() {},
+      outerHTML: "<svg/>",
+    }),
     querySelector: (selector: string) =>
       selector === "#float .voice" || selector === "#ui .voice" ? {} : null,
   });
@@ -102,7 +108,12 @@ function game() {
   };
   const spoken: string[] = [];
   Object.assign(g, {
-    trail: { start: vi.fn(), restore: vi.fn() },
+    trail: {
+      stationReady: vi.fn(() => true),
+      tick: vi.fn(),
+      start: vi.fn(),
+      restore: vi.fn(),
+    },
     ui: {
       fade: vi.fn(),
       toast: vi.fn(),
@@ -631,7 +642,8 @@ function plaza() {
     pad: prop,
     objects: { reflect: {}, boost: {} },
     animate(_ms: number, tick: (t: number) => void, end: () => void) {
-      g.mode = "busy";
+      if (g.rescueMotion?.caption) g.show("busy", g.rescueMotion.caption);
+      else g.mode = "busy";
       tick(1);
       end();
     },
@@ -726,6 +738,7 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       g.j.page("ranger");
       g.act("skin:0");
       g.act("starter:" + starter);
+      expect(story(g, "")).toContain(lines[starter]);
       g.act("startTeam");
       expect(g.j.active).toBe(starter);
       expect(g.line).toBe("start");
@@ -770,6 +783,12 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       expect(g.charm).toBe(false);
       expect(g.fight.hp).toBe(7);
       expect(g.mode).toBe("choose");
+      expect(g.charmResult).toBe(true);
+      g.act(route);
+      expect(g.mode).toBe("choose");
+      g.timeNow += 2650;
+      g.syncCharm();
+      expect(g.charmResult).toBe(false);
       g.act(route);
       const t = g.j.run.task!;
       expect(t.pair).toEqual([7, 4]);
@@ -856,6 +875,9 @@ it.each([
       for (let i = 0; i < 3; i++) g.act("spark:" + i);
       g.act("check");
       expect(g.line).toBe("mirrorLock");
+      const controls = Interface.prototype.gatePlans.call({ g } as Interface);
+      expect(controls).toContain("pointGuard");
+      expect(controls).toContain("Bounce the beetle into the lock.");
       // Allow the normal camera to settle. Reduced motion moves in one frame.
       for (let i = 0; i < (motion ? 120 : 1); i++) g.cameraFrame(16);
       // World bounds include the shackle and its dark outline, not just the body.
@@ -1215,6 +1237,10 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         const marks = choice === "high" ? 5 : 6;
         expect(rescueMarks(r, g.jacket)).toEqual({ starter: marks, pup: 0 });
         expect(g.line).toBe("meet");
+        expect(story(g, "")).not.toMatch(/nickname:|toBridge|joined/);
+        act("nickname:Biscuit", "toBridge");
+        expect(r.name).toBe("Crumb");
+        expect(r.page).toBe("meet");
         preferences.effects = true;
         vi.mocked(sound.momBark).mockClear();
         g.advanceCue();
@@ -1222,10 +1248,16 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
         expect(sound.momBark).toHaveBeenCalledOnce();
         g.advanceCue();
         expect(g.line).toBe("momBark");
+        expect(story(g, "")).not.toMatch(/nickname:|toBridge/);
         g.advanceCue();
         expect(g.line).toBe("crumbTeam");
-        act("nickname:Scout");
+        expect(story(g, "")).toContain("nickname:Scout");
+        expect(story(g, "")).not.toContain("toBridge");
+        act("nickname:Scout", "toBridge");
+        expect(g.line).toBe("crumbTeam");
+        g.advanceCue();
         expect(g.line).toBe("homeGoal");
+        expect(story(g, "")).toContain("toBridge");
         act("toBridge");
         expect(g.line).toBe("rampGoal");
         g.advanceCue();
@@ -1467,6 +1499,11 @@ it("counts the two independent frame strategies in the combined report without d
     "check",
     "releasePower",
     "pullHandle",
+  ])
+    g.act(id);
+  for (let step = 0; step < 4 && g.line !== "homeGoal"; step++) g.advanceCue();
+  expect(g.line).toBe("homeGoal");
+  for (const id of [
     "toBridge",
     "face",
     "target:boss",
@@ -1700,8 +1737,9 @@ it.each([
     const g = plaza();
     g.j.initialized = true;
     g.j.run.recruit = true;
-    g.j.page("meet");
+    g.j.page("meet", "crumbTeam");
     g.act("nickname:" + nickname);
+    g.advanceCue();
     g.act("toBridge");
     g.act("face");
     const pounce = ["target:boss", "strike", "flame", "go"];
@@ -1743,7 +1781,52 @@ it.each([
   },
 );
 
-it("shows earned hearts only on impact and gives the scrape no damage number", () => {
+it("reveals both hits on contact and carries a single bell line into the choice", () => {
+  const { g } = game();
+  g.j.run.recruit = true;
+  g.j.boss();
+  const voice = vi.mocked(sound.readAloud).mockClear();
+  const fx = vi.mocked(sound.fx).mockClear();
+  const frame = (u: number) => {
+    g.active!.tick(u);
+    return rampUI(g, "", "", "");
+  };
+  const finish = () => {
+    const action = g.active!;
+    action.tick(1);
+    g.active = undefined;
+    action.end();
+  };
+  for (const id of ["target:boss", "strike", "flame", "go"]) g.act(id);
+  const leap = frame(0.47);
+  expect(leap).toContain("Pounce!");
+  expect(leap).toContain("♥ 24 / 24");
+  expect(leap).not.toMatch(/lost|bell's down/);
+  const hit = frame(0.48);
+  expect(hit).toContain("♥ 22 / 24");
+  expect(hit).toContain("Brack lost 2 ♥");
+  expect(hit).not.toContain("bell's down");
+  expect(voice).not.toHaveBeenCalled();
+  finish();
+  const approach = frame(0.51);
+  expect(approach).toContain(lines.bellSpill);
+  expect(approach).toContain("♥ 10 / 10");
+  expect(approach).not.toContain("Brack hit you");
+  expect(fx).not.toHaveBeenCalledWith("hurt");
+  const reply = frame(0.52);
+  expect(reply).toContain("♥ 8 / 10");
+  expect(reply).toContain("Brack hit you. You lost 2 ♥");
+  expect(fx).toHaveBeenCalledWith("hurt");
+  finish();
+  expect(g.mode).toBe("choose");
+  expect(rampUI(g, "", "", "")).toContain(lines.bellSpill);
+  expect(voice.mock.calls.map(([id]) => id)).toEqual(["bellSpill"]);
+  g.power("spring", 2);
+  expect(frame(0.74)).toContain("♥ 22 / 24");
+  expect(frame(0.75)).toContain("♥ 20 / 24");
+});
+
+it("keeps the same damage totals and gives the scrape no damage number", () => {
   const g = plaza();
   g.j.run.recruit = true;
   g.j.boss();
@@ -1771,7 +1854,7 @@ it("shows earned hearts only on impact and gives the scrape no damage number", (
   expect(
     beat.mock.calls.map(([key, , , , extra]) => [key, extra?.detail]),
   ).toEqual([
-    ["pounce", "The bell's down! Brack lost 2 ♥"],
+    ["pounce", "Brack lost 2 ♥"],
     ["reply", "Brack hit you. You lost 2 ♥"],
     ["refill", "Your extra sparks hit Brack. He lost 2 ♥"],
     ["pair", "You hit Brack. He lost 5 ♥"],
@@ -1825,4 +1908,20 @@ it("separates a Snack from the friend's hit on the result banner", () => {
     title: "Snack",
     detail: "You got 2 ♥ back\nBrack lost 1 ♥",
   });
+});
+
+it("reads the total once at the lift and once at the bell, even after undo", () => {
+  const g = plaza();
+  vi.mocked(sound.readAloud).mockClear();
+  g.j.ask(1, "lift");
+  for (const action of ["spark:0", "spark:1", "back:1", "spark:1"])
+    g.act(action);
+  expect(g.line).toBe("retryTotal");
+  g.j.ask(2, "spring");
+  for (const action of ["spark:0", "spark:1", "spark:2", "back:2", "spark:2"])
+    g.act(action);
+  expect(g.line).toBe("retryTotal");
+  expect(
+    vi.mocked(sound.readAloud).mock.calls.filter(([id]) => id === "retryTotal"),
+  ).toHaveLength(2);
 });

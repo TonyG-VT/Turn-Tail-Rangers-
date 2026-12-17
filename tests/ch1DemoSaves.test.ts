@@ -68,7 +68,12 @@ async function resume(build: keyof typeof checkpoints) {
     querySelector: (selector: string) => (selector === "canvas" ? canvas : {}),
   } as unknown as HTMLElement;
   Object.assign(g, {
-    trail: { start: vi.fn(), s: { review: [], reviewAt: [] } },
+    trail: {
+      stationReady: vi.fn(() => true),
+      tick: vi.fn(),
+      start: vi.fn(),
+      s: { review: [], reviewAt: [] },
+    },
     ui: {
       fade: vi.fn(),
       announce: vi.fn(),
@@ -179,7 +184,12 @@ it("B4c ending fix resumes the departing train and opens Eastbank", async () => 
   expect(g.ending?.way.beat).toBe("trainOut");
   expect(canvas.dataset.shot).toBe("train");
   vi.spyOn(performance, "now").mockReturnValue(performance.now() + 8000);
+  vi.mocked(g.trail.stationReady).mockReturnValueOnce(false);
   g.update(performance.now(), 16);
+  expect(g.trail.start).not.toHaveBeenCalled();
+  expect(g.ending).toBeDefined();
+  g.update(performance.now(), 16);
+  expect(g.trail.tick).toHaveBeenCalledExactlyOnceWith(0);
   expect(g.trail.start).toHaveBeenCalledWith("east");
   expect(g.j.run).toMatchObject({ page: "home", done: true });
 });

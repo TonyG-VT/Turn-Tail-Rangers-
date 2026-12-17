@@ -20,6 +20,7 @@ const followUp: Partial<Record<Line, Line>> = {
   liftIn: "liftSparks",
   meet: "momBark",
   momBark: "crumbTeam",
+  crumbTeam: "homeGoal",
   rampGoal: "brack",
   bell: "bellPounce",
   bellSpill: "chooseBoss",

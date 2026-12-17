@@ -555,7 +555,7 @@ export class Interface {
             : g.line;
     const guard =
       f.route === "mirror"
-        ? "At the lock"
+        ? "Bounce the beetle into the lock."
         : rush
           ? "Send 1 back"
           : "Block " + intent(f);
@@ -564,7 +564,7 @@ export class Interface {
       : `${rush ? "Rush" : "Hit"} → You · ${intent(f)}${hit.absorb ? " − " + hit.absorb + " shield" : ""} · −${hit.hurt} ♥`;
     return `<svg class="gate-arrows" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="1. Strike, then 2. ${move}">${arrows}</svg>
       <div class="gate-intent ${rush ? "rush" : ""}">${icon("AlertTriangle", 22)} ${reply}</div>
-      <section class="gate-plans">
+      <section class="gate-plans${cue === "mirrorLock" ? " pointGuard" : ""}">
         <div class="gate-coach">${voice()}<span>${lines[cue]}</span></div>
         <div class="gate-actions">
         ${action("strike", "Strike", "glove", "1 · " + hit.hit + " damage", !!g.hero)}
@@ -630,10 +630,18 @@ export class Interface {
       case "plan":
         if (!g.fight.boss) inner += this.gatePlans();
         break;
+      case "busy":
       case "choose":
+        if (g.charmResult) {
+          inner += `<div class="prompt"><div class="gate-coach">${voice()}<span>${lines.charmCrack.split(". ")[0]}.</span></div></div>`;
+          break;
+        }
+        if (g.mode === "busy") break;
         inner +=
           '<div class="terrain"><div class="pick">' +
-          lines[g.line] +
+          (g.line === "charmCrack"
+            ? lines.charmCrack.split(". ")[1]
+            : lines[g.line]) +
           " " +
           voice() +
           "</div>" +
@@ -788,7 +796,10 @@ export class Interface {
     this.rescueCanvas =
       get("ui").querySelector<HTMLCanvasElement>(".rescueScene canvas") ??
       undefined;
-    if (rescue && sound.speaking)
+    if (
+      (rescue || g.j.run.page === "meet" || g.line === "charmCrack") &&
+      sound.speaking
+    )
       sound.rebindReader(get("ui").querySelector<HTMLButtonElement>(".voice"));
     if (cover) get("ui").querySelector(".prologue")?.append(cover);
     if (g.mode === "scene" && g.j.run.page === "ranger") {
@@ -960,7 +971,7 @@ export class Interface {
           content: icon("ChevronRight", 32, "#f9ffcd"),
           cl: "self",
         });
-    } else if (g.mode === "choose") {
+    } else if (g.mode === "choose" && !g.charmResult) {
       markers.push(
         {
           id: "spring",
@@ -1235,7 +1246,7 @@ export class Interface {
         icon("PawPrint") +
         " Pick Strike (1) or Snack (3), then choose your friend’s move (4 or 5). Tap Go or press Enter.</p><p>" +
         icon("Shield") +
-        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> If you pick a wrong answer, you lose a turn and take a hit. You can always ask for help before you answer.</p></section><div class="foot">' +
+        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> You can try again at the gate and the lift. When you fight Brack, a wrong answer can cost you hearts. You can always ask for help before you answer.</p></section><div class="foot">' +
         gold("close", "Got it!") +
         "</div>";
     }

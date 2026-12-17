@@ -57,8 +57,29 @@ const roadLength = 211;
 const bellStand = 576;
 const bellDown = 548;
 const stamp = 4.96;
+const firstSpark = 0.64,
+  sparkSpread = 0.11;
+// Share the extension of each lunge and the last spark's arrival with
+// the result banner. These are fractions of the motion, even in still mode.
+export function rampContact(beat: RescueFrame["beat"], bonus = 2) {
+  switch (beat) {
+    case "pair":
+    case "pounce":
+      return 0.48;
+    case "reply":
+      return 0.52;
+    case "rush":
+      return 0.49;
+    case "guard":
+      return 0.8;
+    case "refill":
+      return firstSpark + (bonus > 1 ? sparkSpread : 0);
+    default:
+      return 0;
+  }
+}
 export const guardOpen = (f: RescueFrame) =>
-  f.beat === "guard" && !f.demo ? ease(f.u, 0.8, 1) : 0;
+  f.beat === "guard" && !f.demo ? ease(f.u, rampContact(f.beat), 1) : 0;
 
 // Use the same camera, cast and clock across contact. The panel slides off
 // during the first 480 ms of the bounce. The cut to the full-size canvas
@@ -569,20 +590,21 @@ export function paintRescue(
     const rangerBell = f.aimBell,
       buddyBell = f.friendBell;
     const bell = f.bell || dropping;
-    const hit = attack ? pulse(u, 0.08, 0.48, 0.6, 0.98) : 0;
+    const contact = rampContact(beat);
+    const hit = attack ? pulse(u, 0.08, contact, 0.6, 0.98) : 0;
     const leap = attack ? arc(u, 0.05, 0.95) : 0;
     const sinceHit = Math.max(0, seconds + 0.48);
     const brace = guard ? ease(u, 0.12, 0.5) - ease(seconds, 0.12, 0.88) : 0;
     const crash = guard
-      ? ease(u, 0.32, 0.8)
+      ? ease(u, 0.32, contact)
       : rush
-        ? pulse(u, 0.14, 0.49, 0.59, 1)
+        ? pulse(u, 0.14, contact, 0.59, 1)
         : 0;
     const spring = attack && f.spring && !bell;
     const threat = scrape ? ease(u, 0.04, 0.52) : aiming ? 1 : 0;
-    const blow = reply ? pulse(u, 0.09, 0.52, 0.6, 0.98) : 0;
+    const blow = reply ? pulse(u, 0.09, contact, 0.6, 0.98) : 0;
     const recoil =
-      reply && !f.shell && !f.blocking ? arc(u, 0.52, 0.91) * 21 : 0;
+      reply && !f.shell && !f.blocking ? arc(u, contact, 0.91) * 21 : 0;
     const react =
       attack && (!f.bell || (dropping && !rangerBell)) ? arc(u, 0.55, 0.93) : 0;
 
@@ -767,13 +789,13 @@ export function paintRescue(
     );
     if (reply || rush) {
       if (f.shell || f.blocking) protect(496, -47);
-      else burst(c, 497, -44, progress(u, 0.49, 0.84));
+      else burst(c, 497, -44, progress(u, contact, 0.84));
     }
     if (beat === "refill") {
       const count = f.bonus ?? 2;
       for (let i = 0; i < count; i++) {
-        const offset = (0.11 * i) / Math.max(1, count - 1);
-        const p = progress(u, 0.05 + offset, 0.64 + offset);
+        const offset = (sparkSpread * i) / Math.max(1, count - 1);
+        const p = progress(u, 0.05 + offset, firstSpark + offset);
         star(
           c,
           mix(bellDown, f.mirror ? 335 : 633, p),
@@ -785,7 +807,7 @@ export function paintRescue(
           c,
           f.mirror ? 335 : 633,
           -87,
-          progress(u, 0.64 + offset, 0.88 + offset),
+          progress(u, firstSpark + offset, 0.88 + offset),
           67,
           f.mirror,
         );

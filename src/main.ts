@@ -1,4 +1,4 @@
-import type { RescueFrame } from "./rescueStage";
+import { rampContact, type RescueFrame } from "./rescueStage";
 import { LongWay } from "./longway";
 import { EndingPlayer, endingArt } from "./endingPlayer";
 import { OpeningPlayer } from "./openingPlayer";
@@ -40,6 +40,13 @@ import {
   type Area,
 } from "./navigation";
 import { preferences as pref, image, sound, type Line } from "./sound";
+
+type RescueMotion = Partial<RescueFrame> & {
+  title?: string;
+  detail?: string;
+  caption?: Line;
+  hud?: Fight;
+};
 
 const clamp = Phaser.Math.Clamp;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -670,6 +677,7 @@ export class Millbrook extends Phaser.Scene {
   show(m: Mode, line?: Line) {
     sound.hush();
     this.mode = m;
+    if (line !== "charmCrack") this.charmResult = false;
     if (line) this.inform(line);
     this.ui.render();
     if (line) {
@@ -1047,7 +1055,7 @@ export class Millbrook extends Phaser.Scene {
     if (holdScene) {
       sound.hush();
       this.mode = "busy";
-    } else this.show("busy");
+    } else this.show("busy", this.rescueMotion?.caption);
     this.active = {
       at: this.timeNow,
       duration: pref.motion ? duration : Math.min(duration, 190),
@@ -1212,7 +1220,11 @@ export class Millbrook extends Phaser.Scene {
       this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
       return;
     }
-    if (this.mode === "choose" && (id === "spring" || id === "mirror")) {
+    if (
+      this.mode === "choose" &&
+      !this.charmResult &&
+      (id === "spring" || id === "mirror")
+    ) {
       this.j.ask(this.fight.boss ? 2 : 0, id);
     }
   }
@@ -1220,7 +1232,8 @@ export class Millbrook extends Phaser.Scene {
     const spring = id === "spring",
       item = this.objects[spring ? "boost" : "reflect"],
       base = spring ? this.pad : this.mirror;
-    const enemy = this.fight.enemy;
+    const before = this.fight,
+      enemy = before.enemy;
     this.fight = flip(this.fight, id, bonus);
     if (this.fight.boss) {
       this.rescueBeat(
@@ -1239,6 +1252,7 @@ export class Millbrook extends Phaser.Scene {
                   : "mirrorReady",
           ),
         {
+          before,
           bonus: spring ? enemy - this.fight.enemy : bonus,
           detail: spring
             ? this.fight.bell
@@ -1301,26 +1315,42 @@ export class Millbrook extends Phaser.Scene {
   }
   // The game clock owns each motion. Only the action that started it
   // can advance the rules once the last pose is reached.
-  rescueMotion?: Partial<RescueFrame> & { title?: string; detail?: string };
+  rescueMotion?: RescueMotion;
   rescueBeat(
     beat: RescueFrame["beat"],
     ms: number,
     effect: string,
     end: () => void,
-    extra: Partial<RescueFrame> & { title?: string; detail?: string } = {},
+    extra: RescueMotion & { before?: Fight; after?: Fight } = {},
   ) {
-    const shot = (this.rescueMotion = { ...extra, beat, u: 0 });
-    sound.fx(effect);
+    const { before, after, detail, ...pose } = extra;
+    const at = rampContact(beat, extra.bonus);
+    const shot: RescueMotion = {
+      ...pose,
+      beat,
+      u: 0,
+      hud: before,
+      detail: at && beat !== "guard" ? undefined : detail,
+    };
+    this.rescueMotion = shot;
+    const impactSound =
+      effect === "hurt" || effect === "guard" || effect === "strike";
+    if (!impactSound) sound.fx(effect);
     let contact = false;
     this.animate(
       ms,
       (u) => {
         shot.u = u;
-        if (!contact && u >= (beat === "guard" ? 0.8 : 0.5)) {
+        if (!contact && u >= (at || 0.5)) {
           contact = true;
+          if (at) {
+            shot.hud = after;
+            shot.detail = detail;
+            this.ui.render();
+          }
+          if (impactSound) sound.fx(effect);
           if (beat === "pounce" || (beat === "pair" && extra.dropped))
             sound.fx("found");
-          if (beat === "guard" || extra.shell) sound.fx("guard");
           if (beat === "hoist" || beat === "lower") sound.fx("woof");
         }
       },
@@ -1333,7 +1363,7 @@ export class Millbrook extends Phaser.Scene {
   missedAnswer() {
     const task = this.j.run.task!;
     const boss = task.step === 2;
-    const before = this.fight.hp;
+    const before = this.fight;
     if (task.step !== 1) this.fight = missedTurn(this.fight);
     const lost = boss && !this.fight.hp;
     this.line = lost ? "lostCharge" : (task.prompt as Line);
@@ -1344,7 +1374,7 @@ export class Millbrook extends Phaser.Scene {
     // Persist one response with its cost before playing the reply.
     this.j.save();
     if (boss) {
-      const cost = before - this.fight.hp;
+      const cost = before.hp - this.fight.hp;
       this.rescueBeat(
         "reply",
         1100,
@@ -1354,6 +1384,7 @@ export class Millbrook extends Phaser.Scene {
             ? this.show("lost", "lostCharge")
             : this.show("math", task.prompt as Line),
         {
+          before,
           blocking: !cost,
           detail: cost
             ? "Brack hit you. You lost " + cost + " ♥"
@@ -1375,21 +1406,27 @@ export class Millbrook extends Phaser.Scene {
       dropped = !!f.bell && !next.bell;
     const pounce = pet === "flame" && f.friend === "pup";
     const scrape = !rush && rushing(next);
+    const spill = dropped && needsRefill(next);
+    // Keep the displayed hearts separate from the saved turn. The reply
+    // spends shields only after the ranger and friend have landed.
+    const struck = {
+      ...f,
+      enemy: next.enemy,
+      bell: next.bell,
+      hp: f.hp + hit.heal,
+    };
     const warning = `Brack's getting ready to charge at ${this.j.run.name}!`;
     const finish = () => {
       this.fight = next;
-      if (dropped && needsRefill(next) && !next.outcome)
-        this.show("choose", "bellSpill");
-      else this.afterTurn();
+      if (!spill) return this.afterTurn();
+      // The bell landed just before Brack's reply. Carry that same caption,
+      // voice and reading time into the choice without restarting the take.
+      this.mode = "choose";
+      this.ui.render();
+      this.j.save();
     };
     const reply = () => {
-      // Keep the before/after hearts and the pin in sync with the blows.
-      this.fight = {
-        ...f,
-        enemy: next.enemy,
-        bell: next.bell,
-        hp: f.hp + hit.heal,
-      };
+      this.fight = struck;
       if (scrape)
         return this.rescueBeat("scrape", 1700, "alarm", finish, {
           rush: true,
@@ -1402,6 +1439,8 @@ export class Millbrook extends Phaser.Scene {
         hit.hurt ? "hurt" : "guard",
         finish,
         {
+          after: next,
+          caption: spill ? "bellSpill" : undefined,
           shell,
           blocking: guarding || hit.skip || (!!hit.absorb && !shell),
           detail: hit.skip
@@ -1419,6 +1458,7 @@ export class Millbrook extends Phaser.Scene {
     if (guarding && rush) {
       // Start the rebound here, then continue it in the very same view.
       return this.rescueBeat("guard", 2400, "guard", finish, {
+        after: next,
         title: "Guard",
         detail: "You're holding the wall",
         blocking: true,
@@ -1434,6 +1474,7 @@ export class Millbrook extends Phaser.Scene {
       pounce ? "leap" : hero === "snack" ? "heal" : "strike",
       reply,
       {
+        after: struck,
         dropped,
         aimBell: f.aimBell,
         friendBell: f.friendBell,
@@ -1442,7 +1483,9 @@ export class Millbrook extends Phaser.Scene {
         detail: [
           hit.heal ? "You got " + hit.heal + " ♥ back" : "",
           dropped
-            ? "The bell's down!"
+            ? spill
+              ? ""
+              : "The bell's down!"
             : f.bell
               ? next.bell < f.bell
                 ? "The bell lost " + (f.bell - next.bell) + " ♥"
@@ -1727,7 +1770,11 @@ export class Millbrook extends Phaser.Scene {
             hp: hit.next.hp,
             shield: gateMirror ? f.shield : hit.next.shield,
           };
-          this.ui.render();
+          if (hit.cracked) {
+            this.charmResult = true;
+            this.charmAt = this.timeNow;
+            this.show("busy", "charmCrack");
+          } else this.ui.render();
           if (hit.hurt) this.impact(pos(a.x, 487), hit.hurt);
           else {
             sound.fx("guard");
@@ -1786,14 +1833,32 @@ export class Millbrook extends Phaser.Scene {
       },
     );
   }
+  charmResult = false;
+  private charmAt = -Infinity;
+  syncCharm() {
+    if (this.mode !== "choose" || this.line !== "charmCrack") return;
+    // The approved take pauses at 2.46–2.85 s. Follow playback on replay
+    // too. A muted player gets the same reading time on the game clock.
+    const seconds =
+      sound.speaking && sound.audio?.dataset.cue === "charmCrack"
+        ? sound.audio.currentTime
+        : (this.timeNow - this.charmAt) / 1000;
+    const result = seconds < 2.65;
+    if (result === this.charmResult) return;
+    this.charmResult = result;
+    this.ui.render();
+  }
   afterTurn(cracked = false) {
     if (this.fight.outcome) this.finishBattle();
-    else if (needsRefill(this.fight))
-      this.show(
-        "choose",
-        this.fight.boss ? "chooseBoss" : cracked ? "charmCrack" : "choosePower",
-      );
-    else if (!this.fight.boss)
+    else if (needsRefill(this.fight)) {
+      if (cracked) {
+        // The take began at contact. Carry it through the end of the block.
+        this.mode = "choose";
+        this.ui.render();
+        this.j.save();
+      } else
+        this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+    } else if (!this.fight.boss)
       this.show(
         "plan",
         rushing(this.fight)
@@ -2463,7 +2528,13 @@ export class Millbrook extends Phaser.Scene {
     if (this.ending) {
       if (!this.paused && !document.hidden) {
         sound.step("bridge");
-        if (this.ending.tick(performance.now())) this.j.depart();
+        const arrived = this.ending.tick(performance.now());
+        const atStation = this.ending.way.beat === "trainOut" || arrived;
+        if (atStation && this.trail.stationReady() && arrived) {
+          this.j.depart();
+          // Paint and position the labels in the same frame as the swap.
+          this.trail.tick(0);
+        }
       }
       return;
     }
@@ -2484,6 +2555,7 @@ export class Millbrook extends Phaser.Scene {
       )
         this.j.run.task.duration += delta;
       this.timeNow += delta;
+      this.syncCharm();
       const rescue = this.mode !== "busy" && rescueNext(this.line);
       if (!document.hidden && (nextCue(this.line) || rescue)) {
         if (sound.speaking)

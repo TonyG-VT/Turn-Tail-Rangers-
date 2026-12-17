@@ -68,7 +68,8 @@ export function story(g: Millbrook, voice: string) {
     case "starter":
       return panel(
         lead("Who’s coming with you?") +
-          `<div class="trio">${(["fox", "turtle", "bat"] as Friend[]).map((id, i) => btn("starter:" + id, pic(id) + `<b>${names[i]}</b><small>${["Hits harder", "Protects you", "Dodges attacks"][i]}</small>`, "pickCard " + (id === r.starter ? "picked" : ""))).join("")}</div><div class="foot">${btn("nextScene", "Back")}${go("startTeam", "Go with " + friends[r.starter][0])}</div>`,
+          `<div class="trio">${(["fox", "turtle", "bat"] as Friend[]).map((id, i) => btn("starter:" + id, pic(id) + `<b>${names[i]}</b><small>${["Hits harder", "Protects you", "Dodges attacks"][i]}</small>`, "pickCard " + (id === r.starter ? "picked" : ""))).join("")}</div>
+          <p class="friendCaption">${lines[r.starter]}</p><div class="foot">${btn("nextScene", "Back")}${go("startTeam", "Go with " + friends[r.starter][0])}</div>`,
       );
     case "pre": {
       let i = r.warm.length;
@@ -104,14 +105,18 @@ export function story(g: Millbrook, voice: string) {
             ? go("pullHandle", "Pull the handle")
             : go("powerLift", "Lower the basket"),
       );
-    case "meet":
+    case "meet": {
+      const home = g.line === "homeGoal";
+      const names =
+        g.line === "crumbTeam" || home
+          ? `<div class="rescueNames">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>`
+          : "";
       return rescue(
         "pup",
-        "Crumb joined your team!",
-        `<b>What do you want to call him?</b>
-        <div class="rescueNames">${["Crumb", "Biscuit", "Scout"].map((v) => btn("nickname:" + v, v, v === r.name ? "gold" : "sub")).join("")}</div>
-        ${go("toBridge", "Go to the ramp")}`,
+        "Crumb",
+        names + (home ? go("toBridge", "Go to the ramp") : ""),
       );
+    }
     case "brack":
       return rescue(
         "ramcharge",

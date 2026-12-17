@@ -214,6 +214,12 @@
   gap: clamp(9px, 1.55vw, 24px);
   margin: clamp(10px, 2.7vh, 28px) 0;
 }
+.friendCaption {
+  margin: 0 0 1em;
+  font: clamp(18px, 2.6vh, 24px)/1.25 Ranger, sans-serif;
+  color: #143e40;
+  text-wrap: balance;
+}
 .pickCard,
 .region {
   border: 3px solid #c38c51;

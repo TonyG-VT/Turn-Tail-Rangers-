@@ -366,7 +366,7 @@ it.each(["fox", "bat", "turtle"] as const)("lets %s grow once from the Pack afte
   expect(trailParty(restored, restored.expedition!, false).grown).toBe(true);
 });
 
-it("credits one completed bakery job at nine marks without inventing a pool repair", () => {
+it.each(["delivery", "job:6"])("credits one completed bakery job (%s) at nine marks without inventing a pool repair", (source) => {
   const { way } = setup("turtle", false, true, { beat: "trainOut" });
   const run = way.run;
   run.done = true;
@@ -376,13 +376,15 @@ it("credits one completed bakery job at nine marks without inventing a pool repa
   trip.book.push({lesson: 1, source: "delivery"} as typeof trip.book[number]);
   expect(packAction(run, true, false)).toBe("job");
   expect(growFromPack(run, true, false)).toBe(false);
-  const order = work(lessons[1][0], "delivery");
+  const order = work(lessons[1][0], source);
   expect(collectBakeryMark(run, true, order)).toBe(false);
   order.done = true;
   expect(collectBakeryMark(run, true, {...order, source: "review"})).toBe(false);
+  expect(collectBakeryMark(run, true, {...order, source: "job:5"})).toBe(false);
   expect(collectBakeryMark(run, true, {...order, q: lessons[0][0]})).toBe(false);
   expect(collectBakeryMark(run, true, order)).toBe(true);
   expect(collectBakeryMark(run, true, order)).toBe(false);
+  expect(collectBakeryMark(run, true, {...order, source: source === "job:6" ? "delivery" : "job:6"})).toBe(false);
   expect(rescueMarks(run, true).starter).toBe(10);
   expect(run.reeds?.mark).toBeUndefined();
   const saved = structuredClone(run);

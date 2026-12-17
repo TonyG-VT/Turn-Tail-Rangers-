@@ -1,6 +1,6 @@
 import { portrait } from "./portraits";
 import { starterCard, playPackGrowth } from "./packGrowth";
-import { growthArt } from "./growth";
+import { growthArt, growthName } from "./growth";
 import { onRamp, drawRamp, rampUI } from "./rescueUI";
 import { rescueMarks } from "./rescue";
 import { creekRewards, pinArt } from "./pins";
@@ -309,7 +309,10 @@ export class Interface {
       return;
     }
     if (action === "grow" && this.panel === "bag") {
-      if (playPackGrowth(g)) this.dialog("bag");
+      if (playPackGrowth(g)) {
+        this.render();
+        this.dialog("bag");
+      }
       return;
     }
     if (action === "job" && this.panel === "bag" && starterCard(g).action === "job") {
@@ -441,7 +444,7 @@ export class Interface {
     const main = button(
       "bag",
       "player",
-      "Ranger and " + friends[g.j.active][0],
+      "Ranger and " + growthName(g.j.active, g.j.run),
       face +
         '<span class="stats"><b>Ranger ' +
         shield +
@@ -452,7 +455,7 @@ export class Interface {
         '</small></b><span class="hearts">' +
         hearts +
         '</span></span><span class="sidekick">' +
-        pic(g.j.active) +
+        pic(growthArt(g.j.active, g.j.run)) +
         "</span>",
     );
     const location = button(

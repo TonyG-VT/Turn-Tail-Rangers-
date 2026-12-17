@@ -1,4 +1,4 @@
-import { rangeMusic } from "./music";
+import { nextBossTrack, rangeMusic } from "./music";
 import type { Trail } from "./trail";
 import { WalkGrid } from "./walk-grid.mjs";
 import { pos, advance, type Point } from "./navigation";
@@ -676,13 +676,15 @@ export class Range {
     if (
       !m.fight ||
       (m.fight.won && m.phase === "open" && this.a.view !== "fight")
-    )
+    ) {
+      this.s.bossTrack = nextBossTrack(this.s.bossTrack);
       m.fight = duel.start(
         this.i,
         this.a.pet,
         this.t.level,
         this.shield + Number(this.a.evolved.includes(this.a.pet)),
       );
+    }
     this.page("fight");
   }
   guardian(value: string) {
@@ -718,6 +720,7 @@ export class Range {
     }
     if (action === "retry") {
       m.attempts++;
+      this.s.bossTrack = nextBossTrack(this.s.bossTrack);
       m.fight = duel.start(
         this.i,
         this.a.pet,
@@ -1509,7 +1512,7 @@ export class Range {
     this.time += dt;
     if (this.travel && !this.arcade) this.move(dt);
     else if (a.view === "study" && a.pending) a.pending.ms += dt;
-    sound.step(rangeMusic(a, this.z.area, !!this.arcade), 1, !!t.swipe);
+    sound.step(rangeMusic(a, this.z.area, !!this.arcade, this.s.bossTrack), 1, !!t.swipe);
     const frame = pref.motion ? this.time * 0.001 : 0;
     const k =
       Math.max(w / 1536, h / 1024) * (!this.pause && w / h > 1 ? 1.08 : 1);

@@ -59,7 +59,7 @@ export class MusicPlayer {
 
   private async start(track: Track) {
     const ctx = this.ctx;
-    const response = await fetch(this.url(`music/${track}.ogg`));
+    const response = await fetch(this.url(`music/${track}.mp3`));
     const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
     if (this.requested !== track || this.current?.track === track) return;
 

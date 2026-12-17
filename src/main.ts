@@ -1,4 +1,5 @@
 import { prepareBlazetail } from "./portraits";
+import { growthArt } from "./growth";
 import { rampContact, type RescueFrame } from "./rescueStage";
 import { LongWay } from "./longway";
 import { EndingPlayer, endingArt } from "./endingPlayer";
@@ -402,7 +403,13 @@ export class Millbrook extends Phaser.Scene {
     if (a === this.heroArt && k?.startsWith("h"))
       k = "hab"[this.j.run.skin] + k.slice(1);
     if (a === this.fox && k) {
-      k = k.replace("fox", this.j.active);
+      const active = this.j.active;
+      const art = growthArt(active, this.j.run);
+      if (art !== active) {
+        // One grown texture for every stride, at Eastbank's relative size.
+        k = art;
+        scale *= 127 / 92;
+      } else k = k.replace("fox", active);
       if (this.j.active === "bat" && pref.motion)
         jump += 9 + 4 * Math.sin(this.timeNow * 0.007);
       if (this.j.active === "pup" && k === "pup") face = !face;

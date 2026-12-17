@@ -10,7 +10,10 @@ import { Range } from "../src/range";
 import { atCreek, enterReeds, type Reeds } from "../src/reeds";
 import { reedsScene } from "../src/reedsScene";
 import { spar, startDuel } from "../src/rival";
-import type { Trail } from "../src/trail";
+import { Trail } from "../src/trail";
+import { answer, submitWork } from "../src/academy";
+import { rescueMarks } from "../src/rescue";
+import lines from "../src/lines.json";
 import { battleUI } from "../src/trailUI";
 
 vi.mock("../src/sound", () => ({
@@ -18,10 +21,79 @@ vi.mock("../src/sound", () => ({
   preferences: { motion: true },
   sound: { fx() {} },
 }));
+vi.mock("phaser", () => ({
+  default: {
+    Game: class {}, Scene: class {}, Scale: {},
+    Math: { Clamp: (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n)) },
+  },
+}));
+vi.mock("../src/openingStage", () => ({ cels: [] }));
 
 const grown = (starter: Starter): Growth => ({
   starter,
   longWay: { beat: "trainOut", choice: "grow" },
+});
+
+it("switches Millbrook's field sprite and HUD together when Pebble grows", async () => {
+  vi.stubGlobal("location", { search: "" });
+  vi.stubGlobal("innerWidth", 1280);
+  vi.stubGlobal("innerHeight", 800);
+  vi.stubGlobal("document", {
+    createElementNS: () => ({ setAttribute() {}, appendChild() {}, outerHTML: "<svg/>" }),
+  });
+  try {
+    const { Millbrook } = await import("../src/main");
+    const { Interface } = await import("../src/interface");
+    const sprite = {
+      texture: { key: "turtle" }, height: 66, getData: () => 66,
+      setTexture(key: string) { this.texture.key = key; },
+      setVisible: vi.fn().mockReturnThis(), setPosition: vi.fn().mockReturnThis(),
+      setFlipX: vi.fn().mockReturnThis(), setScale: vi.fn().mockReturnThis(),
+      setDepth: vi.fn().mockReturnThis(),
+    };
+    const fox = { body: sprite, shade: { ...sprite } };
+    const j = { active: "turtle", run: { starter: "turtle", done: true, skin: 0 } };
+    const g = Object.assign(Object.create(Millbrook.prototype), {
+      j, fox, area: "lodge", mode: "roam", fight: start(),
+    });
+    const ui = Object.assign(Object.create(Interface.prototype), { g });
+    g.place(fox, { x: 60, z: 100 }, "runfox");
+    expect(sprite.texture.key).toBe("runturtle");
+    expect(ui.hud()).toContain("Ranger and Pebble");
+    Object.assign(j.run, grown("turtle"));
+    for (const pose of ["fox", "runfox", "backfox"]) {
+      g.place(fox, { x: 60, z: 100 }, pose);
+      expect(sprite.texture.key).toBe("longway/turtle");
+      expect(sprite.setScale).toHaveBeenLastCalledWith(127 / 92);
+    }
+    expect(ui.hud()).toContain("Ranger and Stoneback");
+    expect(ui.hud()).toContain('src="longway/turtle"');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each(["delivery", "job:6"])("opens Nell's rolls and pays the last mark on collection via %s", source => {
+  const s = createExpedition("turtle");
+  const run = { starter: "turtle", recruit: true, safe: true, done: true, rows: [], expedition: s } as unknown as Run;
+  const trail: Trail = Object.assign(Object.create(Trail.prototype), {
+    g: { j: { run, problems: { answered: ["sum-5+6"] } }, jacket: true },
+    draw: vi.fn(), say: vi.fn(), toast: vi.fn(), world: vi.fn(),
+  });
+  trail.practice(1, source);
+  const w = s.work!;
+  expect(w.q.form).toBe("story");
+  expect(w.q.label).toContain("Nell baked");
+  expect(w.q.label).toContain("rolls");
+  expect(Object.values(lines)).toContain(w.q.label);
+  expect(w.q.a + w.q.b).not.toBe(11);
+  w.counts = answer(w.q);
+  expect(submitWork(w)).toBe("ok");
+  expect(rescueMarks(run, true).starter).toBe(9);
+  trail.collect();
+  expect(rescueMarks(run, true).starter).toBe(10);
+  if (source === "job:6") expect(s.side).toContain(6);
+  else expect(trail.popup).toBe("menu");
 });
 
 it.each(["fox", "bat", "turtle"] as const)(

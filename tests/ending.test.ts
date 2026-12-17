@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import sharp from "sharp";
+import { millbrookMusic } from "../src/music";
 import { rescueMarks } from "../src/rescue";
 import { enterReeds } from "../src/reeds";
 import { rampUI } from "../src/rescueUI";
@@ -74,7 +75,7 @@ vi.mock("../src/sound", () => ({
     hush: vi.fn(),
     momBark: vi.fn(),
     fx: vi.fn(),
-    step: vi.fn(),
+    step: vi.fn(), quietMusic: vi.fn(),
     readAloud: vi.fn(),
   },
 }));
@@ -822,6 +823,13 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       settleBoard(g);
       for (const id of ["spark:0", "spark:3", "back:0", "spark:2"]) g.act(id);
       expect(t.moved).toEqual([3, 2]);
+      const tracks = [millbrookMusic(g)];
+      const animate = g.animate.bind(g);
+      g.animate = (...args) => {
+        tracks.push(millbrookMusic(g));
+        animate(...args);
+        tracks.push(millbrookMusic(g));
+      };
       g.act("digit:2");
       g.act("check");
       expect(g.j.run.task).toBeUndefined();
@@ -843,6 +851,10 @@ for (const starter of ["fox", "turtle", "bat"] as const) {
       expect(g.line).toBe("hintFill");
       settleBoard(g);
       expect(g.line).toBe("pair8");
+      tracks.push(millbrookMusic(g));
+      expect(tracks.length).toBeGreaterThan(4);
+      expect(new Set(tracks)).toEqual(new Set(["battle-2"]));
+      g.animate = animate;
       expect(g.j.run.task).toMatchObject({ pair: [8, 3], boardLevel: "M1" });
       for (const id of ["spark:2", "spark:0", "digit:2", "check"]) g.act(id);
       expect(g.line).toBe("gloveWorking");

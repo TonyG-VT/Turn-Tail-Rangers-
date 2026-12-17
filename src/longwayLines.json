@@ -101,18 +101,18 @@
   },
   "onePebble": {
     "speaker": "Narrator",
-    "text": "Pebble has nine marks. A job at Nell's bakery will earn him one more.",
-    "ms": 4826
+    "text": "Pebble has nine marks. With one more, he can grow.",
+    "ms": 3600
   },
   "oneSizzle": {
     "speaker": "Narrator",
-    "text": "Sizzle has nine marks. A job at Nell's bakery will earn one more.",
-    "ms": 4775
+    "text": "Sizzle has nine marks. With one more, Sizzle can grow.",
+    "ms": 3850
   },
   "oneWhisk": {
     "speaker": "Narrator",
-    "text": "Whisk has nine marks. A job at Nell's bakery will earn one more.",
-    "ms": 4700
+    "text": "Whisk has nine marks. With one more, Whisk can grow.",
+    "ms": 3650
   },
   "fewPebble": {
     "speaker": "Narrator",
@@ -161,28 +161,28 @@
   },
   "job": {
     "speaker": "Narrator",
-    "text": "After the train ride, open your pack and tap Bakery job.",
-    "ms": 4200
+    "text": "After the train ride, open your pack. Tap Bakery job to earn it.",
+    "ms": 4575
   },
   "later": {
     "speaker": "Narrator",
-    "text": "When you're ready, open your pack and tap Grow.",
-    "ms": 2975
+    "text": "After the train ride, open your pack and tap Grow.",
+    "ms": 3650
   },
   "ovens": {
     "speaker": "Narrator",
-    "text": "Tap your friend to light both of Nell's ovens.",
-    "ms": 3000
+    "text": "Tap Blazetail to light both ovens and earn some coins.",
+    "ms": 4025
   },
   "lit": {
     "speaker": "Narrator",
-    "text": "Nell gave you five coins for lighting her ovens!",
-    "ms": 3275
+    "text": "You got five coins for lighting Nell's ovens!",
+    "ms": 3125
   },
   "beam": {
     "speaker": "Narrator",
-    "text": "Tap Nightwing to find the hollow beam.",
-    "ms": 2750
+    "text": "Tap Nightwing to find the coins hidden in one of those beams.",
+    "ms": 4075
   },
   "found": {
     "speaker": "Narrator",

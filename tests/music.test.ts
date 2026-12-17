@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   millbrookMusic,
+  nextBossTrack,
   rangeMusic,
   trailMusic,
   type Track,
@@ -72,7 +73,7 @@ it.each([
       expect(millbrookMusic(game)).toBe(track);
       music.play(millbrookMusic(game));
     }
-    expect(fetch).toHaveBeenCalledExactlyOnceWith(`music/${track}.ogg`);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`music/${track}.mp3`);
     const source = context.createBufferSource.mock.results[0].value;
     expect(source.loop).toBe(true);
     expect(source.start).toHaveBeenCalledOnce();
@@ -119,7 +120,7 @@ it("keeps one source through the die, failed escape and next reeds turn", async 
     expect(millbrookMusic(game)).toBe("battle-2");
     music.play(millbrookMusic(game));
   }
-  expect(fetch).toHaveBeenCalledExactlyOnceWith("music/battle-2.ogg");
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("music/battle-2.mp3");
   const source = context.createBufferSource.mock.results[0].value;
   expect(source.start).toHaveBeenCalledOnce();
   expect(source.stop).not.toHaveBeenCalled();
@@ -132,9 +133,9 @@ it("uses one theme in Millbrook and scores only the encounter at the reeds", () 
     fight: { boss: false },
     j: { run, brackTrack: "boss" as const },
   };
-  for (const phase of ["walk", "lunge", "fight", "reply", "pins", "pool"]) {
+  for (const phase of ["walk", "lunge", "fight", "roll", "reply", "pins", "pool", "stones"]) {
     run.reeds.phase = phase;
-    const expected: Track = ["walk", "pins", "pool"].includes(phase)
+    const expected: Track = ["walk", "pins", "pool", "stones"].includes(phase)
       ? "field"
       : "battle-2";
     expect(millbrookMusic(game)).toBe(expected);
@@ -146,7 +147,7 @@ it("uses one theme in Millbrook and scores only the encounter at the reeds", () 
 });
 
 it("preserves the railway location or opponent through school", () => {
-  for (const map of ["square", "mine", "station"]) {
+  for (const map of ["square", "market", "mine", "station", "hall"]) {
     const before = trailMusic({ view: "world", map });
     expect(
       trailMusic({ view: "school", work: { source: "delivery" }, map }),
@@ -176,4 +177,22 @@ it("keeps the guardian, arcade or area music in later study screens", () => {
     expect(
       rangeMusic({ view, pending: { job: "hinge" } }, "Sunken City", false),
     ).toBe("depths-2");
+});
+
+it("keeps Eastbank above ground on the train theme and the mine below it", () => {
+  for (const map of ["east", "station", "hall"])
+    expect(trailMusic({ map, view: "world" })).toBe("rail-2");
+  expect(trailMusic({ map: "mine", view: "world" })).toBe("depths-2");
+});
+
+it("alternates on new boss attempts, never on a question or a break", () => {
+  const first = nextBossTrack();
+  const second = nextBossTrack(first);
+  expect([first, second, nextBossTrack(second)]).toEqual(["boss", "boss-2", "boss"]);
+  for (const bossTrack of [first, second]) {
+    for (const view of ["battle", "school", "lost"])
+      expect(trailMusic({ map: "mine", view, bossTrack, clash: {enemy: "foreman"}, work: {source: "combat"} })).toBe(bossTrack);
+    for (const view of ["fight", "study", "break"])
+      expect(rangeMusic({view, pending: {job: "battle"}}, "Forest", false, bossTrack)).toBe(bossTrack);
+  }
 });

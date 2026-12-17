@@ -33,7 +33,7 @@ vi.mock("../src/sound", () => ({
   image: (key: string) => key,
   url: (key: string) => key,
   preferences: { voice: false, effects: false, motion: true },
-  sound: { hush: vi.fn(), step: vi.fn(), fx: vi.fn(), unlock: vi.fn() },
+  sound: { hush: vi.fn(), step: vi.fn(), quietMusic: vi.fn(), fx: vi.fn(), unlock: vi.fn() },
 }));
 
 afterEach(() => {
@@ -443,3 +443,15 @@ it("carries the earned shell through a failed Run and Continue once, then resets
   expect(resolve(opening(aim(g.fight)), "strike", "bite"))
     .toMatchObject({ saved: 2, hurt: 0 });
 });
+
+it.each([[10000, "boss"], [10001, "boss-2"]] as const)(
+  "chooses the first Brack recording from seed %i, then keeps it through Continue",
+  async (seed, take) => {
+    const {g} = await resume("B7b");
+    g.j.run.seed = seed;
+    g.j.boss();
+    expect(g.j.brackTrack).toBe(take);
+    g.j.restore("home");
+    expect(g.j.brackTrack).toBe(take);
+  },
+);

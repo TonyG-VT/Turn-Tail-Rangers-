@@ -600,6 +600,7 @@ export type Expedition = {
   step: number;
   dialog?: Notice;
   clash?: Clash;
+  bossTrack?: import("./music").BrackTrack;
   ride?: Rail;
   work?: Work;
   book: RecordRow[];

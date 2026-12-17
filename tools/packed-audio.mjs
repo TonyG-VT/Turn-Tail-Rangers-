@@ -9,14 +9,13 @@ export function packedAudio(lines, longway = {}) {
     ...Object.keys(lines).map((key) => `snd/${key}.mp3`),
     ...Object.keys(longway).map((key) => `longway/${key}.mp3`),
     ...openingCues.map((cue) => cue.file),
-    ...Object.keys(loopSeconds).map((key) => `music/${key}.ogg`),
+    ...Object.keys(loopSeconds).map((key) => `music/${key}.mp3`),
     "snd/trainOut.mp3",
   ];
   return Object.fromEntries(
     files.map((file) => [
       file,
-      (file.endsWith(".ogg") ? "data:audio/ogg;base64," : "data:audio/mpeg;base64,") +
-        readFileSync("public/" + file, "base64"),
+      "data:audio/mpeg;base64," + readFileSync("public/" + file, "base64"),
     ]),
   );
 }

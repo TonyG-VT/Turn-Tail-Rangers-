@@ -1,9 +1,9 @@
 import { pinArt, shellCard } from "./pins";
-import { trailMusic } from "./music";
+import { nextBossTrack, trailMusic } from "./music";
 import { farTail } from "./longwayCreek";
 import { growthArt, growthName } from "./growth";
 import { playPackGrowth, starterCard } from "./packGrowth";
-import { collectBakeryMark } from "./rescue";
+import { bakeryOrder, collectBakeryMark } from "./rescue";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import {
@@ -24,6 +24,7 @@ import {
   work,
   lessons,
   readiness,
+  fact,
   freshProblem,
   refs,
   summary,
@@ -835,6 +836,14 @@ export class Trail {
   }
   practice(l: number, source = "delivery") {
     const s = this.s;
+    if (bakeryOrder(this.r, this.g.jacket, l, source)) {
+      // Start with a recorded rolls problem. Keep any open draft in study().
+      const rolls = lessons[l].filter((q) => q.form === "story");
+      const used = new Set(this.g.j.problems.answered.map(fact));
+      const next = rolls.find((q) => !used.has(fact(signature(q)))) ?? rolls[0];
+      this.study(next, source);
+      return;
+    }
     let q = nextTask(l, s.book, s.cursor[l]);
     if (source === "review" && s.book.length) {
       const last = s.book.filter((z) => z.lesson === l).at(-1);
@@ -1121,6 +1130,7 @@ export class Trail {
         s.pet,
         s.earned.includes("buy3") || s.earned.includes("chassis"),
       );
+      if (s.clash.enemy === "foreman") s.bossTrack = nextBossTrack(s.bossTrack);
       s.view = "battle";
       s.failures = 0;
       this.draw();
@@ -1369,6 +1379,7 @@ export class Trail {
       return;
     }
     if (w.source.startsWith("job:")) {
+      collectBakeryMark(this.r, this.g.jacket, w);
       this.sideDone(+w.source.slice(4));
       return;
     }
@@ -1650,6 +1661,7 @@ export class Trail {
         s.earned.includes("buy3") || s.earned.includes("chassis"),
         val === "shield" ? 4 : 0,
       );
+      if (prior.enemy === "foreman") s.bossTrack = nextBossTrack(s.bossTrack);
       if (prior.spent) {
         s.clash.charge = s.clash.spent = true;
         s.clash.shield += 2;
@@ -2463,8 +2475,10 @@ export class Trail {
         }
       }
       if (!this.active) return;
+    }
+    if (!this.popup || this.popup === "measure")
       sound.step(trailMusic(s), 1, !!this.swipe);
-    } else sound.quietMusic();
+    else sound.quietMusic();
     const r = s.ride;
     if (r && s.view === "ride") {
       if (!this.popup) {

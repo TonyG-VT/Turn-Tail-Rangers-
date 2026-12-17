@@ -31,6 +31,7 @@ import {
   restoreFight,
 } from "./battle";
 import * as learn from "./learning";
+import { nextBossTrack, type BrackTrack } from "./music";
 import * as glove from "./gloveLesson";
 import { readiness, signature, sumKey } from "./academy";
 import { ProblemSession } from "./problemSession";
@@ -65,6 +66,7 @@ export type Run = {
   ready: boolean;
   warm: number[];
   seed: number;
+  brackTrack?: BrackTrack;
   level: Level;
   rows: Evidence[];
   history: Evidence[];
@@ -828,16 +830,18 @@ export class Journey {
   }
   // A retry can start without ever leaving combat. Change the take here,
   // never on a turn, a new question or a restored board.
-  brackTrack: import("./music").BrackTrack = "boss";
+  get brackTrack(): BrackTrack {
+    return this.run.brackTrack ?? "boss";
+  }
   boss() {
     const g = this.g;
     g.setArea("bridge", pos(927, 550));
     g.pet = pos(1005, 586);
     if (g.fight.boss && g.fight.outcome === "lost") {
-      this.brackTrack = this.brackTrack === "boss" ? "boss-2" : "boss";
+      this.run.brackTrack = nextBossTrack(this.brackTrack);
       g.fight = retry(g.fight, this.run.reeds?.worn ?? null);
     } else {
-      this.brackTrack = "boss";
+      this.run.brackTrack = this.run.seed % 2 ? "boss-2" : "boss";
       g.fight = start(true, 0, "pup", true, this.run.reeds?.worn);
     }
     g.fight.shield = Number(!!g.store);

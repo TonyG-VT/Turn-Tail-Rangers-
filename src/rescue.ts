@@ -11,7 +11,7 @@ export function rescueMarks(run: Run, jacket: boolean) {
   const gate = jacket ? 4 : Number(earned(0));
   const lift = Number(run.lifted || run.recruit || earned(1));
   const ramp = run.safe ? 4 : Number(earned(2));
-  // Either repair the pool or finish a delivery for Nell after the train.
+  // Either repair the pool or help Nell at the bakery after the train.
   const helped = run.reeds?.mark === run.starter ||
     run.expedition?.earned.includes(bakeryMark);
   return {
@@ -20,11 +20,17 @@ export function rescueMarks(run: Run, jacket: boolean) {
   };
 }
 
+// The Pack delivery and Nell's Busy Morning are two ways to earn the same mark.
+export function bakeryOrder(run: Run, jacket: boolean, lesson: number, source: string) {
+  return lesson === 1 && (source === "delivery" || source === "job:6") &&
+    run.done && rescueMarks(run, jacket).starter === 9;
+}
+
 // The learning book follows a player into a new game. Use this adventure's
 // reward list instead, and pay only on collecting the completed order.
 export function collectBakeryMark(run: Run, jacket: boolean, work: Work) {
-  if (!run.done || !run.expedition || !work.done || work.source !== "delivery" ||
-      work.q.lesson !== 1 || rescueMarks(run, jacket).starter !== 9) return false;
+  if (!run.expedition || !work.done ||
+      !bakeryOrder(run, jacket, work.q.lesson, work.source)) return false;
   run.expedition.earned.push(bakeryMark);
   return true;
 }

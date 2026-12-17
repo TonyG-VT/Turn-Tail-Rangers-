@@ -104,6 +104,27 @@ it("starts the next loop before fading out the previous one and ignores a stale 
   ).toHaveBeenLastCalledWith(0, 10);
 });
 
+it("keeps one source through the die, failed escape and next reeds turn", async () => {
+  const { music, context } = player();
+  const reeds = { phase: "lunge" };
+  const game = {
+    inFight: false,
+    fight: { boss: false },
+    j: { run: { page: "creek", reeds }, brackTrack: "boss" as const },
+  };
+  music.play(millbrookMusic(game));
+  await vi.waitFor(() => expect(context.createBufferSource).toHaveBeenCalledOnce());
+  for (const phase of ["fight", "roll", "reply", "fight", "reply"]) {
+    reeds.phase = phase;
+    expect(millbrookMusic(game)).toBe("battle-2");
+    music.play(millbrookMusic(game));
+  }
+  expect(fetch).toHaveBeenCalledExactlyOnceWith("music/battle-2.ogg");
+  const source = context.createBufferSource.mock.results[0].value;
+  expect(source.start).toHaveBeenCalledOnce();
+  expect(source.stop).not.toHaveBeenCalled();
+});
+
 it("uses one theme in Millbrook and scores only the encounter at the reeds", () => {
   const run = { page: "creek", reeds: { phase: "walk" } };
   const game = {

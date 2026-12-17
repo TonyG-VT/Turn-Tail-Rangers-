@@ -26,7 +26,7 @@ export function millbrookMusic(game: {
   if (
     page === "creek" &&
     reeds &&
-    ["lunge", "fight", "reply"].includes(reeds.phase)
+    ["lunge", "fight", "roll", "reply"].includes(reeds.phase)
   )
     return "battle-2";
   return "field";

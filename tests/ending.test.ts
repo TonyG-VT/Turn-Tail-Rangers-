@@ -675,6 +675,19 @@ function plaza() {
   return g;
 }
 
+it.each(["mill", "village"] as const)("fades into %s only once, without an arrival flash at departure", area => {
+  const g = plaza();
+  g.j.run.page = "creek";
+  g.animate = (_ms, tick, finish) => {
+    tick(0);
+    tick(0.5);
+    tick(1);
+    finish();
+  };
+  g.travel(area, area === "mill");
+  expect(vi.mocked(g.ui.fade).mock.calls).toEqual([[0, false], [0.5, false], [1, false], [0]]);
+});
+
 // Advance through the queued narration and the Gate's solved equation.
 // Battle motions themselves use the impact and completion callbacks above.
 function settleBoard(g: Millbrook) {
@@ -1968,7 +1981,7 @@ it.each(["mirror", "spring"] as const)(
     expect(g.mode).toBe("busy");
     expect(g.area).toBe("village");
     g.active!.tick(0.92);
-    expect(g.ui.fade).toHaveBeenCalledWith(0.92);
+    expect(g.ui.fade).toHaveBeenCalledWith(0.92, false);
     expect(areas).toEqual([]);
     g.active!.end();
     expect(areas).toEqual(["mill"]);

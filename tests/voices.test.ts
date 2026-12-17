@@ -369,7 +369,7 @@ it("keeps each new Millbrook recording with its verified caption", () => {
     hintLeftGlove: "3a961350cd09685f7cb1e56dfff948a3f39d5604d0e4492d9bbca8b97a506a98",
     hintAddTenGlove: "e294cda08be75326ff316de178d263d10eae426211a8ff59cf5734349f106d7f",
     hintOnceAgain: "eecbd3cc5b963bcc7c998e67b5bc72e37b269c729fadad12c2df97018c672f34",
-    hintSlowAgain: "4b08188b4a86b7bf800f0900562eb0c97b8e50c84b2beded42044e2379ad7fa2",
+    hintSlowAgain: "ce85b38544de86d3752dc7edbdba54e355fceb0a1a124a92347f699d8491568d",
     hintPlanGlove: "f8b02902fc77a33ec5bce6795d90e3b6157bad7f7b159e086163e4e5bb18f5f4",
     lostCharge2: "007e9eaef143529f134f8bfb178845713e01f9a42bfa7e1a533078fef62f240c",
     bellSpring95: "7e7f863727db8ab9bd0ae33c9bb0c806dbc51ea838ea714a87acd55ff3acc9e1",

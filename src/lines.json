@@ -117,7 +117,7 @@
   "hintLeftGlove": "This time, don't forget the sparks left over after your glove is full.",
   "hintAddTenGlove": "Fill your glove first. Start at ten and add the sparks left outside.",
   "hintOnceAgain": "When a spark goes into your glove, it counts toward ten. Don't count it again.",
-  "hintSlowAgain": "Start at ten. Count one more for each spark left outside.",
+  "hintSlowAgain": "When your glove is full, start at ten and count one more for each spark left outside.",
   "hintPlanGlove": "This time, fill your glove to ten first. Then add the sparks left over.",
   "lostCharge2": "You ran out of hearts! Let's try that fight again.",
   "bellSpring95": "You have fourteen sparks. Ten fill your glove. The other four power your springboard.",

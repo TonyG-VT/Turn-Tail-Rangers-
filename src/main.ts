@@ -841,7 +841,7 @@ export class Millbrook extends Phaser.Scene {
             false,
             arc(t) * 150,
           );
-        this.ui.fade(t);
+        this.ui.fade(t, false);
       },
       () => {
         this.setArea(area, to);

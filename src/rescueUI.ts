@@ -8,14 +8,16 @@ import {
   rushing,
   snackHeal,
 } from "./battle";
-import { image, preferences } from "./sound";
+import { preferences } from "./sound";
+import { growthArt, growthName } from "./growth";
+import { portrait } from "./portraits";
 import { guardOpen, paintRescue, type RescueFrame } from "./rescueStage";
 import { creekRewards, pinArt } from "./pins";
 import { rescueMarks } from "./rescue";
 import lines from "./lines.json";
 import "./rescue.css";
 
-const pic = (key: string) => `<img src="${image(key)}" alt="">`;
+const pic = (key: string) => `<img src="${portrait(key)}" alt="">`;
 
 export function onRamp(g: Millbrook) {
   return (
@@ -71,12 +73,12 @@ const loss = (bell: boolean, n: number) =>
 function plans(g: Millbrook, voice: string) {
   const f = g.fight,
     r = g.j.run;
-  const [name, basic, special, , symbol] = friends[f.friend];
+  const [, basic, special, , symbol] = friends[f.friend];
   const pup = f.friend === "pup",
-    friend = pup ? r.name : name;
+    friend = pup ? r.name : growthName(f.friend, r);
   const bench = pup ? r.starter : "pup";
   const preview = f.aimed
-    ? resolve(f, g.hero ?? "strike", g.buddy ?? "bite")
+    ? resolve(f, g.hero ?? "strike", g.buddy ?? "bite", r)
     : undefined;
   const rush = rushing(f);
   // The arrows show possible targets. Until both moves are picked the
@@ -92,7 +94,7 @@ function plans(g: Millbrook, voice: string) {
         : turn?.skip
           ? "You'll dodge his hit"
           : "Your shields block his hit";
-  const damage = moveDamage(f.aimed ? f : aimBrack(f, "boss"), g.hero, g.buddy);
+  const damage = moveDamage(f.aimed ? f : aimBrack(f, "boss"), g.hero, g.buddy, r);
   const effect = (bell: boolean, n: number) =>
     rush && !n
       ? "Tap Guard instead"
@@ -181,9 +183,9 @@ function plans(g: Millbrook, voice: string) {
         <div class="ramTargets">${aim("target:boss", false)}${f.bell ? aim("target:bell", true) : ""}</div>
       </div>
       <div class="ramRow"><strong>${friend}</strong>
-        ${choice("bite", f.friend, basic, effect(!!f.friendBell, damage.bite))}
+        ${choice("bite", growthArt(f.friend, r), basic, effect(!!f.friendBell, damage.bite))}
         ${choice("flame", symbol, special, specialHint, !f.leap || (pup && !f.bell))}
-        ${choice("switch", bench, f.switched ? "Undo" : "Switch", bench === "pup" ? r.name : friends[bench][0])}
+        ${choice("switch", growthArt(bench, r), f.switched ? "Undo" : "Switch", bench === "pup" ? r.name : growthName(bench, r))}
         <div class="ramTargets">${aim("petTarget:boss", false, true)}${f.bell ? aim("petTarget:bell", true, true) : ""}</div>
       </div>
       <div class="ramCommit"><span>${pick}</span><button data-act="go" class="gold" ${g.hero && g.buddy && f.aimed ? "" : "disabled"}>Go! ›</button></div>

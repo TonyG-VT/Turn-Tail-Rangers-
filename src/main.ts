@@ -1511,7 +1511,7 @@ export class Millbrook extends Phaser.Scene {
   }
   turn(hero: Hero, pet: Pet) {
     const f = this.fight,
-      hit = resolve(f, hero, pet),
+      hit = resolve(f, hero, pet, this.j.run),
       leap = pet === "flame",
       power = hero === "strike" && f.route === "spring";
     if (f.boss) {

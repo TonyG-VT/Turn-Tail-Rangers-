@@ -523,7 +523,7 @@ export class Interface {
   gatePlans() {
     const g = this.g,
       f = g.fight;
-    const hit = resolve(f, "strike", "bite");
+    const hit = resolve(f, "strike", "bite", g.j.run);
     const [, move] = friends[f.friend];
     const rush = rushing(f);
     const action = (

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { aimCreek, resolve, startCreek } from "../src/battle";
+import { aimBrack, aimCreek, moveDamage, resolve, start, startCreek, switchBrack } from "../src/battle";
 import { createExpedition } from "../src/expedition";
 import { growthBonus, type Growth } from "../src/growth";
 import * as guardian from "../src/guardian";
@@ -132,3 +132,25 @@ it("carries growth to the later Friends page once and honors an older evolution 
   ).toBe(0);
   expect(growthBonus("fox", { ...replay, done: true })).toBe(1);
 });
+
+it.each(["fox", "bat", "turtle"] as const)(
+  "keeps Brack protected and previews the grown %s hit after switching",
+  (starter) => {
+    const run = grown(starter);
+    const fight = switchBrack(start(true, 0, "pup", true), starter);
+    const body = aimBrack(fight, "boss");
+    const bounce = resolve(body, "strike", "bite", run);
+    expect(bounce.next.enemy).toBe(fight.enemy);
+    expect(bounce.next.bell).toBe(fight.bell);
+    const bell = aimBrack(bounce.next, "bell");
+    const preview = moveDamage(bell, "strike", "bite", run);
+    const pair = resolve(bell, "strike", "bite", run);
+    expect(preview.bite).toBe(pair.bite);
+    expect(preview.strike).toBe(pair.hit);
+    expect(pair.next.enemy).toBe(fight.enemy);
+    // No excess damage passes through even on a partial bell from an older save.
+    const last = resolve({ ...bell, bell: 1 }, "strike", "bite", run);
+    expect(last.next.bell).toBe(0);
+    expect(last.next.enemy).toBe(fight.enemy);
+  },
+);

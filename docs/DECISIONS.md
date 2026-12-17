@@ -4,6 +4,43 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 17 Dec 2026, about 1:00 AM and 1:51 AM: nine points on B9c, then "Go ahead" to the corrections (owner, in the Claude app)
+
+Typed at about 1 AM, after watching the B9c films:
+
+> One issue I can already tell right now
+> When the child gets a wrong answer, yes, they're supposed to get attacked by the creature and lose some health points, which you have in there. But you have that sequence played at the same time they're still in the math lesson quiz area. They lost that turn because they got a wrong answer, so their consequence is they get damaged instead of a power-up. And that should take that quiz away, and then they'll have to play another round to try to get that power-up, or something along those lines.
+>
+> Also, I'm worried we're making it too obvious what the answer is to the question (say, with the counting and the crystals), because we're showing them exactly how many they need to tap or how many there are that they need to put in to make the correct number. Or is it just in this first sequence that that may be an issue?
+>
+> Then, when you encounter the creatures that come out of nowhere, it says if you don't want to fight, you can run, which is perfectly fine. But that doesn't mean running away will necessarily get you away from the fight. It should be a roll of the dice. You may escape, you may not, and you may have to fight and answer more questions.
+>
+> The reason the hook pin is unavailable here: is it unavailable in the game? Is it unavailable right now? Can you use it later? What is it for? Why can't you use it now?
+>
+> What are the pins? What's the purpose of them? How do you use them? Where do you access them? How do you change them? This is apparently a new feature that's being brought to the kid, but there's no way for them to understand what, where, why, how, and when.
+>
+> And then again, it says you earn two pins and what to do with a shell pin, but it's talking about Brack, which is all the way at the end of the game, instead of what you just should do with it during any point of the game, no?
+>
+> In the sequence, when they're about to fight Brack and then the bell bounces the hits right back off and protects them, they should experience that happening first without you guiding them to knock down the bell, because if you tell them to immediately knock down, then what's the point of even having the bell there in the first place? Also the bell needs to have some hit points to it so it doesn't go down in just one turn, so it provides a challenge.
+>
+> Also, I specifically told you: don't change the music during a battle scene while they're doing a math question And then bring them right back into the battle scene with different music.
+>
+> What happens if you didn't evolve your friend? How would you get across the creek?
+>
+> Don't take any actions. I want you to read this, understand it. Let me know your thoughts, opinions, suggestions, and then provide me with what you're going to do for corrections.
+
+At about 1:51 AM he answered the lead's question "Go ahead with these corrections?" with the button **"Go ahead"**.
+
+Claude's note: what he said yes to is the lead's corrections plan, in Claude's words (not his):
+1. A wrong answer in a fight closes the question, the creature hits, and the turn is over. To try for the power-up again the child plays another round, and gets a new question with different numbers. Every fight. Asking for help, moving sparks and listening stay free (his brief: "Submitting an incorrect mathematical answer during combat ends the player's turn and allows the opponent to attack and inflict damage.").
+2. The math pictures: the full picture for the first problem, then taken away bit by bit so the child has to think rather than count. Help can bring the picture back, but then it doesn't count as solved alone. The studio's AI learning designer sets the steps and a separate AI math checker checks them; the owner sees how it plays, never a math question.
+3. Run: a dice roll the child can see. About half the time "You got away!"; the other half the creature gets a free hit and the fight goes on.
+4. Pins: chapter one gives just the shell pin; the hook pin waits for a later place with armored creatures. The shell pin works in every fight, protecting two hearts the first time you're hit. When it's earned, one short moment says what a pin is and what this one does, and the child puts it on right there. The first time it saves them, the game says so as it happens. Pins live in the Pack, seen and changed any time outside a fight. The dock keepsake also called a "Ranger pin" gets a different name.
+5. Brack's bell: nothing said at the start. The child hits Brack, sees and hears it bounce off, and Brack hits back. A hint only after a bounce or two; Pounce pointed out only if they're still stuck. The bell gets enough points to take about three turns, with a bar showing it wear down.
+6. Music: his picked music goes in (the fight music, the two Brack tracks taking turns, one soft theme for all of Millbrook), and a question never changes the music. His 15 Dec 4:22 PM words were never built.
+7. Growing: a grown friend really is stronger in fights from then on; Blazetail lights the bakery ovens and Nightwing finds the hidden beam, as the story planned; staying little isn't forever: the child can choose to grow later.
+8. B9c stays live for 9 AM. The corrections become B10: jobs in parallel, one join, both films, one check by a different AI. B10 goes live only if its check finds nothing that would embarrass the demo; then the owner gets both films and says pass or fix.
+
 ### 16 Dec 2026, about 10:04 PM: pause everything to switch accounts (owner, in the Claude app)
 
 > Pause everything and save all the work so we don't lose anything. We need to switch to a new account.

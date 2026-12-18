@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eastbank</title>
+    <style>
+      html,
+      body,
+      canvas {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        display: block;
+        background: #172947;
+      }
+      #landing {
+        display: flex;
+        gap: 18px;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        inset: auto 0 6%;
+      }
+      #landing[hidden] {
+        display: none;
+      }
+      #landing button,
+      #landing output {
+        font:
+          600 28px "Fredoka",
+          sans-serif;
+        color: #fff8d2;
+        background: linear-gradient(#106378, #172443);
+        padding: 14px 28px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 25px;
+        border: 4px solid #ffd576;
+        box-shadow: 0 5px 0 3px #28182e;
+      }
+      #landing button {
+        cursor: pointer;
+      }
+      #landing svg,
+      #landing img {
+        height: 42px;
+        width: 42px;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <div id="controls"></div>
+    <div id="landing" hidden></div>
+    <script type="module" src="./eastRide.ts"></script>
+  </body>
+</html>

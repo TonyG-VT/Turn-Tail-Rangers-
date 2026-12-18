@@ -8,6 +8,7 @@
   pointer-events: auto;
 }
 .moreTown button {
+  white-space: nowrap;
   color: #fff6d7;
   background: #154b49;
   border: 2px solid #f6d996;
@@ -179,6 +180,7 @@
   border-bottom: 2px dashed #7348303d;
   text-align: left;
 }
+#beyond .xentry .brookPin,
 #beyond .xentry img {
   width: 62px;
   height: 65px;
@@ -923,6 +925,19 @@
 .fieldUI:has(.moreTown) .walkhint {
   display: none;
 }
+.fieldUI:has(.moreTown) {
+  gap: 12px;
+}
+@media (min-width: 621px) and (max-width: 800px) {
+  .fieldUI:has(.moreTown) .quest {
+    max-width: 34vw;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .fieldUI:has(.moreTown) .questGroup {
+    gap: 8px;
+  }
+}
 .moreTown {
   flex-direction: row;
 }
@@ -1146,5 +1161,32 @@
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* Keep both equipment rows and the exit controls together in the Pack. */
+#beyond .xpanel:has(> .packActions) {
+  width: min(800px, 94vw);
+  padding: clamp(12px, 2dvh, 22px);
+
+  header, h2 { margin: 0; }
+  .xentry { padding: 6px 0; }
+  .xgear { margin-top: 8px; }
+  p { margin: 6px 0; }
+  .packActions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 6px;
+  }
+  > button { margin-top: 10px; }
+}
+@media (max-width: 679px) {
+  #beyond .xpanel:has(> .packActions) {
+    .packActions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .xentry, .xgear { gap: 6px; }
+    .xentry { flex-wrap: nowrap; }
+    .xentry img, .xentry .brookPin, .xgear img { width: 40px; height: 42px; }
+    .xentry button { max-width: 30%; }
+    button:not(.circle) { min-height: 44px; padding: 5px 6px; }
   }
 }

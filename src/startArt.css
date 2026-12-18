@@ -1,0 +1,123 @@
+.start-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #254739;
+  z-index: 1;
+}
+.start-art ~ :is(.talk, .result) {
+  z-index: 2;
+}
+.equipped-actions {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 94%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #154b49;
+  border: 3px solid #f6d996;
+  border-radius: 22px;
+  color: #fff0b7;
+  font-size: clamp(17px, 2.4vw, 26px);
+  box-shadow: 0 4px #38241c;
+}
+.glove-card {
+  display: flex;
+  align-items: center;
+}
+.glove-card img {
+  width: 44px;
+}
+.mark .edge-beetle,
+.mark:is(.east, .west) svg {
+  display: none;
+}
+.mark:is(.east, .west) .edge-beetle {
+  display: block;
+  width: 39px;
+  height: 39px;
+  object-fit: contain;
+}
+.mark.mainMark:is(.east, .west):after {
+  top: calc(50% - 10px);
+  border: 10px solid transparent;
+}
+.mark.mainMark.east:after {
+  left: calc(100% + 6px);
+  border-left-color: #fff7ce;
+}
+.mark.mainMark.west:after {
+  right: calc(100% + 6px);
+  border-right-color: #fff7ce;
+}
+.start-art:is(.find-glove, .find-nell) > .find-scene {
+  filter: brightness(0.92);
+}
+.start-art > .find-scene {
+  filter: blur(2px) brightness(0.83);
+}
+.start-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 76% 71% at 50% 44%,
+    transparent 55%,
+    #0d2c35bd
+  );
+}
+.start-art > svg {
+  position: absolute;
+  left: 0;
+  top: min(12vh, 98px);
+  width: 100%;
+  height: calc(100% - min(12vh, 98px) - min(23vh, 180px));
+  overflow: visible;
+  filter: drop-shadow(0 5px 3px #231b1970);
+}
+@media (max-width: 600px) {
+  .start-art > svg {
+    height: calc(100% - min(12vh, 98px) - 208px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.still) :where(.find-charm, .find-jacket:not(.equipped)) .find-item {
+    animation: prize-rise 0.62s cubic-bezier(0.25, 0.78, 0.36, 1.25) both;
+  }
+  body:not(.still) .find-charm .find-item {
+    animation-delay: 0.52s;
+  }
+  body:not(.still) .find-helper {
+    animation: nudge-vines 0.58s ease-in-out;
+  }
+  body:not(.still) .find-snap {
+    animation: snap-heart 0.42s cubic-bezier(0.25, 0.78, 0.36, 1.34) both;
+  }
+  body:not(.still) .find-jacket g:last-child > .find-snap {
+    animation-delay: 0.23s;
+  }
+}
+@keyframes prize-rise {
+  from {
+    opacity: 0;
+    transform: translateY(85px) scale(0.58);
+  }
+}
+@keyframes nudge-vines {
+  42% {
+    transform: translate(108px, -40px);
+  }
+}
+@keyframes snap-heart {
+  from {
+    transform: scale(0);
+  }
+}

@@ -3,6 +3,13 @@
 **Grade 1 student adventure and curriculum review**  
 Prepared for Tony Guillaro and the Varsity Tutors team. Local build, December 15, 2026.
 
+## The current build (18 December 2026)
+
+- `main` is chapter one, "The Bridge That Barked", as it is live at turntail-rangers.netlify.app.
+- The branch `ch2` adds chapter two, "The Runaway Mine Carts". It plays from start to finish, and its battles are being reworked.
+- To make the playable file: `npm ci`, then `npm run build`. It writes `release/Turntail Rangers.html`, one file that opens in Chrome. `npx vitest run` runs the tests.
+- `docs/STATUS.md` says where the work stands. The guide below was written for the 15 December build, so some of its steps have changed.
+
 ## Start here
 
 Open **Turntail-Rangers-Grade-1.html** in Chrome. The file includes the game, artwork, voices and curriculum. Keep using the same browser profile and file location for saved progress. A downloaded copy or a different browser may start with a fresh local save.

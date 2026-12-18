@@ -1,3 +1,4 @@
+import { nextBossTrack, rangeMusic } from "./music";
 import type { Trail } from "./trail";
 import { WalkGrid } from "./walk-grid.mjs";
 import { pos, advance, type Point } from "./navigation";
@@ -31,6 +32,7 @@ import { stops, reward } from "./expedition";
 import { pathway, lessons, refs, objectives } from "./academy";
 import { Arcade } from "./arcade";
 import * as duel from "./guardian";
+import { growthBonus } from "./growth";
 import "./range.css";
 import { gate } from "./gates";
 import { calls, dispatch, rescueHint } from "./fieldwork";
@@ -375,6 +377,10 @@ export class Range {
     this.t.keys.clear();
     this.path = [];
     this.grid = undefined;
+    // The Friends page must not offer the same growth a second time.
+    const { starter } = this.t.r;
+    if (growthBonus(starter, this.t.r) && !this.a.evolved.includes(starter))
+      this.a.evolved.push(starter);
     if (!this.team.includes(this.a.pet)) this.a.pet = this.s.pet;
     this.pet = pos(this.a.x - 65, this.a.y + 32);
     if (view !== "restore") this.a.view = view;
@@ -670,19 +676,21 @@ export class Range {
     if (
       !m.fight ||
       (m.fight.won && m.phase === "open" && this.a.view !== "fight")
-    )
+    ) {
+      this.s.bossTrack = nextBossTrack(this.s.bossTrack);
       m.fight = duel.start(
         this.i,
         this.a.pet,
         this.t.level,
         this.shield + Number(this.a.evolved.includes(this.a.pet)),
       );
+    }
     this.page("fight");
   }
   guardian(value: string) {
     const m = this.m,
       f = m.fight!;
-    const action = duel.act(f, value);
+    const action = duel.act(f, value, this.t.r);
     if (this.team.includes(f.pet)) this.a.pet = f.pet;
     if (action === "power") {
       this.math(this.storyCode(2), "battle");
@@ -712,6 +720,7 @@ export class Range {
     }
     if (action === "retry") {
       m.attempts++;
+      this.s.bossTrack = nextBossTrack(this.s.bossTrack);
       m.fight = duel.start(
         this.i,
         this.a.pet,
@@ -1020,6 +1029,9 @@ export class Range {
       case "evolve":
         if (this.bond >= 10 && !a.evolved.includes(a.pet)) {
           a.evolved.push(a.pet);
+          const r = this.t.r;
+          if (r.done && a.pet === r.starter)
+            r.longWay = { beat: "trainOut", ...r.longWay, choice: "grow" };
           sound.fx("win");
         }
         break;
@@ -1190,7 +1202,7 @@ export class Range {
         );
       case "fight":
         this.audio = m.fight!.log;
-        return duel.display(m.fight!, this.t.hero, this.team);
+        return duel.display(m.fight!, this.t.hero, this.team, this.t.r);
       case "break":
         this.audio = "The fight is paused.";
         return this.panel(
@@ -1500,23 +1512,7 @@ export class Range {
     this.time += dt;
     if (this.travel && !this.arcade) this.move(dt);
     else if (a.view === "study" && a.pending) a.pending.ms += dt;
-    sound.step(
-      this.arcade
-        ? "rail"
-        : a.view === "fight"
-          ? "boss"
-          : a.view === "study"
-            ? "puzzle"
-            : a.view === "festival"
-              ? "lodge"
-              : this.i % 4 === 1
-                ? "bridge"
-                : this.i % 4 === 2
-                  ? "mill"
-                  : this.i % 4 === 3
-                    ? "depths"
-                    : "field",
-    );
+    sound.step(rangeMusic(a, this.z.area, !!this.arcade, this.s.bossTrack), 1, !!t.swipe);
     const frame = pref.motion ? this.time * 0.001 : 0;
     const k =
       Math.max(w / 1536, h / 1024) * (!this.pause && w / h > 1 ? 1.08 : 1);

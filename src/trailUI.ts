@@ -1,3 +1,4 @@
+import { portrait } from "./portraits";
 import {
   coached,
   cartQuestion,
@@ -15,12 +16,13 @@ import {
   type RecordRow,
 } from "./academy";
 import { type Clash, mates, incoming, type Mate } from "./mining";
+import { growthArt, growthBonus, growthName, type Growth } from "./growth";
 import { type Expedition, places, jobs, stops } from "./expedition";
 import { routes, type Rail, secretSide, goodSide } from "./rail";
-import { image, preferences } from "./sound";
+import { preferences } from "./sound";
 import grade from "./grade1.json";
 export const pic = (k: string, cls = "") =>
-  `<img src="${image(k)}" draggable="false" class="${cls}" alt="">`;
+  `<img src="${portrait(k)}" draggable="false" class="${cls}" alt="">`;
 export const btn = (id: string, title: string, cls = "", off = false) =>
   `<button data-x="${id}" class="${cls}" ${off ? "disabled" : ""}>${title}</button>`;
 export const reader = () =>
@@ -83,11 +85,15 @@ export function updateRail(el: HTMLElement, r: Rail) {
   el.querySelector<HTMLElement>("#xprogress")!.style.width =
     ((r.section + r.pos / 1400) / routes[r.id].sections.length) * 100 + "%";
 }
-export function battleUI(b: Clash, members: Mate[], name: string) {
+export function battleUI(b: Clash, members: Mate[], name: string, run?: Growth) {
   const boss = b.enemy === "foreman",
     heavy = b.round % 3 === 2,
     monster = boss ? "The Foreman" : "Clatter",
-    who = b.mate === "pup" ? name : mates[b.mate][0];
+    who = b.mate === "pup" ? name : growthName(b.mate, run),
+    art = growthArt(b.mate, run),
+    bonus = growthBonus(b.mate, run);
+  const move = (label: string) =>
+    bonus ? `<span>${label}<br><small>+${bonus} damage</small></span>` : label;
   const target = (key: "main" | "left" | "right", label: string) =>
     b[key]
       ? btn(
@@ -97,13 +103,13 @@ export function battleUI(b: Clash, members: Mate[], name: string) {
         )
       : "";
   return `<div class="xcombat">
- <div class="xhigh"><div>${pic(b.mate)}<div>${who} & you　♥ ${b.hp}/${b.max} ${b.shield ? " ◈ " + b.shield : ""}${bar(b.hp, b.max)}</div></div><div>${pic(b.enemy)}<div>${monster}　♥ ${b.main} ${b.armor ? " ◈ " + b.armor : ""}${bar(b.main, boss ? 36 : 24)}</div></div></div>
+ <div class="xhigh"><div>${pic(art)}<div>${who} & you　♥ ${b.hp}/${b.max} ${b.shield ? " ◈ " + b.shield : ""}${bar(b.hp, b.max)}</div></div><div>${pic(b.enemy)}<div>${monster}　♥ ${b.main} ${b.armor ? " ◈ " + b.armor : ""}${bar(b.main, boss ? 36 : 24)}</div></div></div>
  <div class="intentX ${heavy ? "heavyX" : ""}">${b.mirror && heavy ? "Tap Guard to reflect the charge!" : (heavy ? "Charge" : "Next hit") + " • " + incoming(b) + " damage"} ${reader()}</div>
  ${boss ? `<div class="xaim">${target("left", "Left arm")}${target("main", "Foreman")}${target("right", "Right arm")}</div>` : ""}
  <footer><div class="xlog">${b.log}</div>
  <div class="xbattle"><div id="actionhint">${!b.hero ? "Choose your move. Guard blocks right away." : b.pet == null ? "Choose a move for " + who + "." : "Tap Go to use both moves."}</div><div class="xrow">${btn("hero:hit", pic("glove") + "Strike", b.hero === "hit" ? "primary" : "")}${btn("hero:guard", pic("shield") + "Guard")}${btn("hero:mirror", pic("mirror") + (b.mirror ? "Ready" : "Mirror"), b.hero === "mirror" ? "primary" : "", b.mirror)}${btn("hero:snack", pic("berry") + "Heal", b.hero === "snack" ? "primary" : "", !b.snack || b.hp === b.max)}
  ${!b.spent ? btn("charge", pic("cart") + "Load cart", "primary") : b.charge ? btn("hero:ram", pic("cart") + "Send cart", b.hero === "ram" ? "primary" : "") : ""}</div>
- <div class="xrow">${btn("switch", pic(b.mate) + "Switch", "", members.length < 2)}${btn("pet:basic", "Team hit", b.pet === false ? "primary" : "")}${btn("pet:power", mates[b.mate][1], b.pet ? "primary" : "", b.specials.includes(b.mate))}
+ <div class="xrow">${btn("switch", pic(art) + "Switch", "", members.length < 2)}${btn("pet:basic", move("Team hit"), b.pet === false ? "primary" : "")}${btn("pet:power", move(mates[b.mate][1]), b.pet ? "primary" : "", b.specials.includes(b.mate))}
  ${btn("go", "Go!", "primary", !b.hero || b.pet == null)}</div></div></footer></div>`;
 }
 type Piece = "crystal" | "stone" | "berry" | "block" | "spark";
@@ -307,7 +313,9 @@ export function school(s: Expedition) {
   const note = feedback
     ? `<div class="therule" aria-live="polite">${inspected ? ten(10, 0, kind) : ""}${feedback}</div>`
     : "";
-  return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : objectives[q.lesson]}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
+  const lesson = w.source === "delivery" && q.lesson === 1
+    ? "Nell’s bakery · " + objectives[q.lesson] : objectives[q.lesson];
+  return `<div class="xshade"><section class="xpanel study ${danger && w.errors.length ? "bump" : ""}"><header><span class="kicker">${danger ? "Charging • " + s.clash!.hp + " hearts • A miss costs 3" : w.source === "ready" ? "Getting ready" : lesson}</span>${reader()}${!danger ? btn("away", "Take a break", "smallbtn") : ""}</header>
  <h2>${prompt(w)}</h2>${w.done ? model : ""}
  <div class="studybody"><div class="mathscene"><div class="study-model" data-form="${f}">${view}${instruction && !w.done ? `<small>${instruction}</small>` : ""}</div>${packing}<div class="xrow">${controls}</div></div>
  ${keypad && !w.done ? `<div class="numX">${repeat(9, (i) => btn("digit:" + (i + 1), String(i + 1)))}${btn("clear", "⌫")}${btn("digit:0", "0")}${btn("check", "✓", "primary")}</div>` : ""}</div>

@@ -41,12 +41,13 @@ export type Problem = {
   example?: boolean;
 };
 export type RecordRow = Problem & {
+  demonstratedSkills?: string[];
   id: string;
   session: string;
   at: number;
   initial: boolean;
   independent: boolean;
-  strategy: boolean;
+  strategy: boolean | null;
   errors: string[];
   inputs: number[][];
   hints: number;
@@ -386,6 +387,7 @@ export function result(
 export const signature = (q: Pick<Problem, "form" | "a" | "b">) =>
   q.form + "-" + (q.b ? [q.a, q.b].sort().join("+") : q.a);
 export function summary(rows: RecordRow[]) {
+  rows = rows.filter((r) => r.strategy !== null);
   if (!rows.length) return "Not introduced";
   const unique: RecordRow[] = [];
   for (const r of [...rows].reverse())
@@ -431,6 +433,7 @@ export function tierLevel(rows: RecordRow[]) {
     hits = 0,
     miss = 0;
   for (const r of rows) {
+    if (r.strategy === null) continue;
     hits = r.strategy ? hits + 1 : 0;
     miss = r.initial ? 0 : miss + 1;
     if (hits === 2) {
@@ -520,7 +523,12 @@ export function verified(rows: RecordRow[], ref: string) {
   return (
     new Set(
       rows
-        .filter((x) => x.ref === ref && x.strategy && !x.example)
+        .filter(
+          (x) =>
+            (x.demonstratedSkills?.includes(ref) ?? x.ref === ref) &&
+            x.strategy &&
+            !x.example,
+        )
         .map((x) => (x.b ? [x.a, x.b].sort().join("+") : String(x.a))),
     ).size >= 2
   );
@@ -545,7 +553,7 @@ export function reviewTask(l: number, rows: RecordRow[], index: number) {
   const here = rows.filter((r) => r.lesson === l),
     last = here.at(-1);
   const unmet = refs[l].find((code) => !verified(here, code));
-  const need = last && !last.strategy && !last.example ? last.ref : unmet;
+  const need = last && last.strategy === false && !last.example ? last.ref : unmet;
   const pool = lessons[l].filter(
     (q) => !q.example && (need ? q.ref === need : q.transfer),
   );

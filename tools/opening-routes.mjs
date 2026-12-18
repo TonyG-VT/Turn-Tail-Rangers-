@@ -94,24 +94,26 @@ async function launch(reducedMotion = "no-preference", stills = false) {
       return play.call(this);
     };
     // Only the final dissolve should overlap the picker's field music.
-    const tone = OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start = function (...args) {
-      // Settings makes its own tap before inserting the panel in this task.
-      queueMicrotask(() => {
-        if (
-          document.querySelector(".prologue") &&
-          !document.querySelector("#modal .sheet")
-        )
-          window.cues.push([
-            "playing",
-            document.querySelector(".prologue .setup[inert]")
-              ? "dissolve"
-              : "synth",
-            performance.now(),
-          ]);
-      });
-      return tone.apply(this, args);
-    };
+    for (const { prototype } of [OscillatorNode, AudioBufferSourceNode]) {
+      const start = prototype.start;
+      prototype.start = function (...args) {
+        // Settings makes its own tap before inserting the panel in this task.
+        queueMicrotask(() => {
+          if (
+            document.querySelector(".prologue") &&
+            !document.querySelector("#modal .sheet")
+          )
+            window.cues.push([
+              "playing",
+              document.querySelector(".prologue .setup[inert]")
+                ? "dissolve"
+                : "synth",
+              performance.now(),
+            ]);
+        });
+        return start.apply(this, args);
+      };
+    }
   });
   if (stills) await p.clock.install();
   await p.goto(pathToFileURL(file).href);

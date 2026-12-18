@@ -1,7 +1,15 @@
+import { portrait } from "./portraits";
+import { starterCard, playPackGrowth } from "./packGrowth";
+import { growthArt, growthName } from "./growth";
+import { onRamp, drawRamp, rampUI } from "./rescueUI";
+import { rescueMarks } from "./rescue";
+import { creekRewards, pinArt } from "./pins";
+import { startArt } from "./startArt";
+import "./gate.css";
 import { catalog, bindCatalog } from "./catalog";
 import "./extra.css";
 import { board, story, controls, report } from "./screens";
-import { friends, strikeName } from "./battle";
+import { friends } from "./battle";
 import { slotNames } from "./journey";
 import {
   createElement,
@@ -39,9 +47,9 @@ import {
   Sparkles,
 } from "lucide";
 import type { Millbrook } from "./main";
-import { image, sound, preferences as pref, type Line } from "./sound";
+import { sound, preferences as pref, type Line } from "./sound";
 import { type Point, pos } from "./navigation";
-import { intent, moveDamage, resolve } from "./battle";
+import { intent, resolve, rushing } from "./battle";
 import lines from "./lines.json";
 const icons = {
   Settings,
@@ -82,7 +90,7 @@ const icon = (key: Icon, n = 23, fill = "none") =>
   createElement(icons[key], { width: n, height: n, "stroke-width": 2.65, fill })
     .outerHTML;
 const pic = (id: string, cl = "") =>
-  '<img draggable="false" class="' + cl + '" src="' + image(id) + '" alt="">';
+  '<img draggable="false" class="' + cl + '" src="' + portrait(id) + '" alt="">';
 const get = (id: string) => document.getElementById(id)!;
 const button = (
   act: string,
@@ -119,13 +127,13 @@ const names: Record<string, string> = {
   rival: "Meet Pip on the rug",
   atlas: "Explore the world map",
   nell: "Talk to Nell at the bakery",
+  thorns: "Clear the vines behind the bakery",
+  chest: "Open the hidden chest",
   battle: "Get past the Gate Beetle",
   spring: "Jump onto the rooftops",
   door: "Go through the garden gate",
   finish: "Find Crumb at the mill",
-  guardian: "Defeat Brack",
-  release: "Lower the bridge",
-  family: "Bring Crumb home",
+  guardian: "Stop Brack",
 };
 export class Interface {
   panel = "";
@@ -151,7 +159,7 @@ export class Interface {
       if (g.mode !== "math" || g.paused || g.j.run.task?.stage !== "sum")
         return;
       const el = (e.target as HTMLElement).closest<HTMLElement>(".newSpark");
-      if (el)
+      if (el?.dataset.act && !el.closest("[inert]"))
         drag = {
           i: Number(el.dataset.act!.split(":")[1]),
           x: e.clientX,
@@ -234,6 +242,10 @@ export class Interface {
             : "#ui .voice",
       );
     if (!control) return;
+    if (g.ending && !this.panel) {
+      g.ending.replay();
+      return;
+    }
     if (g.prologue && !this.panel) {
       g.prologue.replay();
       return;
@@ -248,7 +260,9 @@ export class Interface {
       const goals: Record<string, Line> = {
         rival: "hall",
         atlas: "hallMap",
-        nell: "start",
+        nell: g.line === "start" ? "start" : "meetNell",
+        thorns: g.line === "gloveSparks" ? "gloveSparks" : "field",
+        chest: "path",
         battle: "ready",
         spring: "roof",
         door: "door",
@@ -256,15 +270,11 @@ export class Interface {
       };
       id =
         g.area === "bridge"
-          ? g.j.run.open
-            ? "cross"
-            : g.j.run.safe
-              ? "wonBoss"
-              : "brack"
+          ? "brack"
           : g.area === "mill" && g.j.run.lifted
             ? "lever"
             : goals[g.goal];
-    } else if (g.mode === "plan") {
+    } else if (g.mode === "plan" && !g.fight.boss) {
       id =
         g.hero && g.buddy
           ? "go"
@@ -298,6 +308,27 @@ export class Interface {
       this.close();
       return;
     }
+    if (action === "grow" && this.panel === "bag") {
+      if (playPackGrowth(g)) {
+        this.render();
+        this.dialog("bag");
+      }
+      return;
+    }
+    if (action === "job" && this.panel === "bag" && starterCard(g).action === "job") {
+      this.close();
+      g.trail.start("east");
+      g.trail.act("lesson:1");
+      return;
+    }
+    if (this.panel === "bag" && (action === "shell:wear" || action === "shell:remove")) {
+      if (g.j.setShellPin(action === "shell:wear")) {
+        g.ui.render();
+        this.dialog("bag");
+        get("modal").querySelector<HTMLButtonElement>(".packShell button")?.focus();
+      }
+      return;
+    }
     if (
       [
         "bag",
@@ -325,19 +356,11 @@ export class Interface {
   get journalLine(): Line {
     const g = this.g,
       r = g.j.run;
-    return r.done
-      ? "home"
-      : r.open
-        ? "cross"
-        : r.safe
-          ? "wonBoss"
-          : r.recruit
-            ? "follow"
-            : r.lifted
-              ? "lever"
-              : g.wins
-                ? "millJournal"
-                : "journal";
+    if (r.done) return "region1";
+    if (r.safe) return "wonBoss";
+    if (r.recruit) return "follow";
+    if (r.lifted) return "lever";
+    return g.wins ? "millJournal" : "journal";
   }
   get location() {
     if (this.g.area === "lodge") return "Ranger Lodge";
@@ -412,7 +435,8 @@ export class Interface {
         "</i>",
     ).join("");
     const face =
-      '<span class="face">' + pic("hab"[g.j.run.skin] + "0") + "</span>";
+      '<span class="face">' + pic("hab"[g.j.run.skin] + "0") +
+      (g.j.run.reeds?.worn === "shell" ? pinArt("shell") : "") + "</span>";
     const shield =
       combat && f.shield
         ? "<em>" + icon("Shield", 14, "#51aedb") + f.shield + "</em>"
@@ -420,7 +444,7 @@ export class Interface {
     const main = button(
       "bag",
       "player",
-      "Ranger and " + friends[g.j.active][0],
+      "Ranger and " + growthName(g.j.active, g.j.run),
       face +
         '<span class="stats"><b>Ranger ' +
         shield +
@@ -431,7 +455,7 @@ export class Interface {
         '</small></b><span class="hearts">' +
         hearts +
         '</span></span><span class="sidekick">' +
-        pic(g.j.active) +
+        pic(growthArt(g.j.active, g.j.run)) +
         "</span>",
     );
     const location = button(
@@ -448,8 +472,12 @@ export class Interface {
         : "") +
       round("settings", "Settings", icon("Settings", 30)) +
       "</div>";
+    const aiming = g.mode === "opening" && !f.aimed;
     const enemy =
-      '<div class="enemy"><div class="face">' +
+      (aiming
+        ? '<button data-act="aim" aria-label="Aim at Gate Beetle" class="enemy">'
+        : '<div class="enemy">') +
+      '<div class="face">' +
       pic(f.boss ? "ram" : "bug") +
       '</div><div class="stats"><b>' +
       (f.boss ? "Brack" : "Gate Beetle") +
@@ -457,7 +485,8 @@ export class Interface {
       f.enemy +
       ' / 18</small></b><div class="bar"><i style="width:' +
       (100 * f.enemy) / 18 +
-      '%"></i></div></div></div>';
+      '%"></i></div></div>' +
+      (aiming ? "</button>" : "</div>");
     return (
       "<header>" +
       main +
@@ -469,22 +498,23 @@ export class Interface {
   field() {
     const g = this.g;
     const mission =
-      g.goal === "finish" && g.j.run.lifted
-        ? "Pull the lever"
-        : g.goal === "family"
-          ? "Bring " + g.j.run.name + " home"
-          : names[g.goal];
-    const quest = button(
-      "goal",
-      "quest",
-      mission,
-      '<span class="mission">' +
-        pic("compass") +
-        "</span><span><b>The Bridge That Barked</b><small>" +
-        mission +
-        "</small></span>" +
-        icon("ChevronRight", 24),
-    );
+      g.goal === "finish" && g.j.run.lifted ? "Pull the handle" : names[g.goal];
+    const quest =
+      g.line === "gloveSparks"
+        ? '<div class="quest glove-card">' +
+          pic("glove") +
+          "<b>Ranger glove</b></div>"
+        : button(
+            "goal",
+            "quest",
+            mission,
+            '<span class="mission">' +
+              pic("compass") +
+              "</span><span><b>The Bridge That Barked</b><small>" +
+              mission +
+              "</small></span>" +
+              icon("ChevronRight", 24),
+          );
     return (
       '<div class="fieldUI"><div class="questGroup">' +
       quest +
@@ -502,162 +532,89 @@ export class Interface {
       '<span>Tap to move</span><i></i><span class="keys">W A S D</span></div><div id="context"></div></div>'
     );
   }
-  plans() {
+  gatePlans() {
     const g = this.g,
-      f = g.fight,
-      heavy = intent(f) === 5,
-      mirror = f.route === "mirror" && !f.reflected,
-      damage = moveDamage(f, g.hero);
-    const move = (
-      act: string,
-      name: string,
+      f = g.fight;
+    const hit = resolve(f, "strike", "bite", g.j.run);
+    const [, move] = friends[f.friend];
+    const rush = rushing(f);
+    const action = (
+      id: string,
+      label: string,
       art: string,
-      sub: string,
-      off = false,
+      text: string,
+      picked = false,
     ) =>
       button(
-        act,
-        "move " + (act === g.hero || act === g.buddy ? "selected" : ""),
-        name,
-        pic(art) +
-          "<b>" +
-          name +
-          "</b><small>" +
-          sub +
-          "</small><i>" +
-          icon("Check", 16) +
-          "</i>",
-        off
-          ? "disabled"
-          : 'aria-pressed="' + (act === g.hero || act === g.buddy) + '"',
+        id,
+        "gate-action" + (picked ? " picked" : ""),
+        label,
+        pic(art) + `<span>${label}<small>${text}</small></span>`,
+        id === "guard" ? "" : `aria-pressed="${picked}"`,
       );
-    const h =
-      move("strike", strikeName, "glove", damage.strike + " damage") +
-      move(
-        "guard",
-        "Guard",
-        "shield",
-        heavy && mirror ? "Reflect!" : "Block up to 3",
-      ) +
-      move(
-        "snack",
-        "Snack",
-        "berry",
-        !f.snack
-          ? "Used"
-          : f.hp === f.max
-            ? "Full"
-            : f.berry
-              ? "Heal 4"
-              : "Heal 3",
-        !f.snack || f.max === f.hp,
-      );
-    const [name, basic, special, sub, iconKey] = friends[f.friend];
-    const friend = f.friend === "pup" ? g.j.run.name : name;
-    let effect = sub;
-    if (!f.leap) effect = "Used";
-    else if (f.friend === "pup" && !f.bell) effect = "Bell down";
-    else if (f.friend === "fox") effect = damage.flame + " damage";
-    else if (f.friend === "turtle" && !damage.flame) effect = "3 shield";
-    const b =
-      move("bite", basic, f.friend, damage.bite + " damage") +
-      move(
-        "flame",
-        special,
-        iconKey,
-        effect,
-        !f.leap || (f.friend === "pup" && !f.bell),
-      );
-    const boss = f.boss
-      ? '<div class="aim">' +
-        (f.bell && f.friend === "pup" && !g.hero && !g.buddy
-          ? '<div class="bellHelp">' + lines.bell + "</div>"
-          : "") +
-        button(
-          "target:boss",
-          "target " + (!f.aimBell ? "on" : ""),
-          "Aim at Brack",
-          pic("ram") + "Brack",
-        ) +
-        (f.bell
-          ? button(
-              "target:bell",
-              "target " + (f.aimBell ? "on" : ""),
-              "Aim at bell",
-              pic("bell") + "Bell · " + f.bell,
-            )
-          : "<b>Bell down</b>") +
-        (!f.switched
-          ? button(
-              "switch",
-              "target",
-              "Switch companion",
-              pic(g.j.run.starter) + "Switch",
-            )
-          : "") +
-        "</div>"
-      : "";
-    let preview = !g.hero
-      ? "Pick your move"
-      : !g.buddy
-        ? "Pick " + friend + "’s move"
-        : "";
-    if (g.hero && g.buddy) {
-      const r = resolve(f, g.hero, g.buddy);
-      preview = !r.next.enemy
-        ? "This wins the fight!"
-        : !r.next.hp
-          ? "You’ll run out of hearts!"
-          : r.hit +
-            r.bite +
-            " damage • " +
-            (r.hurt
-              ? "Lose " + r.hurt + (r.hurt === 1 ? " heart" : " hearts")
-              : "No hearts lost");
-    }
-    return (
-      boss +
-      '<div class="intent ' +
-      (heavy ? "danger" : "") +
-      '">' +
-      icon(heavy ? "AlertTriangle" : "Flame", 21) +
-      "<span>" +
-      (heavy && mirror
-        ? lines[f.boss ? "heavyB" : "reflect"]
-        : heavy
-          ? f.boss
-            ? "Brack’s about to charge!"
-            : "The beetle’s about to charge!"
-          : (f.boss ? "Brack" : "The beetle") + " is about to headbutt you!") +
-      " <b>−" +
-      (intent(f) + (f.bell ? 1 : 0)) +
-      "</b></span>" +
-      voice() +
-      "</div>" +
-      '<div class="battleBar"><div class="moves"><strong>Ranger</strong>' +
-      h +
-      '</div><div class="moves pet"><strong>' +
-      friend +
-      "</strong>" +
-      b +
-      '</div><div class="confirm"><span>' +
-      preview +
-      "</span>" +
-      button(
-        "go",
-        "gold go",
-        "Go!",
-        "Go!" + icon("ChevronsUp", 27),
-        g.hero && g.buddy ? "" : "disabled",
-      ) +
-      "</div></div>"
-    );
+    const arrows = hit.arrows
+      .map(({ source }, i) => {
+        const isHero = source === "ranger",
+          ready = isHero ? g.hero : g.buddy;
+        const path = isHero
+          ? "M44 92 Q126 -4 238 70"
+          : "M130 182 Q174 188 241 148";
+        const x = isHero ? 135 : 179,
+          y = isHero ? 40 : 178;
+        return `<g class="${ready ? "lit" : "pending"}" style="--arrow:${isHero ? "#ffdb52" : "#62f6ee"}">
+        <path d="${path}" stroke="#492710" stroke-width="12"/>
+        <path d="${path}" stroke="var(--arrow)" stroke-width="7"/>
+        <path d="M-12 -11 L10 0 L-12 11Z" transform="translate(${isHero ? "238 70) rotate(31" : "241 148) rotate(-30"})" fill="var(--arrow)" stroke="#492710" stroke-width="3"/>
+        <circle cx="${x}" cy="${y}" r="15" fill="var(--arrow)" stroke="#492710" stroke-width="3"/>
+        <text x="${x}" y="${y + 6}" fill="#3c271d" text-anchor="middle">${i + 1}</text>
+        </g>`;
+      })
+      .join("");
+    const cue =
+      g.hero && g.buddy
+        ? "go"
+        : g.hero
+          ? "moveAny"
+          : g.buddy
+            ? "basicAny"
+            : g.line;
+    const guard =
+      f.route === "mirror"
+        ? "Bounce the beetle into the lock."
+        : rush
+          ? "Send 1 back"
+          : "Block " + intent(f);
+    const reply = !hit.next.enemy
+      ? "No hit back"
+      : `${rush ? "Rush" : "Hit"} → You · ${intent(f)}${hit.absorb ? " − " + hit.absorb + " shield" : ""} · −${hit.hurt} ♥`;
+    return `<svg class="gate-arrows" viewBox="0 0 380 214" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="1. Strike, then 2. ${move}">${arrows}</svg>
+      <div class="gate-intent ${rush ? "rush" : ""}">${icon("AlertTriangle", 22)} ${reply}</div>
+      <section class="gate-plans${cue === "mirrorLock" ? " pointGuard" : ""}">
+        <div class="gate-coach">${voice()}<span>${lines[cue]}</span></div>
+        <div class="gate-actions">
+        ${action("strike", "Strike", "glove", "1 · " + hit.hit + " damage", !!g.hero)}
+        ${action("bite", move, growthArt(f.friend, g.j.run), "2 · " + hit.bite + " damage", !!g.buddy)}
+        ${button("go", "gold", "Go!", g.hero && g.buddy ? `Go! &nbsp; −${hit.hit + hit.bite}` : "Go!", g.hero && g.buddy ? "" : "disabled")}
+        ${action("guard", "Guard", f.route === "mirror" ? "mirror" : "shield", guard)}
+        </div>
+      </section>`;
+  }
+  rescueCanvas?: HTMLCanvasElement;
+  get scenePack() {
+    const { j, mode } = this.g;
+    const { page, creek } = j.run;
+    // The pool and the rescue use their own controls. Never float a Pack
+    // above the ending, Lodge seal or opening pictures.
+    return mode === "scene" &&
+      (page === "pip" || page === "crew" || (page === "creek" && !creek?.atPool)) &&
+      j.canChangePin();
   }
   render() {
     const g = this.g;
     const was = document.activeElement as HTMLElement;
     const focus = was?.dataset.act;
-    let inner = this.hud();
+    const rescue = onRamp(g);
+    let inner = rescue ? "" : this.hud();
     if (g.mode !== "roam") this.clearToast();
     switch (g.mode) {
       case "scene":
@@ -670,49 +627,71 @@ export class Interface {
         inner += this.field();
         break;
       case "talk": {
-        const line = (["nell", "gate", "well"] as const)[g.stage];
-        const subject = ["pup", "wheel", "glove"][g.stage];
+        const beat =
+          g.line === "chest"
+            ? "charm"
+            : g.line === "nellGlove"
+              ? "glove"
+              : "nell";
+        const speaker = beat === "charm" ? "Shield charm" : "Nell";
+        const action =
+          beat === "glove"
+            ? "Take the glove"
+            : beat === "charm"
+              ? "Take the charm"
+              : "Next";
         inner +=
-          '<section class="talk"><div class="speaker">' +
-          pic("wave") +
-          '</div><div class="copy"><b>Nell</b><p>' +
-          lines[line] +
-          "</p></div>" +
-          pic(subject, "bigItem") +
-          '<div class="next">' +
-          voice() +
-          gold(
-            "next",
-            g.stage === 0
-              ? "I’ll help!"
-              : g.stage === 1
-                ? "Next"
-                : "Take the glove",
-          ) +
-          "</div></section>";
+          startArt(beat, g.j.active) +
+          `<section class="talk"><div class="copy"><b>${speaker}</b><p>${lines[g.line]}</p></div>
+          <div class="next">${voice()}${gold("next", action)}</div></section>`;
         break;
       }
       case "opening":
       case "source": {
         const s = g.mode === "source";
+        if (!s) {
+          inner += `<section class="talk gate-open"><div class="copy"><p>${lines[g.line]}</p></div>
+            <div class="next">${voice()}${g.fight.aimed ? gold("opening", "Free Flip · −3", "ArrowUp") : gold("aim", "Aim at the beetle", "MousePointer2")}</div></section>`;
+          break;
+        }
         inner +=
           '<div class="prompt">' +
           voice() +
-          gold(
-            g.mode,
-            s ? "Charge the glove" : "Flip the beetle!",
-            s ? "Sparkles" : "ArrowUp",
-          ) +
+          gold("source", "Charge the glove", "Sparkles") +
           "</div>";
         break;
       }
       case "plan":
-        inner += this.plans();
+        if (!g.fight.boss) inner += this.gatePlans();
         break;
+      case "busy":
       case "choose":
+        if (g.mode === "busy" && (g.fightCaption || g.gateReply)) {
+          const text = g.fightCaption ? lines[g.fightCaption] : g.gateReply;
+          const speaker = g.fightCaption ? voice() : "";
+          inner += g.fight.boss
+            ? `<div class="ramAction"><div class="ramCue">${speaker}<strong>${text}</strong></div></div>`
+            : `<div class="prompt"><div class="gate-coach">${speaker}<span>${text}</span></div></div>`;
+          break;
+        }
+        if (
+          g.mode === "busy" &&
+          !g.fight.boss &&
+          (g.line === "shellOne" || g.line === "shellSave")
+        ) {
+          inner += `<div class="prompt"><div class="gate-coach">${pinArt("shell")}${voice()}<span>${lines[g.line]}</span></div></div>`;
+          break;
+        }
+        if (g.charmResult) {
+          inner += `<div class="prompt"><div class="gate-coach">${voice()}<span>${lines.charmCrack.split(". ")[0]}.</span></div></div>`;
+          break;
+        }
+        if (g.mode === "busy") break;
         inner +=
           '<div class="terrain"><div class="pick">' +
-          lines[g.line] +
+          (g.line === "charmCrack"
+            ? lines.charmCrack.split(". ")[1]
+            : lines[g.line]) +
           " " +
           voice() +
           "</div>" +
@@ -739,6 +718,26 @@ export class Interface {
       case "reward":
       case "lost":
       case "end": {
+        if (g.mode === "reward" && g.wins === 1 && !g.fight.boss) {
+          if (!g.jacket && g.line === "won") {
+            inner += `<section class="talk"><div class="copy"><p>${lines.won}</p></div>
+              <div class="next">${voice()}${gold("explore", "Next")}</div></section>`;
+            break;
+          }
+          const label = g.jacket
+            ? g.lastRoute === "mirror"
+              ? "To the garden"
+              : "To the roofs"
+            : "Put it on";
+          const hearts = "<b>Ranger jacket &nbsp; 8 ♥ → 10 ♥</b>";
+          const action = gold("explore", label);
+          inner += startArt("jacket", g.j.active, g.jacket);
+          inner += g.jacket
+            ? `<div class="equipped-actions">${hearts}${action}</div>`
+            : `<section class="talk"><div class="copy">${hearts}<p>${lines.jacket}</p></div>
+               <div class="next">${voice()}${action}</div></section>`;
+          break;
+        }
         const lost = g.mode === "lost",
           end = g.mode === "end",
           which = g.lastRoute === "spring";
@@ -779,7 +778,14 @@ export class Interface {
           (lost
             ? gold("retry", "Try again", "RotateCcw") +
               (g.inFight && g.losses >= 2
-                ? sub("assist", "Retry with shield")
+                ? g.fight.boss
+                  ? sub(
+                      "assist",
+                      g.fight.bell || g.line === "lostDrop"
+                        ? "Show me Pounce"
+                        : "Show me how to guard",
+                    )
+                  : sub("guardDemo", "Show me Guard")
                 : "") +
               sub("leave", "Leave battle")
             : end
@@ -805,14 +811,29 @@ export class Interface {
         '<button data-act="bunHeal" aria-label="Dandelion restores three hearts" class="sub bunHeal">' +
         pic("bun") +
         " +3 ♥</button>";
-    if (g.mode !== "scene" && g.mode !== "busy" && g.j.slot !== "demo")
+    if (
+      !rescue &&
+      g.mode !== "scene" &&
+      g.mode !== "busy" &&
+      g.j.slot !== "demo"
+    )
       inner +=
         '<button data-act="demo" class="profileStamp">' +
         slotNames[g.j.slot] +
         "</button>";
-    if (g.mode === "math")
+    if (rescue)
+      inner = rampUI(
+        g,
+        inner,
+        voice(),
+        (g.j.canChangePin() ? round("bag", "Pack", pic("bag")) : "") +
+          round("settings", "Settings", icon("Settings", 28)),
+      );
+    else if (g.mode === "math")
       inner +=
         '<div class="floatInsights"><button class="chip" data-act="settings">Settings</button><button class="chip" data-act="insights">Insights</button></div>';
+    if (this.scenePack)
+      inner += round("bag", "Pack", pic("bag"), "scenePack");
     const prev = new globalThis.Map<string, DOMRect>();
     if (g.mode === "math" && pref.motion)
       get("ui")
@@ -822,10 +843,19 @@ export class Interface {
         );
     // Retain the exact title (including New game on a save) for the
     // opening dissolve. It becomes an inert painting before the next frame.
-    const cover = g.mode === "scene" && g.j.run.page === "story"
-      ? get("ui").querySelector<HTMLElement>(".cover")
-      : null;
+    const cover =
+      g.mode === "scene" && g.j.run.page === "story"
+        ? get("ui").querySelector<HTMLElement>(".cover")
+        : null;
     get("ui").innerHTML = inner;
+    this.rescueCanvas =
+      get("ui").querySelector<HTMLCanvasElement>(".rescueScene canvas") ??
+      undefined;
+    if (
+      (rescue || g.mode === "math" || g.j.run.page === "meet" || g.line === "charmCrack") &&
+      sound.speaking
+    )
+      sound.rebindReader(get("ui").querySelector<HTMLButtonElement>(".voice"));
     if (cover) get("ui").querySelector(".prologue")?.append(cover);
     if (g.mode === "scene" && g.j.run.page === "ranger") {
       // Play can leave the pointer right over Fern. Wait for deliberate motion.
@@ -838,6 +868,8 @@ export class Interface {
     }
     if (g.prologue || (g.mode === "scene" && g.j.run.page === "story"))
       g.mountOpening(get("ui").querySelector(".prologue"));
+    if (g.ending || (g.mode === "scene" && g.j.run.page === "victory"))
+      g.mountEnding(get("ui").querySelector(".ending"));
     if (prev.size)
       get("ui")
         .querySelectorAll<HTMLElement>(".arrived")
@@ -881,6 +913,16 @@ export class Interface {
   }
   follow() {
     const g = this.g;
+    if (this.rescueCanvas) drawRamp(g, this.rescueCanvas);
+    if (g.mode === "plan" && !g.fight.boss) {
+      const arrows = document.querySelector<SVGElement>(".gate-arrows");
+      const point = g.screen(pos(920, 340));
+      if (arrows) {
+        arrows.style.width = 380 * g.zoomNow + "px";
+        arrows.style.transform =
+          "translate(" + point.x + "px," + point.y + "px)";
+      }
+    }
     if (
       this.toastEnd &&
       g.timeNow >= this.toastEnd &&
@@ -924,6 +966,7 @@ export class Interface {
     }[] = [];
     if (g.mode === "roam") {
       for (const s of g.spots()) {
+        if (s.id === "thorns" && g.line === "gloveSparks") continue;
         const goal = s.id === g.goal;
         const explore = [
           "basket",
@@ -953,7 +996,9 @@ export class Interface {
               goal && s.id === "nell"
                 ? "<b>!</b>"
                 : goal
-                  ? icon(s.id === "battle" ? "Flame" : "ArrowUp", 26)
+                  ? s.id === "battle"
+                    ? pic("bug", "edge-beetle") + icon("Flame", 26)
+                    : icon("ArrowUp", 26)
                   : s.id === "nell"
                     ? "<b>…</b>"
                     : explore
@@ -981,7 +1026,7 @@ export class Interface {
           content: icon("ChevronRight", 32, "#f9ffcd"),
           cl: "self",
         });
-    } else if (g.mode === "choose") {
+    } else if (g.mode === "choose" && !g.charmResult) {
       markers.push(
         {
           id: "spring",
@@ -1000,9 +1045,14 @@ export class Interface {
       );
     } else if (g.mode === "opening" || g.mode === "source") {
       markers.push({
-        id: g.mode,
+        id: g.mode === "opening" && !g.fight.aimed ? "aim" : g.mode,
         p: g.mode === "opening" ? pos(1235, 540) : pos(856, 395),
-        name: g.mode === "opening" ? "Flip the beetle!" : "Power up",
+        name:
+          g.mode === "opening"
+            ? g.fight.aimed
+              ? "Free Flip"
+              : "Aim at the beetle"
+            : "Power up",
         content: icon("Hand", 27),
         cl: "mainMark",
       });
@@ -1021,6 +1071,13 @@ export class Interface {
     markers.forEach((m, i) => {
       const v = g.screen(m.p),
         b = get("markers").children[i] as HTMLElement;
+      // Keep the distant beetle tappable without panning away from the
+      // ranger. The pointer turns back down over the beetle on approach.
+      if (m.id === "visit:battle") {
+        b.classList.toggle("east", v.x > innerWidth - 44);
+        b.classList.toggle("west", v.x < 44);
+        v.x = Math.max(44, Math.min(innerWidth - 44, v.x));
+      }
       b.style.left = v.x + "px";
       b.style.top = v.y + "px";
       b.hidden = v.x < 0 || v.x > innerWidth || v.y < 0 || v.y > innerHeight;
@@ -1032,6 +1089,7 @@ export class Interface {
     this.panel = id;
     g.paused = true;
     g.prologue?.pause();
+    g.ending?.pause();
     g.keys.clear();
     sound.hush();
     sound.fx("tap");
@@ -1086,16 +1144,17 @@ export class Interface {
         "</div>";
     } else if (id === "bag") {
       title = "Ranger pack";
+      const card = starterCard(g);
       const items = [
         [
-          g.j.run.starter,
-          friends[g.j.run.starter][0],
-          friends[g.j.run.starter][2] + " · " + friends[g.j.run.starter][3],
+          growthArt(g.j.run.starter, g.j.run),
+          card.name,
+          g.j.run.done ? card.detail : friends[g.j.run.starter][2] + " · " + friends[g.j.run.starter][3],
         ],
         [
           "glove",
           "Ranger glove",
-          g.glove ? "Ten sparks power one flip." : "Talk to Nell.",
+          g.glove ? "One free flip. Make ten for a power up." : "Talk to Nell.",
         ],
         [
           "crystal",
@@ -1112,11 +1171,13 @@ export class Interface {
             : "Check the picnic basket.",
         ],
         [
-          "medal",
-          "Lucky charm",
+          "shield",
+          "Shield charm",
           g.charm
-            ? "You start each fight with a shield."
-            : "Look behind the bakery.",
+            ? "It will protect one heart from an attack."
+            : g.gateReady
+              ? "Used up."
+              : "Look behind the bakery.",
         ],
         [
           "jacket",
@@ -1125,7 +1186,7 @@ export class Interface {
         ],
         [
           "medal",
-          "Ranger pin",
+          "Medal",
           g.dock
             ? "You found it down by the river!"
             : "Take a look around the dock.",
@@ -1133,6 +1194,7 @@ export class Interface {
       ];
       text =
         '<div class="inventory">' +
+        creekRewards(g.j.run.reeds, pic, "pack", g.j.canChangePin(), g.j.run.skin) +
         items
           .map(
             ([k, n, d], i) =>
@@ -1146,7 +1208,9 @@ export class Interface {
               n +
               "</b><small>" +
               d +
-              "</small></div>",
+              "</small>" +
+              (!i && card.action ? gold(card.action, card.label, "Star") : "") +
+              "</div>",
           )
           .join("") +
         (g.j.run.recruit
@@ -1154,7 +1218,15 @@ export class Interface {
             pic("pup") +
             "<b>" +
             g.j.run.name +
-            "</b><small>Use Pounce to knock down Brack’s bell.</small></div>"
+            "</b><small>" +
+            card.name +
+            " ★ " +
+            rescueMarks(g.j.run, g.jacket).starter +
+            " · " +
+            g.j.run.name +
+            " ★ " +
+            rescueMarks(g.j.run, g.jacket).pup +
+            "</small></div>"
           : "") +
         (g.j.run.bunny
           ? "<div>" +
@@ -1188,16 +1260,15 @@ export class Interface {
         [
           [g.glove, "Talk to Nell"],
           [g.secret, "Find the hidden trail"],
-          [g.dock, "Find the riverside pin"],
+          [g.dock, "Find the medal by the dock"],
           [g.wins, "Beat the Gate Beetle"],
           [g.seen.has("spring"), "Cross the rooftops"],
           [g.seen.has("mirror"), "Walk through the garden"],
           [g.j.run.crossed, "Cross Willow Creek"],
           [g.j.run.bunny, "Meet Dandelion"],
           [g.j.run.recruit, "Rescue Crumb"],
-          [g.j.run.safe, "Defeat Brack"],
-          [g.j.run.open, "Lower the bridge"],
-          [g.j.run.done, "Bring Crumb home"],
+          [g.j.run.safe, "Clear the ramp"],
+          [g.j.run.done, "Take the train to Eastbank"],
           [g.j.run.ribbon, "Win Pip’s gold star"],
         ]
           .map(
@@ -1233,7 +1304,7 @@ export class Interface {
         icon("PawPrint") +
         " Pick Strike (1) or Snack (3), then choose your friend’s move (4 or 5). Tap Go or press Enter.</p><p>" +
         icon("Shield") +
-        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> If you pick a wrong answer, you lose a turn and take a hit. You can always ask for help before you answer.</p></section><div class="foot">' +
+        ' Tap Guard (2) to block right away. If you have the mirror, you’ll bounce the attack back!</p><p> In a fight, a wrong answer ends your turn and can cost you hearts. You can ask for help without losing a heart.</p></section><div class="foot">' +
         gold("close", "Got it!") +
         "</div>";
     }

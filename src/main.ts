@@ -1,15 +1,31 @@
+import { prepareBlazetail } from "./portraits";
+import { growthArt } from "./growth";
+import { rampContact, type RescueFrame } from "./rescueStage";
+import { LongWay } from "./longway";
+import { EndingPlayer, endingArt } from "./endingPlayer";
 import { OpeningPlayer } from "./openingPlayer";
 import { cels } from "./openingStage";
+import { millbrookMusic } from "./music";
 import { Journey } from "./journey";
+import { rescueNext } from "./rescue";
+import { nextCue } from "./chapterStart";
 import Phaser from "phaser";
 import "./style.css";
 import "./adventure.css";
 import { Interface } from "./interface";
 import {
   start,
+  aim,
+  rushing,
+  retry,
+  takeJacket,
   opening,
   missedTurn,
-  missCost,
+  missRisk,
+  bellCue,
+  lossCue,
+  aimBrack,
+  needsRefill,
   reflecting,
   flip,
   friends,
@@ -31,12 +47,31 @@ import {
 } from "./navigation";
 import { preferences as pref, image, sound, type Line } from "./sound";
 
+type RescueMotion = Partial<RescueFrame> & {
+  title?: string;
+  detail?: string;
+  caption?: Line;
+  hud?: Fight;
+  bounced?: boolean;
+};
+
 const clamp = Phaser.Math.Clamp;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const arc = (t: number) => Math.sin(Math.PI * t);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
+const startPictures = [
+  "nell",
+  "wave",
+  "glove",
+  "path",
+  "shield",
+  "treasure",
+].map((name) => "start/" + name);
 const preloadNames = [
+  ...startPictures,
+  ...endingArt,
+  "ending/deck",
   ...cels.map((name) => "opening/" + name),
   "lodge",
   "bun",
@@ -57,6 +92,7 @@ const preloadNames = [
   "runpup",
   "backpup",
   "ram",
+  "f17",
   "ramup",
   "ramcharge",
   "parent",
@@ -69,7 +105,7 @@ const preloadNames = [
   ...["a", "b"].flatMap((c) => Array.from({ length: 16 }, (_, i) => c + i)),
   "arch",
   "base",
-  "thorns",
+  "vineCurtain",
   "ramp",
   "fox",
   "backfox",
@@ -123,12 +159,15 @@ type Cue = {
 };
 const entry = () => pos(512, 641);
 const arena = pos(1105, 506);
+const pathMouth = pos(89, 386);
 import { Trail } from "./trail";
 export class Millbrook extends Phaser.Scene {
   trail!: Trail;
   ui!: Interface;
   prologue?: OpeningPlayer;
+  ending?: EndingPlayer;
   private openingArt = new Map<string, HTMLCanvasElement>();
+  private dialogueArt: HTMLImageElement[] = [];
   mode: Mode = "scene";
   j = new Journey(this);
   area: Area = "village";
@@ -164,6 +203,7 @@ export class Millbrook extends Phaser.Scene {
   glove = false;
   store = false;
   charm = false;
+  gateReady = false;
   secret = false;
   berry = false;
   dock = false;
@@ -210,6 +250,15 @@ export class Millbrook extends Phaser.Scene {
     for (const key of preloadNames) this.load.image(key, image(key));
   }
   create() {
+    prepareBlazetail(this.textures.get("longway/fox").getSourceImage() as HTMLImageElement);
+    // The SVG overlays use image() URLs. Warm those exact URLs too,
+    // even when Phaser made its own temporary URL for the same WebP.
+    this.dialogueArt = startPictures.map((key) => {
+      const pic = new Image();
+      pic.src = image(key);
+      void pic.decode().catch(() => {});
+      return pic;
+    });
     this.bg = this.add
       .image(0, 0, "village")
       .setOrigin(0, 0)
@@ -222,7 +271,7 @@ export class Millbrook extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setDisplaySize(172, 202)
       .setVisible(false);
-    this.vines = this.actor("thorns", 48, 98);
+    this.vines = this.actor("vineCurtain", 136, 0);
     this.graph = this.add.graphics().setDepth(4000);
     this.heroArt = this.actor("h0", 106, 51);
     this.fox = this.actor("fox", 66, 46);
@@ -242,6 +291,7 @@ export class Millbrook extends Phaser.Scene {
       ["extra", "crystal", 36, 12],
       ["basket", "basket", 51, 44],
       ["chest", "chest", 49, 52],
+      ["charm", "shield", 54, 0],
       ["crystal", "crystal", 58, 52],
       ["dock", "medal", 42, 22],
       ["pup", "pup", 73, 45],
@@ -255,7 +305,10 @@ export class Millbrook extends Phaser.Scene {
     this.trail = new Trail(this);
     this.ui = new Interface(this);
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.prologue?.pause();
+      if (document.hidden) {
+        this.prologue?.pause();
+        this.ending?.pause();
+      }
     });
     this.j.boot();
     this.ui.render();
@@ -350,7 +403,13 @@ export class Millbrook extends Phaser.Scene {
     if (a === this.heroArt && k?.startsWith("h"))
       k = "hab"[this.j.run.skin] + k.slice(1);
     if (a === this.fox && k) {
-      k = k.replace("fox", this.j.active);
+      const active = this.j.active;
+      const art = growthArt(active, this.j.run);
+      if (art !== active) {
+        // One grown texture for every stride, at Eastbank's relative size.
+        k = art;
+        scale *= 127 / 92;
+      } else k = k.replace("fox", active);
       if (this.j.active === "bat" && pref.motion)
         jump += 9 + 4 * Math.sin(this.timeNow * 0.007);
       if (this.j.active === "pup" && k === "pup") face = !face;
@@ -386,11 +445,13 @@ export class Millbrook extends Phaser.Scene {
   }
   get goal() {
     if (this.area === "lodge") return this.j.run.met ? "atlas" : "rival";
-    if (this.area === "bridge") return this.j.goalBridge;
+    if (this.area === "bridge") return "guardian";
     if (this.area === "mill") return "finish";
     if (this.lastRoute) return this.lastRoute === "spring" ? "spring" : "door";
     if (!this.glove) return "nell";
-    return "battle";
+    if (this.gateReady) return "battle";
+    if (!this.cleared) return "thorns";
+    return "chest";
   }
   get battlePoint() {
     return pos(
@@ -416,21 +477,13 @@ export class Millbrook extends Phaser.Scene {
       return a;
     }
     if (this.area === "bridge") {
-      const k = this.j.goalBridge;
-      const [label, h, x, y] = (
-        {
-          guardian: ["Defeat Brack", 201, 608, 540],
-          release: ["Lower the bridge", 58, 855, 539],
-          family: ["Bring Crumb home", 112, 1307, 547],
-        } as const
-      )[k];
-      add(k, label, h, x, y);
+      if (!this.j.run.safe) add("guardian", "Stop Brack", 201, 608, 540);
       return a;
     }
     if (this.area === "mill") {
       add(
         "finish",
-        this.j.run.lifted ? "Pull the lever" : "Look for Crumb",
+        this.j.run.lifted ? "Pull the handle" : "Look for Crumb",
         56,
         this.lastRoute === "spring" ? 698 : 875,
         276,
@@ -446,30 +499,20 @@ export class Millbrook extends Phaser.Scene {
     } else {
       add("nell", "Talk to Nell", 112, 425, 515);
       if (!this.berry) add("basket", "Look in the basket", 55, 238, 497);
-      if (this.cleared && !this.charm)
+      if (this.goal === "chest")
         add("chest", "Open the hidden chest", 53, 95, 389);
-      if (!this.cleared)
-        add(
-          "thorns",
-          this.j.active === "fox"
-            ? "Burn the vines"
-            : this.j.active === "bat"
-              ? "Reveal the path"
-              : "Push the vines",
-          52,
-          149,
-          460,
-          pos(100, 428),
-        );
+      if (this.goal === "thorns")
+        add("thorns", "Clear the vines", 131, 149, 460, pathMouth);
       add("fountain", "Look in the fountain", 87, 396, 685);
-      if (!this.dock) add("dock", "Pick up the pin", 52, 1295, 817);
-      if (!this.store && !this.lastRoute)
+      if (!this.dock) add("dock", "Pick up the medal", 52, 1295, 817);
+      if (!this.store && this.jacket)
         add("crystal", "Pick up the shield crystal", 60, 806, 507);
-      if (!this.lastRoute)
+      if (this.goal === "battle")
         add("battle", "Approach the beetle", 145, 988, 540, this.battlePoint);
       else if (this.lastRoute === "spring")
         add("spring", "Jump onto the roof", 87, 938, 544);
-      else add("door", "Enter the garden", 108, 1203, 340);
+      else if (this.lastRoute === "mirror")
+        add("door", "Enter the garden", 108, 1203, 340);
     }
     return a;
   }
@@ -543,7 +586,10 @@ export class Millbrook extends Phaser.Scene {
       return;
     }
     if (e.repeat) return;
-    if ((c === "KeyB" || c === "KeyM") && this.mode === "roam") {
+    if (
+      ((c === "KeyB" || c === "KeyM") && this.mode === "roam") ||
+      (c === "KeyB" && this.j.canChangePin())
+    ) {
       this.ui.dialog(c === "KeyB" ? "bag" : "map");
       return;
     }
@@ -582,6 +628,23 @@ export class Millbrook extends Phaser.Scene {
         );
     }
   }
+  mountEnding(root: HTMLElement | null) {
+    if (!root) {
+      this.ending?.pause();
+      this.ending = undefined;
+      return;
+    }
+    if (this.ending && this.ending.way.run !== this.j.run) {
+      this.ending.pause();
+      this.ending = undefined;
+    }
+    this.ending ??= new EndingPlayer(
+      (key) => this.textures.get(key).getSourceImage() as HTMLImageElement,
+      new LongWay(this.j.run, this.jacket, () => this.j.save()),
+      this.fight,
+    );
+    this.ending.mount(root);
+  }
   mountOpening(root: HTMLElement | null) {
     if (!root) {
       this.prologue?.unmount();
@@ -606,12 +669,56 @@ export class Millbrook extends Phaser.Scene {
     if (id !== "story") this.ui.announce(id, toast);
     if (toast) this.j.first(id);
   }
+  private cueAt = 0;
+  private barkPending = false;
+  advanceCue() {
+    const rescue = rescueNext(this.line);
+    if (rescue && this.mode !== "busy") {
+      if (this.line === "liftIn") return this.j.ask(1, "lift");
+      if (this.barkPending && pref.effects) {
+        this.barkPending = false;
+        sound.momBark();
+        return;
+      }
+      return this.show(this.mode, rescue);
+    }
+    const next = nextCue(this.line);
+    if (!next) return;
+    if (
+      this.mode === "talk" ||
+      this.mode === "roam" ||
+      (this.mode === "reward" && !this.jacket)
+    )
+      this.show(this.mode, next);
+  }
   show(m: Mode, line?: Line) {
     sound.hush();
     this.mode = m;
+    if (line !== "charmCrack") this.charmResult = false;
     if (line) this.inform(line);
     this.ui.render();
-    if (line) this.j.first(line);
+    if (line) {
+      if (
+        m === "roam" &&
+        ["start", "meetNell", "gloveSparks", "field", "ready"].includes(line)
+      )
+        this.ui.toast(line);
+      this.j.first(line);
+      // Wait for the recording, including a replay. With voices off, allow
+      // time to read the two walk-up prompts. Dialogue still has Next.
+      this.barkPending = line === "meet";
+      this.cueAt =
+        this.timeNow +
+        (sound.speaking
+          ? 0
+          : line === "gloveSparks"
+            ? 7500
+            : line === "rampGoal"
+              ? 6500
+              : rescueNext(line)
+                ? 4200
+                : 3000);
+    }
     this.j.save();
   }
   interact(id: string) {
@@ -629,14 +736,23 @@ export class Millbrook extends Phaser.Scene {
         this.left = false;
         this.stage = 0;
         if (this.glove) {
-          this.inform(this.lastRoute ? "after" : "ready", true);
+          this.inform(
+            this.lastRoute
+              ? "after"
+              : this.gateReady
+                ? "ready"
+                : this.cleared
+                  ? "path"
+                  : "field",
+            true,
+          );
           break;
         }
         this.show("talk", "nell");
         break;
       case "fountain":
         sound.fx("guard");
-        this.inform(this.charm ? "water" : "fountain", true);
+        this.inform(this.cleared ? "water" : "fountain", true);
         break;
       case "basket":
         burst(id);
@@ -644,13 +760,14 @@ export class Millbrook extends Phaser.Scene {
         this.inform("berry", true);
         break;
       case "thorns":
+        if (this.goal !== id) return;
         this.burn();
         break;
       case "chest":
+        if (this.goal !== id) return;
         burst(id);
         this.secret = true;
-        this.charm = true;
-        this.inform("chest", true);
+        this.show("talk", "chest");
         break;
       case "crystal":
         burst(id);
@@ -664,13 +781,14 @@ export class Millbrook extends Phaser.Scene {
         break;
       case "battle":
         if (!this.glove) this.inform("wait", true);
-        else this.enterBattle();
+        else if (this.goal === id) this.enterBattle();
         break;
       case "door":
       case "spring":
-        if (this.j.run.crossed) this.travel("mill", id === "spring");
+        if (this.j.run.crossed && !this.j.run.reeds)
+          this.travel("mill", id === "spring");
         else {
-          this.j.creek(id === "spring");
+          this.j.creek(id === "spring", true);
           return;
         }
         break;
@@ -679,29 +797,26 @@ export class Millbrook extends Phaser.Scene {
         this.travel("village");
         break;
     }
-    this.ui.render();
-    this.j.save();
+    // show() already installed and saved any dialogue or encounter.
+    if (this.mode === "roam") {
+      this.ui.render();
+      this.j.save();
+    }
   }
   talk() {
     if (this.mode !== "talk") return;
-    this.stage++;
-    if (this.stage === 1) {
-      this.show("talk", "gate");
-    } else if (this.stage === 2) {
+    if (this.line === "chest") {
+      this.charm = this.gateReady = true;
+      sound.fx("equip");
+      this.show("roam", "ready");
+      return;
+    }
+    if (this.line === "nellGlove" && !this.glove) {
       this.glove = true;
       sound.fx("equip");
       this.sparks(this.avatar, 0x4df5ff, 30);
-      this.show("talk", "well");
-    } else {
-      this.show("roam", "ready");
-      this.ui.toast("ready", "glove");
-      if (
-        this.j.slot === "home" &&
-        !this.trail.s.intro &&
-        !this.j.run.warm.length
-      )
-        this.trail.startReady();
-    }
+      this.show("roam", "gloveSparks");
+    } else this.advanceCue();
   }
   travel(area: Area, spring = false) {
     const from = { ...this.avatar },
@@ -714,6 +829,7 @@ export class Millbrook extends Phaser.Scene {
     this.inFight = false;
     this.cancelWalk();
     sound.fx(spring ? "leap" : "flip");
+    const crossing = area === "mill" && this.j.run.page === "creek";
     this.animate(
       700,
       (t) => {
@@ -725,7 +841,7 @@ export class Millbrook extends Phaser.Scene {
             false,
             arc(t) * 150,
           );
-        this.ui.fade(t);
+        this.ui.fade(t, false);
       },
       () => {
         this.setArea(area, to);
@@ -739,15 +855,14 @@ export class Millbrook extends Phaser.Scene {
             : "after",
         );
       },
+      crossing,
     );
   }
   setArea(area: Area, where: Point) {
     this.area = area;
     this.nav = navigation(area);
     if (this.cleared) this.nav.clearVines();
-    this.nav.open(
-      area === "bridge" ? this.j.run.open : this.lastRoute === "mirror",
-    );
+    this.nav.open(area !== "bridge" && this.lastRoute === "mirror");
     this.bg.setTexture(area).setDisplaySize(1536, 1024).setPosition(0, 0);
     this.avatar = { ...where };
     this.pet =
@@ -801,17 +916,18 @@ export class Millbrook extends Phaser.Scene {
       this.avatar.x < 206 &&
       this.avatar.z < 473 &&
       !this.secret &&
+      this.glove &&
       this.area === "village"
     ) {
       this.secret = true;
-      this.inform("field", true);
+      if (this.line !== "field" && this.line !== "gloveSparks")
+        this.inform("field", true);
       sound.fx("found");
       this.ui.render();
     }
     if (
       this.area === "village" &&
-      this.glove &&
-      !this.lastRoute &&
+      this.goal === "battle" &&
       distance(p, this.battlePoint) < 146
     ) {
       this.enterBattle();
@@ -821,7 +937,16 @@ export class Millbrook extends Phaser.Scene {
       this.interact("guardian");
       return;
     }
-    if (this.pending && !this.path.length) {
+    // Walking can finish before a two-part prompt does. Keep the selected
+    // destination until both lines have played. A fresh tap still works.
+    const explaining =
+      (this.pending === "nell" &&
+        (this.line === "start" ||
+          (this.line === "meetNell" && sound.speaking))) ||
+      (this.pending === "thorns" &&
+        (this.line === "gloveSparks" ||
+          (this.line === "field" && sound.speaking)));
+    if (this.pending && !this.path.length && !explaining) {
       const id = this.pending,
         o = this.spots().find((a) => a.id === id);
       this.pending = "";
@@ -873,8 +998,8 @@ export class Millbrook extends Phaser.Scene {
           );
         this.place(
           this.vines,
-          pos(99, 428),
-          "thorns",
+          pathMouth,
+          "vineCurtain",
           false,
           0,
           Math.max(0.01, 1 - ease(t)),
@@ -897,7 +1022,6 @@ export class Millbrook extends Phaser.Scene {
     this.hero = undefined;
     this.buddy = undefined;
     this.mirrored = false;
-    this.gatePan = 0;
     if (this.area === "mill") this.setArea("village", pos(965, 563));
     const a = { ...this.avatar },
       b = { ...this.pet },
@@ -909,11 +1033,16 @@ export class Millbrook extends Phaser.Scene {
     this.movingPet = false;
     this.petPath = [];
     this.tracks = [];
-    this.fight = start(
-      this.jacket,
-      (this.charm ? 1 : 0) + (this.store ? 1 : 0) + (this.assisted ? 3 : 0),
-      this.j.run.starter,
-    );
+    this.fight =
+      this.fight.outcome === "lost" && !this.fight.boss
+        ? retry(this.fight, this.j.run.reeds?.worn ?? null)
+        : start(
+            this.jacket,
+            Number(this.charm),
+            this.j.run.starter,
+            false,
+            this.j.run.reeds?.worn,
+          );
     this.fight.berry = this.berry;
     sound.fx("alarm");
     this.animate(
@@ -935,15 +1064,36 @@ export class Millbrook extends Phaser.Scene {
           1 + t * 0.2,
         );
       },
-      () => this.show("opening", "intro"),
+      () => this.show("opening", "aimBeetle"),
     );
   }
-  animate(duration: number, tick: (t: number) => void, end: () => void) {
-    this.show("busy");
+  animate(
+    duration: number,
+    tick: (t: number) => void,
+    end: () => void,
+    holdScene = false,
+    pinContact?: number,
+  ) {
+    // Keep the last creek picture over the village until the mill is ready.
+    // Input and autosave still see the usual in-progress transition.
+    if (holdScene) {
+      sound.hush();
+      this.mode = "busy";
+    } else this.show("busy", this.rescueMotion?.caption ?? this.fightCaption);
+    // Keep the pin at contact through its short line even with motion off.
+    // The lunge itself still runs at the normal battle speed.
+    const motion = pref.motion || this.fightCaption ? duration : Math.min(duration, 190);
+    const hold = pinContact ? 2600 : 0;
     this.active = {
       at: this.timeNow,
-      duration: pref.motion ? duration : Math.min(duration, 190),
-      tick,
+      duration: motion + hold,
+      tick: pinContact
+        ? (u) => {
+            const elapsed = u * (motion + hold);
+            const pause = clamp(elapsed - motion * pinContact, 0, hold);
+            tick((elapsed - pause) / motion);
+          }
+        : tick,
       end,
     };
   }
@@ -951,6 +1101,35 @@ export class Millbrook extends Phaser.Scene {
     if (this.paused || (this.active && !/^(jump:|profile:)/.test(id))) return;
     if (this.j.act(id)) return;
     if (id === "next") return this.talk();
+    if (
+      id === "guardDemo" &&
+      this.mode === "lost" &&
+      !this.fight.boss &&
+      this.losses >= 2
+    ) {
+      const loss = this.line;
+      // A demonstration changes neither the checkpoint nor the earned charge.
+      sound.fx("guard");
+      this.animate(
+        2580,
+        (t) => {
+          const lunge = arc(clamp((t - 0.26) * 1.55, 0, 1)) ** 2;
+          this.place(this.heroArt, this.avatar, t < 0.25 ? "h12" : "h14");
+          this.place(this.fox, this.pet, "fox");
+          if (t >= 0.25) this.barrier(this.avatar);
+          this.place(
+            this.bug,
+            pos(1235 - 205 * lunge, 523),
+            "charge",
+            false,
+            0,
+            1.2,
+          );
+        },
+        () => this.show("lost", loss),
+      );
+      return;
+    }
     if (
       (id === "retry" || id === "rematch" || id === "assist") &&
       ["reward", "lost", "end", "roam"].includes(this.mode)
@@ -960,6 +1139,16 @@ export class Millbrook extends Phaser.Scene {
       return;
     }
     if (id === "explore" && this.mode === "reward") {
+      if (!this.jacket && this.line === "won") return this.advanceCue();
+      if (!this.jacket) {
+        this.fight = takeJacket(this.fight);
+        this.jacket = true;
+        this.j.run.millHp = this.fight.hp;
+        sound.fx("equip");
+        this.sparks(this.avatar, 0xffcf49, 36);
+        this.show("reward");
+        return;
+      }
       this.inFight = false;
       this.nav.open(this.lastRoute === "mirror");
       this.dir = 0;
@@ -972,6 +1161,16 @@ export class Millbrook extends Phaser.Scene {
       this.inFight = false;
       this.setArea("village", pos(751, 549));
       this.show("roam", this.wins ? "after" : "ready");
+      return;
+    }
+    if (
+      this.mode === "opening" &&
+      !this.fight.aimed &&
+      (id === "opening" || id === "aim")
+    ) {
+      this.fight = aim(this.fight);
+      sound.fx("tap");
+      this.show("opening", "intro");
       return;
     }
     if (this.mode === "opening" && id === "opening") {
@@ -1019,9 +1218,19 @@ export class Millbrook extends Phaser.Scene {
     }
     if (this.mode === "plan") {
       if (id === "guard") return this.turn("guard", "bite");
+      if (id === "flame" && this.fight.friend === "pup" && !this.fight.bounces)
+        return;
+      if (!this.fight.boss && (id === "flame" || id === "snack")) return;
 
-      if (id === "go" && this.hero && this.buddy)
+      if (id === "go" && this.hero && this.buddy && this.fight.aimed)
         return this.turn(this.hero, this.buddy);
+      if (
+        id === "flame" &&
+        this.fight.friend === "pup" &&
+        this.fight.bell &&
+        this.fight.leap
+      )
+        this.fight = aimBrack(this.fight, "bell", true);
       if (
         id === "strike" ||
         (id === "snack" && this.fight.snack && this.fight.hp < this.fight.max)
@@ -1036,7 +1245,7 @@ export class Millbrook extends Phaser.Scene {
         this.buddy = id;
       else return;
       sound.fx("tap");
-      sound.hush();
+      if (!this.fight.boss) sound.hush();
       this.ui.render();
       this.j.save();
       return;
@@ -1045,10 +1254,14 @@ export class Millbrook extends Phaser.Scene {
       this.store = true;
       sound.fx("equip");
       this.sparks(pos(848, 470), 0x73faff, 35);
-      this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+      this.show("choose", this.powerOffer());
       return;
     }
-    if (this.mode === "choose" && (id === "spring" || id === "mirror")) {
+    if (
+      this.mode === "choose" &&
+      !this.charmResult &&
+      (id === "spring" || id === "mirror")
+    ) {
       this.j.ask(this.fight.boss ? 2 : 0, id);
     }
   }
@@ -1056,8 +1269,40 @@ export class Millbrook extends Phaser.Scene {
     const spring = id === "spring",
       item = this.objects[spring ? "boost" : "reflect"],
       base = spring ? this.pad : this.mirror;
-    sound.fx("flip");
+    const before = this.fight,
+      enemy = before.enemy;
     this.fight = flip(this.fight, id, bonus);
+    if (this.fight.boss) {
+      this.rescueBeat(
+        "refill",
+        1550,
+        "flip",
+        () =>
+          this.show(
+            "plan",
+            this.fight.bell
+              ? bellCue(this.fight)
+              : rushing(this.fight)
+                ? "heavyA"
+                : spring
+                  ? "spring"
+                  : "mirrorReady",
+          ),
+        {
+          before,
+          bonus: spring ? enemy - this.fight.enemy : bonus,
+          detail: spring
+            ? this.fight.bell
+              ? "The bell blocked your hit"
+              : "Your extra sparks hit Brack. He lost " +
+                (enemy - this.fight.enemy) +
+                " ♥"
+            : "You got " + bonus + (bonus === 1 ? " shield" : " shields"),
+        },
+      );
+      return;
+    }
+    sound.fx("flip");
     this.animate(
       980,
       (t) => {
@@ -1087,7 +1332,9 @@ export class Millbrook extends Phaser.Scene {
           !spring
             ? this.fight.boss
               ? "heavyB"
-              : "reflect"
+              : bonus === 1
+                ? "mirrorLock"
+                : "reflect"
             : intent(this.fight) === 5
               ? this.fight.boss
                 ? "heavyA"
@@ -1101,84 +1348,259 @@ export class Millbrook extends Phaser.Scene {
     sound.fx("hurt");
     this.sparks(p, 0xffce38, 22);
     this.ui.number(p, (move ? move + " " : "") + "−" + n, "#fff4a4");
-    if (pref.motion) this.cameras.main.shake(100, 0.004);
+    if (pref.motion && this.fight.boss) this.cameras.main.shake(100, 0.004);
   }
-  missedAnswer() {
-    const r = this.j.run,
-      task = r.task!,
-      mill = task.step === 1;
-    const a = { ...this.avatar },
-      b = { ...this.pet },
-      origin = mill ? pos(742, 183) : pos(1235, 523);
-    const before = mill ? r.millHp : this.fight.hp;
-    const damage = Math.min(before, missCost(task.step));
-    const next = mill ? this.fight : missedTurn(this.fight);
-    const lost = before === damage;
-    // Checkpoint the response and its consequence together, even during the lunge.
-    const old = this.fight;
-    this.fight = next;
-    if (mill) r.millHp -= damage;
-    this.mode = lost ? "lost" : "math";
-    this.line = lost
-      ? mill
-        ? "lostLift"
-        : "lostCharge"
-      : (task.prompt as Line);
-    this.j.save();
-    this.fight = old;
-    if (mill) r.millHp = before;
-    let hit = false;
-    sound.fx("alarm");
+  // The game clock owns each motion. Only the action that started it
+  // can advance the rules once the last pose is reached.
+  rescueMotion?: RescueMotion;
+  rescueBeat(
+    beat: RescueFrame["beat"],
+    ms: number,
+    effect: string,
+    end: () => void,
+    extra: RescueMotion & { before?: Fight; after?: Fight } = {},
+  ) {
+    const { before, after, detail, ...pose } = extra;
+    const at = rampContact(beat, extra.bonus);
+    const shot: RescueMotion = {
+      ...pose,
+      beat,
+      u: 0,
+      hud: before,
+      detail: at && beat !== "guard" ? undefined : detail,
+    };
+    this.rescueMotion = shot;
+    const impactSound =
+      effect === "hurt" || effect === "guard" || effect === "strike";
+    if (!impactSound) sound.fx(effect);
+    let contact = false;
     this.animate(
-      1710,
-      (t) => {
-        const u = clamp((t - 0.09) / 0.72, 0, 1);
-        const dash = arc(u) ** 3;
-        this.place(
-          this.heroArt,
-          pos(a.x - 14 * dash, a.z),
-          "h12",
-          false,
-          dash * 13,
-        );
-        this.place(this.fox, b, "fox", false, dash * 7);
-        this.place(
-          this.bug,
-          pos(mix(origin.x, a.x + 36, dash), mix(origin.z, a.z, dash)),
-          mill ? "wings" : "charge",
-          false,
-          arc(u) * 6,
-          mill ? 0.75 : 1.2,
-        );
-        if (!hit && u >= 0.47) {
-          hit = true;
-          this.fight = next;
-          if (mill) r.millHp -= damage;
-          this.ui.render();
-          this.impact(pos(a.x, a.z - 38), damage);
-          this.ui.number(pos(a.x, a.z + 37), "You lost your turn!", "#ffecd0");
+      ms,
+      (u) => {
+        shot.u = u;
+        if (!contact && u >= (at || 0.5)) {
+          contact = true;
+          if (at) {
+            shot.hud = after;
+            shot.detail = detail;
+            this.ui.render();
+          }
+          if (extra.bounced) sound.fx("clang");
+          else if (impactSound) sound.fx(effect);
+          if (extra.dropped) sound.fx("found");
+          if (extra.shell) {
+            shot.caption = extra.saved === 1 ? "shellOne" : "shellSave";
+            this.show("busy", shot.caption);
+          }
+          if (beat === "hoist" || beat === "lower") sound.fx("woof");
         }
       },
       () => {
-        if (!lost) this.show("math", task.prompt as Line);
-        else if (!mill) this.finishBattle(true);
-        else {
-          sound.fx("lose");
-          this.show("lost", "lostLift");
-        }
+        this.rescueMotion = undefined;
+        end();
+      },
+      false,
+      extra.shell ? at + 0.04 : undefined,
+    );
+  }
+  fightCaption?: Line;
+  gateReply?: string;
+  private fightCue(id: Line, end: () => void) {
+    this.fightCaption = id;
+    this.animate(id === "chargeAgain" ? 3400 : 2000, () => {}, () => {
+      this.fightCaption = undefined;
+      end();
+    });
+  }
+  missedAnswer() {
+    const before = this.fight;
+    const next = missedTurn(before);
+    const hit = missRisk(before);
+    // Save the settled state before playing the reply. A reload cannot
+    // reopen the submitted question or charge for the same hit twice.
+    this.fight = next;
+    this.hero = this.buddy = undefined;
+    this.mode = next.outcome ? "lost" : "plan";
+    this.line = next.outcome
+      ? lossCue(next, true)
+      : next.boss
+        ? "again"
+        : "newplan";
+    if (next.outcome) this.losses++;
+    this.j.save();
+    const finish = () => {
+      this.fight = next;
+      if (next.outcome) {
+        sound.fx("lose");
+        this.show("lost", lossCue(next, true));
+      } else {
+        this.fightCue("turnOver", () =>
+          this.fightCue("chargeAgain", () => this.afterTurn()),
+        );
+      }
+    };
+    this.fight = before;
+    this.fightCue("missFight", () => {
+      if (!before.boss) {
+        this.receive(
+          before,
+          {
+            ...hit,
+            next,
+            reflect: false,
+            bite: 0,
+            bitesBell: false,
+            block: 0,
+          },
+          false,
+          finish,
+        );
+        return;
+      }
+      this.rescueBeat("reply", 1560, hit.hurt ? "hurt" : "guard", finish, {
+        before,
+        after: next,
+        saved: hit.saved,
+        shell: hit.shell,
+        blocking: !hit.hurt && !hit.shell,
+        detail: hit.hurt
+          ? "Brack hit you. You lost " + hit.hurt + " ♥"
+          : hit.shell
+            ? undefined
+            : "You blocked his hit and saved 2 ♥",
+      });
+    });
+  }
+  private brackTurn(hero: Hero, pet: Pet, hit: ReturnType<typeof resolve>) {
+    const f = this.fight,
+      next = hit.next,
+      rush = rushing(f);
+    const guarding = hero === "guard",
+      dropped = !!f.bell && !next.bell;
+    const pounce = pet === "flame" && f.friend === "pup";
+    const scrape = !rush && rushing(next);
+    const spill = dropped && needsRefill(next);
+    // Keep the displayed hearts separate from the saved turn. The reply
+    // spends shields only after the ranger and friend have landed.
+    const struck = {
+      ...f,
+      enemy: next.enemy,
+      bell: next.bell,
+      hp: f.hp + hit.heal,
+    };
+    const warning = `Brack's getting ready to charge at ${this.j.run.name}!`;
+    const finish = () => {
+      this.fight = next;
+      if (next.outcome === "lost") return this.finishBattle(!rush && !dropped);
+      if (!spill) return this.afterTurn();
+      // The bell landed just before Brack's reply. Carry that same caption,
+      // voice and reading time into the choice without restarting the take.
+      this.mode = "choose";
+      this.ui.render();
+      this.j.save();
+    };
+    const reply = () => {
+      this.fight = struck;
+      if (scrape)
+        return this.rescueBeat("scrape", 1700, "alarm", finish, {
+          rush: true,
+          detail: warning,
+        });
+      const shell = hit.shell;
+      this.rescueBeat(
+        rush ? "rush" : "reply",
+        1560,
+        hit.hurt ? "hurt" : "guard",
+        finish,
+        {
+          after: next,
+          caption: spill ? "bellSpill" : undefined,
+          shell,
+          saved: hit.saved,
+          blocking: guarding || hit.skip || (!!hit.absorb && !shell),
+          detail: hit.skip
+            ? "You dodged it!"
+            : hit.hurt
+              ? "Brack hit you. You lost " + hit.hurt + " ♥"
+              : shell
+                ? undefined
+                : "You blocked his hit and saved " +
+                  (hit.block || hit.absorb) +
+                  " ♥",
+        },
+      );
+    };
+    if (guarding && rush) {
+      // Start the rebound here, then continue it in the very same view.
+      return this.rescueBeat("guard", 2400, "guard", finish, {
+        after: next,
+        title: "Guard",
+        detail: "You're holding the wall",
+        blocking: true,
+      });
+    }
+    if (guarding) return reply();
+    const damage = hit.arrows
+      .filter((a) => a.target === "body")
+      .reduce((n, a) => n + a.damage, 0);
+    this.rescueBeat(
+      pounce ? "pounce" : "pair",
+      1590,
+      pounce ? "leap" : hero === "snack" ? "heal" : "strike",
+      reply,
+      {
+        after: struck,
+        bounced: hit.bounced,
+        dropped,
+        aimBell: f.aimBell,
+        friendBell: f.friendBell,
+        snack: hero === "snack",
+        title: pounce ? "Pounce!" : hero === "snack" ? "Snack" : undefined,
+        detail: [
+          hit.heal ? "You got " + hit.heal + " ♥ back" : "",
+          dropped
+            ? spill
+              ? ""
+              : "The bell's down!"
+            : f.bell
+              ? next.bell < f.bell
+                ? "The bell lost " + (f.bell - next.bell) + " ♥"
+                : "The bell blocked your hit"
+              : "",
+          damage
+            ? (dropped || hit.heal
+                ? "Brack lost "
+                : "You hit Brack. He lost ") +
+              damage +
+              " ♥"
+            : !f.bell && !hit.heal
+              ? warning
+              : "",
+        ]
+          .filter(Boolean)
+          .join(hit.heal ? "\n" : " "),
       },
     );
   }
   turn(hero: Hero, pet: Pet) {
     const f = this.fight,
-      hit = resolve(f, hero, pet),
+      hit = resolve(f, hero, pet, this.j.run),
       leap = pet === "flame",
       power = hero === "strike" && f.route === "spring";
+    if (f.boss) {
+      this.hero = this.buddy = undefined;
+      return this.brackTurn(hero, pet, hit);
+    }
     const target = pos(1214, 455),
       bellAim = pos(1352, 444),
       a = { ...this.avatar },
       b = { ...this.pet };
-    const land = (bell: boolean, amount: number, left: number, move: string) => {
+    const land = (
+      bell: boolean,
+      amount: number,
+      left: number,
+      move: string,
+    ) => {
       if (!amount) return;
       const label = left ? move : bell ? "Bell down!" : "Last hit!";
       this.impact(bell ? bellAim : target, amount, label);
@@ -1312,22 +1734,51 @@ export class Millbrook extends Phaser.Scene {
       },
     );
   }
-  gatePan = 0;
-  receive(f: Fight, hit: ReturnType<typeof resolve>, guarding: boolean) {
+  receive(
+    f: Fight,
+    hit: Pick<
+      ReturnType<typeof resolve>,
+      | "next"
+      | "reflect"
+      | "hurt"
+      | "cracked"
+      | "shell"
+      | "saved"
+      | "block"
+      | "absorb"
+      | "bite"
+      | "bitesBell"
+    >,
+    guarding: boolean,
+    finish?: () => void,
+  ) {
     const a = { ...this.avatar },
       b = { ...this.pet },
       target = pos(1214, 455);
     let struck = false;
-    const heavy = intent(f) === 5,
-      mirror = hit.reflect;
+    const heavy = rushing(f),
+      mirror = hit.reflect,
+      gateMirror = mirror && !f.boss;
     this.animate(
-      mirror ? 1700 : 1090,
+      gateMirror ? 2320 : mirror ? 1700 : hit.cracked ? 1480 : 1090,
       (t) => {
-        const m = mirror ? clamp(t * 1.84, 0, 1) : t;
+        // Hold the point of contact before the tumble, even on slower screens.
+        const m = gateMirror
+          ? Math.min(0.5, t * 1.85)
+          : mirror
+            ? clamp(t * 1.84, 0, 1)
+            : t;
         const l = arc(m);
-        const push = mirror ? clamp((t - 0.32) / 0.51, 0, 1) : 0;
-        let p =
-          mirror && t > 0.32
+        const push = mirror
+          ? clamp(
+              (t - (gateMirror ? 0.46 : 0.32)) / (gateMirror ? 0.43 : 0.51),
+              0,
+              1,
+            )
+          : 0;
+        const p = gateMirror
+          ? pos(1235 - l ** 3 * 119 + push * 88, 523 - push * 160)
+          : mirror && t > 0.32
             ? pos(
                 mix(1005, f.boss ? 1235 : 1204, push),
                 mix(522, f.boss ? 523 : 370, push),
@@ -1342,46 +1793,114 @@ export class Millbrook extends Phaser.Scene {
         );
         this.place(this.fox, b, "fox");
         if (guarding) this.barrier(a);
+        if (gateMirror && push < 0.97) {
+          this.place(
+            this.objects.reflect,
+            pos(1000, 536),
+            "mirror",
+            false,
+            0,
+            1.12,
+          );
+          this.objects.reflect.body.setDepth(670);
+          if (t > 0.26 && !push) {
+            this.graph.lineStyle(3, 0xeaffff, 0.9);
+            for (const [x, z] of [
+              [23, -29],
+              [34, -3],
+              [26, 24],
+            ]) {
+              this.graph.lineBetween(
+                1035 + x * 0.35,
+                467 + z * 0.4,
+                1035 + x,
+                467 + z,
+              );
+            }
+          }
+        }
+        if (hit.cracked && t < 0.78) {
+          const point = pos(982, 516);
+          this.place(
+            this.objects.charm,
+            point,
+            "shield",
+            false,
+            0,
+            t < 0.47 ? 1.18 : 1,
+          );
+          this.objects.charm.body.setDepth(690);
+          if (t > 0.46) {
+            this.graph
+              .lineStyle(4, 0x351e1e)
+              .beginPath()
+              .moveTo(984, 463)
+              .lineTo(976, 487)
+              .lineTo(986, 483)
+              .lineTo(978, 514)
+              .strokePath();
+          }
+        }
         if (heavy && t < 0.35) this.sparks(pos(p.x + 15, 518), 0xff9843, 4, 1);
         this.place(
           this.bug,
           p,
           heavy ? "charge" : "bug",
-          mirror && t > 0.32,
+          mirror && push > 0,
           mirror ? arc(push) * 77 : l * 10,
           1.2,
         );
-        if (mirror && t > 0.32 && pref.motion)
+        if (mirror && push > 0 && pref.motion)
           this.bug.body.setAngle(push * 360);
         if (!struck && m > 0.46) {
           struck = true;
+          if (hit.cracked) {
+            this.charm = false;
+            this.sparks(pos(981, 480), 0x77faff, 28);
+          }
           this.fight = {
             ...this.fight,
             hp: hit.next.hp,
-            shield: hit.next.shield,
+            shield: gateMirror ? f.shield : hit.next.shield,
           };
-          this.ui.render();
+          if (finish && !hit.shell)
+            this.gateReply = hit.hurt
+              ? "The beetle hit you. You lost " + hit.hurt + " ♥"
+              : "Your shield blocked the hit.";
+          if (hit.shell) {
+            this.show("busy", hit.saved === 1 ? "shellOne" : "shellSave");
+          } else if (hit.cracked) {
+            this.charmResult = true;
+            this.charmAt = this.timeNow;
+            this.show("busy", "charmCrack");
+          } else this.ui.render();
           if (hit.hurt) this.impact(pos(a.x, 487), hit.hurt);
           else {
             sound.fx("guard");
-            if (mirror) this.ui.number(a, "Bounce!", "#a8ffff");
+            if (mirror && f.boss) this.ui.number(a, "Bounce!", "#a8ffff");
             this.sparks(pos(970, 510), 0x80ffff, 28);
           }
           const stopped = hit.block + hit.absorb;
-          if (stopped) this.ui.number(a, "Blocked " + stopped, "#a8ffff");
+          if (stopped)
+            this.ui.number(
+              f.boss ? a : pos(1030, 390),
+              "Blocked " + stopped,
+              "#a8ffff",
+            );
         }
-        if (mirror && !f.boss && pref.motion) this.gatePan = push;
         if (mirror && push > 0.98 && !this.mirrored) {
           this.mirrored = true;
           if (f.boss) this.impact(target, 6);
-          this.sparks(pos(1200, f.boss ? 485 : 318), 0xffb037, 58);
+          this.sparks(pos(1200, f.boss ? 485 : 300), 0xffb037, 58);
           sound.fx("flip");
-          if (pref.motion) this.cameras.main.shake(200, 0.008);
+          if (pref.motion && f.boss) this.cameras.main.shake(200, 0.008);
         }
       },
       () => {
         this.bug.body.setAngle(0);
-        if (guarding && hit.bite && !mirror) {
+        if (!f.boss && guarding && hit.bite)
+          this.impact(target, hit.bite, "Guard");
+        if (f.boss && guarding && hit.bite && !mirror) {
           const to = hit.bitesBell ? pos(1352, 444) : target;
           let landed = false;
           this.animate(
@@ -1408,27 +1927,70 @@ export class Millbrook extends Phaser.Scene {
           );
           return;
         }
+        if (finish) {
+          this.gateReply = undefined;
+          return finish();
+        }
         this.fight = hit.next;
-        this.afterTurn();
+        if (hit.next.outcome === "lost") return this.finishBattle(!heavy);
+        this.afterTurn(hit.cracked && !hit.shell);
       },
+      false,
+      hit.shell ? 0.5 : undefined,
     );
   }
-  afterTurn() {
+  charmResult = false;
+  private charmAt = -Infinity;
+  syncCharm() {
+    if (this.mode !== "choose" || this.line !== "charmCrack") return;
+    // The approved take pauses at 2.46–2.85 s. Follow playback on replay
+    // too. A muted player gets the same reading time on the game clock.
+    const seconds =
+      sound.speaking && sound.audio?.dataset.cue === "charmCrack"
+        ? sound.audio.currentTime
+        : (this.timeNow - this.charmAt) / 1000;
+    const result = seconds < 2.65;
+    if (result === this.charmResult) return;
+    this.charmResult = result;
+    this.ui.render();
+  }
+  private powerOffer() {
+    if (this.fight.boss) return "chooseBoss";
+    const { rows, mathAttempts } = this.j.run;
+    const gate = mathAttempts?.filter((a) => a.step === 0);
+    return !rows.some((r) => r.step === 0) && gate?.at(-1)?.outcome === "miss"
+      ? "chargeChance"
+      : "choosePower";
+  }
+  afterTurn(cracked = false) {
     if (this.fight.outcome) this.finishBattle();
-    else if (this.fight.round === 2)
-      this.show("choose", this.fight.boss ? "chooseBoss" : "choosePower");
+    else if (needsRefill(this.fight)) {
+      if (cracked) {
+        // The take began at contact. Carry it through the end of the block.
+        this.mode = "choose";
+        this.ui.render();
+        this.j.save();
+      } else
+        this.show("choose", this.powerOffer());
+    } else if (!this.fight.boss)
+      this.show(
+        "plan",
+        rushing(this.fight)
+          ? reflecting(this.fight)
+            ? "reflect"
+            : "gateRush"
+          : this.fight.route === "spring"
+            ? "spring"
+            : "newplan",
+      );
     else
       this.show(
         "plan",
-        intent(this.fight) === 5
-          ? this.fight.boss
-            ? this.fight.route === "mirror" && !this.fight.reflected
-              ? "heavyB"
-              : "heavyA"
-            : this.fight.route === "mirror"
-              ? "reflect"
-              : "heavy"
-          : "again",
+        rushing(this.fight)
+          ? reflecting(this.fight)
+            ? "heavyB"
+            : "heavyA"
+          : bellCue(this.fight),
       );
   }
   barrier(p: Point) {
@@ -1438,7 +2000,7 @@ export class Millbrook extends Phaser.Scene {
       .lineStyle(3, 0xb8ffff, 0.96)
       .strokeEllipse(p.x + 23, p.z - 51, 105, 125);
   }
-  finishBattle(missed = false) {
+  finishBattle(ordinary = false) {
     const lost = this.fight.outcome === "lost";
     const placeHere = pos(this.bug.body.x, this.bug.body.y);
     sound.fx(lost ? "lose" : "win");
@@ -1447,8 +2009,17 @@ export class Millbrook extends Phaser.Scene {
       if (!this.fight.boss) this.lastRoute = this.fight.route;
       if (!this.fight.boss) this.wins++;
       this.losses = 0;
-      this.jacket = true;
       this.sparks(this.avatar, 0xffd12f, 75);
+    }
+    if (lost && this.fight.boss) {
+      this.show("lost", lossCue(this.fight, ordinary));
+      return;
+    }
+    if (!lost && this.fight.boss) {
+      this.bug.body.setAngle(0);
+      this.heroArt.body.setAngle(0);
+      this.j.driveBack();
+      return;
     }
     this.animate(
       880,
@@ -1475,29 +2046,14 @@ export class Millbrook extends Phaser.Scene {
       () => {
         this.bug.body.setAngle(0);
         this.heroArt.body.setAngle(0);
-        this.gatePan = 0;
-        if (!lost && this.fight.boss) {
-          this.j.run.safe = true;
-          this.inFight = false;
-          this.setArea("bridge", pos(665, 540));
-          this.pet = pos(586, 567);
-          this.j.page("victory", "wonBoss");
-          return;
-        }
         this.show(
           lost ? "lost" : "reward",
           lost
-            ? missed
-              ? "lostCharge"
-              : this.fight.boss
-                ? "lostBoss"
-                : "lost"
-            : this.mirrored
-              ? this.wins === 1
-                ? "reflected"
-                : "rematchGarden"
-              : this.wins === 1
-                ? "won"
+            ? lossCue(this.fight, ordinary)
+            : !this.jacket
+              ? "won"
+              : this.mirrored
+                ? "rematchGarden"
                 : "rematchRoof",
         );
       },
@@ -1528,7 +2084,7 @@ export class Millbrook extends Phaser.Scene {
     if (this.inFight)
       zoom = this.fight.boss
         ? Math.min(w / 745, h / 480)
-        : Math.min(w / 651, h / 426);
+        : Math.min(w / 651, h / 635);
     if (this.area === "mill" && !this.inFight)
       zoom = Math.max(w / 930, h / 720);
     if (!this.inFight && w < h) zoom = Math.max(w / 675, h / 977);
@@ -1547,9 +2103,23 @@ export class Millbrook extends Phaser.Scene {
       ? arena
       : pos(this.avatar.x + 29, this.avatar.z - Math.min(138, hh * 0.34));
     if (this.area === "lodge") target.z = 515;
-    if (this.inFight) target = pos(arena.x, arena.z + (h < 630 ? 41 : 25));
-    if (this.inFight && this.gatePan && !this.fight.boss && pref.motion)
-      target.z -= this.gatePan * 105;
+    // Move to the left edge while the glove is explained, so the whole
+    // arch and its marker are already in view when the vines are named.
+    // Keep following if the ranger walks back across the square.
+    if (
+      this.area === "village" &&
+      !this.cleared &&
+      !this.inFight &&
+      (this.line === "gloveSparks" || this.line === "field")
+    )
+      target.x = Math.min(target.x, Math.max(hw, this.avatar.x - hw + 54));
+    // Keep the padlock (z 256–321) above the fighters and below the HUD,
+    // including during the rush. Brack retains his original framing.
+    if (this.inFight)
+      target = pos(
+        arena.x,
+        this.fight.boss ? arena.z + (h < 630 ? 41 : 25) : 451,
+      );
     const edge = (x: number, extent: number, r: number) =>
       clamp(x, r, extent - r);
     const track = (v: number, f: number, r: number, max: number) => {
@@ -1619,7 +2189,7 @@ export class Millbrook extends Phaser.Scene {
           0,
           1 + 0.012 * Math.sin(phase),
         );
-        if (!this.cleared) this.place(this.vines, pos(101, 428), "thorns");
+        if (!this.cleared) this.place(this.vines, pathMouth, "vineCurtain");
         else this.hide(this.vines);
         if (!this.berry) {
           this.place(this.objects.basket, p.basket, "basket");
@@ -1640,7 +2210,7 @@ export class Millbrook extends Phaser.Scene {
           this.place(
             this.objects.chest,
             p.chest,
-            this.charm ? "treasure" : "chest",
+            this.gateReady ? "treasure" : "chest",
           );
         else this.hide(this.objects.chest);
         if (!this.dock)
@@ -1652,19 +2222,49 @@ export class Millbrook extends Phaser.Scene {
             4 + Math.sin(phase) * 3,
           );
         else this.hide(this.objects.dock);
-        if (!this.store && !this.lastRoute) {
-          const pt = this.inFight ? pos(856, 465) : p.crystal;
-          ground
-            .fillStyle(0x41fff8, 0.24)
-            .fillEllipse(pt.x, pt.z, 75 + 8 * Math.sin(phase), 26);
+        if (this.jacket && !this.inFight && !this.store)
           this.place(
             this.objects.crystal,
-            pt,
+            p.crystal,
             "crystal",
             false,
             3 + Math.sin(phase) * 2,
           );
-        } else this.hide(this.objects.crystal);
+        else this.hide(this.objects.crystal);
+        this.hide(this.objects.charm);
+        // The padlock sits on the seam until the rush dislodges it.
+        if (
+          this.inFight &&
+          !this.mirrored &&
+          !this.lastRoute &&
+          !this.fight.unlocked
+        ) {
+          ground
+            .lineStyle(12, 0x522712)
+            .strokeCircle(1206, 276, 14)
+            .lineStyle(7, 0xffdb70)
+            .strokeCircle(1206, 276, 14)
+            .fillStyle(0x572915)
+            .fillRoundedRect(1178, 275, 56, 46, 8)
+            .fillStyle(0xef982e)
+            .fillRoundedRect(1181, 278, 50, 39, 6)
+            .fillStyle(0xffda63)
+            .fillRoundedRect(1183, 279, 46, 30, 4)
+            .fillStyle(0x542b1b)
+            .fillCircle(1206, 291, 6)
+            .fillTriangle(1206, 290, 1201, 305, 1211, 305);
+        }
+        if (
+          this.inFight &&
+          this.fight.aimed &&
+          (this.mode === "plan" || this.mode === "opening")
+        ) {
+          ground
+            .lineStyle(7, 0x4e271e)
+            .strokeEllipse(1235, 526, 160, 45)
+            .lineStyle(4, 0xffdf5f)
+            .strokeEllipse(1235, 526, 160, 45);
+        }
       }
       if (boss && this.mode === "plan") {
         const x = this.fight.aimBell ? 1352 : 1235,
@@ -1697,7 +2297,7 @@ export class Millbrook extends Phaser.Scene {
             pos(1235, 523),
             this.mode === "opening"
               ? "wings"
-              : intent(this.fight) === 5
+              : rushing(this.fight)
                 ? "charge"
                 : "bug",
             false,
@@ -1915,7 +2515,7 @@ export class Millbrook extends Phaser.Scene {
       this.place(
         o.pup,
         pos(1401, 581),
-        r.walkWith === "pup" ? r.starter : "pup",
+        r.walkWith === "pup" ? growthArt(r.starter, r) : "pup",
         false,
         3 * Math.sin(phase),
         1.2,
@@ -1988,13 +2588,11 @@ export class Millbrook extends Phaser.Scene {
       }
       return;
     }
-    const board = this.door,
-      lower = r.open ? 1 : j.lower;
-    const len = 324 * lower;
+    const board = this.door;
     for (let i = 0; i < 14; i++) {
-      const x = 973 + (len * i) / 14,
-        y = 486 - (1 - lower) * i * 14;
-      const w = len / 14 + 4;
+      const x = 973,
+        y = 486 - i * 14;
+      const w = 4;
       board
         .fillStyle(0x57311b)
         .fillRect(x - 3, y - 3, w + 5, 132)
@@ -2009,8 +2607,8 @@ export class Millbrook extends Phaser.Scene {
     }
     for (const y of [486, 605])
       for (let i = 0; i <= 4; i++) {
-        const x = 972 + (i * len) / 4,
-          v = y - (1 - lower) * i * 42;
+        const x = 972,
+          v = y - i * 42;
         board
           .fillStyle(0x533220)
           .fillRoundedRect(x - 9, v - 33, 18, 38, 4)
@@ -2018,15 +2616,7 @@ export class Millbrook extends Phaser.Scene {
           .fillCircle(x, v - 33, 10);
       }
     this.place(o.parent, pos(1449, 554), "parent", false, 2 * Math.sin(phase));
-    if (r.done)
-      this.place(
-        o.pup,
-        pos(1399, 584),
-        "pup",
-        false,
-        3 * Math.abs(Math.sin(phase * 2)),
-      );
-    if (!r.open) this.place(o.lever, pos(909, 510), "lever", false, 0, 1.3);
+    this.place(o.lever, pos(909, 510), "lever", false, 0, 1.3);
     if (!r.safe)
       this.place(
         this.bug,
@@ -2040,6 +2630,20 @@ export class Millbrook extends Phaser.Scene {
   update(_ts: number, dt: number) {
     if (this.trail?.active) return this.trail.tick(dt);
     if (!this.ui) return;
+    if (this.paused) sound.quietMusic();
+    if (this.ending) {
+      if (!this.paused && !document.hidden) {
+        sound.step(this.ending.way.beat === "trainOut" ? "rail-2" : "field");
+        const arrived = this.ending.tick(performance.now());
+        const atStation = this.ending.way.beat === "trainOut" || arrived;
+        if (atStation && this.trail.stationReady() && arrived) {
+          this.j.depart();
+          // Paint and position the labels in the same frame as the swap.
+          this.trail.tick(0);
+        }
+      }
+      return;
+    }
     if (this.prologue) {
       if (!this.paused && !document.hidden) {
         const exit = this.prologue.tick(performance.now());
@@ -2056,32 +2660,35 @@ export class Millbrook extends Phaser.Scene {
         !document.hidden
       )
         this.j.run.task.duration += delta;
+      if (this.mode === "math" && !document.hidden) this.j.tickBoard(delta);
       this.timeNow += delta;
+      this.syncCharm();
+      const rescue = this.mode !== "busy" && rescueNext(this.line);
+      if (!document.hidden && (nextCue(this.line) || rescue)) {
+        if (sound.speaking)
+          this.cueAt =
+            this.timeNow + (this.mode === "talk" ? 1700 : rescue ? 180 : 550);
+        else if (
+          this.timeNow >= this.cueAt &&
+          (rescue || this.mode === "roam" || pref.voice)
+        )
+          this.advanceCue();
+      }
       this.j.tickOuting(delta);
-      sound.step(
-        this.mode === "scene" && this.j.run.page === "duel"
-          ? "battle"
-          : this.mode === "math"
-            ? "puzzle"
-            : this.mode === "scene" && this.j.run.page === "lodge"
-              ? "lodge"
-              : this.inFight
-                ? this.fight.boss
-                  ? "boss"
-                  : "battle"
-                : this.area === "village"
-                  ? "field"
-                  : this.area,
-      );
+      sound.step(millbrookMusic(this));
       if (this.mode === "roam") this.move(delta);
       this.nav.grid.warm(this.avatar.x, this.avatar.z, 350);
     }
-    this.cameraFrame(delta);
-    this.floor.clear();
-    this.graph.clear();
-    this.drawWorld();
+    if (!this.ui.rescueCanvas) {
+      this.cameraFrame(delta);
+      this.floor.clear();
+      this.graph.clear();
+      this.drawWorld();
+    }
     const seq = this.active;
     if (seq) {
+      if (this.fightCaption && sound.speaking && !this.paused)
+        seq.at = Math.max(seq.at, this.timeNow - seq.duration + 160);
       const u = clamp((this.timeNow - seq.at) / seq.duration, 0, 1);
       seq.tick(u);
       if (u >= 1) {

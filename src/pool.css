@@ -1,0 +1,204 @@
+.reeds .brookActions:has(.poolKeys) {
+  padding: 0.55em 0.8em;
+  column-gap: 1em;
+  row-gap: 0.5em;
+}
+.poolKeys {
+  flex-basis: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.39em;
+}
+.reeds .poolKeys button {
+  min-width: max(2.35em, 44px);
+  min-height: max(2.36em, 44px);
+  padding: 0.18em 0.36em;
+  font-size: 1.22em;
+}
+.reeds .poolKeys button:nth-last-child(-n + 2) {
+  padding: 0.2em 0.82em;
+}
+.reeds:has(.poolKeys) .brookStage {
+  bottom: 29%;
+}
+.reeds:has(.poolKeys) .poolGroup .leaf {
+  left: 8%;
+  top: 1%;
+}
+.reeds:has(.poolKeys) .poolGroup .swimmer {
+  left: 72%;
+  top: 1%;
+}
+.reeds .poolPile {
+  position: absolute;
+  top: 27%;
+  left: 16%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 0.14em;
+  padding: 0.36em 0.65em;
+  background: #10393de8;
+  color: #fff7db;
+  font: 1em Ranger;
+  border-radius: 1.2em;
+  box-shadow: var(--outline);
+}
+.reeds button.poolPile {
+  border: 3px solid #fff49d;
+  background: #196665;
+}
+.stoneHeap {
+  width: min(12vw, 16vh);
+}
+.stoneTray {
+  display: grid;
+  grid-template-columns: repeat(3, min(6vw, 6.3vh));
+  min-height: min(10vw, 10.4vh);
+  align-content: center;
+}
+.stoneTray svg {
+  width: 100%;
+}
+.poolGap {
+  stroke: #fff9dd;
+  fill: #00233980;
+  stroke-width: 5;
+  stroke-dasharray: 12 7;
+}
+.poolGap.lit {
+  stroke: #fff590;
+  filter: drop-shadow(0 0 7px #ffcf1a);
+}
+.reeds button.undoStone {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.reeds button.undoStone:is(:hover, :focus-visible) {
+  outline: 5px solid white;
+  outline-offset: -6px;
+}
+/* Every stone follows the same pausable clock as its tick and caption. */
+.stoneIn,
+.stoneBack,
+.stoneBounce {
+  animation: fitPoolStone 300ms ease-in-out both paused;
+  animation-delay: calc(var(--at) - var(--stoneClock, 0ms));
+}
+.stoneBack {
+  animation-name: returnPoolStone;
+}
+.stoneBounce {
+  animation-name: bouncePoolStone;
+  animation-duration: 620ms;
+}
+.stoneExtra {
+  transform: translate(288px, 34px) rotate(23deg);
+  animation: spareBack 360ms ease-in both paused;
+  animation-delay: calc(1260ms - var(--stoneClock, 0ms));
+}
+.reeds[data-together] .walkers .partner {
+  animation: giveStone 670ms ease-in-out 4 paused;
+  animation-delay: calc(390ms - var(--stoneClock, 0ms));
+}
+@keyframes giveStone {
+  28% {
+    transform: translate(5%, -16%) rotate(5deg);
+  }
+  60% {
+    transform: translate(7%, 3%) rotate(12deg);
+  }
+}
+@keyframes fitPoolStone {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.64);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.5), -92px) rotate(15deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes returnPoolStone {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.65);
+  }
+}
+@keyframes bouncePoolStone {
+  from {
+    opacity: 0;
+    transform: translate(-310px, -56px) scale(0.65);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(0, -16px);
+  }
+  70% {
+    transform: translate(167px, -136px) rotate(50deg);
+  }
+  to {
+    transform: translate(288px, 34px) rotate(23deg);
+  }
+}
+@keyframes spareBack {
+  to {
+    opacity: 0;
+    transform: translate(75px, 90px) scale(0.4);
+  }
+}
+body.still .stoneBack {
+  display: none;
+}
+@media (max-aspect-ratio: 6/5) {
+  .reeds:has(.poolKeys) .brookStage {
+    bottom: 32%;
+  }
+  .reeds:has(.poolKeys) .poolGroup {
+    width: 94%;
+    height: 76%;
+    top: 1%;
+    right: 3%;
+  }
+  .reeds .poolPile {
+    left: 75%;
+    top: 83%;
+  }
+  .stoneHeap {
+    width: 16vw;
+  }
+  .reeds .poolKeys button {
+    min-width: 44px;
+    font-size: 1.08em;
+  }
+  .poolKeys {
+    gap: 0.27em;
+  }
+}
+@media (max-width: 740px) {
+  .poolKeys {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr) 1.5fr;
+  }
+  .poolKeys button:last-child {
+    grid-area: 1 / 7 / 3 / 8;
+  }
+  .reeds .poolKeys button:nth-last-child(-n + 2) {
+    padding-inline: 0.1em;
+  }
+}

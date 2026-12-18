@@ -1,3 +1,5 @@
+import type { Run } from "./journey";
+import { growthBonus, type Growth } from "./growth.ts";
 import type { Rail } from "./rail";
 import type { Clash, Mate } from "./mining";
 import type { RecordRow, Work } from "./academy";
@@ -264,7 +266,7 @@ export const stops = [
   [
     "east",
     "otto",
-    "Talk to Otto",
+    "Let’s ask Otto how to get to the Hall.",
     "Look out! That cart’s got no driver! Can you pull the lever before it rolls into the river?",
     "stop",
   ],
@@ -586,7 +588,7 @@ export type Notice = {
   button: string;
 };
 export type Expedition = {
-  campaign?:import("./range").Campaign;
+  campaign?: import("./range").Campaign;
   version: 1;
   courier?: number;
   drafts?: Work[];
@@ -598,6 +600,7 @@ export type Expedition = {
   step: number;
   dialog?: Notice;
   clash?: Clash;
+  bossTrack?: import("./music").BrackTrack;
   ride?: Rail;
   work?: Work;
   book: RecordRow[];
@@ -632,6 +635,31 @@ export type Expedition = {
   road?: number;
   rest: number;
 };
+// The train carries the same party seen on the creek bank. Older saves
+// have no growth choice and keep the starter's original walking frames.
+export function trailParty(
+  run: Growth & Pick<Run, "recruit">,
+  { pet, map }: Pick<Expedition, "pet" | "map">,
+  walking: boolean,
+) {
+  const grown = !!growthBonus(pet, run);
+  return {
+    art: grown
+      ? "longway/" + pet
+      : walking && pet !== "claw"
+        ? "run" + pet
+        : pet,
+    size: grown ? 127 : pet === "bat" ? 104 : 92,
+    grown,
+    crumb:
+      map === "east" && run.recruit && pet !== "pup"
+        ? walking
+          ? "runpup"
+          : "opening/smile"
+        : undefined,
+  };
+}
+
 export function createExpedition(pet: Mate): Expedition {
   return {
     version: 1,

@@ -1,9 +1,16 @@
+import { pinArt, shellCard } from "./pins";
+import { nextBossTrack, trailMusic } from "./music";
+import { farTail } from "./longwayCreek";
+import { growthArt, growthName } from "./growth";
+import { playPackGrowth, starterCard } from "./packGrowth";
+import { bakeryOrder, collectBakeryMark } from "./rescue";
 import type { Run } from "./journey";
 import type { Millbrook } from "./main";
 import {
   type Expedition,
   places,
   createExpedition,
+  trailParty,
   jobs,
   reward,
   stops,
@@ -17,6 +24,7 @@ import {
   work,
   lessons,
   readiness,
+  fact,
   freshProblem,
   refs,
   summary,
@@ -82,6 +90,13 @@ type Spot = {
 };
 const clamp = (n: number, min: number, max: number) =>
   Math.max(min, Math.min(max, n));
+// Bottom centre of the wheels on east.webp, from the mine to the bridge.
+const railPath = [
+  [1390, 305], [1320, 359], [1240, 400], [1150, 417], [1060, 425],
+  [970, 434], [880, 444], [790, 456], [700, 475], [618, 501],
+  [561, 529], [514, 568], [496, 616], [510, 669], [548, 736],
+  [583, 810], [606, 891], [627, 980], [650, 1070], [676, 1160], [705, 1250],
+];
 const names: Record<string, string> = {
   square: "Village square",
   lodge: "Ranger Lodge",
@@ -253,6 +268,7 @@ export class Trail {
       "keydown",
       (e) => {
         if (!this.active) return;
+        if ((e.target as HTMLElement).closest?.(".packGrowth")) return;
         if (this.s.view === "range") {
           if (this.range.arcade) return;
           e.stopImmediatePropagation();
@@ -347,6 +363,32 @@ export class Trail {
     }
     return this.imgs.get(name)!;
   };
+  private station?: { run: Run; ready: boolean };
+  stationReady() {
+    if (this.station?.run === this.r) return this.station.ready;
+    const load = { run: this.r, ready: false };
+    this.station = load;
+    const party = trailParty(this.r, { map: "east", pet: this.s.pet }, false);
+    const keys = [
+      places.east.ground,
+      ...places.east.locals.map(([art]) => art),
+      "cart",
+      "lever",
+      this.hero + this.heading,
+      party.art,
+      ...(party.crumb ? [party.crumb] : []),
+      "book",
+      "bag",
+      "compass",
+      "map",
+    ];
+    // Start while the train is still moving. A damaged image shouldn't
+    // strand the player on the train if the browser rejects its decode.
+    Promise.allSettled(keys.map((key) => this.art(key).decode())).then(() => {
+      load.ready = true;
+    });
+    return false;
+  }
   enter() {
     if (this.active) return;
     this.g.keys.clear();
@@ -442,7 +484,8 @@ export class Trail {
         a > x - 17 && a < u + 17 && b > y - 17 && b < v + 17,
       maxOpen: 32000,
     });
-    this.friend = pos(clamp(s.x - 72, x, u), clamp(s.y + 39, y, v));
+    const offset = trailParty(this.r, s, false).grown ? 115 : 72;
+    this.friend = pos(clamp(s.x - offset, x, u), clamp(s.y + 39, y, v));
     this.tail = [];
     this.art(p.ground);
     this.refreshSpots();
@@ -738,7 +781,7 @@ export class Trail {
       if (this.swipe) speechSynthesis.cancel();
       this.swipe = 1;
       const u = new SpeechSynthesisUtterance(text);
-      u.onend = () => (this.swipe = 0);
+      u.onend = u.onerror = () => (this.swipe = 0);
       u.lang = "en-US";
       speechSynthesis.speak(u);
     }
@@ -793,6 +836,14 @@ export class Trail {
   }
   practice(l: number, source = "delivery") {
     const s = this.s;
+    if (bakeryOrder(this.r, this.g.jacket, l, source)) {
+      // Start with a recorded rolls problem. Keep any open draft in study().
+      const rolls = lessons[l].filter((q) => q.form === "story");
+      const used = new Set(this.g.j.problems.answered.map(fact));
+      const next = rolls.find((q) => !used.has(fact(signature(q)))) ?? rolls[0];
+      this.study(next, source);
+      return;
+    }
     let q = nextTask(l, s.book, s.cursor[l]);
     if (source === "review" && s.book.length) {
       const last = s.book.filter((z) => z.lesson === l).at(-1);
@@ -1079,6 +1130,7 @@ export class Trail {
         s.pet,
         s.earned.includes("buy3") || s.earned.includes("chassis"),
       );
+      if (s.clash.enemy === "foreman") s.bossTrack = nextBossTrack(s.bossTrack);
       s.view = "battle";
       s.failures = 0;
       this.draw();
@@ -1146,7 +1198,7 @@ export class Trail {
     const s = this.s,
       b = s.clash!;
     if (!b || b.lost || b.won) return;
-    s.clash = turn(b, hero, pet);
+    s.clash = turn(b, hero, pet, this.r);
     if (hero === "snack" && s.rest > 0) {
       s.rest--;
       s.clash.snack = true;
@@ -1327,10 +1379,12 @@ export class Trail {
       return;
     }
     if (w.source.startsWith("job:")) {
+      collectBakeryMark(this.r, this.g.jacket, w);
       this.sideDone(+w.source.slice(4));
       return;
     }
     reward(s, "order:" + s.book.length, 8, s.earned.includes("buy1") ? 6 : 5);
+    if (collectBakeryMark(this.r, this.g.jacket, w)) this.popup = "menu";
     this.toast("Delivery complete! +8 XP");
     this.world();
   }
@@ -1359,6 +1413,15 @@ export class Trail {
       b = s.clash;
     if (id === "read") {
       this.speak(this.readText, false);
+      return;
+    }
+    if (id === "shell" && this.popup === "menu") {
+      if ((val === "wear" || val === "remove") && this.g.j.setShellPin(val === "wear"))
+        this.draw();
+      return;
+    }
+    if (id === "grow" && this.popup === "menu") {
+      if (playPackGrowth(this.g)) this.draw();
       return;
     }
     if (["left", "right", "brake", "fast", "flip"].includes(id) && s.ride) {
@@ -1598,6 +1661,7 @@ export class Trail {
         s.earned.includes("buy3") || s.earned.includes("chassis"),
         val === "shield" ? 4 : 0,
       );
+      if (prior.enemy === "foreman") s.bossTrack = nextBossTrack(s.bossTrack);
       if (prior.spent) {
         s.clash.charge = s.clash.spent = true;
         s.clash.shield += 2;
@@ -1671,7 +1735,8 @@ export class Trail {
   }
   baseRows(run = this.r): RecordRow[] {
     return [...run.history, ...run.rows].map((e) => ({
-      ...question(1, "sum", e.pair[0], e.pair[1]),
+      ...question(1, "sum", e.pair[0], e.boardLevel === "M1" ? 10 - e.pair[0] : e.pair[1]),
+      demonstratedSkills: e.demonstratedSkills,
       id: e.id,
       session: e.session,
       at: e.at,
@@ -1694,7 +1759,9 @@ export class Trail {
       (a, b) => a.at - b.at,
     );
     const checked = rows.filter((r) => !r.example);
-    const unique = new Set(checked.map((r) => r.ref)),
+    const unique = new Set(
+        checked.flatMap((r) => r.demonstratedSkills ?? [r.ref]),
+      ),
       pass = checked.filter((r) => r.independent),
       masterCount = run.expedition?.badges.length ?? 0;
     const verifiedRefs = refs.flat().filter((key) => verified(rows, key));
@@ -1720,7 +1787,10 @@ export class Trail {
    .map((o, i) => {
      const h = rows.filter((r) => r.lesson === i);
      const codes = refs[i].map((k) => {
-       const r = h.filter((x) => x.ref === k && !x.example),
+       const r = h.filter(
+           (x) =>
+             (x.demonstratedSkills?.includes(k) ?? x.ref === k) && !x.example,
+         ),
          node = grade.references.find((g) => g.code === k)!;
        return (
          "<div class='xref'><strong>" +
@@ -1745,7 +1815,7 @@ export class Trail {
          .reverse()
          .map(
            (e) =>
-             `<p><strong>${e.ref} · ${e.a}${e.b ? " + " + e.b : ""} · ${e.form}</strong> · ${e.example ? "Worked example" : e.strategy ? "Independent" : e.independent ? "Total only" : "Assisted"}<br>${e.errors.length ? "Observed pattern · " + e.errors.join(", ") + "<br>" : ""}First to last response · ${e.inputs.map((a) => a.join(", ")).join(" → ")}<br>${e.hints} hints · ${Math.round(e.duration / 1000)}s · ${e.source}<br>${e.steps.slice(-20).join(" · ")}</p>`,
+             `<p><strong>${e.ref} · ${e.a}${e.b ? " + " + e.b : ""} · ${e.form}</strong> · ${e.example ? "Worked example" : e.strategy === null ? "Strategy not observed" : e.strategy ? "Independent" : e.independent ? "Total only" : "Assisted"}<br>${e.errors.length ? "Observed pattern · " + e.errors.join(", ") + "<br>" : ""}First to last response · ${e.inputs.map((a) => a.join(", ")).join(" → ")}<br>${e.hints} hints · ${Math.round(e.duration / 1000)}s · ${e.source}<br>${e.steps.slice(-20).join(" · ")}</p>`,
          )
          .join("") || "No observations."
      }</details>`;
@@ -1754,6 +1824,21 @@ export class Trail {
  <p>Verified means two different independent examples of that form. Proficiency needs four of five independent tasks across two forms. Mastery needs six of seven, transfer and a later check after 24 hours.</p>
  ${btn("index", "All 357 references")}</div>`,
     );
+  }
+  private pinCard() {
+    if (!this.r.reeds?.pins) return "";
+    const card = shellCard(this.r.reeds);
+    const button = this.g.j.canChangePin()
+      ? btn(card.action, card.label, card.worn ? "" : "primary")
+      : "";
+    return `<div class="xentry">${pinArt("shell")}<span><b>Shell pin</b>
+      <small>${card.status}</small><small>${lines.pinShell}</small></span>${button}</div>`;
+  }
+  private friendCard() {
+    if (!this.r.done) return "";
+    const card = starterCard(this.g);
+    const button = card.action ? btn(card.action === "job" ? "lesson:1" : "grow", card.label, "primary") : "";
+    return `<div class="xentry">${pic(growthArt(this.r.starter, this.r))}<span><b>${card.name}</b><small>${card.detail}</small></span>${button}</div>`;
   }
   menuHTML() {
     const s = this.s;
@@ -1809,7 +1894,7 @@ export class Trail {
           this.members
             .map(
               (m) =>
-                `<div class="xentry">${pic(m)}<span><b>${m === "pup" ? this.r.name : mates[m][0]}</b><small>${mates[m][1]} · Bond ${s.bond[m] || 0}</small></span>${btn("walkWith:" + m, s.pet === m ? "With you" : "Choose", s.pet === m ? "primary" : "")}</div>`,
+                `<div class="xentry">${pic(growthArt(m, this.r))}<span><b>${m === "pup" ? this.r.name : growthName(m, this.r)}</b><small>${mates[m][1]} · Bond ${s.bond[m] || 0}</small></span>${btn("walkWith:" + m, s.pet === m ? "With you" : "Choose", s.pet === m ? "primary" : "")}</div>`,
             )
             .join(""),
         );
@@ -1855,7 +1940,7 @@ export class Trail {
       default:
         return panel(
           "Ranger pack",
-          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(s.pet)}</div><div class="xgear">${[
+          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(growthArt(s.pet, this.r))}</div>${this.friendCard()}${this.pinCard()}<div class="xgear">${[
             this.g.glove ? "glove" : "",
             this.g.jacket ? "jacket" : "",
             this.r.recruit ? "pup" : "",
@@ -1867,7 +1952,7 @@ export class Trail {
             .map((k) => pic(k))
             .join(
               "",
-            )}</div><p>${s.step >= 11 ? "Magnet glove equipped · Pull switches and gather crystals." : "Explore Millbrook to find new gear."}</p><div class="xgrid">${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
+            )}</div><p>${s.step >= 11 ? "Magnet glove equipped · Pull switches and gather crystals." : "Explore Millbrook to find new gear."}</p><div class="xgrid packActions">${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
         );
     }
   }
@@ -1924,7 +2009,7 @@ export class Trail {
           ).replace(/<button data-x="back"[^>]*>×<\/button>/, "");
           break;
         case "battle":
-          html = battleUI(s.clash!, this.members, this.r.name);
+          html = battleUI(s.clash!, this.members, this.r.name, this.r);
           this.readText =
             s.clash!.mirror && s.clash!.round % 3 === 2
               ? "Watch out! Tap Guard to turn the charge back on him."
@@ -1943,7 +2028,9 @@ export class Trail {
  <div class="xbottom"><div class="xgo">${btn("guide", pic("compass") + `<span>${q.name}${tip === q.name ? "" : "<small>" + tip + "</small>"}</span>`)}${reader()}</div><div>${s.drafts?.length ? btn("pending", "Finish packing", "primary") : review >= 0 ? btn("review:" + review, "Help out", "primary") : btn("orders", "Deliveries")}${btn("map", pic("map"), "circle")}</div></div>`;
         }
       }
-    const region = this.hud.querySelector(s.view === "school" ? ".study" : ".xpanel")?.scrollTop || 0;
+    const region =
+      this.hud.querySelector(s.view === "school" ? ".study" : ".xpanel")
+        ?.scrollTop || 0;
     this.hud.innerHTML = html + `<div class="xtoast" aria-live="polite"></div>`;
     const labels: Record<string, string> = {
       read: "Read aloud",
@@ -2053,8 +2140,9 @@ export class Trail {
       s.y = p.z;
     } else if (was) this.save();
     const diff = distance(this.friend, p);
-    if (diff > 88)
-      advance(this.friend, [p], Math.min(diff - 88, stride * 1.14));
+    const gap = trailParty(this.r, s, false).grown ? 120 : 88;
+    if (diff > gap)
+      advance(this.friend, [p], Math.min(diff - gap, stride * 1.14));
     if (!this.path.length && this.target) {
       const id = this.target;
       this.target = "";
@@ -2069,6 +2157,7 @@ export class Trail {
     height: number,
     rev = false,
     shadow = true,
+    gait = 0,
   ) {
     const c = this.ctx,
       im = this.art(key);
@@ -2083,6 +2172,12 @@ export class Trail {
       c.fill();
     }
     if (rev) c.scale(-1, 1);
+    if (gait) {
+      c.translate(0, -Math.abs(gait) * 11);
+      c.rotate(gait * 0.055);
+    }
+    if (key === "longway/fox")
+      farTail(c, im, width, height, pref.motion ? this.timer / 1000 : 0);
     c.drawImage(im, -width / 2, -height, width, height);
     c.restore();
   }
@@ -2113,7 +2208,9 @@ export class Trail {
     if (bg.naturalWidth) c.drawImage(bg, 0, 0, 1536, 1024);
     if (s.map === "east" && s.step < 2) {
       const z = (t * 0.21) % 1;
-      this.sprite("cart", 1390 - 1300 * z, 489 + 460 * z, 85 + 68 * z);
+      const step = z * (railPath.length - 1), i = Math.floor(step);
+      const [ax, ay] = railPath[i], [bx, by] = railPath[i + 1];
+      this.sprite("cart", ax + (bx - ax) * (step - i), ay + (by - ay) * (step - i), 85 + 68 * z);
     }
     if (s.map === "east" && s.step >= 2) this.sprite("cart", 325, 727, 142);
     if (s.map === "repair" && s.step >= 9) {
@@ -2134,11 +2231,7 @@ export class Trail {
         c.fillRect(px - 90, py - 90, 180, 180);
       }
     }
-    const team = ["claw"].includes(s.pet)
-      ? s.pet
-      : this.walking
-        ? "run" + s.pet
-        : s.pet;
+    const party = trailParty(this.r, s, this.walking);
     const key =
       this.hero +
       (this.heading +
@@ -2152,10 +2245,23 @@ export class Trail {
           name: "",
           x: this.friend.x,
           y: this.friend.z,
-          art: team,
-          size: s.pet === "bat" ? 104 : 92,
+          art: party.art,
+          size: party.size,
           i: -1,
         },
+        ...(party.crumb
+          ? [
+              {
+                id: "crumb",
+                name: "",
+                x: s.x + 32,
+                y: s.y + 91,
+                art: party.crumb,
+                size: 82,
+                i: -1,
+              },
+            ]
+          : []),
       ].sort((a, b) => a.y - b.y);
       if (this.path.length) {
         const dest = this.path[this.path.length - 1];
@@ -2227,7 +2333,11 @@ export class Trail {
               ? this.flip
               : o.id === "pet"
                 ? this.friend.x > s.x
-                : false,
+                : o.id === "crumb" && (this.walking ? this.flip : o.x > s.x),
+            true,
+            o.id === "pet" && party.grown && pref.motion && this.walking
+              ? Math.sin(this.stepTime / 65)
+              : 0,
           );
         else {
           c.fillStyle = spot?.goal ? "#ffdf56" : "#fff3c5";
@@ -2283,7 +2393,7 @@ export class Trail {
         span * 0.187,
       );
       this.sprite(
-        b.mate,
+        growthArt(b.mate, this.r),
         teamX + span * 0.105,
         mid + span * 0.038,
         span * 0.127,
@@ -2365,22 +2475,10 @@ export class Trail {
         }
       }
       if (!this.active) return;
-      sound.step(
-        s.view === "ride"
-          ? "rail"
-          : s.view === "school"
-            ? "puzzle"
-            : s.view === "battle"
-              ? s.clash?.enemy === "foreman"
-                ? "boss"
-                : "battle"
-              : ["vault", "river", "mine", "yard", "repair", "forge"].includes(
-                    s.map,
-                  )
-                ? "depths"
-                : "field",
-      );
     }
+    if (!this.popup || this.popup === "measure")
+      sound.step(trailMusic(s), 1, !!this.swipe);
+    else sound.quietMusic();
     const r = s.ride;
     if (r && s.view === "ride") {
       if (!this.popup) {

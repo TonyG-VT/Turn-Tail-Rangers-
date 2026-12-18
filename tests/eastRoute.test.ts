@@ -171,6 +171,19 @@ it("keeps the wild roll through reload, with no new roster member or repeated be
   const roll = step(wild, "run");
   expect(roll.fight!.die).toBeGreaterThan(0);
   expect(sample(roll, "run")).toBeUndefined();
+  for (let die = 1; die <= 6; die++) {
+    const saved = snapshot(roll);
+    saved.fight!.die = die;
+    const result = step(saved, "roll");
+    if (die < 4) {
+      expect(result.fight?.signal).toBe("caught");
+      expect(result.fight?.hp).toBe(saved.fight!.hp - saved.fight!.cost);
+      expect(step(result, "next").fight?.signal).toBeUndefined();
+    } else {
+      expect(result.cue?.id).toBe("eastEscaped");
+      expect(settle(result).roster).toEqual(yard.roster);
+    }
+  }
   const won = step(wild, "strike");
   expect(won.gear.snacks).toBe(1);
   expect(won.marks).toEqual(yard.marks);

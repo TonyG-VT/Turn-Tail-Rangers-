@@ -350,7 +350,6 @@ export function sample(s: EastState, action: string): EastCommand | RouteAction 
         f.hp = Math.max(0, f.hp - f.cost);
         f.signal = "caught";
         f.cost = 2;
-      f.signal = "ordinary";
         if (!f.hp) f.outcome = "lost";
         delete f.die;
       }

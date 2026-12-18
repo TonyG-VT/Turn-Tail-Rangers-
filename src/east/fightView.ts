@@ -1,0 +1,304 @@
+import "@fontsource/fredoka/latin-600.css";
+import "./fight.css";
+import { friendMoves, mates, preview, type MineFight, type FightEvent } from "../mining";
+import type { FightMove } from "./contract";
+
+type Actions = {
+  move: (choice: FightMove) => void;
+  load: (cost: number) => void;
+  leave: () => void;
+  cue?: (id: string) => void;
+  portrait?: (id: string) => string;
+};
+const labels: Record<string, string> = {
+  clatter: "Clatter", foreman: "Foreman", wild: "Coil crawler",
+  left: "Left arm", right: "Right arm", main: "Core", plate: "Plate",
+  strike: "Strike", cart: "Cart", lift: "Lift rail", basic: "Hit", pinch: "Pinch",
+  pounce: "Pounce", flame: "Flame Leap", shield: "Shell Guard", dodge: "Dodge",
+  hold: "Hold arm", shove: "Shove", heal: "Heal", strip: "Strip",
+};
+const heart = '<span class="ef-heart">♥</span>';
+const picture = (id: string) => '<img alt="" draggable="false" src="./' + id + '.webp">';
+const nameOf = (id: string) => mates[id as keyof typeof mates]?.[0] ?? "Swimmer";
+const button = (id: string, label: string, style = "") =>
+  `<button type="button" data-act="${id}" class="${style}">${label}</button>`;
+const die = (face: number) =>
+  `<div role="img" aria-label="Die · ${face}" class="ef-die">${Array.from({length: 9}, (_,i) =>
+    '<i class="' + (["", "4", "08", "048", "0268", "02468", "023568"][face].includes(String(i)) ? "pip" : "") + '"></i>'
+  ).join("")}</div>`;
+
+function meter(title: string, hp: number, max: number, extra: string) {
+  return `<div class="ef-meter"><div><b>${title}</b> <strong>${heart} ${hp}</strong></div>
+    <div class="ef-track"><i style="width:${100 * hp / max}%"></i></div>
+    <small>${extra}</small></div>`;
+}
+
+// The caller owns the snapshot and stamps the callbacks for this render.
+// Selection and forecast live here. A click never applies damage to the save.
+export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
+  const p = f.parts, d = f.detail, id = f.encounter;
+  const boss = id === "foreman", wild = id === "wild", live = f.outcome === "playing";
+  const incoming = f.signal ? (f.signal === "rush" ? 5 : 6) : p.left && !d.leftSpent ? 4 : 2;
+  const canLoad = !wild && !d.recovering && !d.launched && !f.charge;
+  const ally = d.active, talents = friendMoves(f);
+  const face = actions.portrait?.(ally) ??
+    (ally === "swimmer" ? "wave" : (f.grown.includes(ally) ? "longway/" : "") + ally);
+  const opponent = wild ? "bug" : id;
+  const arms = ["left", "right"].filter(part => p[part]);
+  const targets = [...arms, "main"];
+  const chooseArm = boss && arms.length === 2 && f.charge;
+  const targetName = (key: string) => key === "main" && !boss ? labels[id] : labels[key];
+  const lost = f.outcome === "lost";
+  const warning = f.signal === "rush" ? "Rush" : f.signal === "reverse" ? "Belt" :
+    f.signal === "guard" ? "Cart" : "Next hit";
+  const intent = !live ? lost ? "Try again" : f.outcome === "escaped" ? "Safe" : "You win!" :
+    `${warning} <span>${incoming} → ${heart} ${f.cost}</span>`;
+  const forecast = d.events.find(e => e.kind === "hit");
+  const waiting = f.pair.find(a => a !== ally)!;
+  const field = document.createElement("section");
+  field.className = "ef " + id;
+  field.dataset.phase = f.signal ?? f.outcome;
+  if (d.beltDone || f.signal === "guard") field.classList.add("back");
+  field.innerHTML = `
+    <header>
+      ${meter("Your team", f.hp, f.max, [
+        d.shellReady && "Shell · 2", d.shield && ("Shield · " + d.shield),
+        forecast?.saved && ("Shell saved " + forecast.saved),
+      ].filter(Boolean).join("  "))}
+      <div class="ef-intent" role="status">${intent}</div>
+      ${meter(labels[id], p.main, boss ? 36 : wild ? 6 : 24,
+        p.plate ? "Plate · " + p.plate : boss && f.exposed.includes("main") ? "Open core" : "")}
+    </header>
+    <div class="ef-field">
+      <div class="ef-rail"><div></div></div>
+      <div class="ef-ranger">${picture("pipready")}</div>
+      <div class="ef-friend">${picture(face)}</div>
+      <div class="ef-foe ${!live && !lost ? "gone" : ""}">
+        ${picture(opponent)}
+        ${p.plate ? '<div class="ef-plate">◆</div>' : ""}
+        ${boss && f.exposed.includes("main") ? '<div class="ef-core"></div>' : ""}
+        ${boss ? ["left", "right"].map(side => `<div class="ef-arm ${side} ${p[side] ? "" : "off"}">
+          ${p[side] ? button("aim-" + side, labels[side] + " <em>" + heart + p[side] + "</em>") : "✓"}</div>`).join("") : ""}
+      </div>
+      <div class="ef-cart ${f.charge || f.signal === "guard" || f.signal === "reverse" ? "" : "parked"}">${picture("cart")}</div>
+      <div class="ef-block">${picture("shield")}</div>
+      <div class="ef-fx" aria-live="polite">${f.die ? die(f.die) : ""}</div>
+    </div>
+    <div class="ef-controls"></div>`;
+  root.replaceChildren(field);
+  const controls = field.querySelector<HTMLElement>(".ef-controls")!;
+  let hero = f.charge ? "cart" : "strike", aim = chooseArm ? "" : "main";
+  let talent = talents.includes("pinch") && id === "clatter" ? "pinch" : "basic";
+  let friendAim = "main";
+  const strips = () => ["pinch", "pounce", "strip"].includes(talent);
+  const choice = (): FightMove => ({
+    move: hero, target: aim, friend: ally, friendMove: talent,
+    friendTarget: strips() ? "plate" : friendAim,
+  });
+  function show() {
+    const common = [
+      button(d.switched ? "undo" : "switch", d.switched ? "Undo" : "Switch · " + nameOf(waiting)),
+      d.snack && f.hp < f.max && button("snack", "Snack +" + Math.min(f.max - f.hp, f.gear.berry ? 4 : 3)),
+      (f.signal || (d.bounces && !f.exposed.includes("main"))) && button("help", "?"),
+    ].filter(Boolean).join("");
+    field.querySelectorAll<HTMLButtonElement>(".ef-arm button").forEach(el => {
+      el.disabled = !live || !!f.signal;
+      el.classList.toggle("chosen", el.dataset.act === "aim-" + aim);
+    });
+    if (!live || f.die) {
+      controls.innerHTML = '<div class="ef-row">' + (!live ?
+        (lost ? button("retry", "Try again", "gold") : "") +
+        button("leave", lost ? "Go back" : boss ? "Controls" : "Next", "green") :
+        button("continue", "Keep going", "green")) + "</div>";
+      return;
+    }
+    if (f.signal) {
+      controls.innerHTML = `<div class="ef-row">${common}</div>
+        <div class="ef-row">${button("strike", "Strike")}
+        ${f.signal === "reverse" ? button("reverse", "↶ Turn belt", "gold") : ""}
+        ${button("guard", "Guard", f.signal === "reverse" ? "" : "gold")}</div>`;
+      return;
+    }
+    const look = aim ? preview(f, choice()) : undefined;
+    const events = look?.detail.forecast ?? [];
+    const friendHit = events.find(e => e.kind === "friend");
+    const bonus = friendHit && talent !== "basic" && friendHit.target === "main" ?
+      (ally === "turtle" && boss ? "Earth +2" : ally === "swimmer" && id === "clatter" ? "Water +2" : "") : "";
+    const summary = events.map(e => {
+      if (e.kind === "bounce") return "Blocked";
+      if (e.kind === "strip") return "Plate −" + e.amount;
+      if (e.kind === "heal" || e.kind === "shield") return labels[e.kind] + " +" + e.amount;
+      if (e.kind === "hold") return "Hold arm";
+      if (e.kind === "dodge") return "Dodge";
+      if (["strike", "friend", "cart"].includes(e.kind)) return targetName(e.target!) + " −" + e.amount;
+    }).filter(Boolean).join("  ›  ");
+    const target = (side: string, key: string) => !boss || !arms.length ? "" :
+      button(side, "→ " + (key ? targetName(key) : "Pick arm"), "aim");
+    controls.innerHTML = `
+      <div class="ef-row tools">${common}
+        ${canLoad ? button("load", "Load cart", "gold") : ""}
+        ${wild ? button("run", "Run ⚃ 4–6", "gold") : ""}
+        ${button("guard", "Guard")}
+      </div>
+      <div class="ef-note" role="status">${look ?
+        [bonus, summary, "You −" + look.cost + heart].filter(Boolean).join("  ·  ") : "← Pick an arm →"}</div>
+      <div class="ef-row moves">
+        <div>${button("hero", labels[hero] + (f.charge || (id === "clatter" && p.plate) ? " ↻" : ""))}
+          ${target("target", aim)}</div>
+        <div>${button("talent", labels[talent] + (talents.length > 1 ? " ↻" : ""))}
+          ${target("friendTarget", strips() ? "plate" : friendAim)}</div>
+        ${aim ? button("go", "Go!", "green") : ""}
+      </div>`;
+    for (const [key, skip] of [["hero", !f.charge && !(id === "clatter" && p.plate)],
+      ["talent", talents.length < 2], ["friendTarget", strips()]] as const) {
+      const el = controls.querySelector<HTMLButtonElement>('[data-act="' + key + '"]');
+      if (el && skip) el.disabled = true;
+    }
+  }
+  function cycle(list: string[], current: string) {
+    return list[(list.indexOf(current) + 1) % list.length];
+  }
+  field.onclick = e => {
+    const act = (e.target as Element).closest("button")?.dataset.act;
+    if (!act || field.inert) return;
+    if (act === "load") {
+      if (d.misses) actions.cue?.("row71.1b");
+      else if (boss) actions.cue?.("row47.4");
+      return actions.load(f.cost);
+    }
+    if (act === "leave") return actions.leave();
+    if (act.startsWith("aim-")) aim = act.slice(4);
+    else if (act === "target") aim = cycle(targets, aim);
+    else if (act === "friendTarget") friendAim = cycle(targets, friendAim);
+    else if (act === "talent") talent = cycle(talents, talent);
+    else if (act === "hero") hero = cycle([
+      "strike", ...(f.charge ? ["cart"] : []), ...(id === "clatter" && p.plate ? ["lift"] : []),
+    ], hero);
+    else return actions.move(act === "go" ? choice() : {move: act});
+    show();
+    field.querySelector<HTMLButtonElement>('[data-act="' + act + '"]')?.focus({preventScroll:true});
+  };
+  show();
+}
+
+// Play only a committed turn, over the previous pose. The caller closes any
+// board first and paints the new snapshot after this resolves. No clock drives
+// the rules, so a resume can go directly to fightView(saved).
+export async function playFight(root: HTMLElement, next: MineFight) {
+  const stage = root.querySelector<HTMLElement>(".ef");
+  if (!stage) return;
+  const scene = stage;
+  scene.inert = true;
+  const get = (name: string) => scene.querySelector<HTMLElement>(".ef-" + name)!;
+  const small = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fx = get("fx"), cart = get("cart"), foe = get("foe"), friend = get("friend");
+  const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+  const move = async (actor: HTMLElement, frames: Keyframe[], duration: number, stay = false) => {
+    if (small) return wait(duration / 2);
+    await actor.animate(frames, { duration, fill: stay ? "forwards" : "none", easing: "ease-in-out" }).finished;
+  };
+  function call(text: string) {
+    fx.textContent = text;
+  }
+  const center = (actor: HTMLElement) => {
+    const box = actor.getBoundingClientRect();
+    return box.x + box.width / 2;
+  };
+  const across = (actor: HTMLElement, target: HTMLElement, fraction = .8) =>
+    "translateX(" + ((center(target) - center(actor)) * fraction) + "px)";
+  async function jab(actor: HTMLElement, target: HTMLElement, text: string) {
+    const pose = across(actor, target);
+    await move(actor, [{transform: "none"}, {transform: pose}], 270, true);
+    call(text);
+    await wait(150);
+    await move(actor, [{transform: pose}, {transform: "none"}], 255, true);
+  }
+  async function contact(e: FightEvent) {
+    const guard = e.kind === "block", belt = scene.dataset.phase === "guard";
+    const block = get("block");
+    if (guard) block.style.visibility = "visible";
+    const result = guard ? "Blocked!" : e.kind === "dodge" ? "Dodge!" :
+      [e.saved && "Shell +" + e.saved, e.absorbed && "Shield −" + e.absorbed,
+        "−" + e.amount + " ♥"].filter(Boolean).join("  ·  ");
+    if (belt) {
+      const contact = across(cart, block, .92);
+      await move(cart, [{transform: "none"}, {transform: contact}], 510, true);
+      call(result);
+      await wait(520);
+    } else {
+      await jab(foe, guard ? block : friend, result);
+      await wait(guard ? 270 : 470);
+    }
+  }
+  for (const e of next.detail.events) {
+    if (!root.contains(scene)) return;
+    scene.dataset.event = e.kind;
+    const points = "−" + e.amount;
+    switch (e.kind) {
+      case "close": call(""); await wait(340); break;
+      case "charge": cart.classList.remove("parked"); call("Ready!"); await wait(470); break;
+      case "strip": {
+        const plate = get("plate");
+        if (plate && next.encounter === "clatter") {
+          const helper = e.target === "rail" ? get("rail") : friend;
+          const pull = helper === friend ? across(friend, plate, .82) : "translateY(-60%)";
+          await move(helper, [{transform:"none"}, {transform: pull}], 420, true);
+          call("Plate " + points);
+          await Promise.all([
+            move(helper, [{transform: pull}, {transform:"none"}], 450, true),
+            move(plate, [{transform:"none"}, {transform:"translate(-120%, -65%) rotate(-30deg)"},
+              {transform:"translate(-210%, 120%) rotate(-90deg)", opacity:0}], 610, true),
+          ]);
+        } else {
+          call("Plate " + points);
+          await wait(240);
+        }
+        if (plate && !next.parts.plate) plate.hidden = true;
+        break;
+      }
+      case "cart": case "strike": case "friend": case "bounce": {
+        const actor = e.kind === "cart" || e.target === "cart" ? cart :
+          e.kind === "friend" ? friend : get("ranger");
+        const part = ["left", "right"].includes(e.target ?? "") ? get("arm." + e.target) : foe;
+        await jab(actor, part, e.kind === "bounce" ? "Blocked!" : points);
+        if (actor === cart) cart.classList.add("parked");
+        if (part !== foe && !next.parts[e.target!]) part.classList.add("off");
+        break;
+      }
+      case "open": call("Open core"); await wait(280); break;
+      case "repair": call("Plate +2"); await wait(330); break;
+      case "hit": case "block": case "dodge": await contact(e); break;
+      case "counter":
+        if (next.encounter === "foreman") {
+          const from = getComputedStyle(cart).transform;
+          await move(cart, [{transform:from}, {transform:"translateX(85%)"}], 580, true);
+        } else {
+          await move(foe, [{transform:"none"}, {transform:"translateX(10%) rotate(12deg)"},
+            {transform:"none"}], 360);
+        }
+        call(points);
+        await wait(440);
+        break;
+      case "reverse":
+        scene.classList.add("back");
+        call("↶");
+        await wait(750);
+        break;
+      case "roll":
+        fx.innerHTML = die(e.amount!);
+        await move(fx.firstElementChild as HTMLElement, [
+          {transform:"rotate(-130deg) translateY(-25%) scale(.6)"},
+          {transform:"rotate(0deg) scale(1)"},
+        ], 520);
+        await wait(820);
+        break;
+      case "warning": call("!"); await wait(300); break;
+      case "shield": case "heal": call((e.kind === "heal" ? "♥ +" : "Shield +") + e.amount);
+        await wait(370); break;
+      case "hold": call("Hold arm"); await wait(300); break;
+    }
+  }
+  if (next.encounter === "wild" && ["won", "escaped"].includes(next.outcome)) {
+    await move(foe, [{transform:"none"}, {transform:"translate(40%,-35%) scale(.2)", opacity:0}], 650, true);
+  }
+}

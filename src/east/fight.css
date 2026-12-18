@@ -134,3 +134,8 @@
 .ef:is([data-phase=guard],[data-phase=reverse]) .ef-block {left:20%; width:15%}
 .ef[inert] .ef-arm {pointer-events:none}
 .ef .ef-die {align-content:stretch}
+.ef-spark {position:absolute; z-index:5; width:4vmin; aspect-ratio:1; margin:-2vmin;
+  border-radius:50%; background:#fffde2; border:.6vmin solid #79fffa;
+  box-shadow:0 0 1vmin .55vmin #00b4d6,0 0 3vmin .7vmin #3dfaeb}
+.ef-spark.incoming {border-color:#ffdc5b; box-shadow:0 0 1vmin .55vmin #ea4b18,0 0 3vmin .7vmin #ff872c}
+.ef[data-phase=rush] .ef-block {left:31%}

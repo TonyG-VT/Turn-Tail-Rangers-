@@ -214,12 +214,40 @@ export async function playFight(root: HTMLElement, next: MineFight) {
   };
   const across = (actor: HTMLElement, target: HTMLElement, fraction = .8) =>
     "translateX(" + ((center(target) - center(actor)) * fraction) + "px)";
+  // Keep both silhouettes readable. Only the loaded cart and the rush
+  // cross the rail. Regular attacks send a small spark to the chosen part.
   async function jab(actor: HTMLElement, target: HTMLElement, text: string) {
-    const pose = across(actor, target);
-    await move(actor, [{transform: "none"}, {transform: pose}], 270, true);
+    const rush = actor === foe && scene.dataset.phase === "rush";
+    const drive = actor === cart || rush;
+    const forward = center(target) > center(actor);
+    const pose = drive ? across(actor, target, rush ? .55 : .87) :
+      "translateX(" + (forward ? 7 : -7) + "%)";
+    const travel = drive ? 510 : 330;
+    const spark = document.createElement("i");
+    if (!drive && !small) {
+      const field = get("field"), bounds = field.getBoundingClientRect();
+      const start = actor.getBoundingClientRect(), end = target.getBoundingClientRect();
+      spark.className = "ef-spark" + (forward ? "" : " incoming");
+      const x = start.x + start.width * (forward ? .8 : .2);
+      const y = start.y + start.height * .58;
+      spark.style.left = x - bounds.x + "px";
+      spark.style.top = y - bounds.y + "px";
+      field.append(spark);
+      const dx = end.x + end.width * (forward ? .27 : .73) - x;
+      const dy = end.y + end.height * .6 - y;
+      spark.animate([
+        { transform: "scale(.3)" },
+        { transform: "translate(" + dx / 2 + "px," + (dy / 2 - 28) + "px)" },
+        { transform: "translate(" + dx + "px," + dy + "px) scale(1.3)" },
+      ], {duration:travel, fill:"forwards"});
+    }
+    await move(actor, [{transform: "none"}, {transform: pose}], travel, true);
     call(text);
-    await wait(150);
-    await move(actor, [{transform: pose}, {transform: "none"}], 255, true);
+    if (spark.isConnected) {
+      await move(spark, [{opacity:1}, {opacity:0}], 150);
+      spark.remove();
+    } else await wait(180);
+    await move(actor, [{transform: pose}, {transform: "none"}], drive ? 410 : 230, true);
   }
   async function contact(e: FightEvent) {
     const guard = e.kind === "block", belt = scene.dataset.phase === "guard";

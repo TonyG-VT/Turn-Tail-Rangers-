@@ -1,0 +1,602 @@
+import type { Cue, EastCommand, EastLanes, EastState, Stamp } from "./contract";
+import { stamp } from "./route";
+import { animal, creekDefs } from "../reedsArt";
+import { drawMap } from "../longwayMap";
+import { portrait } from "../portraits";
+import "./stage.css";
+
+// Silent actions have no line. A can request them by name in cue.scene.
+// A spoken cue wins over the stop because the route may already have advanced.
+export const scenes = [
+  // shot, stop, background, speech IDs
+  ["arrival", 0, "east", "row33.1"],
+  ["brake", 1, "east", "row33.2"],
+  ["stopped", 1, "east"],
+  ["traffic", 2, "east", "row34.1", "row34.2"],
+  ["tess", 2, "east", "row34.3", "row34.4"],
+  ["ticket", 3, "station", "row35.1", "row35.2"],
+  ["capacity", 3, "station", "row35.3"],
+  ["powered", 3, "station"],
+  ["siding", 3, "mine", "row62.1", "row62.2", "row62.3", "row62.5"],
+  ["retreat", 3, "mine", "row62.4"],
+  ["training", 4, "ride", "row36.1", "row36.2", "row36.3"],
+  ["cavern", 5, "mine", "row37.1"],
+  ["theft", 6, "mine", "row37.3", "row37.4"],
+  ["crystal-run", 6, "ride", "row61.1"],
+  ["family", 7, "repair", "row38.1"],
+  ["stuck", 8, "repair", "row38.2"],
+  ["open", 9, "repair"],
+  ["returned", 9, "repair", "row38.4"],
+  ["joined", 9, "repair", "row38.5"],
+  ["magnet", 10, "repair", "row39.1"],
+  ["switch", 11, "repair", "row39.2"],
+  ["aligned", 11, "repair"],
+  ["junction", 12, "ride", "row40.1", "row60.1", "row60.2"],
+  ["yard", 13, "yard", "row40.2", "row40.3"],
+  ["chase", 14, "ride", "row41.1"],
+  ["clatter", 15, "yard", "row42.1", "row69.2", "row69.3"],
+  ["bounce", 15, "yard", "row69.1"],
+  ["stripped", 15, "yard"],
+  ["rush", 15, "yard", "row70.1"],
+  ["lining", 15, "yard", "row42.3", "row42.4", "row42.5", "row66.1"],
+  ["express", 16, "yard", "row43.1", "row61.2"],
+  ["fork", 17, "ride"],
+  ["vault-door", 17, "river", "row61.3", "row61.4"],
+  ["vault", 17, "vault", "row61.5", "row61.6"],
+  ["return", 17, "river"],
+  ["landing", 18, "river", "row45.1", "row45.2"],
+  ["handle", 19, "river", "row45.4"],
+  ["lift", 19, "river"],
+  ["rescued", 19, "river"],
+  ["order", 20, "river", "row46.1", "row46.2"],
+  ["shipment", 20, "river"],
+  ["delivery", 21, "ride"],
+  ["foreman", 22, "forge", "row47.1", "row47.4", "row69.4", "row69.5"],
+  ["strike", 22, "forge", "row47.2"],
+  ["mend", 22, "forge", "row47.3"],
+  ["exposed", 22, "forge", "row69.6"],
+  ["incoming", 22, "forge", "row48.1", "row70.2"],
+  ["reverse", 22, "forge", "row70.3"],
+  ["guard", 22, "forge"],
+  ["controls", 23, "forge", "row48.2", "row49.1"],
+  ["shutoff", 23, "forge"],
+  ["clear", 23, "forge", "row49.2"],
+  ["home", 24, "east", "row49.3"],
+  ["pass", 24, "forest", "row49.4"],
+  ["map", 24, "forest", "row49.5"],
+  ["whistle", 25, "forest", "row49.6"],
+  ["follow", 26, "forest"],
+  ["missing", 3, "hall", "row63.1"],
+  ["found", 3, "station", "row63.2"],
+  ["misrouted", 3, "hall", "row64.1", "row64.2"],
+  ["deliveries", 3, "station", "row64.3"],
+  ["growth", 3, "hall", "row68.1", "row68.2", "row68.3"],
+] as const;
+
+type Shot = (typeof scenes)[number][0];
+const shots = new Map(scenes.map(s => [s[0], s] as const));
+const lines = new Map<string, Shot>();
+for (const [name, , , ...ids] of scenes) for (const id of ids) lines.set(id, name);
+const rides: Shot[] = ["training", "crystal-run", "junction", "chase", "fork", "delivery"];
+const stops: Shot[] = [
+  "arrival", "brake", "traffic", "ticket", "training", "cavern", "theft",
+  "family", "stuck", "open", "magnet", "switch", "junction", "yard", "chase",
+  "clatter", "express", "fork", "landing", "handle", "order", "delivery",
+  "foreman", "controls", "pass", "whistle", "follow",
+];
+
+export function shotFor(state: EastState, cue: Cue): Shot {
+  const line = lines.get(cue.id);
+  if (line) return line;
+  const explicit = shots.get(cue.scene as Shot);
+  if (explicit) return explicit[0];
+  if (state.phase === "ride" && state.ride) return rides[state.ride.route] ?? "training";
+  if (state.fight?.encounter === "wild")
+    return ["escaped", "won"].includes(state.fight.outcome) ? "retreat" : "siding";
+  if (state.fight?.encounter === "foreman") {
+    if (state.fight.signal === "guard") return "reverse";
+    if (state.fight.signal === "reverse") return "incoming";
+    if (state.fight.exposed.includes("core")) return "exposed";
+  }
+  if (state.map === "vault") return "vault";
+  return stops[state.stop] ?? "follow";
+}
+
+export function finished(token: Stamp, cueId: string): EastCommand {
+  return { ...token, type: "finished", cueId };
+}
+
+type Point = { x: number; y: number };
+type View = { width: number; height: number };
+type Sprite = Point & {
+  key: string; actor: string; width: number; height: number;
+  angle: number; flip: boolean; shadow: boolean; glow: boolean;
+};
+type Frame = {
+  shot: Shot; place: string; sprites: Sprite[]; contacts: Cue["contacts"];
+  scale: number; top: number; pan: number; time: number;
+};
+const clamp = (n: number) => Math.max(0, Math.min(1, n));
+const smooth = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
+const starters = ["fox", "bat", "turtle"];
+const friends = [...starters, "bun", "swimmer", "claw", "pup"];
+const props = "dad miner-teal miner-gold crab-blue crab-red crawler ride-ranger ride-pup ride-claw ride-fox ride-turtle ride-bat body fist wrench core plate magnet brake shutoff key pass order lining trim switch lantern tub gate lift belt rail fork".split(" ");
+const prop = (key: string) => props.includes(key) ? "east/" + key : key;
+
+// One drawing grid for both shapes. Coordinates are sole positions on this
+// grid. Returned contacts are fractions of the entire viewport, including sky.
+export function stageFrame(
+  state: EastState, cue: Cue, view: View, elapsed: number, reduced = false, skin = 0,
+): Frame {
+  const shot = shotFor(state, cue);
+  const place = shots.get(shot)![2];
+  const scale = Math.min(view.width / 1000, view.height / 625);
+  const top = (view.height / scale - 625) * .43;
+  const left = (view.width / scale - 1000) / 2;
+  const sprites: Sprite[] = [];
+  const contacts: Cue["contacts"] = {};
+  const t = reduced ? 2600 : Math.max(0, elapsed);
+  const ease = (from: number, duration: number) => smooth((t - from) / duration);
+  const travel = ease(120, 1300);
+  const pulse = reduced ? 0 : Math.sin(t / 290);
+  const is = (...names: Shot[]) => names.includes(shot);
+  const load = state.phase === "load";
+  const frame = { shot, place, sprites, contacts, scale, top, time: t, pan: 0 };
+  // C owns the whole foreground, including all quantities, during a question.
+  if (load) return frame;
+  function point(id: string, x: number, y: number) {
+    const p = cue.contacts[id];
+    if (p && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) {
+      x = p.x * view.width / scale - left;
+      y = p.y * view.height / scale - top;
+    }
+    contacts[id] = { x: (x + left) * scale / view.width, y: (y + top) * scale / view.height };
+    return { x, y };
+  }
+  function add(key: string, x: number, y: number, width: number, height = width,
+    actor = key, angle = 0, flip = false, shadow = false, glow = false) {
+    sprites.push({key: prop(key), actor, x, y, width, height, angle, flip, shadow, glow});
+  }
+  const actor = (id: string, x: number, y: number, h: number, flip = false, key = id) => {
+    const p = point(id, x, y);
+    const fly = ["bird", "bat"].includes(id);
+    add(key, p.x, p.y + (fly ? pulse * 4 : 0), h * 1.22, h, id, 0, flip, !fly);
+  };
+  const chosen = [...new Set([state.active, state.waiting, ...cue.actors, "pup"])]
+    .filter(k => friends.includes(k));
+  const companions = [...chosen.filter(k => k !== "pup").slice(0, 2), "pup"];
+  const grown = (id: string) => starters.includes(id) && state.grown.includes(id);
+  const animalKey = (id: string) => grown(id) ? "longway/" + id : id;
+  const hero = "hab"[skin] || "h";
+  function party(x = 330, floor = 418, moving = 0, omit: string[] = []) {
+    const step = moving && !reduced ? Math.floor(t / 135) % 4 : 0;
+    actor("ranger", x, floor, 174, false, hero + (4 + step));
+    const group = companions.filter(k => !omit.includes(k));
+    group.forEach((id, i) => {
+      const h = id === "pup" ? 90 : grown(id) ? 135 : 103;
+      const px = x - [161, 73, 252][i];
+      actor(id, px, floor + [20, 60, 40][i] - (id === "bat" ? 93 : 0), h, false, animalKey(id));
+    });
+  }
+  function track(x: number, y: number, w: number, angle = 0, id = "rail") {
+    add("rail", x, y + w * .108, w, w * .27, id, angle);
+  }
+  function cart(x: number, y: number, w: number, distance = 0, kind: "empty" | "ride" | "full" | "spare" | "fitted" = "empty") {
+    const r = w * .105;
+    const rim = y - w * .535;
+    const loaded = kind === "ride" || kind === "fitted";
+    if (loaded && (state.gear.lining || state.gear.padding || is("lining", "express")))
+      add("lining", x, rim + .23 * w, w * .8, .48 * w);
+    if (kind === "ride") {
+      const riders = ["ranger", ...companions];
+      riders.forEach((id, i) => {
+        const key = id === "ranger" && skin ? hero + 4 :
+          id === "ranger" || id === "claw" || id === "pup" || grown(id) ? "ride-" + id : animalKey(id);
+        const px = x + w * (.28 - .57 * i / (riders.length - 1));
+        const size = i === 0 ? .38 : .285;
+        add(key, px, rim + w * .055 - (i === 2 && riders.length > 3 ? w * .15 : 0), size * w, size * w, id);
+      });
+    }
+    if (kind === "full")
+      for (let i = 0; i < 10; i++) add("crystal", x + (i % 5 - 2) * w * .15,
+        rim + (.025 - Math.floor(i / 5) * .145) * w, .15 * w, .15 * w);
+    add("tub", x, y - w * .15, w, .39 * w, "cart", 0, false, true);
+    if (loaded && state.gear.trim) add("trim", x, y - .22 * w, w * .66, w * .22);
+    for (const side of [-1, 1]) if (side < 0 || kind !== "spare")
+      add("wheel", x + side * w * .295, y, r * 2, r * 2, "wheel", distance / r);
+  }
+  function lever(id: string, x: number, y: number, pull: number, key = "brake") {
+    const base = point(id, x, y);
+    const a = .46 - pull * 1.04;
+    // Both the hand and the red knob rotate around the fixed brass foot.
+    const length = key === "brake" ? 96 : 81;
+    const hx = base.x + Math.sin(a) * length, hy = base.y - Math.cos(a) * length;
+    add(key, base.x, base.y, 116, 116, id, a, false, false, true);
+    if (pull > 0 || is("brake", "handle", "controls", "stuck"))
+      add("glove", hx, hy + 23, 52, 52, "hand", .4);
+    point(id + "-knob", hx, hy);
+  }
+  const cartLine = (y: number, width: number, speed: number) => {
+    track(500, y, 460);
+    track(42, y, 460);
+    track(958, y, 460);
+    const d = t * speed;
+    for (let i = -1; i < 5; i++) cart(i * 276 + d % 276, y, width, d);
+  };
+
+  if (is("arrival", "brake", "stopped")) {
+    const end = shot === "stopped", pull = end ? ease(0, 650) : 0;
+    const x = end ? 625 + 53 * ease(0, 760) : shot === "brake" ? 625 : 160 + 465 * ease(260, 1540);
+    track(246, 363, 415);
+    track(654, 363, 415);
+    cart(x, 363, 192, x - 160);
+    actor("otto", 168, 317, 156);
+    party(382, 452);
+    add("trim", 491, 434, 125, 38, "linkage", -.64 + .3 * pull);
+    lever("brake", 456, 446, pull);
+    if (shot === "arrival") add("ending/train", 485 + 1240 * ease(0, 940), 485, 1110, 490);
+  } else if (is("traffic", "tess")) {
+    cartLine(308, 163, .31);
+    actor("otto", 664, 433, 173, true);
+    actor("tess", 820, 454, 186, true);
+    party(360 + (shot === "tess" ? 150 * travel : 0), 435, shot === "tess" ? 1 : 0);
+  } else if (is("ticket", "capacity", "powered", "cavern", "express", "missing", "found", "misrouted", "deliveries", "growth")) {
+    const host = is("cavern", "missing", "found") ? "tess" : is("misrouted", "deliveries") ? "mara" : "otto";
+    if (shot !== "growth") actor(host, 830, 344, 177, true);
+    if (!is("growth", "missing", "misrouted")) {
+      track(697, 448, 479);
+      cart(617, 448, 254, 0, is("capacity", "powered") ? "full" : "fitted");
+    }
+    if (shot === "capacity") add("ending/boards", 847, 449, 153, 49);
+    if (shot === "powered") add("core", 617, 406, 78, 78, "power", 0, false, false, true);
+    if (shot === "found") add("berry", 494, 292, 84 + 4 * pulse);
+    if (shot === "growth") {
+      const id = ["turtle", "fox", "bat"][Number(cue.id.split(".")[1]) - 1] ?? state.active;
+      if (starters.includes(id)) actor(id, 682, 417, 172 + 52 * travel, true, animalKey(id));
+      party(333, 418, 0, [id]);
+    } else party();
+  } else if (is("siding", "retreat")) {
+    const away = shot === "retreat" ? travel : 0;
+    const tug = (1 - away) * (.65 + pulse * .35);
+    track(493 + 21 * tug, 400 - tug * 23, 317, -.18 * tug);
+    actor("crawler", 758 + away * 393, 395 - 131 * away, 176 - 85 * away, !away);
+    party();
+  } else if (place === "ride") {
+    frame.pan = travel;
+    const d = reduced ? 0 : t * .36;
+    const x = 388 + 176 * travel;
+    for (let i = -1; i < 4; i++) track(i * 388 - d % 388, 434, 392);
+    if (is("training", "crystal-run", "fork")) {
+      add("fork", 784, 403, 363, 181);
+      if (shot !== "training") add("lantern", 750, 322, 71, 105, "lantern", 0, false, false, true);
+      if (shot === "fork") add("key", 910, 306 + pulse * 4, 72, 97, "key", .54, false, false, true);
+      for (let i = 0; i < 3; i++) add("crystal", 794 + i * 69, 456 - 8 * i, 53);
+    }
+    if (shot === "junction") {
+      add("gate", 811, 441 - 278 * travel, 292, 170);
+      add("glove", 610, 268, 87);
+      add("magnet", 647, 242, 64, 64, "magnet", 1.04, false, false, true);
+    }
+    if (shot === "chase") actor("clatter", x - 271, 435, 169);
+    cart(x, 434, 363, d + x, "ride");
+  } else if (is("theft", "family", "stuck", "open", "returned", "joined")) {
+    const theft = shot === "theft", open = is("returned", "joined") ? 1 : shot === "open" ? ease(130, 700) : 0;
+    const run = is("returned", "joined") ? 1 : shot === "open" ? ease(850, 800) : 0;
+    const roll = shot === "returned" ? travel : shot === "joined" ? 1 : 0;
+    const x = theft ? 682 + travel * 186 : 617 - roll * 32;
+    if (theft) {
+      actor("tess", 392, 310, 150);
+      cart(526, 422, 230, 0, "spare");
+    } else {
+      actor("crab-blue", 746 - run * 58, 334 + run * 100, 78, true);
+      actor("crab-red", 848 - run * 53, 331 + run * 130, 83, true);
+      add("gate", 790, 358 - open * 172, 342, 196);
+      if (!is("returned", "joined")) lever("gate", 432, 434, open);
+    }
+    party(337, 422, 0, ["claw"]);
+    actor("claw", x, 432, 118, !theft);
+    const wheelX = theft ? 594 + travel * 196 : 529 - roll * 110;
+    add("wheel", wheelX, 457, 85, 85, "spare-wheel", (wheelX - 594) / 42.5, false, true);
+  } else if (is("magnet", "switch", "aligned")) {
+    const pull = shot === "aligned" ? travel : 0;
+    actor("mara", 772, 312, 155, true);
+    track(615, 413, 220);
+    track(835, 413 - 37 * (1 - pull), 223, -.34 * (1 - pull), "swing");
+    const target = point("switch", 684 - 92 * pull, 400);
+    add("switch", target.x, target.y, 126, 120, "switch", -.3 * pull);
+    party(331);
+    if (shot === "magnet") add("wheel", 792, 462, 111);
+    add("glove", 438, 366, 124, 124, "hand", .57);
+    add("magnet", 500 - 44 * pull, 311, 90, 90, "magnet", 1.52, false, false, true);
+  } else if (is("yard", "clatter", "bounce", "stripped", "rush", "lining")) {
+    const strip = shot === "stripped" ? travel : 0;
+    const hit = shot === "rush" ? 208 * Math.sin(Math.PI * travel) : 0;
+    const foe = shot === "yard" ? 463 + 340 * travel : 784 - hit;
+    track(684, 444, 513);
+    if (shot !== "lining") {
+      actor("clatter", foe, 410, 244, shot !== "yard");
+      if (!is("rush", "yard") && (state.fight?.parts.plate ?? 2) > 0 || shot === "stripped") {
+        const target = point("plate", foe - 43 - 173 * strip, 360 + 109 * strip);
+        add("plate", target.x, target.y, 112, 101, "plate", -1.5 * strip, false, false, !strip);
+      }
+    }
+    if (shot === "yard") cart(685 + travel * 424, 441, 192, travel * 424);
+    else if (shot === "lining") {
+      cart(732, 444, 268, 0, "fitted");
+      add("lining", 737, 232 + 97 * travel, 211, 147, "prize", 0, false, false, true);
+    } else {
+      const bounce = shot === "bounce" ? Math.sin(Math.PI * travel) : 0;
+      if (!strip && shot !== "rush") cart(493 + bounce * 125, 444 - bounce * 50, 166, bounce * 125, "fitted");
+      if (shot === "rush") add("shield", 465, 437, 119, 119, "block", 0, false, false, true);
+      actor("claw", 422 + 206 * strip + 91 * Math.sin(Math.PI * strip), 376 + 16 * strip, 110);
+    }
+    party(316, 426, 0, ["claw"]);
+  } else if (is("vault-door", "vault", "return")) {
+    if (shot === "vault") {
+      actor("chest", 754, 420, 158);
+      add("trim", 661, 242 - 27 * travel, 203, 78, "trim", 0, false, false, true);
+    } else {
+      const back = shot === "return";
+      track(665, 435, 528);
+      add("fork", 773, 416, 279, 148);
+      if (!back && cue.id !== "row61.4") add("key", 732, 293, 114, 129, "key", .6, false, false, true);
+      if (back) cart(791, 434, 211, 0, "fitted");
+    }
+    party(372 + (shot === "return" ? 210 * (1 - travel) : 142 * travel), 428, 1);
+  } else if (is("landing", "handle", "lift", "rescued", "order", "shipment")) {
+    const pull = shot === "lift" ? ease(0, 480) : shot === "rescued" ? 1 : 0;
+    const rise = shot === "lift" ? ease(410, 1050) : shot === "rescued" ? 1 : 0;
+    const step = shot === "rescued" ? travel : 0;
+    const y = 468 - 156 * rise;
+    if (is("order", "shipment")) {
+      track(716, 449, 458);
+      cart(702, 449, 263, 0, shot === "shipment" ? "full" : "fitted");
+      if (shot === "order") add("order", 567, 317, 170, 174, "order", -.09, false, false, true);
+    } else {
+      if (step) cart(960 - 375 * step, 439, 195, -375 * step);
+      add("lift", 761, y, 411, 237, "lift", 0, false, true);
+      for (const [i, id] of ["miner-teal", "dad", "miner-gold"].entries()) {
+        actor(id, 657 + 105 * i - 461 * step, y - 47 - 48 * step,
+          id === "dad" ? 147 : 127, true);
+      }
+      if (is("handle", "lift")) add("core", 541, 386, 72, 72, "power", 0, false, false, true);
+      lever("handle", 454, 437, pull);
+    }
+    actor("tess", is("order", "shipment") ? 846 : 464, 312, 155, is("order", "shipment"));
+    party(343, 423);
+  } else if (place === "forge") {
+    const controls = is("controls", "shutoff", "clear");
+    const belt = is("incoming", "reverse", "guard");
+    const reverse = is("reverse", "guard");
+    const down = shot === "clear" ? 1 : shot === "shutoff" ? ease(0, 520) : 0;
+    const block = shot === "guard" ? ease(480, 780) : 0;
+    const incoming = shot === "guard" ? ease(0, 480) : 0;
+    const beltX = 668, beltY = 470;
+    add("belt", beltX, beltY, 522, 119);
+    const beltD = (reverse ? 1 : -1) * .139 * (shot === "clear" ? 520 : Math.min(t, shot === "shutoff" ? 520 : t));
+    for (const x of [455, 881]) add("wheel", x, 461, 82, 82, "roller", -beltD / 41);
+    if (controls) {
+      if (shot !== "clear") {
+        const d = shot === "shutoff" ? 978 * ease(100, 1390) : t * .22 % 400;
+        cart(729 + d, 362, 173, d);
+      }
+      lever("shutoff", 470, 359, down, "shutoff");
+    } else {
+      const parts = state.fight?.parts;
+      const failed = is("exposed", "incoming", "reverse", "guard");
+      const leftUp = (parts?.left ?? (failed ? 0 : 5)) > 0;
+      const rightUp = (parts?.right ?? 5) > 0;
+      const core = !leftUp || !rightUp || state.fight?.exposed.includes("core");
+      const swing = Math.sin(Math.PI * travel);
+      const x = 751 + 43 * Math.sin(Math.PI * block);
+      const hit = shot === "strike" ? swing : 0;
+      const mend = shot === "mend" ? swing : 0;
+      const body = point("foreman", x, 364);
+      add("body", body.x, body.y, 251, 270, "foreman", 0, false, true);
+      if (leftUp) {
+        const arm = point("left", x - 120 - hit * 104, 352 - hit * 16);
+        add("fist", arm.x, arm.y, 132, 196, "left", -.87 * hit, false, false, shot === "strike");
+      }
+      if (rightUp) {
+        const arm = point("right", x + 112 - mend * 55, 343 - 33 * mend);
+        add("wrench", arm.x, arm.y, 178, 194, "right", .54 * mend, false, false, shot === "mend");
+      }
+      const target = point("core", x + 15, 272);
+      const covered = !core || (parts?.plate ?? 0) > 0;
+      add(covered ? "plate" : "core", target.x, target.y, 104, 94, "core", 0, false, false, !covered);
+      if (belt) {
+        lever("reverse", 440, 356, reverse ? 1 : 0);
+        const distance = shot === "incoming" ? -172 * travel : -172 - incoming * 80 + block * 228;
+        cart(760 + distance, 360, 151, distance, "fitted");
+        if (shot === "guard") add("shield", 409, 374, 115, 125, "guard", 0, false, false, incoming > 0);
+      }
+    }
+    party(321, 417);
+  } else if (shot === "home") {
+    actor("miner-teal", 591, 353, 146, true);
+    actor("miner-gold", 875, 355, 153, true);
+    actor("dad", 753, 418, 201, true);
+    actor("tess", 589, 455, 160);
+    party();
+  } else if (shot === "pass") {
+    actor("tess", 736, 415, 185, true);
+    add("pass", 619 - 160 * travel, 331, 155, 111, "pass", -.12, false, false, true);
+    party(366);
+  } else if (shot === "map") {
+    add("map", 500, 492, 558, 419);
+  } else {
+    const go = shot === "follow" ? travel : 0;
+    actor("tess", 579 - 198 * go, 321, 153, true);
+    actor("bird", 781 + 103 * go, 260 - 85 * go, 120, !go);
+    party(356 + 345 * go, 427, go);
+  }
+  return frame;
+}
+
+const art = new Map<string, HTMLImageElement>();
+let loading: Promise<void> | undefined;
+export function prepareStage(): Promise<void> {
+  if (loading) return loading;
+  const keys = new Set([
+    ...scenes.map(s => s[2]), ...props.map(prop), ...friends,
+    ...starters.map(k => "longway/" + k),
+    ...Array.from("hab").flatMap(k => [4, 5, 6, 7].map(n => k + n)),
+    "ending/train", "ending/boards", "ending/cliff", "opening/watch", "village",
+    "tess", "otto", "mara", "wheel", "crystal", "clatter", "shield",
+    "berry", "bird", "chest", "treasure", "glove",
+  ]);
+  loading = Promise.all([...keys].map(async key => {
+    const pic = new Image();
+    if (key === "swimmer") {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="244" height="215">' +
+        creekDefs() + animal("swimmer") + "</svg>";
+      pic.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    } else pic.src = portrait(key);
+    await pic.decode();
+    art.set(key, pic);
+  })).then(() => {}).catch(error => {
+    loading = undefined;
+    throw error;
+  });
+  return loading;
+}
+
+function paint(c: CanvasRenderingContext2D, frame: Frame) {
+  const { width, height } = c.canvas;
+  const { scale, top, pan, time } = frame;
+  const back = art.get(frame.place)!;
+  const zoom = Math.max(width / back.width, height / back.height) * (1 + .065 * pan);
+  const w = back.width * zoom, h = back.height * zoom;
+  c.drawImage(back, (width - w) * .5, (height - h) * .43, w, h);
+  c.save();
+  const shade = c.createLinearGradient(0, 0, 0, height);
+  shade.addColorStop(0, "#1810371c");
+  shade.addColorStop(.59, "#140b321c");
+  shade.addColorStop(1, "#160d35a3");
+  c.fillStyle = shade;
+  c.fillRect(0, 0, width, height);
+  c.translate((width - scale * 1000) / 2, scale * top);
+  c.scale(scale, scale);
+  for (const s of frame.sprites) {
+    c.save();
+    c.translate(s.x, s.y);
+    if (s.key === "map") {
+      c.translate(-s.width / 2, -s.height);
+      c.scale(s.width / 800, s.height / 600);
+      drawMap(c, 1, time, "trace", k => art.get(k)!);
+      c.restore();
+      continue;
+    }
+    const picture = art.get(s.key)!;
+    const ratio = Math.min(s.width / picture.width, s.height / picture.height);
+    const sw = picture.width * ratio, sh = picture.height * ratio;
+    if (s.shadow) {
+      c.fillStyle = "#2a122b60";
+      c.beginPath();
+      c.ellipse(0, 0, sw * .47, Math.min(12, sh * .078), 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    // Wheels turn about their axle, the rail and the arms about one end.
+    const pivot = s.actor === "wheel" || s.actor === "roller" || s.actor === "spare-wheel";
+    const ox = s.actor === "swing" ? -sw / 2 : 0;
+    const oy = pivot ? -sh / 2 : ["left", "right"].includes(s.actor) ? -sh * .76 : 0;
+    c.translate(ox, oy);
+    c.rotate(s.angle);
+    c.translate(-ox, -oy);
+    if (s.flip) c.scale(-1, 1);
+    if (s.glow) {
+      c.shadowColor = "#fff69b";
+      c.shadowBlur = (15 + 4 * Math.sin(time / 196)) * scale;
+    }
+    c.drawImage(picture, -sw / 2, -sh, sw, sh);
+    c.restore();
+  }
+  c.restore();
+}
+
+export type StageOptions = {
+  root?: HTMLElement;
+  skin?: number;
+  reduced?: boolean;
+  sayCue?: EastLanes["sayCue"];
+  onReady?: (token: Stamp, frame: Frame) => void;
+};
+const players = new WeakMap<HTMLElement, {
+  pause: (value: boolean) => void; replay: () => void; close: () => void;
+}>();
+const host = () => document.querySelector<HTMLElement>("[data-east-stage]") ?? document.body;
+
+// The voice/caption owner, not a timer, decides when a line is over. The
+// captured stamp stays unchanged on replay, rotation and pause.
+export function present(source: EastState, input: Cue, options: StageOptions = {}): void {
+  const state = structuredClone(source), cue = structuredClone(input);
+  const root = options.root ?? host();
+  const token = stamp(state);
+  const reduced = options.reduced ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvas = document.createElement("canvas");
+  canvas.className = "east-stage";
+  canvas.setAttribute("aria-hidden", "true");
+  const ctx = canvas.getContext("2d")!;
+  let since = 0, spent = 0, request = 0, ready = false, paused = false, disposed = false;
+  function draw() {
+    const width = root.clientWidth || innerWidth, height = root.clientHeight || innerHeight;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const elapsed = spent + (paused ? 0 : performance.now() - since);
+    const frame = stageFrame(state, cue, {width, height}, elapsed, reduced, options.skin);
+    paint(ctx, frame);
+    return frame;
+  }
+  function loop() {
+    if (paused || disposed || !ready) return;
+    draw();
+    if (!reduced) request = requestAnimationFrame(loop);
+  }
+  const resize = new ResizeObserver(() => { if (ready && !disposed) draw(); });
+  const speak = () => {
+    if (/^row\d+\.\d+[a-z]?$/.test(cue.id)) options.sayCue?.(structuredClone(cue));
+  };
+  function pause(value: boolean) {
+    if (paused === value) return;
+    paused = value;
+    if (!ready) return;
+    if (paused) {
+      spent += performance.now() - since;
+      cancelAnimationFrame(request);
+    } else {
+      since = performance.now();
+      loop();
+    }
+  }
+  const hidden = () => { if (document.hidden) pause(true); };
+  function close() {
+    disposed = true;
+    cancelAnimationFrame(request);
+    resize.disconnect();
+    document.removeEventListener("visibilitychange", hidden);
+    canvas.remove();
+    players.delete(root);
+  }
+  players.get(root)?.close();
+  players.set(root, {pause, replay: () => { if (ready && !paused) speak(); }, close});
+  document.addEventListener("visibilitychange", hidden);
+  void prepareStage().then(() => {
+    if (disposed) return;
+    ready = true;
+    since = performance.now();
+    const frame = draw();
+    canvas.dataset.scene = frame.shot;
+    canvas.dataset.cue = cue.id;
+    root.prepend(canvas);
+    resize.observe(root);
+    if (!paused && !reduced) request = requestAnimationFrame(loop);
+    if (!paused) speak();
+    options.onReady?.(token, frame);
+  });
+}
+
+export function pauseStage(paused: boolean, root = host()) { players.get(root)?.pause(paused); }
+export function replayStage(root = host()) { players.get(root)?.replay(); }
+export function closeStage(root = host()) { players.get(root)?.close(); }

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { expect, it } from "vitest";
 import lines from "../src/lines.json";
 import way from "../src/longwayLines.json";
+import { eastEffects } from "../src/music";
 import { packedAudio } from "../tools/packed-audio.mjs";
 
 // Only spoken dialogue belongs here. A portrait on a mission or reward
@@ -87,6 +88,8 @@ const archived = new Map([
   ["won.mp3", "b5/"],
 ]);
 const added = new Set([
+  ...Object.keys(lines).filter((key) => key.startsWith("east")).map((key) => key + ".mp3"),
+  ...Object.values(eastEffects).map((file) => file.slice("snd/".length)),
   "lostDrop.mp3",
   "shellOne.mp3",
   "shellSave.mp3",

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { loopSeconds } from "../src/music.ts";
+import { eastEffects, loopSeconds } from "../src/music.ts";
 import { openingCues } from "../src/openingCues.ts";
 
 // Require the opening tracks and this release's dialogue. Reading by name
@@ -10,6 +10,7 @@ export function packedAudio(lines, longway = {}) {
     ...Object.keys(longway).map((key) => `longway/${key}.mp3`),
     ...openingCues.map((cue) => cue.file),
     ...Object.keys(loopSeconds).map((key) => `music/${key}.mp3`),
+    ...Object.values(eastEffects),
     "snd/trainOut.mp3",
   ];
   return Object.fromEntries(

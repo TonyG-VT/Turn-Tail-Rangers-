@@ -10,7 +10,7 @@ import labels from "./longwayScreen.json";
 export function starterCard(g: Millbrook) {
   const run = g.j.run;
   const action = packAction(run, g.jacket, g.inFight);
-  const count = rescueMarks(run, g.jacket).starter;
+  const count = run.expedition?.east?.marks[run.starter] ?? rescueMarks(run, g.jacket).starter;
   const help =
     action === "job"
       ? labels.lastMark
@@ -27,9 +27,9 @@ export function starterCard(g: Millbrook) {
 
 // Keep the current Pack underneath the same transformation used at the creek.
 // Save the choice first, even if the player quits mid-animation.
-export function playPackGrowth(g: Millbrook) {
+export function playPackGrowth(g: Millbrook, committed = false) {
   const run = g.j.run;
-  if (run.starter === "pup" || !growFromPack(run, g.jacket, g.inFight))
+  if (run.starter === "pup" || (!committed && !growFromPack(run, g.jacket, g.inFight)))
     return false;
   const starter = run.starter;
   g.j.save();

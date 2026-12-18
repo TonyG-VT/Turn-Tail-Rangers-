@@ -1,3 +1,4 @@
+import { validEast } from "./east/restore";
 import { places, stops } from "./expedition";
 import { routes } from "./rail";
 import { mates } from "./mining";
@@ -71,6 +72,7 @@ function soundCheckpoint(s: any) {
   if (
     !s ||
     s.version !== 1 ||
+    (s.east !== undefined && !validEast(s.east)) ||
     !Object.hasOwn(places, s.map) ||
     !Object.hasOwn(mates, s.pet) ||
     ![
@@ -141,34 +143,7 @@ function store() {
     op.onerror = op.onblocked = fail;
   }));
 }
-export function save(id: string, snapshot: unknown) {
-  const json = JSON.stringify(snapshot);
-  memory.set(id, json);
-  let persisted = false;
-  try {
-    localStorage.setItem("beyond:" + id, json);
-    persisted = true;
-  } catch {}
-  queue = queue
-    .then(async () => {
-      const d = await store();
-      await new Promise<void>((ok, fail) => {
-        const tx = d.transaction("slots", "readwrite");
-        tx.oncomplete = () => ok();
-        tx.onerror = tx.onabort = fail;
-        tx.objectStore("slots").put(json, id);
-      });
-    })
-    .catch(() => {
-      volatile = !persisted;
-    });
-}
-export async function load(id: string) {
-  let candidate = memory.get(id);
-  try {
-    candidate ??= localStorage.getItem("beyond:" + id) ?? undefined;
-  } catch {}
-  const parse = (value?: string) => {
+function parseSlot(id: string, value?: string) {
     try {
       const v = JSON.parse(value || "null"),
         d = v?.data,
@@ -210,8 +185,82 @@ export async function load(id: string) {
         return;
       return v;
     } catch {}
-  };
-  const backup = parse(candidate);
+  }
+
+function newer(a: any, b: any) {
+  if (!a || !b) return a ?? b;
+  if (a.run.session === b.run.session) {
+    const left = a.run.expedition?.east?.lastActionId ?? -1;
+    const right = b.run.expedition?.east?.lastActionId ?? -1;
+    if (left !== right) return right > left ? b : a;
+  }
+  return b.time > a.time ? b : a;
+}
+
+// A newer format is read-only even if another store still has an older copy.
+const protectedSlots = new Set<string>();
+function guarded(id: string, raw: string | null | undefined) {
+  try {
+    const v = JSON.parse(raw || "null");
+    if (v?.id === id && (v.schema > 3 || v.run?.expedition?.version > 1 ||
+        v.run?.expedition?.east?.version > 1)) protectedSlots.add(id);
+  } catch {}
+  return protectedSlots.has(id);
+}
+function stale(id: string, raw: string | null | undefined, next: any) {
+  if (guarded(id, raw)) return true;
+  const prev = parseSlot(id, raw ?? undefined);
+  if (!prev?.run.expedition?.east || !next?.run) return false;
+  return newer(next, prev) === prev;
+}
+export function save(id: string, snapshot: unknown) {
+  const json = JSON.stringify(snapshot);
+  const next = JSON.parse(json);
+  let old: string | null = null;
+  try { old = localStorage.getItem("beyond:" + id); } catch {}
+  if (stale(id, old, next) || stale(id, memory.get(id), next)) return false;
+  if (next?.run?.expedition?.east && !parseSlot(id, json)) return false;
+  memory.set(id, json);
+  if (old && next?.run?.expedition?.east && parseSlot(id, old)) {
+    try { localStorage.setItem("beyond:good:" + id, old); } catch {}
+  }
+  let persisted = false;
+  try {
+    localStorage.setItem("beyond:" + id, json);
+    persisted = true;
+  } catch {}
+  queue = queue
+    .then(async () => {
+      const d = await store();
+      await new Promise<void>((ok, fail) => {
+        const tx = d.transaction("slots", "readwrite");
+        tx.oncomplete = () => ok();
+        tx.onerror = tx.onabort = fail;
+        const slots = tx.objectStore("slots");
+        const read = slots.get(id);
+        read.onsuccess = () => {
+          if (!stale(id, read.result, next)) slots.put(json, id);
+        };
+      });
+    })
+    .catch(() => {
+      volatile = !persisted;
+    });
+  return true;
+}
+export async function load(id: string) {
+  let candidate = memory.get(id);
+  try {
+    candidate ??= localStorage.getItem("beyond:" + id) ?? undefined;
+  } catch {}
+  const parse = (value?: string) => guarded(id, value) ? undefined : parseSlot(id, value);
+  const candidates = [candidate];
+  try {
+    candidates.push(localStorage.getItem("beyond:" + id) ?? undefined,
+      localStorage.getItem("beyond:good:" + id) ?? undefined);
+  } catch {}
+  const backup = candidates.map(parse).reduce(newer, undefined);
+
   async function migrate() {
     let previous;
     try {
@@ -256,10 +305,10 @@ export async function load(id: string) {
         r.onerror = fail;
       }),
     );
-    return primary && (!backup || primary.time > backup.time)
-      ? primary
-      : backup || (await migrate());
+    if (protectedSlots.has(id)) return;
+    return newer(backup, primary) || (await migrate());
   } catch {
+    if (protectedSlots.has(id)) return;
     volatile = !backup;
     return backup || (await migrate());
   }

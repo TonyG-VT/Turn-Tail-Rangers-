@@ -10,6 +10,7 @@ export type Growth = Pick<Run, "starter" | "longWay" | "expedition"> &
 export function growthBonus(friend: string, run?: Growth) {
   if (!run || friend !== run.starter || friend === "pup") return 0;
   if (run.longWay?.choice === "grow") return 1;
+  if (run.longWay?.choice === "stay") return 0;
   // A new game keeps the later campaign. Its roster must not override
   // a fresh start or a new Stay little choice on the way to Eastbank.
   const later = run.expedition?.view === "range" || (run.done && !run.longWay);

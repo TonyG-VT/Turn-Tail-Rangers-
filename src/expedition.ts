@@ -228,7 +228,7 @@ place(
     ["forge", 764, 535],
   ],
   [
-    ["gus", "Gus", 560, 595],
+    ["tess", "Tess", 560, 595],
     ["cart", "Ride the railway", 921, 753],
   ],
 );
@@ -262,109 +262,110 @@ place(
     ["tess", "Tess", 596, 606],
   ],
 );
+// B10 dialog text identifies old saves. New captions are keyed by the route.
 export const stops = [
   [
     "east",
     "otto",
-    "Let’s ask Otto how to get to the Hall.",
+    "Talk to Otto",
     "Look out! That cart’s got no driver! Can you pull the lever before it rolls into the river?",
     "stop",
   ],
   [
     "east",
     "lever",
-    "Pull the brake lever",
+    "Pull the brake",
     "You stopped it! But more carts keep coming out of the mine. Tess saw what happened.",
     "next",
   ],
   [
     "east",
     "tess",
-    "Find Tess",
+    "Go to Tess",
     "My dad’s down in the mine. The lift stopped working. Can we get to him by rail?",
     "next",
   ],
   [
     "station",
     "otto",
-    "Meet Otto inside the station",
+    "Meet Otto in the ticket hall",
     "You can take my cart. Let’s load the crystals that power it. Each cart holds ten.",
     "load2",
   ],
   [
     "station",
     "cart",
-    "Try the training loop",
+    "Ride the Training Loop",
     "The cart moves on its own. Choose a track with the arrows. Hold the brake to slow down.",
     "ride0",
   ],
   [
     "mine",
     "tess",
-    "Look for Tess by the lift",
+    "Check the load with Tess",
     "We need to get that lift moving. Help me fill the carts with crystals.",
     "load2",
   ],
   [
     "mine",
     "cart",
-    "Follow the crystal trail",
+    "Follow the crab",
     "Did you see that crab take a wheel off our spare cart? Let’s follow him!",
     "ride1",
   ],
   [
     "repair",
     "claw",
-    "Follow the little crab",
+    "Find Copperclaw",
     "He’s trying to get his family out! The gate is stuck. Try the lever by the wall.",
     "next",
   ],
   [
     "repair",
     "lever",
-    "Free the little crabs",
+    "Try the gate lever",
     "The lever needs power. The machine takes full carts of ten.",
     "load3",
   ],
   [
     "repair",
-    "claw",
-    "Meet Copperclaw",
+    "lever",
+    "Pull the lever again",
     "The little ones are safe! Copperclaw wants to come with us. He can pull armor off machines.",
     "recruit",
   ],
   [
     "repair",
     "mara",
-    "Bring the wheel to Mara",
+    "Take the wheel to Mara",
     "He brought our wheel back! I’ve put a magnet in your glove. Try it on the switch over there.",
     "magnet",
   ],
   [
     "repair",
     "switch",
-    "Turn the broken track",
+    "Pull the track switch",
     "The track has swung into place. Now the cart can get through!",
     "next",
   ],
   [
     "repair",
     "cart",
-    "Ride through the junction",
+    "Ride through Broken Junction",
     "Watch for gates. Use your glove to lift them while you ride.",
     "ride2",
   ],
   [
     "yard",
     "clatter",
-    "Find Clatter in the sorting yard",
+    "Find Clatter",
     "That’s Clatter. He’s chasing every cart out of the yard. Let’s lure him away from the workers.",
     "next",
   ],
   [
     "yard",
     "cart",
-    "Lead Clatter away",
+    "Lead Clatter down the side track",
     "Get in the cart! We can lead him down the side track.",
     "ride3",
   ],
@@ -378,42 +379,42 @@ export const stops = [
   [
     "yard",
     "cart",
-    "Power the express train",
+    "Pack the crystals for the express",
     "The express train needs a load of crystals. Check the order before we set off.",
     "load4",
   ],
   [
     "yard",
     "cart",
-    "Ride to the underground river",
+    "Ride the Underground Express",
     "The express track leads to the river. Look for a treasure chest at the fork.",
     "ride4",
   ],
   [
     "river",
-    "gus",
-    "Reach the trapped miners",
+    "tess",
+    "Bring the crystals to Tess",
     "We’re stuck on this side! Can you load the crystals to power the rescue lift?",
     "load4",
   ],
   [
     "river",
-    "gus",
-    "Bring the miners home",
+    "lever",
+    "Pull the lift handle",
     "You got us out! That big machine keeps sending out empty carts. Let’s stop it before anyone else gets stuck.",
     "rescue",
   ],
   [
     "river",
     "cart",
-    "Pack the last shipment",
+    "Load the Foreman’s order",
     "The Foreman runs the railway. If we deliver the order he’s waiting for, we can get inside.",
     "load5",
   ],
   [
     "river",
     "cart",
-    "Take the last train",
+    "Deliver the order",
     "Get those crystals to the sorting machine. I’ll take the miners back to Tess.",
     "ride5",
   ],
@@ -441,7 +442,7 @@ export const stops = [
   [
     "forest",
     "bird",
-    "Explore the valley",
+    "Follow Whistle",
     "Whistle dropped a letter from Bramblewood. We’ll need to find the other birds. For now, the railway’s yours to explore.",
     "finish",
   ],
@@ -588,6 +589,8 @@ export type Notice = {
   button: string;
 };
 export type Expedition = {
+  east?: import("./east/restore").EastProgress;
+  receipts?: Record<string, number>;
   campaign?: import("./range").Campaign;
   version: 1;
   courier?: number;
@@ -652,7 +655,7 @@ export function trailParty(
     size: grown ? 127 : pet === "bat" ? 104 : 92,
     grown,
     crumb:
-      map === "east" && run.recruit && pet !== "pup"
+      run.recruit && pet !== "pup" && (map === "east" || !!run.expedition?.east)
         ? walking
           ? "runpup"
           : "opening/smile"

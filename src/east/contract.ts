@@ -40,6 +40,10 @@ export type Cue = {
   contacts: Record<string, { x: number; y: number }>; audio: string;
 };
 export type EastState = {
+  // A's serializable continuations. Optional for producers.
+  offers?: string[]; receipts?: Record<string, number>; seed?: number;
+  lines?: string[]; after?: "begin" | "walk" | "post";
+  home?: { map: string; x: number; y: number };
   version: 1; profile: string; stop: number; phase: Phase; map: string;
   active: string; waiting: string; roster: string[]; grown: string[];
   crumb: { id: "pup"; name: string }; marks: Record<string, number>;

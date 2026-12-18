@@ -193,6 +193,7 @@ export class Journey {
   }
   canChangePin() {
     const { page, reeds } = this.run;
+    if (this.run.expedition?.east?.fight || this.run.expedition?.east?.job || this.run.expedition?.east?.ride) return false;
     if (!reeds?.pins || this.g.inFight || page === "duel" || this.run.expedition?.clash) return false;
     if (page === "creek" && reeds.phase === "pins" && this.waitingForQuestion) return false;
     // The reeds encounter runs on the creek page, outside g.inFight.
@@ -206,6 +207,7 @@ export class Journey {
     const pin = wear ? "shell" : undefined;
     if (!r || !this.canChangePin() || r.worn === pin) return false;
     r.worn = pin;
+    if (wear && this.run.expedition?.east) this.run.expedition.east.forked = false;
     if (this.run.page === "creek" && r.phase === "pins") {
       this.queuedCreekLine = undefined;
       this.creekCue = this.g.line = wear ? "pinWear" : "pinShell";
@@ -226,8 +228,8 @@ export class Journey {
       data,
       seen: [...g.seen],
     });
+    if (storage.save(this.slot, snap) === false) return;
     this.available[this.slot] = snap;
-    storage.save(this.slot, snap);
     try {
       localStorage.setItem("turntail-beyond-current", this.slot);
     } catch {}
@@ -1447,8 +1449,8 @@ export class Journey {
       case "valley":
       case "allskills":
         this.jump("lodge");
-        g.trail.start("forest");
         g.trail.s.step = 26;
+        g.trail.start("forest");
         g.trail.range.enter(cmd === "allskills" ? "catalog" : "map");
         return true;
       case "rush":
@@ -1456,9 +1458,7 @@ export class Journey {
         g.trail.start("east");
         return true;
       case "outpost":
-        g.trail.start(
-          this.run.expedition?.step ? this.run.expedition.map : "east",
-        );
+        g.trail.start("east");
         return true;
       case "market":
         g.trail.start("market");

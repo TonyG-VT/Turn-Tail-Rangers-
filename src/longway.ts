@@ -152,7 +152,7 @@ export function packAction(run: Run, jacket: boolean, fighting: boolean) {
       (run.page === "creek" && run.creek?.atPool &&
         ["fight", "roll", "reply", "lunge"].includes(run.reeds?.phase ?? "")) ||
       (trip?.view && trip.view !== "world")) return;
-  const count = rescueMarks(run, jacket).starter;
+  const count = trip?.east?.marks[run.starter] ?? rescueMarks(run, jacket).starter;
   if (count >= 10) return "grow";
   if (count === 9) return "job";
 }
@@ -161,6 +161,8 @@ export function growFromPack(run: Run, jacket: boolean, fighting: boolean) {
   if (packAction(run, jacket, fighting) !== "grow") return false;
   // Keep the departure checkpoint intact. The Pack plays only the transformation.
   run.longWay = { beat: "trainOut", ...run.longWay, choice: "grow" };
+  const east = run.expedition?.east;
+  if (east && !east.grown.includes(run.starter)) east.grown.push(run.starter);
   return true;
 }
 

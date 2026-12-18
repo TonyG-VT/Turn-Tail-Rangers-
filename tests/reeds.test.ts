@@ -361,3 +361,14 @@ it("refuses a useless guard against the lone leaf bearer", () => {
   expect(alone.fight).toMatchObject({ enemy: 0, leaf: 3 });
   expect(play(alone, "guard")).toBe(alone);
 });
+
+it("resumes a seeded creek roll once, with the original pin and face", () => {
+  const pinned = { ...fight, fight: { ...fight.fight!, pin: "shell" as const, shellReady: true } };
+  const roll = atCreek(pinned, "run", "turtle", { seed: 2 });
+  const saved: Reeds = JSON.parse(JSON.stringify(roll));
+  expect(saved).toMatchObject({ die: 1, rolls: 1, phase: "roll" });
+  expect(atCreek(saved, "run", "turtle", { seed: 3 })).toBe(saved);
+  const after = play(saved, "arrive", "arrive");
+  expect(after.fight).toMatchObject({ hp: 10, shellReady: false, round: 2 });
+  expect(play(after, "arrive").fight).toEqual(after.fight);
+});

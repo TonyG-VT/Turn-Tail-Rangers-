@@ -279,7 +279,10 @@ export const lossCue = (f: Fight, ordinary = false) =>
           : "lostBoss";
 
 // Guard and shields take the blow first. A fully blocked hit leaves the pin ready.
-function damageTaken(f: Fight, incoming: number) {
+export function damageTaken(
+  f: Pick<Fight, "hp" | "shield" | "pin" | "shellReady" | "charm">,
+  incoming: number,
+) {
   const absorb = Math.min(f.shield, incoming);
   const saved =
     f.pin === "shell" && f.shellReady ? Math.min(2, incoming - absorb) : 0;

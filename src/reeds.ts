@@ -214,6 +214,10 @@ export function shownFight(r: Reeds, run?: Growth) {
   return f;
 }
 
+export function escapeDie(place: "creek" | "siding", seed: number, rolls: number) {
+  return seededTurn(place + "-run-" + rolls, seed)(1, 6);
+}
+
 function turn(r: Reeds, action: string, seed: number, forcedRoll?: number, run?: Growth): Reeds {
   const f = r.fight!;
   const clear = {
@@ -228,7 +232,7 @@ function turn(r: Reeds, action: string, seed: number, forcedRoll?: number, run?:
     const rolls = (r.rolls ?? 0) + 1;
     const die = forcedRoll && Number.isInteger(forcedRoll) && forcedRoll >= 1 && forcedRoll <= 6
       ? forcedRoll
-      : seededTurn("creek-run-" + rolls, seed)(1, 6);
+      : escapeDie("creek", seed, rolls);
     return { ...r, ...clear, phase: "roll", rolls, die };
   }
   if (

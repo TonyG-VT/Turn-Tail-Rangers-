@@ -129,18 +129,21 @@ describe("Eastbank presentation", () => {
     expect(at("capacity").sprites.filter(s => s.key === "crystal")).toHaveLength(10);
     expect(at("order").sprites.some(s => s.key === "crystal")).toBe(false);
   });
-  it("keeps the hand on the brake and respects the supplied normalized base", () => {
+  it("stands the ranger beside the brake without a floating glove and respects the supplied normalized base", () => {
     const input = cue("stopped");
     input.contacts.brake = {x:.45,y:.66};
     for (const view of [wide, upright]) for (const t of [120, 400, 690]) {
       const frame = stageFrame(sample, input, view, t);
-      const hand = frame.sprites.find(s => s.actor === "hand")!;
+      expect(frame.sprites.find(s => s.actor === "hand")).toBeUndefined();
+      expect(frame.sprites.find(s => s.key === "glove")).toBeUndefined();
       expect(frame.contacts.brake.x).toBeCloseTo(.45);
       expect(frame.contacts.brake.y).toBeCloseTo(.66);
-      expect(hand.x / 1000).toBeCloseTo(frame.contacts["brake-knob"].x);
-      expect((hand.y - 23 + frame.top)*frame.scale/view.height).toBeCloseTo(frame.contacts["brake-knob"].y);
+      expect(frame.contacts["brake-knob"].y).toBeLessThan(frame.contacts.brake.y);
     }
     expect(part("brake","cart",28000)).toEqual(part("brake","cart",1000));
+    expect(part("arrival", "otto").key).toBe("east/otto-worried");
+    expect(part("brake", "otto").key).toBe("east/otto-worried");
+    expect(part("stopped", "otto").key).toBe("otto");
   });
   it("opens before the crabs run, rolls the spare and lifts Dad with the elevator", () => {
     expect(part("open","crab-red",720)).toEqual(part("open","crab-red",0));

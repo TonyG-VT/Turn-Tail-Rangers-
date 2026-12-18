@@ -34,11 +34,14 @@
   filter:drop-shadow(0 .9vmin .42vmin #2c132382)}
 .ef-ranger,.ef-friend,.ef-foe,.ef-cart,.ef-block {position:absolute; bottom:15%}
 .ef-ranger {width:22%; height:78%; left:0}
-.ef-ranger img {transform:scaleX(-1)}
+.ef-ranger img {transform:none}
 .ef-friend {width:18%; height:44%; left:15%; bottom:6%; z-index:2}
 .ef-foe {width:31%; height:86%; right:5%}
+.ef.foreman .ef-foe {width:34%; height:82%; right:6%; bottom:19%; display:flex; flex-direction:column; align-items:center; justify-content:flex-end}
+.ef-boss-rig {position:relative; height:100%; aspect-ratio:336/393; max-width:100%}
+.ef-boss-rig>img {width:100%; height:100%; object-fit:contain}
 .ef:not(.wild) .ef-foe>img {transform:scaleX(-1)}
-.ef.foreman .ef-foe>img {transform:none}
+.ef.foreman .ef-boss-rig>img {transform:none}
 .ef-foe.gone {opacity:.35; transform:translateY(2%) rotate(7deg)}
 .ef.wild .ef-foe.gone {opacity:0}
 .ef-cart {width:16%; height:36%; left:36%; bottom:10%; z-index:3}
@@ -55,27 +58,33 @@
   border-block:.85vmin solid #502422; box-shadow:0 .55vmin #301d22,0 -.5vmin #ffdb90,
   inset 0 -.55vmin #ffdb90, inset 0 .45vmin #aa6944; background:
   repeating-linear-gradient(90deg,#51282ad9 0 3%,#b55d36dc 3% 4%,transparent 4% 8%)}
-.ef.foreman .ef-rail {background:#302537; overflow:hidden; transform:none; left:4%; width:92%; height:12%; border:0; box-shadow:none}
-.ef.foreman .ef-rail>img {position:absolute; inset:0; width:100%; height:100%; object-fit:fill; opacity:.95; filter:none}
-.ef.foreman .ef-rail div {position:relative; height:100%; width:120%; opacity:.55; background:
-  linear-gradient(45deg,transparent 35%,#f6bd56 36% 54%,transparent 55%) 0 100%/7vmin 50% repeat-x,
-  linear-gradient(-45deg,transparent 35%,#f6bd56 36% 54%,transparent 55%) 0 0/7vmin 50% repeat-x;
-  animation:ef-belt 1.3s linear infinite}
-.ef.back .ef-rail div {rotate:180deg}
-.ef.foreman:is([data-phase=reverse],[data-phase=guard],.back) .ef-rail div {animation-duration:.65s}
-@keyframes ef-belt {to {transform:translateX(-7vmin)}}
+.ef.foreman .ef-rail {background:transparent; overflow:visible; transform:none; left:auto; right:2%; width:min(68%, 94vmin); height:auto; aspect-ratio:695/157; bottom:3%; border:0; box-shadow:none}
+.ef.foreman .ef-rail>img {position:relative; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 .7vmin .4vmin #1a0b1588)}
+.ef.foreman .ef-cart {bottom:18%}
+.ef.foreman .ef-cart.parked {visibility:hidden}
 .ef-plate {position:absolute; width:44%; height:48%; left:-4%; bottom:8%; display:grid; place-items:center}
 .ef-plate img {width:100%; height:100%; object-fit:contain}
 .ef-plate[hidden] {display:none}
-.ef-core {position:absolute; left:36%; bottom:38%; width:30%; height:28%; display:grid; place-items:center;
+.ef-core {position:absolute; left:30%; bottom:34%; width:40%; height:34%; display:grid; place-items:center;
   filter:drop-shadow(0 0 1.4vmin #18eceb)}
 .ef-core img {width:100%; height:100%; object-fit:contain}
-.ef-arm {position:absolute; bottom:10%; z-index:3; display:flex; flex-direction:column; align-items:center; gap:.4vmin}
-.ef-arm>img {width:13vmin; height:14vmin; object-fit:contain; pointer-events:none}
-.ef-arm.left {left:-18%}
-.ef-arm.right {right:-14%}
-.ef-arm.off {bottom:56%; padding:.35em .85em; border-radius:999px; background:#211928e8; border:2px solid #77ffc3; color:#77ffc3; font-size:.82em}
-.ef-arm.off button {filter:grayscale(1); opacity:.5}
+/* Plug Foreman's separate arms directly into his brass shoulder sockets at stage.ts proportions */
+.ef-arm {position:absolute; z-index:3; pointer-events:none; display:flex; align-items:center; justify-content:center}
+.ef-arm>img {width:100%; height:100%; object-fit:contain; pointer-events:none}
+.ef-arm.left {width:48%; height:72.6%; left:-27%; bottom:4.5%}
+.ef-arm.right {width:66%; height:65.2%; right:-33%; bottom:8%}
+.ef-arm.off {width:auto; height:auto; bottom:54%; padding:.35em .85em; border-radius:999px; background:#211928e8; border:2px solid #77ffc3; color:#77ffc3; font-size:.82em}
+.ef-arm.off>img {display:none}
+.ef-arm.left.off {left:-18%}
+.ef-arm.right.off {right:-18%}
+/* Arm target buttons sit cleanly OFF the arms below the belt */
+.ef-arm-bar {position:absolute; bottom:-24%; left:50%; transform:translateX(-50%); display:flex; gap:1.2vmin; z-index:5}
+.ef .ef-arm-btn {display:flex; flex-direction:column; align-items:center; gap:.08em; padding:.38em .72em; min-height:7.2vmin; font-size:.8em; white-space:normal; line-height:1.12; text-align:center; width:max(125px,18vmin)}
+.ef-arm-btn small {display:block; font-size:.78em; font-weight:600; opacity:.88; margin:.08em 0}
+.ef-arm-btn em {display:block; font-style:normal}
+.ef-arm-btn .ef-heart {color:#c53739; text-shadow:none}
+.ef-arm-btn.chosen {outline:.46vmin solid #4cfdea}
+.ef-arm-btn:disabled {opacity:.52; filter:grayscale(.6)}
 .ef-meter-gap {width:min(31vw,43vmin)}
 .ef button.fixed {cursor:default; background:linear-gradient(#fff5d6,#ffd88b); box-shadow:inset 0 .3vmin #fff9, inset 0 -.5vmin #a8542940,0 .5vmin #30101b; opacity:1}
 .ef button {cursor:pointer; font:inherit; color:var(--ink); background:linear-gradient(#fff5d6,#ffc97c);
@@ -87,11 +96,6 @@
 .ef button:active:enabled {transform:translateY(3px)}
 .ef button.gold {background:linear-gradient(#fff586,#ffad31)}
 .ef button.green {background:linear-gradient(#92ffb6,#28d7ab); font-size:1.28em; min-width:14vmin}
-.ef .ef-arm button {display:flex; flex-direction:column; align-items:center; gap:.08em; padding:.4em .68em; min-height:8vmin; font-size:.82em; white-space:normal; line-height:1.12; text-align:center; max-width:21vmin}
-.ef-arm small {display:block; font-size:.78em; font-weight:600; opacity:.85; margin:.12em 0}
-.ef-arm em {display:block; font-style:normal}
-.ef-arm .ef-heart {color:#c53739; text-shadow:none}
-.ef-arm button.chosen {outline:.46vmin solid #4cfdea}
 .ef-controls {padding:1.25vmin 2vmin 2.8vmin; display:flex; flex-direction:column;
   justify-content:center; gap:1vmin; min-height:27vmin; background:linear-gradient(transparent,#241420d9 27%)}
 .ef-row.moves>div {display:flex}
@@ -114,14 +118,13 @@
   .ef-field {margin:0 1vw}
   .ef-ranger {width:30%; bottom:25%}
   .ef-friend {width:26%; left:10%; bottom:8%}
-  .ef-foe {width:38%; height:64%; right:9%; bottom:19%}
+  .ef-foe {width:44%; height:64%; right:4%; bottom:19%}
+  .ef.foreman .ef-foe {width:46%; height:56%; right:6%; bottom:25%}
+  .ef.foreman .ef-rail {width:86%; right:3%; bottom:13%}
+  .ef.foreman .ef-cart {bottom:24%}
+  .ef-arm-bar {bottom:-30%; gap:1.5vmin}
+  .ef .ef-arm-btn {width:max(122px,24vw); font-size:.76em}
   .ef-cart {width:19%; left:32%; bottom:10%}
-  .ef-arm {bottom:1%; z-index:5}
-  .ef-arm.off {bottom:58%}
-  .ef-arm>img {width:9.5vmin; height:10.5vmin}
-  .ef-arm.left {left:-8%}
-  .ef-arm.right {right:-10%}
-  .ef .ef-arm button {max-width:24vw; font-size:.78em}
   .ef-rail {bottom:10%; height:7%}
   .ef[data-phase=reverse] .ef-cart,.ef[data-phase=guard] .ef-cart {left:43%}
   .ef-block {width:20%; left:28%; bottom:12%}
@@ -139,12 +142,8 @@
 @media (prefers-reduced-motion:reduce) {
   .ef.foreman .ef-rail div {animation:none}
 }
-.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm {bottom:18%}
-.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.off {bottom:52%}
-.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.left {left:-10%}
-.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.right {right:-8%}
+.ef[inert] .ef-arm-bar {pointer-events:none}
 .ef:is([data-phase=guard],[data-phase=reverse]) .ef-block {left:20%; width:15%}
-.ef[inert] .ef-arm {pointer-events:none}
 .ef .ef-die {align-content:stretch}
 .ef-spark {position:absolute; z-index:5; width:4vmin; aspect-ratio:1; margin:-2vmin;
   border-radius:50%; background:#fffde2; border:.6vmin solid #79fffa;

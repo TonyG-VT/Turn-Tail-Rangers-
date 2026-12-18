@@ -1323,7 +1323,7 @@ export class Trail {
     if (s.map === "repair" && s.step >= 11 && s.step <= 12)
       add(
         s.step === 12 ? "cart" : "switch",
-        s.step === 12 ? "cart" : "glove",
+        s.step === 12 ? "cart" : "east/switch",
         s.step === 12 ? "Ride" : "Track switch",
         740,
         720,

@@ -456,15 +456,36 @@ export function drawRide(
   const bob = motion ? Math.sin(r.clock * 0.06) * 2 : 0;
   const size = cartSize,
     cx = w * 0.5 + (east ? r.offset : r.dir || 0) * span * 0.03;
-  draw(hero, cx - size * 0.21, h * 0.89 - size * 0.36 + bob, size * 0.9);
-  draw(pet, cx + size * 0.35, h * 0.89 - size * 0.34 + bob, size * 0.55);
-  if (crumb) draw(crumb, cx + size * 0.08, h * 0.89 - size * 0.45 + bob, size * 0.48);
+  const cartBy = h * 0.91 + bob;
+  const cartH = size * 0.79;
+  const cartIm = art("cart");
+  const cartW = cartIm.naturalHeight
+    ? (cartH * cartIm.naturalWidth) / cartIm.naturalHeight
+    : cartH * (410 / 365);
+  const cartTy = cartBy - cartH;
   c.save();
   if (r.gold) {
     c.shadowColor = "#ffce42";
     c.shadowBlur = 26;
   }
-  draw("cart", cx, h * 0.91 + bob, size * 0.79);
+  draw("cart", cx, cartBy, cartH);
+  c.restore();
+  // Seat all riders strictly inside the cart opening: clipped along the near wooden rim
+  // so the front wall of cart.webp stays in front of their legs and no leg hangs outside.
+  c.save();
+  c.beginPath();
+  c.moveTo(cx - cartW * 0.43, 0);
+  c.lineTo(cx + cartW * 0.43, 0);
+  c.lineTo(cx + cartW * 0.43, cartTy + cartH * 0.19);
+  c.lineTo(cx + cartW * 0.02, cartTy + cartH * 0.34);
+  c.lineTo(cx - cartW * 0.43, cartTy + cartH * 0.23);
+  c.closePath();
+  c.clip();
+  draw(hero, cx - cartW * 0.2, cartTy + cartH * 0.62, size * 0.74);
+  if (crumb) draw(crumb, cx + cartW * 0.02, cartTy + cartH * 0.44, size * 0.44);
+  draw(pet, cx + cartW * 0.21, cartTy + cartH * 0.46, size * 0.46);
+  c.restore();
+  c.save();
   if (east && motion) {
     // Painted wheel hubs are in the cart's own 290 x 258 image space.
     c.translate(cx, h * 0.91 + bob);

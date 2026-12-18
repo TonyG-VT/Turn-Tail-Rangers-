@@ -122,7 +122,7 @@ const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
 const starters = ["fox", "bat", "turtle"];
 const friends = [...starters, "bun", "swimmer", "claw", "pup"];
-const props = "dad miner-teal miner-gold crab-blue crab-red crawler ride-ranger ride-pup ride-claw ride-fox ride-turtle ride-bat body fist wrench core plate magnet brake shutoff key pass order lining trim switch lantern tub gate lift belt rail fork".split(" ");
+const props = "dad miner-teal miner-gold crab-blue crab-red crawler ride-ranger ride-pup ride-claw ride-fox ride-turtle ride-bat body fist wrench core plate magnet brake shutoff key pass order lining trim switch lantern tub gate lift belt rail fork otto-worried".split(" ");
 const prop = (key: string) => props.includes(key) ? "east/" + key : key;
 
 // One drawing grid for both shapes. Coordinates are sole positions on this
@@ -214,48 +214,54 @@ export function stageFrame(
   function lever(id: string, x: number, y: number, pull: number, key = "brake") {
     const base = point(id, x, y);
     const a = .32 - pull * .86;
-    // Both the hand and the red knob rotate around the fixed brass foot.
+    // Rotate around the fixed brass foot; the ranger stands beside the lever (no loose floating glove).
     const length = key === "brake" ? 96 : 81;
     const hx = base.x + Math.sin(a) * length, hy = base.y - Math.cos(a) * length;
     add(key, base.x, base.y, 116, 116, id, a, false, false, true);
-    if (pull > 0 || is("brake", "handle", "controls", "stuck", "lift", "shutoff"))
-      add("glove", hx, hy + 23, 52, 52, "hand", .4);
     point(id + "-knob", hx, hy);
   }
-  // Painted railway on east.webp projected into 1000x625 stage space (mine mouth -> bridge).
-  const eastCurve: [number, number][] = [
-    [905, 181], [859, 216], [807, 242], [749, 253], [690, 259], [632, 265],
-    [573, 271], [514, 279], [456, 291], [402, 308], [365, 326], [335, 352],
-    [323, 383], [332, 418], [357, 461], [380, 509],
+  // Exact near-rail pixel coordinates measured on east.webp (1536x1024), projected through
+  // paint()'s cover-crop so both wheels touch the painted rails in both 1280x800 and 768x1024.
+  const eastBgZoom = Math.max(view.width / 1536, view.height / 1024);
+  const eastBgOx = (view.width - 1536 * eastBgZoom) * .5;
+  const eastBgOy = (view.height - 1024 * eastBgZoom) * .43;
+  const eastBgCurve: [number, number][] = [
+    [1380, 335], [1300, 385], [1200, 422], [1100, 434], [1000, 445],
+    [900, 460], [800, 478], [700, 502], [600, 538], [530, 582],
+    [505, 635], [530, 695], [580, 775], [620, 850],
   ];
   function eastRailAt(u: number) {
-    const pos = clamp(u) * (eastCurve.length - 1);
-    const i = Math.min(eastCurve.length - 2, Math.floor(pos));
+    const pos = clamp(u) * (eastBgCurve.length - 1);
+    const i = Math.min(eastBgCurve.length - 2, Math.floor(pos));
     const f = pos - i;
-    const [ax, ay] = eastCurve[i], [bx, by] = eastCurve[i + 1];
-    const x = ax + (bx - ax) * f;
-    const y = ay + (by - ay) * f;
-    const w = 78 + 94 * clamp(u);
-    const dx = bx - ax, dy = by - ay;
+    const [ax, ay] = eastBgCurve[i], [bx, by] = eastBgCurve[i + 1];
+    const proj = (px: number, py: number): [number, number] => [
+      (eastBgOx + px * eastBgZoom) / scale - left,
+      (eastBgOy + py * eastBgZoom) / scale - top,
+    ];
+    const [x, y] = proj(ax + (bx - ax) * f, ay + (by - ay) * f);
+    const [x0, y0] = proj(ax, ay), [x1, y1] = proj(bx, by);
+    const w = (74 + 92 * clamp(u)) * (eastBgZoom / scale) * (1536 / 1000);
+    const dx = x1 - x0, dy = y1 - y0;
     const slope = Math.abs(dx) > 4 ? Math.max(-0.28, Math.min(0.28, dy / dx)) : 0;
     return { x, y, w, slope };
   }
 
   if (is("arrival", "brake", "stopped")) {
-    // LEAD-NOTES #11: use east.webp's painted railway with no extra track overlay;
-    // Otto and brake lever stand on the cobblestone ground by the child.
+    // LEAD-NOTES #11, #22, #23, #25: cart wheels sit on east.webp's painted railway;
+    // worried Otto points left on arrival/brake; ranger stands right beside brake lever facing it.
     const end = shot === "stopped", pull = end ? ease(0, 650) : 0;
-    const u = end ? 0.66 + 0.1 * ease(0, 760) : shot === "brake" ? 0.66 : 0.04 + 0.62 * ease(260, 1540);
+    const u = end ? 0.56 + 0.14 * ease(0, 760) : shot === "brake" ? 0.56 : 0.18 + 0.38 * ease(260, 1540);
     const cpos = eastRailAt(u);
     cart(cpos.x, cpos.y, cpos.w, u * 620, "empty", cpos.slope);
-    actor("otto", 850, 436, 173, true);
-    party(675, 436);
-    lever("brake", 435, 444, pull);
+    actor("otto", 860, 436, 173, end, end ? "otto" : "otto-worried");
+    party(612, 436);
+    lever("brake", 676, 442, pull);
     if (shot === "arrival") add("ending/train", 215 - 320 * ease(320, 960), 478, 560, 248);
   } else if (is("traffic", "tess")) {
     // Empty carts follow east.webp's same painted railway without cutting through people.
     for (let i = 0; i < 3; i++) {
-      const u = ((i / 3 + t * 0.00022) % 1) * 0.82;
+      const u = 0.08 + ((i / 3 + t * 0.00022) % 1) * 0.72;
       const cpos = eastRailAt(u);
       cart(cpos.x, cpos.y, cpos.w, u * 620, "empty", cpos.slope);
     }
@@ -317,18 +323,20 @@ export function stageFrame(
     const x = theft ? 682 + travel * 186 : 617 - roll * 32;
     if (theft) {
       actor("tess", 392, 310, 150);
-      cart(526, 452, 230, 0, "spare");
+      // Tilt the wheel-less right corner down onto the floor (LEAD-NOTES #24).
+      cart(526, 456, 230, 0, "spare", 0.14);
     } else {
       actor("crab-blue", 746 - run * 58, 412 + run * 26, 78, true);
       actor("crab-red", 848 - run * 53, 410 + run * 28, 83, true);
       add("gate", 790, 432 - open * 108, 342, 196);
       if (!is("returned", "joined")) lever("gate", 432, 442, open);
     }
-    party(337, 422, 0, ["claw"]);
+    party(is("stuck", "open") ? 368 : 337, 434, 0, ["claw"]);
     actor("claw", x, 434, 118, !theft);
     if (is("theft", "returned", "joined")) {
-      const wheelX = theft ? 594 + travel * 196 : 529 - roll * 110;
-      add("wheel", wheelX, 457, 85, 85, "spare-wheel", (wheelX - 594) / 42.5, false, true);
+      const wheelX = theft ? 604 + travel * 186 : 529 - roll * 110;
+      const wheelSize = theft ? 48 : 85;
+      add("wheel", wheelX, 454, wheelSize, wheelSize, "spare-wheel", (wheelX - 594) / (theft ? 24 : 42.5), false, true);
     }
   } else if (is("magnet", "switch", "aligned")) {
     const pull = shot === "aligned" ? travel : 0;
@@ -397,16 +405,16 @@ export function stageFrame(
         actor(id, 657 + 105 * i - 461 * step, y - 47 - 48 * step,
           id === "dad" ? 147 : 127, true);
       }
-      // Place lift handle against the lift platform on the ground (no loose floating gear).
-      lever("handle", 548, 458, pull);
+      // Ranger stands right beside the lift handle facing it (LEAD-NOTES #22).
+      lever("handle", 542, 452, pull);
     }
-    actor("tess", is("order", "shipment") ? 846 : 454, 312, 155, is("order", "shipment"));
-    party(334, 430);
+    actor("tess", is("order", "shipment") ? 846 : 362, 312, 155, is("order", "shipment"));
+    party(is("handle", "lift", "rescued") ? 474 : 334, 436);
   } else if (shot === "clear") {
     // Open sunlit way to the woods with clear empty track.
     track(640, 458, 520);
-    lever("shutoff", 432, 454, 1, "shutoff");
-    party(310, 434);
+    lever("shutoff", 432, 440, 1, "shutoff");
+    party(364, 434);
   } else if (place === "forge") {
     const controls = is("controls", "shutoff");
     const belt = is("incoming", "reverse", "guard");
@@ -421,7 +429,7 @@ export function stageFrame(
     if (controls) {
       const d = shot === "shutoff" ? 978 * ease(100, 1390) : t * .22 % 400;
       cart(729 + d, 362, 173, d);
-      lever("shutoff", 470, 359, down, "shutoff");
+      lever("shutoff", 392, 418, down, "shutoff");
     } else {
       const parts = state.fight?.parts;
       const failed = is("exposed", "incoming", "reverse", "guard");
@@ -446,7 +454,7 @@ export function stageFrame(
       const covered = !core || (parts?.plate ?? 0) > 0;
       add(covered ? "plate" : "core", target.x, target.y, 104, 94, "core", 0, false, false, !covered);
       if (belt) {
-        lever("reverse", 440, 356, reverse ? 1 : 0);
+        lever("reverse", 440, 416, reverse ? 1 : 0);
         const distance = shot === "incoming"
           ? -172 * travel
           : shot === "reverse"
@@ -456,7 +464,7 @@ export function stageFrame(
         if (shot === "guard") add("shield", 409, 374, 115, 125, "guard", 0, false, false, incoming > 0);
       }
     }
-    party(321, 417);
+    party(belt ? 372 : 326, 417);
   } else if (shot === "home") {
     actor("miner-teal", 591, 353, 146, true);
     actor("miner-gold", 875, 355, 153, true);

@@ -406,11 +406,13 @@ export function eastCueBar(s: EastState) {
   }
   const speaker = entry.speaker;
   const art =
-    id === "row49.5" || id === "row49.5b"
-      ? "medal"
-      : speaker === "Narrator"
-        ? "glove"
-        : speaker.toLowerCase();
+    id === "row33.1" || id === "row33.2"
+      ? "east/otto-worried"
+      : id === "row49.5" || id === "row49.5b"
+        ? "medal"
+        : speaker === "Narrator"
+          ? "glove"
+          : speaker.toLowerCase();
   const note =
     id === "row66.2"
       ? "+" +

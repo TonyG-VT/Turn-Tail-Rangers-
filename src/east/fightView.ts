@@ -77,16 +77,25 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
         p.plate ? "Plate · " + p.plate : coreVisible ? "Metal part open" : "")}
     </header>
     <div class="ef-field">
-      <div class="ef-rail">${boss ? picture("east/belt") : ""}<div></div></div>
+      <div class="ef-rail">${boss ? picture("east/belt") : "<div></div>"}</div>
       ${wild ? `<div class="ef-loose-rail${f.outcome === "repaired" ? " flat" : ""}">${picture("east/rail")}</div>` : ""}
       <div class="ef-ranger">${picture(rangerArt)}</div>
       <div class="ef-friend">${picture(face)}</div>
       <div class="ef-foe ${!live && !lost ? "gone" : ""}">
+        ${boss ? `<div class="ef-boss-rig">
+          ${picture(opponent)}
+          ${coreVisible ? `<div class="ef-core">${picture(p.plate ? "east/plate" : "east/core")}</div>` : ""}
+          ${["left", "right"].map(side => `<div class="ef-arm ${side} ${p[side] ? "" : "off"}">
+            ${p[side] ? picture(side === "left" ? "east/fist" : "east/wrench") : '<span class="ef-stopped">Stopped</span>'}
+          </div>`).join("")}
+        </div>
+        <div class="ef-arm-bar">
+          ${["left", "right"].map(side => p[side]
+            ? button("aim-" + side, labels[side] + "<small>" + armRole(side) + "</small><em>" + heart + " " + p[side] + "</em>", "ef-arm-btn " + side)
+            : "").join("")}
+        </div>` : `
         ${picture(opponent)}
-        ${!boss && p.plate ? `<div class="ef-plate">${picture("east/plate")}</div>` : ""}
-        ${coreVisible ? `<div class="ef-core">${picture(p.plate ? "east/plate" : "east/core")}</div>` : ""}
-        ${boss ? ["left", "right"].map(side => `<div class="ef-arm ${side} ${p[side] ? "" : "off"}">
-          ${p[side] ? `${picture(side === "left" ? "east/fist" : "east/wrench")}${button("aim-" + side, labels[side] + "<small>" + armRole(side) + "</small><em>" + heart + " " + p[side] + "</em>")}` : '<span class="ef-stopped">Stopped</span>'}</div>`).join("") : ""}
+        ${p.plate ? `<div class="ef-plate">${picture("east/plate")}</div>` : ""}`}
       </div>
       <div class="ef-cart ${f.charge || f.signal === "guard" || f.signal === "reverse" || f.outcome === "repaired" ? "" : "parked"}${f.outcome === "repaired" ? " hold-rail" : ""}">${picture("cart")}${f.charge || f.outcome === "repaired" ? `<span class="ef-load-gem">${picture("crystal")}</span>` : ""}</div>
       <div class="ef-block">${picture("shield")}</div>
@@ -106,20 +115,24 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
     friendTarget: strips() ? "plate" : friendAim,
   });
   const heartWord = (n: number) => n === 1 ? "heart" : "hearts";
+  const foeSubj = wild ? "It" : "He";
+  const foeObj = wild ? "it" : "him";
+  const targetPhrase = (k: string) =>
+    k === "left" ? "his left arm" : k === "right" ? "his right arm" : foeObj;
   function show() {
     const common = [
       button(d.switched ? "undo" : "switch", d.switched ? "Undo" : "Switch · " + nameOf(waiting)),
       d.snack && f.hp < f.max && button("snack", "Snack +" + Math.min(f.max - f.hp, f.gear.berry ? 4 : 3)),
       (f.signal || (d.bounces && !f.exposed.includes("main"))) && button("help", "Help"),
     ].filter(Boolean).join("");
-    field.querySelectorAll<HTMLButtonElement>(".ef-arm button").forEach(el => {
+    field.querySelectorAll<HTMLButtonElement>(".ef-arm-btn").forEach(el => {
       el.disabled = !live || !!f.signal;
       el.classList.toggle("chosen", el.dataset.act === "aim-" + aim);
     });
     if (!live || f.die) {
       intentBox.innerHTML = !live
         ? (lost ? "Try again" : f.outcome === "won" ? "You win!" : "Safe")
-        : `<span>${f.die}. You need 4 to get away.</span>`;
+        : `<span>${f.die}. Roll 4 or more to get away.</span>`;
       controls.innerHTML = '<div class="ef-row">' + (!live ?
         (lost ? button("retry", "Try again", "gold") : "") +
         button("leave", lost ? "Go back" : boss ? "Controls" : "Next", "green") :
@@ -136,9 +149,9 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
         controls.innerHTML = `<div class="ef-row">${common}</div>
           <div class="ef-row">${button("guard", "Guard", "gold")}</div>`;
       } else {
-        intentBox.innerHTML = "<span>Guard. You lose 0 hearts.</span>";
+        intentBox.innerHTML = "<span>Guard, and he can’t hurt you.</span>";
         controls.innerHTML = `<div class="ef-row">${common}</div>
-          <div class="ef-row">${button("strike", "Strike · You lose " + f.cost + " " + heartWord(f.cost))}
+          <div class="ef-row">${button("strike", "Strike · lose " + f.cost + " " + heartWord(f.cost))}
           ${button("guard", "Guard", "gold")}</div>`;
       }
       return;
@@ -167,47 +180,38 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
         }
       }
       if (stripTotal > 0) {
-        if (p.plate && stripTotal >= p.plate) noteLines.push("His plate breaks.");
-        else noteLines.push("Plate loses " + stripTotal + " " + heartWord(stripTotal) + ".");
+        if (p.plate && stripTotal >= p.plate) noteLines.push("You’ll break his plate.");
+        else noteLines.push("You’ll knock " + stripTotal + " " + heartWord(stripTotal) + " off his plate.");
       }
       if (cartHit) {
-        const who = cartHit.target === "main" ? (boss ? "He" : labels[id]) : targetName(cartHit.target!);
-        noteLines.push(cartHit.target === "main"
-          ? "Your cart takes " + cartHit.amount + " " + heartWord(cartHit.amount!) + "."
-          : "Your cart hits " + who.toLowerCase() + " for " + cartHit.amount + " " + heartWord(cartHit.amount!) + ".");
+        noteLines.push("Your cart will knock " + cartHit.amount + " " + heartWord(cartHit.amount!) + " off " + targetPhrase(cartHit.target ?? "main") + ".");
       }
-      if (bounced) noteLines.push("That hit will bounce.");
+      if (bounced) {
+        noteLines.push(boss ? "Your hit will bounce off his armor." : "Your hit will bounce off his plate.");
+      }
       for (const [tKey, amt] of dmgByTarget.entries()) {
-        if (tKey === "main") noteLines.push((boss || !wild ? "He" : "It") + " loses " + amt + " " + heartWord(amt) + ".");
-        else noteLines.push(targetName(tKey) + " loses " + amt + " " + heartWord(amt) + ".");
+        noteLines.push("You’ll knock " + amt + " " + heartWord(amt) + " off " + targetPhrase(tKey) + ".");
       }
       for (const e of events) {
-        if (e.kind === "heal") noteLines.push("You get " + e.amount + " " + heartWord(e.amount!) + " back.");
-        if (e.kind === "shield") noteLines.push("Blocks " + e.amount + " " + heartWord(e.amount!) + ".");
-        if (e.kind === "hold") noteLines.push("Holds his repair arm.");
+        if (e.kind === "heal") noteLines.push("You’ll get " + e.amount + " " + heartWord(e.amount!) + " back.");
+        if (e.kind === "shield") noteLines.push("You’ll block " + e.amount + " " + heartWord(e.amount!) + ".");
+        if (e.kind === "hold") noteLines.push("Copperclaw will hold his repair arm.");
       }
-      if (look.outcome === "won") noteLines.push("You win!");
-      else if (look.outcome === "lost") noteLines.push("You run out of hearts.");
-      else if (look.cost > 0) {
-        const hitLine = bounced
-          ? "He still hits you for " + look.cost + " " + heartWord(look.cost) + "."
-          : wild
-            ? "It hits for " + incoming + " " + heartWord(incoming) + "."
-            : "You lose " + look.cost + " " + heartWord(look.cost) + ".";
-        noteLines.push(hitLine);
-        if (wild && incoming > look.cost) noteLines.push("Your shield saves " + (incoming - look.cost) + ".");
-      } else if (events.some(e => e.kind === "dodge")) noteLines.push("You dodge the hit.");
-      else if (events.some(e => e.kind === "block")) noteLines.push("You block the hit.");
-      else noteLines.push("You lose 0 hearts.");
-      if (events.some(e => e.kind === "repair")) noteLines.push("He puts his plate back on.");
-      if (wild) noteLines.push("Tap Run. You need 4 dots or more to get away.");
+      if (look.outcome === "won") noteLines.push("You’d win!");
+      else if (look.outcome === "lost") noteLines.push("You’d run out of hearts.");
+      else if (events.some(e => e.kind === "dodge")) noteLines.push("You’ll dodge the hit.");
+      else if (events.some(e => e.kind === "block")) noteLines.push("You’ll block the hit.");
+      if (events.some(e => e.kind === "repair")) noteLines.push("He’ll put his plate back on.");
+      if (wild) noteLines.push("Roll 4 or more to get away.");
     }
     if (look) {
       intentBox.innerHTML = look.cost > 0
-        ? `<span>You lose ${look.cost} ${heartWord(look.cost)}.</span>`
-        : `<span>You lose 0 hearts.</span>`;
+        ? `<span>${foeSubj}’ll hit you for ${look.cost} ${heartWord(look.cost)}.</span>`
+        : `<span>${foeSubj} can’t hurt you this turn.</span>`;
     } else {
-      intentBox.innerHTML = `<span>Pick an arm.</span>`;
+      intentBox.innerHTML = f.cost > 0
+        ? `<span>${foeSubj}’ll hit you for ${f.cost} ${heartWord(f.cost)}.</span>`
+        : `<span>${foeSubj} can’t hurt you this turn.</span>`;
     }
     const target = (side: string, key: string) => !boss || !arms.length ? "" :
       button(side, "→ " + (key ? (key === "main" ? "Metal part" : targetName(key)) : "Pick arm"), "aim");
@@ -427,7 +431,7 @@ export async function playFight(
       case "roll": {
         const intentEl = scene.querySelector<HTMLElement>(".ef-intent");
         const ctrlEl = scene.querySelector<HTMLElement>(".ef-controls");
-        if (intentEl) intentEl.innerHTML = `<span>${e.amount}. You need 4 to get away.</span>`;
+        if (intentEl) intentEl.innerHTML = `<span>${e.amount}. Roll 4 or more to get away.</span>`;
         if (ctrlEl) ctrlEl.style.visibility = "hidden";
         fx.innerHTML = die(e.amount!);
         await move(fx.firstElementChild as HTMLElement, [

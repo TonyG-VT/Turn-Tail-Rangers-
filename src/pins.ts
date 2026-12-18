@@ -5,12 +5,12 @@ import lines from "./lines.json";
 
 // The pack can sit over the battle. Keep both copies of the swimmer's
 // gradient IDs private to their image, using the creek's own portrait.
-const swimmer =
-  '<img alt="The swimmer" src="data:image/svg+xml,' +
+export const swimmerPortrait =
+  "data:image/svg+xml," +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 244 215">${creekDefs()}${animal("swimmer")}</svg>`,
-  ) +
-  '">';
+  );
+const swimmer = '<img alt="The swimmer" src="' + swimmerPortrait + '">';
 
 export function pinPortrait(ranger: string, worn: boolean) {
   return `<span class="pinPortrait">${ranger}${worn ? pinArt("shell") : ""}</span>`;

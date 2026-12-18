@@ -392,3 +392,14 @@ it.each(["delivery", "job:6"])("credits one completed bakery job (%s) at nine ma
   run.reeds!.mark = "turtle";
   expect(rescueMarks(run, true).starter).toBe(10);
 });
+
+it("leaves Eastbank one bend closer to the Hall without skipping the trip home", async () => {
+  const { eastMapProgress } = await import("../src/longwayMap");
+  const at = (time: number) => mapPoint(eastMapProgress(time, true));
+  expect(at(0)).toEqual(mapMarks[1]);
+  expect(at(1600)).toEqual(mapMarks[2]);
+  expect(at(800).y).toBeLessThan(at(0).y);
+  expect(at(800).y).toBeGreaterThan(at(1600).y);
+  expect(at(60000)).toEqual(at(1600));
+  expect(mapPoint(eastMapProgress(0, false))).toEqual(mapMarks[2]);
+});

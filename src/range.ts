@@ -168,7 +168,7 @@ export class Range {
     return [...new Set([...this.t.members, ...this.a.team])];
   }
   get trial() {
-    return this.t.g.j.slot === "preview";
+    return this.t.g.j.slot === "preview" && this.s.step >= stops.length;
   }
   get enabled() {
     return this.s.step >= stops.length || this.trial;
@@ -381,6 +381,18 @@ export class Range {
     const { starter } = this.t.r;
     if (growthBonus(starter, this.t.r) && !this.a.evolved.includes(starter))
       this.a.evolved.push(starter);
+    if (this.t.r.longWay?.choice === "stay")
+      this.a.evolved = this.a.evolved.filter(id => id !== starter);
+    if (view === "arrival" && this.s.east) {
+      const e = this.s.east;
+      this.a.pet = e.active;
+      this.a.team = [...new Set([...this.a.team, ...e.roster])];
+      this.a.evolved = [...new Set([...this.a.evolved, ...e.grown])];
+      for (const id of e.roster)
+        this.a.bonds[id] = Math.max(this.a.bonds[id] ?? 0, e.marks[id] ?? 0);
+      this.goto(0, true);
+      return;
+    }
     if (!this.team.includes(this.a.pet)) this.a.pet = this.s.pet;
     this.pet = pos(this.a.x - 65, this.a.y + 32);
     if (view !== "restore") this.a.view = view;
@@ -397,7 +409,7 @@ export class Range {
     );
     if (action) this.t.act(action);
   }
-  goto(i: number) {
+  goto(i: number, arrival = false) {
     if (i < 0 || i > this.limit) return;
     const a = this.a;
     a.trail = [];
@@ -410,7 +422,7 @@ export class Range {
     this.path = [];
     this.to = "";
     this.until = 0;
-    this.page(this.m.phase === "intro" ? "brief" : "");
+    this.page(!arrival && this.m.phase === "intro" ? "brief" : "");
   }
   page(v = "") {
     this.a.view = v;
@@ -1564,12 +1576,14 @@ export class Range {
         {
           id: "pet",
           label: "",
-          art: a.pet,
+          art: growthBonus(a.pet, this.t.r) ? "longway/" + a.pet : a.pet,
           x: this.pet.x,
           y: this.pet.z,
           h: a.evolved.includes(a.pet) ? 132 : 98,
         },
       ];
+      if (this.s.east && a.pet !== "pup" && !this.i)
+        actors.push({ id: "crumb", label: "", art: "opening/smile", x: a.x + 80, y: a.y + 40, h: 87 });
       if (this.m.escort && this.rescue)
         actors.push({
           id: "baby",

@@ -23,7 +23,7 @@ export function rescueMarks(run: Run, jacket: boolean) {
 // The Pack delivery and Nell's Busy Morning are two ways to earn the same mark.
 export function bakeryOrder(run: Run, jacket: boolean, lesson: number, source: string) {
   return lesson === 1 && (source === "delivery" || source === "job:6") &&
-    run.done && rescueMarks(run, jacket).starter === 9;
+    run.done && (run.expedition?.east?.marks[run.starter] ?? rescueMarks(run, jacket).starter) === 9;
 }
 
 // The learning book follows a player into a new game. Use this adventure's
@@ -32,6 +32,7 @@ export function collectBakeryMark(run: Run, jacket: boolean, work: Work) {
   if (!run.expedition || !work.done ||
       !bakeryOrder(run, jacket, work.q.lesson, work.source)) return false;
   run.expedition.earned.push(bakeryMark);
+  if (run.expedition.east) run.expedition.east.marks[run.starter] = 10;
   return true;
 }
 

@@ -1,3 +1,4 @@
+import { validEast } from "./east/restore";
 import { places, stops } from "./expedition";
 import { routes } from "./rail";
 import { mates } from "./mining";
@@ -71,6 +72,7 @@ function soundCheckpoint(s: any) {
   if (
     !s ||
     s.version !== 1 ||
+    (s.east !== undefined && !validEast(s.east)) ||
     !Object.hasOwn(places, s.map) ||
     !Object.hasOwn(mates, s.pet) ||
     ![
@@ -141,9 +143,88 @@ function store() {
     op.onerror = op.onblocked = fail;
   }));
 }
+function parseSlot(id: string, value?: string) {
+  try {
+    const v = JSON.parse(value || "null"),
+      d = v?.data,
+      r = v?.run,
+      t = r?.task;
+    if (
+      ![2, 3, 4].includes(v?.schema) ||
+      v.id !== id ||
+      !d?.fight ||
+      !Number.isFinite(d.avatar?.x) ||
+      !Number.isFinite(d.avatar?.z) ||
+      !Number.isFinite(d.pet?.x) ||
+      !Number.isFinite(d.pet?.z)
+    )
+      return;
+    if (
+      !r?.session ||
+      (v.schema === 4 && !r.expedition?.east) ||
+      !soundCheckpoint(r.expedition) ||
+      ![0, 1, 2].includes(r.skin) ||
+      !["bat", "fox", "turtle"].includes(r.starter) ||
+      !["Crumb", "Biscuit", "Pip", "Scout"].includes(r.name)
+    )
+      return;
+    if (![v.seen, r.rows, r.warm, r.history, r.heard].every(Array.isArray))
+      return;
+    if (
+      d.mode === "math" &&
+      (!t ||
+        !Array.isArray(t.pair) ||
+        ![t.moved, t.moves, t.touched, t.responses, t.hints].every(
+          Array.isArray,
+        ))
+    )
+      return;
+    if (
+      !["village", "mill", "bridge", "lodge"].includes(d.area) ||
+      !["bat", "fox", "turtle", "pup"].includes(d.fight.friend)
+    )
+      return;
+    return v;
+  } catch {}
+}
+
+function newer(a: any, b: any) {
+  if (!a || !b) return a ?? b;
+  if (a.run.session === b.run.session) {
+    const left = a.run.expedition?.east?.lastActionId ?? -1;
+    const right = b.run.expedition?.east?.lastActionId ?? -1;
+    if (left !== right) return right > left ? b : a;
+  }
+  return b.time > a.time ? b : a;
+}
+
+// A newer format is read-only even if another store still has an older copy.
+const protectedSlots = new Set<string>();
+function guarded(id: string, raw: string | null | undefined) {
+  try {
+    const v = JSON.parse(raw || "null");
+    if (v?.id === id && (v.schema > 4 || v.run?.expedition?.version > 1 ||
+        v.run?.expedition?.east?.version > 1)) protectedSlots.add(id);
+  } catch {}
+  return protectedSlots.has(id);
+}
+function stale(id: string, raw: string | null | undefined, next: any) {
+  if (guarded(id, raw)) return true;
+  const prev = parseSlot(id, raw ?? undefined);
+  if (!prev?.run.expedition?.east || !next?.run) return false;
+  return newer(next, prev) === prev;
+}
 export function save(id: string, snapshot: unknown) {
   const json = JSON.stringify(snapshot);
+  const next = JSON.parse(json);
+  let old: string | null = null;
+  try { old = localStorage.getItem("beyond:" + id); } catch {}
+  if (stale(id, old, next) || stale(id, memory.get(id), next)) return false;
+  if (next?.run?.expedition?.east && !parseSlot(id, json)) return false;
   memory.set(id, json);
+  if (old && next?.run?.expedition?.east && parseSlot(id, old)) {
+    try { localStorage.setItem("beyond:good:" + id, old); } catch {}
+  }
   let persisted = false;
   try {
     localStorage.setItem("beyond:" + id, json);
@@ -156,62 +237,31 @@ export function save(id: string, snapshot: unknown) {
         const tx = d.transaction("slots", "readwrite");
         tx.oncomplete = () => ok();
         tx.onerror = tx.onabort = fail;
-        tx.objectStore("slots").put(json, id);
+        const slots = tx.objectStore("slots");
+        const read = slots.get(id);
+        read.onsuccess = () => {
+          if (!stale(id, read.result, next)) slots.put(json, id);
+        };
       });
     })
     .catch(() => {
       volatile = !persisted;
     });
+  return true;
 }
 export async function load(id: string) {
   let candidate = memory.get(id);
   try {
     candidate ??= localStorage.getItem("beyond:" + id) ?? undefined;
   } catch {}
-  const parse = (value?: string) => {
-    try {
-      const v = JSON.parse(value || "null"),
-        d = v?.data,
-        r = v?.run,
-        t = r?.task;
-      if (
-        ![2, 3].includes(v?.schema) ||
-        v.id !== id ||
-        !d?.fight ||
-        !Number.isFinite(d.avatar?.x) ||
-        !Number.isFinite(d.avatar?.z) ||
-        !Number.isFinite(d.pet?.x) ||
-        !Number.isFinite(d.pet?.z)
-      )
-        return;
-      if (
-        !r?.session ||
-        !soundCheckpoint(r.expedition) ||
-        ![0, 1, 2].includes(r.skin) ||
-        !["bat", "fox", "turtle"].includes(r.starter) ||
-        !["Crumb", "Biscuit", "Pip", "Scout"].includes(r.name)
-      )
-        return;
-      if (![v.seen, r.rows, r.warm, r.history, r.heard].every(Array.isArray))
-        return;
-      if (
-        d.mode === "math" &&
-        (!t ||
-          !Array.isArray(t.pair) ||
-          ![t.moved, t.moves, t.touched, t.responses, t.hints].every(
-            Array.isArray,
-          ))
-      )
-        return;
-      if (
-        !["village", "mill", "bridge", "lodge"].includes(d.area) ||
-        !["bat", "fox", "turtle", "pup"].includes(d.fight.friend)
-      )
-        return;
-      return v;
-    } catch {}
-  };
-  const backup = parse(candidate);
+  const parse = (value?: string) => guarded(id, value) ? undefined : parseSlot(id, value);
+  const candidates = [candidate];
+  try {
+    candidates.push(localStorage.getItem("beyond:" + id) ?? undefined,
+      localStorage.getItem("beyond:good:" + id) ?? undefined);
+  } catch {}
+  const backup = candidates.map(parse).reduce(newer, undefined);
+
   async function migrate() {
     let previous;
     try {
@@ -256,10 +306,10 @@ export async function load(id: string) {
         r.onerror = fail;
       }),
     );
-    return primary && (!backup || primary.time > backup.time)
-      ? primary
-      : backup || (await migrate());
+    if (protectedSlots.has(id)) return;
+    return newer(backup, primary) || (await migrate());
   } catch {
+    if (protectedSlots.has(id)) return;
     volatile = !backup;
     return backup || (await migrate());
   }

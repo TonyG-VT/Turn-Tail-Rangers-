@@ -193,6 +193,8 @@ export class Journey {
   }
   canChangePin() {
     const { page, reeds } = this.run;
+    const trip = this.run.expedition;
+    if (trip?.ride || trip?.work || trip?.east?.fight || trip?.east?.job || trip?.east?.ride) return false;
     if (!reeds?.pins || this.g.inFight || page === "duel" || this.run.expedition?.clash) return false;
     if (page === "creek" && reeds.phase === "pins" && this.waitingForQuestion) return false;
     // The reeds encounter runs on the creek page, outside g.inFight.
@@ -219,15 +221,15 @@ export class Journey {
     if (!this.initialized || this.title || g.mode === "busy") return;
     const data = Object.fromEntries(keys.map((k) => [k, g[k]]));
     const snap = structuredClone({
-      schema: 3,
+      schema: this.run.expedition?.east ? 4 : 3,
       id: this.slot,
       time: Date.now(),
       run: this.run,
       data,
       seen: [...g.seen],
     });
+    if (storage.save(this.slot, snap) === false) return;
     this.available[this.slot] = snap;
-    storage.save(this.slot, snap);
     try {
       localStorage.setItem("turntail-beyond-current", this.slot);
     } catch {}
@@ -1071,6 +1073,15 @@ export class Journey {
       return;
     }
     if (!state.dived && next.dived) this.g.trail.s.coins += 25;
+    const trip = r.expedition;
+    if (trip?.east) {
+      if (!state.invited && next.invited && !trip.east.roster.includes("swimmer"))
+        trip.east.roster.push("swimmer");
+      if (!state.mark && next.mark && !trip.earned.includes("longway:bakery")) {
+        const marks = trip.east.marks;
+        marks[r.starter] = (marks[r.starter] ?? 0) + 1;
+      }
+    }
     sound.fx(
       action === "go"
         ? "strike"
@@ -1089,7 +1100,7 @@ export class Journey {
   creek(spring = false, fromGate = false) {
     const r = this.run;
     r.creek = { tiles: layout(spring), roof: spring };
-    if (!r.done) {
+    if (!r.done || (r.expedition?.east && !r.reeds)) {
       r.creek.atPool = true;
       this.presentReeds(
         r.reeds
@@ -1447,8 +1458,8 @@ export class Journey {
       case "valley":
       case "allskills":
         this.jump("lodge");
-        g.trail.start("forest");
         g.trail.s.step = 26;
+        g.trail.start("forest");
         g.trail.range.enter(cmd === "allskills" ? "catalog" : "map");
         return true;
       case "rush":
@@ -1456,9 +1467,7 @@ export class Journey {
         g.trail.start("east");
         return true;
       case "outpost":
-        g.trail.start(
-          this.run.expedition?.step ? this.run.expedition.map : "east",
-        );
+        g.trail.start("east");
         return true;
       case "market":
         g.trail.start("market");

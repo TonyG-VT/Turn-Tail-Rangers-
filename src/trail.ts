@@ -1,4 +1,9 @@
-import { pinArt, shellCard } from "./pins";
+import { arriveEast, commitEast, eastSnapshot, restoreGates } from "./east/restore";
+import { dispatch as eastDispatch, sample, stamp, type RouteAction } from "./east/route";
+import type { EastCommand, EastState } from "./east/contract";
+import { drawEastMap } from "./longwayMap";
+import { crew } from "./valley";
+import { pinArt, shellCard, swimmerPortrait, pinPortrait } from "./pins";
 import { nextBossTrack, trailMusic } from "./music";
 import { farTail } from "./longwayCreek";
 import { growthArt, growthName } from "./growth";
@@ -58,6 +63,7 @@ import {
   type Target,
 } from "./mining";
 import {
+  eastPanel, eastLine,
   panel,
   bar,
   btn,
@@ -97,6 +103,28 @@ const railPath = [
   [561, 529], [514, 568], [496, 616], [510, 669], [548, 736],
   [583, 810], [606, 891], [627, 980], [650, 1070], [676, 1160], [705, 1250],
 ];
+// Walking destinations relative to each story target, in map pixels.
+// Continue places the grown friend 115 px to the left and Crumb below.
+// Leave the speaker, the next handle and the cart clear in both views.
+const eastApproach: Partial<Record<string, [number, number]>> = {
+  "east:otto": [248, -52],
+  "east:tess": [-156, 15],
+  "station:otto": [268, 15],
+  "station:cart": [-136, -32],
+  "mine:tess": [268, 15],
+  "mine:cart": [-136, -32],
+  "repair:claw": [235, 15],
+  "repair:lever": [95, 108],
+  "repair:mara": [-156, 15],
+  "repair:cart": [-136, -110],
+  "yard:clatter": [-174, 15],
+  "yard:cart": [250, -24],
+  "river:tess": [-156, -52],
+  "river:cart": [240, -90],
+  "forge:foreman": [-270, 15],
+  "forest:tess": [268, 15],
+  "forest:bird": [-128, 15],
+};
 const names: Record<string, string> = {
   square: "Village square",
   lodge: "Ranger Lodge",
@@ -176,7 +204,72 @@ export class Trail {
   acc = 0;
   testSound = false;
   camera = { x: 0, y: 0, k: 1 };
+  private eastAt = 0;
+  private brakeAt = 0;
+  private lineId = "";
   private reportCopy?: Run;
+  get east() {
+    return this.s.east && eastSnapshot(this.r, this.g.j.slot, this.g.jacket, this.g.charm, this.g);
+  }
+  private sendEast(command?: EastCommand | RouteAction) {
+    const old = this.east;
+    if (!old || !command) return;
+    const next = eastDispatch(old, command);
+    if (old === next) return;
+    const s = this.s;
+    this.popup = "";
+    this.keys.clear();
+    this.path = [];
+    this.target = "";
+    if (next.ride && !old.ride) {
+      next.ride.help = s.assist;
+      next.ride.slow = s.slow;
+    }
+    commitEast(this.r, next);
+    this.g.charm = !!next.gear.charms;
+    if (old.fight?.outcome !== "lost" && next.fight?.outcome === "lost") s.failures++;
+    if (old.stop !== next.stop) s.activeJob = undefined;
+    if (next.fight?.encounter === "foreman" && (!old.fight || command.type === "retry"))
+      s.bossTrack = nextBossTrack(s.bossTrack);
+    if (old.map !== next.map) {
+      const [x, , u, v] = places[next.map].limits;
+      s.x = (x + u) / 2;
+      s.y = v - 75;
+      this.loadMap();
+    }
+    this.eastAt = this.timer;
+    s.dialog = undefined;
+    s.view = "world";
+    if (next.phase === "post") {
+      this.range.enter("arrival");
+      return;
+    }
+    if (next.phase !== "walk") {
+      // Keep the legacy view schema while the four producers are separate.
+      s.view = "dialog";
+      s.dialog = { person: "", art: "cart", words: eastPanel(next).words, action: "east", button: "" };
+    } else if (next.offers?.length) this.popup = "team";
+    this.refreshSpots();
+    this.draw();
+  }
+  private eastInput(s: EastState, action: string) {
+    this.sendEast(sample(s, action));
+  }
+  private travel() {
+    const s = this.s;
+    if (!s.east || s.view !== "world" || s.east.phase !== "walk") return;
+    this.popup = "";
+    if (s.east.home) {
+      const saved = s.east.home;
+      delete s.east.home;
+      Object.assign(s, saved);
+      this.loadMap();
+      this.draw();
+    } else {
+      s.east.home = { map: s.map, x: s.x, y: s.y };
+      this.place("pier");
+    }
+  }
   get r() {
     return this.reportCopy ?? this.g.j.run;
   }
@@ -358,7 +451,7 @@ export class Trail {
   art = (name: string) => {
     if (!this.imgs.has(name)) {
       const im = new Image();
-      im.src = image(name);
+      im.src = name === "swimmer" ? swimmerPortrait : image(name);
       this.imgs.set(name, im);
     }
     return this.imgs.get(name)!;
@@ -446,6 +539,9 @@ export class Trail {
   }
   restore() {
     if (!this.s.view) return;
+    arriveEast(this.r, this.g.jacket);
+    this.eastAt = this.timer;
+    this.brakeAt = this.timer;
     if (this.s.view === "range") {
       this.range.enter("restore");
       return;
@@ -456,11 +552,25 @@ export class Trail {
       this.popup = "pause";
       this.s.ride!.boost = false;
     }
+    if (this.s.view === "world" && this.s.east?.offers?.length) this.popup = "team";
     this.draw();
   }
   start(where = "east") {
     this.enter();
     if (where === "east" && !this.r.done) where = "market";
+    if (where === "east" && this.r.done && !this.s.east && this.s.step > 0) {
+      arriveEast(this.r, this.g.jacket);
+    }
+    if (where === "east" && this.s.east) {
+      this.s.view ||= "world";
+      this.restore();
+      return;
+    }
+    if (where === "east") {
+      arriveEast(this.r, this.g.jacket);
+      this.brakeAt = this.timer;
+      this.eastAt = this.timer;
+    }
     if (this.s.work && !this.s.work.done && this.s.work.source !== "combat") {
       this.s.view = "school";
       this.loadMap();
@@ -523,7 +633,7 @@ export class Trail {
       : (x + u) / 2;
     s.y = entry ? clamp(entry[2] + (entry[2] < 625 ? 85 : -65), y, v) : v - 73;
     this.loadMap();
-    if (reward(s, "map:" + key, 10, 0)) this.toast("+10 XP  ·  " + p.name);
+    if (!s.east && reward(s, "map:" + key, 10, 0)) this.toast("+10 XP  ·  " + p.name);
     this.draw();
   }
   marketReturn() {
@@ -564,11 +674,15 @@ export class Trail {
     }
     if (!this.r.done)
       return { map: "square", id: "square", name: "Return to Crumb’s rescue" };
+    if (s.east?.home) return { map: "pier", id: "door:east", name: "Take the train to Eastbank" };
     if (s.step >= stops.length)
       return { map: "station", id: "cart", name: "Ride the railway again" };
     return { map: this.stage[0], id: this.stage[1], name: this.stage[2] };
   }
   canVisit(key: string) {
+    if (this.s.east && !this.s.east.home && this.s.step < 2 && key !== "pier") return false;
+    if (this.s.east && key === "forest" && !this.s.earned.includes("restored")) return false;
+    if (this.s.east && this.s.map === "forest" && key === "market") return false;
     return key === "east"
       ? this.r.done
       : key === "mine"
@@ -611,24 +725,30 @@ export class Trail {
     for (const [key, x, y] of p.doors) {
       if (
         (key === "east" && !this.r.done) ||
-        (key === "vault" && !this.canVisit(key)) ||
+        (s.east && !s.east.home && s.step < 2 && key !== "pier") ||
+        (s.east && s.map === "forest" && key === "market") ||
+        (key === "vault" && !this.canVisit(key) && !s.east) ||
         (key === "roof" && !this.canVisit(key))
       )
         continue;
       this.spots.push({
         id: "door:" + key,
-        name: names[key],
+        name: s.east && ((key === "pier" && s.map === "east") || (s.map === "pier" && key === "east"))
+          ? key === "pier" ? "Train to Millbrook" : "Train to Eastbank" : names[key],
         x,
         y,
         size: 57,
         art: "",
         door: true,
-        goal: near === key || (key === q.id && q.map === "square"),
+        goal: q.id === "door:" + key || near === key || (key === q.id && q.map === "square"),
       });
     }
     for (const [art, name, x, y] of p.locals) {
       if (
-        (art === "gus" && s.step >= 20) ||
+        (art === "claw" && s.step >= 10) ||
+        (art === "bird" && s.map !== "forest" && s.step < 26) ||
+        (art === "bird" && s.map === "forest" && s.step < 25) ||
+        (art === "pup" && !!s.east) ||
         (art === "clatter" && s.step >= 16) ||
         (art === "foreman" && s.step >= 23) ||
         (art === "pup" && !this.r.recruit) ||
@@ -668,6 +788,10 @@ export class Trail {
         size,
         goal: q.map === s.map && q.id === id,
       });
+    if (s.east && s.map === "yard" && s.step >= 16 && s.step < 26)
+      add("siding", "wheel", "Loose rail", 548, 725);
+    if (s.map === "river" && s.step === 19)
+      add("lever", "lever", "Raise lift", 727, 690);
     if (s.map === "east" && s.step < 2)
       add("lever", "lever", "Brake lever", 914, 699);
     if (s.map === "repair" && s.step >= 10 && s.step <= 12)
@@ -690,12 +814,11 @@ export class Trail {
       add("magChest", "treasure", "Pull the latch", 409, 713);
     if (s.map === "river" && s.step >= 20)
       add("medal", "medal", "Lift repaired", 802, 556);
-    if (s.map === "hall" && s.step >= 20)
-      add("homeGus", "gus", "Gus", 879, 726, 148);
+
     if (s.map === "mine" && s.step > 10 && !s.earned.includes("hiddenWheel"))
       add("hiddenWheel", "wheel", "Loose gear", 311, 553);
     if (
-      s.earned.includes("tracker") &&
+      s.step >= 26 && s.earned.includes("tracker") &&
       s.map === "orchard" &&
       !s.earned.includes("birdCache")
     )
@@ -750,6 +873,11 @@ export class Trail {
   }
   walk(o: Spot) {
     this.auto = false;
+    const s = this.s;
+    if (s.east && s.step < stops.length && s.map === this.stage[0] && o.id === this.stage[1]) {
+      const offset = eastApproach[s.map + ":" + o.id];
+      if (offset) return this.walkTo(pos(o.x + offset[0], o.y + offset[1]), o.id);
+    }
     this.walkTo(pos(o.x + (o.x > this.s.x ? -39 : 39), o.y + 15), o.id);
   }
   say(
@@ -764,7 +892,9 @@ export class Trail {
     this.draw();
   }
   speak(text: string, auto = true) {
-    const key = voices.get(text);
+    const key = this.lineId
+      ? Object.hasOwn(lines, this.lineId) ? this.lineId as Line : undefined
+      : voices.get(text);
     if (auto && (!pref.voice || !key || this.r.heard.includes(key))) return;
     const control =
       this.hud.querySelector<HTMLButtonElement>('[data-x="read"]');
@@ -790,6 +920,7 @@ export class Trail {
     const s = this.s;
     reward(s, "step:" + s.step, 18, 6);
     s.step++;
+    if (s.east) restoreGates(s);
     s.activeJob = undefined;
     this.world();
   }
@@ -876,6 +1007,42 @@ export class Trail {
     const s = this.s,
       p = s.map,
       j = jobs.findIndex((z) => z[1] === p && z[2] === id);
+    const east = this.east;
+    if (east && s.step < stops.length && east.phase === "walk") {
+      const token = stamp(east);
+      if ((id === "door:pier" && p === "east") || (id === "door:east" && p === "pier" && s.east?.home))
+        return this.travel();
+      if (id === "door:vault" && !this.canVisit("vault")) {
+        this.popup = "railway";
+        this.draw();
+        return;
+      }
+      if (id === "siding") return this.sendEast({ ...token, type: "siding" });
+      if (id === "treasure" && p === "vault") {
+        if (!s.earned.includes("treasure")) this.sendEast({ ...token, type: "vault" });
+        return;
+      }
+      if ((id === "job:9" || id === "job:11") && s.activeJob != null && s.accepted.includes(s.activeJob))
+        return this.sendEast({ ...token, type: "side", item: id === "job:9" ? "C02" : "B02" });
+      if (this.stage[0] === p && this.stage[1] === id) {
+        const draft = s.drafts?.findIndex(w => w.source === "train" && "load" + w.q.lesson === this.stage[4]) ?? -1;
+        if (draft >= 0) {
+          s.work = s.drafts!.splice(draft, 1)[0];
+          s.view = "school";
+          this.draw();
+          return;
+        }
+        return this.sendEast({ ...token, type: "visit", target: id });
+      }
+      if (p === "east" && s.step === 0 && id === "lever")
+        return this.sendEast({ ...token, type: "visit", target: "otto" });
+      if (p === "east" && s.step < 2 && !id.startsWith("door:")) return;
+      if (p === "hall" && [9, 11].includes(j) && !s.side.includes(j) && !s.accepted.includes(j)) {
+        this.say(jobs[j][3], id, eastLine(j === 9 ? "eastMissing" : "eastWrongPlatform"), j === 9 ? "job:9" : "askMara", j === 9 ? "I’ll help" : "Next");
+        return;
+      }
+      if (["clatter", "foreman", "bird", "lever", "switch", "medal", "claw"].includes(id)) return;
+    }
     if (id === "post" && s.courier != null) {
       this.practice(s.courier, "post");
       return;
@@ -912,45 +1079,7 @@ export class Trail {
       this.practice(l, "job:" + i);
       return;
     }
-    if (
-      this.r.done &&
-      this.stage[0] === p &&
-      this.stage[1] === id &&
-      s.step < stops.length
-    ) {
-      const [, who, , words, a] = this.stage;
-      const speaker = actor.includes(who)
-        ? who
-        : s.step < 5
-          ? "otto"
-          : s.step < 10
-            ? "tess"
-            : s.step < 13
-              ? "mara"
-              : s.step < 18
-                ? "tess"
-                : s.step < 22
-                  ? "gus"
-                  : s.step < 24
-                    ? "mara"
-                    : "tess";
-      this.say(
-        speaker[0].toUpperCase() + speaker.slice(1),
-        speaker,
-        words,
-        a,
-        a.startsWith("ride")
-          ? "Let’s ride"
-          : a.startsWith("load")
-            ? "Load up"
-            : a.startsWith("fight")
-              ? "Battle"
-              : a === "recruit"
-                ? "Team up"
-                : "Let’s go",
-      );
-      return;
-    }
+    if (s.east && s.step < 26 && j >= 0 && jobs[j][2] === "bird") return;
     if (j >= 0 && !s.side.includes(j) && (j !== 1 || this.r.recruit)) {
       if (!s.accepted.includes(j)) {
         const a = jobs[j];
@@ -1009,15 +1138,6 @@ export class Trail {
       this.leave("lodge");
       return;
     }
-    if (id === "claw" && s.step >= 10) {
-      s.pet = "claw";
-      this.say(
-        "Copperclaw",
-        "claw",
-        "Copperclaw’s coming with you. He can pull the armor off a machine in one move.",
-      );
-      return;
-    }
     if (id === "juniper" || id === "bun") {
       this.popup = "team";
       this.draw();
@@ -1070,8 +1190,8 @@ export class Trail {
       this.study(readiness[s.intro], "ready");
       return;
     }
-    if (a === "stop") {
-      this.next();
+    if (a === "askMara") {
+      this.say("Mara", "mara", eastLine("eastCountCarts"), "job:11", "I’ll help");
       return;
     }
     if (a.startsWith("job:")) {
@@ -1079,61 +1199,6 @@ export class Trail {
       if (!s.accepted.includes(i)) s.accepted.push(i);
       s.activeJob = i;
       this.world();
-      return;
-    }
-    if (a.startsWith("ride")) {
-      this.beginRide(+a.slice(4));
-      return;
-    }
-    if (a.startsWith("load")) {
-      let l = Number(a.slice(4));
-      let q = nextTask(l, s.book, s.cursor[l]);
-      if (s.step === 16) q = question(4, "build", 34);
-      if (s.step === 18) q = question(4, "rods", 52, 0, "crystals", true);
-      if (s.step === 20) q = question(5, "digits", 67);
-      this.study(q, "train");
-      return;
-    }
-    if (a === "recruit") {
-      s.pet = "claw";
-      reward(s, "copper", 30);
-      sound.fx("win");
-    }
-    if (a === "magnet") {
-      sound.fx("equip");
-      reward(s, "magnet", 35);
-      this.toast("Magnet glove equipped");
-    }
-    if (a === "rescue") {
-      sound.fx("win");
-      reward(s, "rescued", 50);
-    }
-    if (a === "ending") {
-      sound.fx("win");
-      reward(s, "restored", 75);
-      this.toast("The railway is running again!");
-    }
-    if (a === "pass") {
-      reward(s, "pass", 50, 40);
-      this.toast("Railway pass  ·  +50 XP");
-    }
-    if (a === "finish") {
-      s.step++;
-      this.world();
-      this.popup = "end";
-      this.draw();
-      return;
-    }
-    if (a.startsWith("fight")) {
-      s.clash = clash(
-        a === "fight0" ? "clatter" : "foreman",
-        s.pet,
-        s.earned.includes("buy3") || s.earned.includes("chassis"),
-      );
-      if (s.clash.enemy === "foreman") s.bossTrack = nextBossTrack(s.bossTrack);
-      s.view = "battle";
-      s.failures = 0;
-      this.draw();
       return;
     }
     if (a === "return") {
@@ -1154,7 +1219,7 @@ export class Trail {
       this.place("east");
       return;
     }
-    this.next();
+    this.world();
   }
   beginRide(id: number, replay = false, race = false) {
     const s = this.s;
@@ -1175,6 +1240,7 @@ export class Trail {
     if (!r.replay) {
       reward(s, "ride:" + r.id, 25, 10);
       s.step++;
+      if (s.east) restoreGates(s);
     }
     if (r.vault) reward(s, r.id === 4 ? "vaultKey" : "secretTrack", 15, 12);
     if (r.race && r.time < 1.15 * ((1400 * p.sections.length) / p.speed))
@@ -1225,6 +1291,7 @@ export class Trail {
       s.clash = undefined;
       s.work = undefined;
       s.step++;
+      if (s.east) restoreGates(s);
       sound.fx("win");
       this.say(
         boss ? "The Foreman" : "Clatter",
@@ -1393,13 +1460,20 @@ export class Trail {
       this.range.act(action);
       return;
     }
+    if (this.s.dialog?.action === "east" && !action.startsWith("east:") && action !== "read" && action !== "feather") return;
     if (action === "valley") {
       this.range.enter(this.s.step >= stops.length ? "map" : "catalog");
       return;
     }
+    const progress = this.s.east;
     if (action === "feather") {
-      this.range.enter();
-      this.range.goto(0);
+      if (this.s.step === 25 && progress?.cue?.id === "eastWhistle" && this.s.earned.includes("pass"))
+        this.eastInput(this.east!, "next");
+      return;
+    }
+    if (action.startsWith("east:") && progress && this.s.view === "dialog") {
+      const [, id, input] = action.split(":");
+      if (+id === progress.lastActionId) this.eastInput(this.east!, input);
       return;
     }
     if (action === "gradeBook") {
@@ -1415,13 +1489,31 @@ export class Trail {
       this.speak(this.readText, false);
       return;
     }
+    if (id === "train" && this.popup === "menu") return this.travel();
+    if ((id === "active" || id === "waiting") && progress && this.popup === "team")
+      return this.sendEast({ ...stamp(this.east!), type: "pair", friend: val, waiting: id === "waiting" });
+    if (id === "previewGrow" && progress && val === this.r.starter && (this.popup === "menu" || this.popup === "team")) {
+      this.popup = "grow:" + val;
+      this.draw();
+      return;
+    }
+    if (id === "chooseGrow" && progress && this.popup === "grow:" + val) {
+      const grow = action.endsWith(":yes");
+      const small = !progress.grown.includes(val);
+      this.sendEast({ ...stamp(this.east!), type: "growth", friend: val, grow });
+      if (grow && small && this.s.east?.grown.includes(val)) {
+        if (val === this.r.starter) playPackGrowth(this.g, true);
+      }
+      return;
+    }
     if (id === "shell" && this.popup === "menu") {
       if ((val === "wear" || val === "remove") && this.g.j.setShellPin(val === "wear"))
         this.draw();
       return;
     }
     if (id === "grow" && this.popup === "menu") {
-      if (playPackGrowth(this.g)) this.draw();
+      if (progress) this.act("previewGrow:" + this.r.starter);
+      else if (playPackGrowth(this.g)) this.draw();
       return;
     }
     if (["left", "right", "brake", "fast", "flip"].includes(id) && s.ride) {
@@ -1457,6 +1549,8 @@ export class Trail {
       return;
     }
     if (id === "back") {
+      if (this.popup === "team" && progress?.offers?.length)
+        return this.sendEast({ ...stamp(this.east!), type: "growth", friend: progress.offers[0], grow: false });
       this.popup = "";
       this.keys.clear();
       this.draw();
@@ -1496,7 +1590,7 @@ export class Trail {
       this.place(val);
       return;
     }
-    if (id === "walk") {
+    if (id === "walk" && s.view === "world" && this.spots[i]) {
       this.popup = "";
       this.draw();
       this.walk(this.spots[i]);
@@ -1511,6 +1605,10 @@ export class Trail {
     }
     if (id === "fetch") {
       this.popup = "";
+      if (s.east) {
+        if (s.east.waiting === "pup") s.east.waiting = s.east.active;
+        s.east.active = "pup";
+      }
       this.s.pet = "pup";
       this.toast("Good catch, " + this.r.name + "!");
       sound.fx("woof");
@@ -1528,7 +1626,7 @@ export class Trail {
       }
       return;
     }
-    if (id === "continue") {
+    if (id === "continue" && s.dialog) {
       const a = s.dialog!.action;
       s.dialog = undefined;
       this.onEvent(a);
@@ -1619,12 +1717,16 @@ export class Trail {
       return;
     }
     if (id === "buy") {
+      if (!stock[i] || (i === 2 && s.earned.includes("treasure")) || (i === 3 && s.earned.includes("chassis"))) return;
       const thing = stock[i],
         price = thing[3] - (s.side.includes(10) ? 2 : 0);
       if (!thing || s.coins < price || (i && s.earned.includes("buy" + i)))
         return;
       if (i === 0) s.rest++;
-      else s.earned.push("buy" + i);
+      else {
+        s.earned.push("buy" + i);
+        (s.receipts ??= {})["buy" + i] = price;
+      }
       s.coins -= price;
       this.toast(thing[1] + " packed!");
       sound.fx("equip");
@@ -1637,13 +1739,15 @@ export class Trail {
       this.draw();
       return;
     }
-    if (id === "walkWith") {
+    if (id === "walkWith" && !s.east) {
       s.pet = val as Mate;
       this.popup = "";
       this.draw();
       return;
     }
-    if (id === "ride" || id === "race") {
+    if (id === "ride" && progress && s.step < 26 && this.popup === "railway")
+      return this.sendEast({ ...stamp(this.east!), type: "replay", route: i });
+    if ((id === "ride" || id === "race") && (!progress || s.step >= 26) && s.earned.includes("ride:" + i)) {
       this.beginRide(i, true, id === "race");
       return;
     }
@@ -1717,7 +1821,9 @@ export class Trail {
     return routes
       .map((route, i) =>
         this.s.earned.includes("ride:" + i)
-          ? `<div class="xentry"><span><b>${route.name}</b><small>Best time · ${this.s.times[i].toFixed(1)} s</small></span>${btn("ride:" + i, "Ride", "primary")}${btn("race:" + i, "Race Pip")}</div>`
+          ? this.s.east && this.s.step < 26
+            ? `<div class="xentry"><span>${route.name}</span>${btn("ride:" + i, "Ride again", "primary")}</div>`
+            : `<div class="xentry"><span><b>${route.name}</b><small>Best time · ${(this.s.times[i] ?? 0).toFixed(1)} s</small></span>${btn("ride:" + i, "Ride", "primary")}${btn("race:" + i, "Race Pip")}</div>`
           : "",
       )
       .join("");
@@ -1842,6 +1948,13 @@ export class Trail {
   }
   menuHTML() {
     const s = this.s;
+    const east = this.east;
+    if (east && this.popup.startsWith("grow:")) {
+      const id = this.popup.slice(5);
+      return panel(crew[id][0] + " → " + crew[id][1],
+        `<div class="xparty">${pic(id)}${pic(id === this.r.starter ? "longway/" + id : id)}</div>
+        <div class="xrow">${btn("chooseGrow:" + id + ":yes", "Grow", "primary")}${btn("chooseGrow:" + id + ":no", "Stay little")}</div>`);
+    }
     switch (this.popup) {
       case "report":
         return this.report();
@@ -1869,26 +1982,33 @@ export class Trail {
         );
       case "settings":
         return panel("Settings", this.settings());
-      case "end":
-        return panel(
-          "The railway is open!",
-          `<div class="xparty">${pic("pup")}${pic("medal")}${pic("claw")}</div><p>Everyone made it home. Your pass lets you ride any track. Look for the secret vault on the Underground Express.</p><p>Next adventure · The Great Feather Chase</p><div class="xrow">${btn("feather", "Follow Whistle", "primary")}${btn("railway", "Ride again")}${btn("report", "Learning report")}</div>`,
-          "Keep exploring",
-        );
       case "shop":
         return panel(
           "General Store",
           `<p>${s.coins} coins · ${s.gems} crystals · ${s.rest} extra snacks</p>${stock
             .map(([art, label, info, price], i) => {
               const cost = price - (s.side.includes(10) ? 2 : 0),
-                owned = s.earned.includes("buy" + i);
-              return `<div class="xentry">${pic(art)}<span><b>${label}</b><small>${info}</small></span>${btn("buy:" + i, owned ? "Packed" : cost + " coins", "primary", owned || s.coins < cost)}</div>`;
+                owned = s.earned.includes("buy" + i) || (i === 2 && s.earned.includes("treasure")) || (i === 3 && s.earned.includes("chassis"));
+              return `<div class="xentry">${pic(art)}<span><b>${label}</b><small>${info}</small></span>${btn("buy:" + i, owned ? "Packed" : cost + " coins" + (s.coins >= cost ? " → " + (s.coins - cost) + " left" : ""), "primary", owned || s.coins < cost)}</div>`;
             })
             .join(
               "",
             )}${btn("craft", "Trade 8 crystals for a snack", "", s.gems < 8)}`,
         );
       case "team":
+        if (east) return panel("Friends", east.roster.map(id => {
+          const count = east.marks[id] ?? 0;
+          const big = east.grown.includes(id);
+          const name = id === "pup" ? east.crumb.name : crew[id][+big];
+          const art = growthArt(id, this.r);
+          const move = id === "claw" && count >= 3 ? "Pinch · Hold a repair arm" :
+            id === "pup" && count >= 3 ? "Pounce · Mark a hidden target" : crew[id][2];
+          const grow = !big && count >= 10 && id === this.r.starter;
+          return `<div class="xentry">${pic(art)}<span><b>${name}</b><small>${move} · ${count} ★</small></span>
+            ${btn("active:" + id, east.active === id ? "With you" : "Choose", "", east.active === id)}
+            ${btn("waiting:" + id, "Partner", east.waiting === id ? "primary" : "", east.waiting === id)}
+            ${grow ? btn("previewGrow:" + id, "Grow", "primary") : ""}</div>`;
+        }).join(""));
         return panel(
           "Choose a friend",
           this.members
@@ -1901,12 +2021,12 @@ export class Trail {
       case "log":
         return panel(
           "Side quests",
-          `<div class="xentry">${btn("watch:-1", "Follow the main story", "primary")}<span>${s.side.length} / 12 done</span></div>${jobs.map((j, i) => `<div class="xentry">${pic(j[2])}<span>${j[0]}<small>${s.side.includes(i) ? j[7] : s.accepted.includes(i) ? j[4] + " · " + names[j[5]] : j[3] + " · " + names[j[1]]}</small></span>${s.side.includes(i) ? "✓" : s.accepted.includes(i) ? btn("watch:" + i, "Track") : ""}</div>`).join("")}`,
+          `<div class="xentry">${btn("watch:-1", "Follow the main story", "primary")}<span>${s.side.length} / 12 done</span></div>${jobs.map((j, i) => east && s.step < 26 && j[2] === "bird" ? "" : `<div class="xentry">${pic(j[2])}<span>${j[0]}<small>${s.side.includes(i) ? i === 9 ? eastLine("eastFound") : i === 11 ? eastLine("eastDeliveries") : j[7] : s.accepted.includes(i) ? (i === 9 ? eastLine("eastMissing") : i === 11 ? eastLine("eastCountCarts") : j[4]) + " · " + names[j[5]] : j[3] + " · " + names[j[1]]}</small></span>${s.side.includes(i) ? "✓" : s.accepted.includes(i) ? btn("watch:" + i, "Track") : ""}</div>`).join("")}`,
         );
       case "railway":
         return panel(
           "Pick a track",
-          this.availableRoutes() ||
+          (s.map === "river" && !s.earned.includes("vaultKey") ? "<p>" + eastLine("eastReplayExpress") + "</p>" : "") + this.availableRoutes() ||
             "<p>Meet Otto at Eastbank to start the training loop.</p>",
         );
       case "orders":
@@ -1940,19 +2060,22 @@ export class Trail {
       default:
         return panel(
           "Ranger pack",
-          `<div class="xentry">${pic(this.hero + "0")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(growthArt(s.pet, this.r))}</div>${this.friendCard()}${this.pinCard()}<div class="xgear">${[
+          `<div class="xentry">${pinPortrait(pic(this.hero + "0"), this.r.reeds?.worn === "shell")}<span>Ranger level ${this.level}<small>${this.xp} XP · ${s.coins} coins · ${s.gems} crystals</small></span>${pic(growthArt(east?.active ?? s.pet, this.r))}</div>${this.friendCard()}${this.pinCard()}<div class="xgear">${[
             this.g.glove ? "glove" : "",
             this.g.jacket ? "jacket" : "",
             this.r.recruit ? "pup" : "",
             s.step >= 10 ? "claw" : "",
-            s.step >= 11 ? "wheel" : "",
+            s.step >= 10 ? "wheel" : "",
+            this.g.store || this.g.charm ? "shield" : "",
+            this.g.berry ? "berry" : "",
+            s.earned.includes("chassis") ? "cart" : "",
             s.earned.includes("pass") ? "medal" : "",
           ]
             .filter(Boolean)
             .map((k) => pic(k))
             .join(
               "",
-            )}</div><p>${s.step >= 11 ? "Magnet glove equipped · Pull switches and gather crystals." : "Explore Millbrook to find new gear."}</p><div class="xgrid packActions">${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
+            )}</div><p>${east ? this.getQuest().name + " · " + s.rest + (s.rest === 1 ? " snack" : " snacks") : "Explore Millbrook to find new gear."}</p><div class="xgrid packActions">${east && east.phase === "walk" ? btn("train", s.east?.home ? "Train to Eastbank" : "Train to Millbrook") + btn("railway", "Ride again") : ""}${btn("valley", s.step >= stops.length ? "Valley map" : "Field guide", "primary")}${btn("team", "Friends")}${btn("log", "Side quests")}${btn("orders", "Deliveries")}${btn("map", "Walk nearby")}${btn("report", "Learning report")}${btn("settings", "Settings")}${btn("mill", this.r.done ? "Ranger Lodge" : "Village square")}${btn("home", "Save & quit")}</div>`,
         );
     }
   }
@@ -1986,8 +2109,15 @@ export class Trail {
       prev = this.readText;
     const focus = (document.activeElement as HTMLElement)?.dataset?.x;
     this.readText = "";
+    this.lineId = "";
     let html = "";
     if (this.popup) html = this.menuHTML();
+    else if (s.dialog?.action === "east" && s.east) {
+      const panel = eastPanel(this.east!);
+      this.readText = panel.words;
+      this.lineId = panel.key;
+      html = panel.html;
+    }
     else
       switch (s.view) {
         case "dialog":
@@ -2102,7 +2232,7 @@ export class Trail {
         this.swipe = 0;
       }
     }
-    if (this.readText && (!quiet || this.readText !== prev))
+    if (this.readText && (!s.east || s.view !== "world") && (!quiet || this.readText !== prev))
       this.speak(this.readText);
     this.save();
   }
@@ -2207,12 +2337,12 @@ export class Trail {
     const bg = this.art(places[s.map].ground);
     if (bg.naturalWidth) c.drawImage(bg, 0, 0, 1536, 1024);
     if (s.map === "east" && s.step < 2) {
-      const z = (t * 0.21) % 1;
+      const z = pref.motion ? 0.57 - 0.43 * Math.exp(-(this.timer - this.brakeAt) / 1950) : 0.57;
       const step = z * (railPath.length - 1), i = Math.floor(step);
       const [ax, ay] = railPath[i], [bx, by] = railPath[i + 1];
       this.sprite("cart", ax + (bx - ax) * (step - i), ay + (by - ay) * (step - i), 85 + 68 * z);
     }
-    if (s.map === "east" && s.step >= 2) this.sprite("cart", 325, 727, 142);
+    if (s.map === "east" && s.step >= 2) this.sprite("cart", 539, 719, 121);
     if (s.map === "repair" && s.step >= 9) {
       for (let i = 0; i < 3; i++)
         this.sprite("claw", 383 + i * 52, 684 + Math.sin(t * 3 + i) * 9, 48);
@@ -2232,6 +2362,12 @@ export class Trail {
       }
     }
     const party = trailParty(this.r, s, this.walking);
+    if (s.east?.active === "swimmer") {
+      party.art = "swimmer";
+      party.grown = false;
+      party.size = 92;
+      party.crumb = this.walking ? "runpup" : "opening/smile";
+    }
     const key =
       this.hero +
       (this.heading +
@@ -2371,6 +2507,17 @@ export class Trail {
       }
     }
     c.restore();
+    if (s.east?.cue?.id === "eastCloser" || s.east?.cue?.id === "eastCrumbCloser") {
+      const k = Math.min(w * 0.92 / 800, h * 0.7 / 600);
+      c.save();
+      c.fillStyle = "#09222f88";
+      c.fillRect(0, 0, w, h);
+      c.translate((w - 800 * k) / 2, (h * 0.76 - 600 * k) / 2);
+      c.scale(k, k);
+      drawEastMap(c, this.timer - this.eastAt, pref.motion,
+        key => this.g.textures.get(key).getSourceImage() as HTMLImageElement);
+      c.restore();
+    }
     if (combat && s.clash) {
       const b = s.clash,
         span = Math.min(w, h * 1.65),

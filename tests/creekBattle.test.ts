@@ -295,3 +295,12 @@ for (const route of ["mirror", "spring"] as const) {
     }
   });
 }
+
+it("keeps the creek pin until a splash gets through shields, even after reload", () => {
+  const f = { ...startCreek("fox", "shell"), shield: 3 };
+  const first = strike(aimCreek(f, "swimmer")).next;
+  expect(first).toMatchObject({ hp: 10, shield: 1, shellReady: true });
+  const second = strike(reload(first)).next;
+  expect(second).toMatchObject({ hp: 10, shield: 0, shellReady: false });
+  expect(strike(reload(second)).next.hp).toBe(8);
+});

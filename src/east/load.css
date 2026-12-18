@@ -1,0 +1,772 @@
+/* Eastbank stopped-load board. Designed for 1280x800 wide, 768x1024 and 820x1180 upright. */
+.east-load {
+  position: absolute;
+  inset: 0;
+  z-index: 4200;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 1.4vh, 18px) clamp(10px, 1.8vw, 22px);
+  background: linear-gradient(180deg, rgba(14, 30, 39, 0.44), rgba(11, 21, 31, 0.68));
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+  font-family: Text, Nunito, system-ui, sans-serif;
+  color: #2f2018;
+}
+
+.east-load .load-card {
+  width: min(1080px, 96vw);
+  max-height: 95dvh;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.3vh, 14px);
+  padding: clamp(12px, 1.8vh, 20px) clamp(14px, 2vw, 26px);
+  border-radius: 26px;
+  background: radial-gradient(ellipse at top, #fffce5 0%, #fff0c6 68%, #f8dca0 100%);
+  box-shadow:
+    0 0 0 2px #754025,
+    0 0 0 4px #ffdf8a,
+    0 0 0 6px #54311e,
+    0 8px 0 5px #372017,
+    0 16px 24px rgba(10, 14, 22, 0.45);
+  overflow: hidden;
+}
+
+.east-load button {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #352119;
+  border: 2.5px solid #533120;
+  border-radius: 15px;
+  background: linear-gradient(#fffde4, #ffe3a3);
+  box-shadow:
+    inset 0 -3px 0 rgba(209, 152, 74, 0.48),
+    0 3px 0 #3f2217;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.east-load button:focus-visible {
+  outline: 4px solid #1e9a98;
+  outline-offset: 2px;
+}
+
+.east-load button:disabled {
+  opacity: 0.52;
+  cursor: default;
+  filter: saturate(0.45);
+}
+
+.east-load .load-primary {
+  background: linear-gradient(#ffe987, #ffb52b);
+  border-color: #5c3118;
+  color: #3a1f0b;
+  box-shadow:
+    inset 0 2px 0 #fffbd0,
+    0 3px 0 #7b3c1f,
+    0 5px 0 #3a2217;
+}
+
+/* Header: target badge, caption, optional combat warned cost, and Listen button */
+.east-load .load-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 18px);
+}
+
+.east-load .load-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  min-height: 54px;
+  border-radius: 18px;
+  background: #144952;
+  border: 2.5px solid #0d323a;
+  color: #fff6cf;
+  box-shadow: inset 0 2px 0 rgba(164, 240, 234, 0.25);
+}
+
+.east-load .load-target strong {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1;
+}
+
+.east-load .load-target .load-gem-img {
+  width: 32px;
+  height: 32px;
+}
+
+.east-load .load-caption {
+  margin: 0;
+  font-size: clamp(18px, 1.9vw, 24px);
+  font-weight: 800;
+  line-height: 1.24;
+  color: #133f47;
+  text-wrap: balance;
+}
+
+.east-load .load-risk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: #5b1d1b;
+  border: 2.5px solid #ffba6b;
+  color: #fff1cc;
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: clamp(20px, 2vw, 24px);
+  white-space: nowrap;
+}
+
+.east-load .load-risk .load-heart {
+  color: #ff7c73;
+}
+
+.east-load .load-circle {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  padding: 0;
+  border-radius: 50%;
+  background: linear-gradient(#e4fbf8, #a7e4de);
+  border-color: #164f57;
+  color: #12434b;
+}
+
+/* Visual workspace stage */
+.east-load .load-stage {
+  background: #fff9e8;
+  border: 2.5px solid #c99655;
+  border-radius: 22px;
+  padding: clamp(10px, 1.4vh, 16px) clamp(12px, 1.6vw, 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: clamp(180px, 28vh, 275px);
+}
+
+.east-load .load-stage-plain {
+  background: #fdf6e2;
+  border-style: dashed;
+  border-color: #cfa974;
+}
+
+.east-load .load-numeral-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 42px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #fffdf4, #fce9bc);
+  border: 3px solid #966639;
+  box-shadow: 0 5px 0 rgba(90, 52, 27, 0.28);
+}
+
+.east-load .load-numeral-card strong {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: clamp(54px, 7vh, 78px);
+  line-height: 1;
+  color: #143f48;
+}
+
+.east-load .load-numeral-icon {
+  width: 48px;
+  height: 48px;
+}
+
+/* 10-crystal cart reference guide (shown only on first full pack/split) */
+.east-load .load-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: #eef8f4;
+  border: 2px solid #6ab0a8;
+}
+
+.east-load .load-guide-cart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.east-load .load-eq-mark {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: 26px;
+  color: #144d56;
+}
+
+.east-load .load-tenframe {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 5px;
+  border-radius: 13px;
+  background: #144752;
+  border: 2.5px solid #0e2e38;
+}
+
+.east-load .load-slot {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: #0d323b;
+  border: 1.5px solid #4d8f95;
+}
+
+.east-load .load-slot .load-gem-img {
+  width: 22px;
+  height: 22px;
+}
+
+.east-load .load-ten-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #144952;
+  color: #fff3bf;
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.east-load .load-cart-img {
+  width: clamp(50px, 5vw, 64px);
+  height: clamp(44px, 4.4vw, 56px);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.east-load .load-gem-img {
+  width: clamp(28px, 3vw, 36px);
+  height: clamp(28px, 3vw, 36px);
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Pack / Tens bench */
+.east-load .load-cargo-bench {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.east-load .load-zone {
+  padding: 10px 12px;
+  border-radius: 18px;
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.east-load .load-zone.is-framed {
+  background: #fff3d5;
+  border: 2px solid #cf9a54;
+}
+
+.east-load .load-zone.is-reduced {
+  background: transparent;
+  border: 1.5px solid rgba(139, 98, 53, 0.24);
+}
+
+.east-load .load-zone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.east-load .load-zone-label {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: 17px;
+  color: #164852;
+}
+
+.east-load .load-steppers {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.east-load .load-step-btn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.east-load .load-rail-items,
+.east-load .load-loose-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 16px;
+}
+
+.east-load .load-rail-items.is-framed {
+  background: linear-gradient(180deg, #eff8f6, #ddf0ec);
+  border: 2px solid #5ea8a2;
+}
+
+.east-load .load-loose-items.is-framed {
+  background: #fff3d6;
+  border: 2px solid #d5a25b;
+}
+
+.east-load .load-rail-items.is-reduced,
+.east-load .load-loose-items.is-reduced {
+  background: transparent;
+  border: none;
+}
+
+.east-load .load-cart-chip,
+.east-load .load-loose-piece {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.east-load .load-overflow {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: 20px;
+  color: #154b54;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #e2f5f1;
+  border: 2px solid #59a6a0;
+}
+
+/* Read / Rods / Open models */
+.east-load .load-model-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.east-load .load-group-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.east-load .load-model-btn {
+  flex-direction: column;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 6px 8px;
+  background: #fffdf4;
+  border: 2px solid #a87b4c;
+  box-shadow: 0 2px 0 rgba(70, 41, 24, 0.25);
+}
+
+.east-load .is-reduced .load-model-btn {
+  background: transparent;
+  border-color: rgba(112, 82, 54, 0.22);
+  box-shadow: none;
+}
+
+.east-load .load-model-btn.is-counted {
+  background: #c5f3ea;
+  border-color: #188c8b;
+  box-shadow: 0 0 0 3px rgba(24, 140, 139, 0.35);
+}
+
+.east-load .load-open-mini {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 13px;
+  border-radius: 10px;
+  border-width: 2px;
+  box-shadow: 0 2px 0 #4a2a1b;
+}
+
+.east-load .load-open-mini.is-active,
+.east-load .load-open-cart.is-opened {
+  background: #ffecb0;
+  border: 2.5px dashed #c46818;
+  box-shadow: 0 0 0 3px rgba(255, 181, 43, 0.45);
+}
+
+.east-load .load-open-cart.is-emptied {
+  opacity: 0.48;
+}
+
+.east-load .load-opened-tray {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: #e5f6f2;
+  border: 2px solid #2b898c;
+}
+
+.east-load .load-poured-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #e3f7f3;
+  border: 2px dashed #258e91;
+}
+
+/* Base-ten rods and unit blocks (distinct from crystals) */
+.east-load .load-rod {
+  display: grid;
+  grid-template-rows: repeat(10, 1fr);
+  gap: 1px;
+  padding: 2px;
+  border-radius: 5px;
+  background: #103e52;
+}
+
+.east-load .load-rod i {
+  display: block;
+  width: 16px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: linear-gradient(180deg, #62e5f0, #1ba9bd);
+}
+
+.east-load .load-cube {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #62e5f0, #1ba9bd);
+  border: 2px solid #103e52;
+}
+
+.east-load .load-slot .load-cube {
+  width: 18px;
+  height: 18px;
+}
+
+/* Split movable crystals (AA.5) */
+.east-load .load-stage-split {
+  gap: 8px;
+}
+
+.east-load .load-split-top {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.east-load .load-split-rail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 16px;
+}
+
+.east-load .load-split-rail.is-framed {
+  background: #eef8f5;
+  border: 2px solid #5ea8a2;
+}
+
+.east-load .load-split-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.east-load .load-meter {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(17, 67, 75, 0.14);
+  font-size: 0.9em;
+}
+
+.east-load .load-split-pool {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+  border-radius: 16px;
+  max-width: 100%;
+}
+
+.east-load .load-split-pool.is-framed {
+  background: #fff3d6;
+  border: 2px solid #d5a25b;
+}
+
+.east-load .load-split-gem {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+.east-load .load-split-gem .load-gem-img {
+  width: 26px;
+  height: 26px;
+}
+
+.east-load .load-split-gem.is-selected {
+  background: #bff3ea;
+  border-color: #138487;
+  box-shadow: 0 0 0 2px rgba(19, 132, 135, 0.35);
+}
+
+/* Worked example A01 */
+.east-load .load-example-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px 0;
+}
+
+.east-load .load-cart-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: #eef8f5;
+  border: 2.5px solid #59a49e;
+}
+
+.east-load .load-example-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* Entry fields */
+.east-load .load-fields {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 24px);
+}
+
+.east-load .load-field {
+  min-width: clamp(150px, 22vw, 230px);
+  padding: 8px 16px;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 18px;
+  background: #fffdf5;
+  border: 3px solid #8a5c36;
+  box-shadow: 0 3px 0 #4d2f1e;
+}
+
+.east-load .load-field.is-selected {
+  background: #e8fbf7;
+  border-color: #168588;
+  box-shadow:
+    0 0 0 3px rgba(22, 133, 136, 0.32),
+    0 3px 0 #11585c;
+}
+
+.east-load .load-field.is-missed {
+  border-color: #c94e26;
+  background: #fff0e6;
+}
+
+.east-load .load-field-label {
+  font-size: clamp(15px, 1.5vw, 18px);
+  color: #164852;
+}
+
+.east-load .load-field-val {
+  min-width: 72px;
+  min-height: 44px;
+  padding: 2px 12px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #fff6db;
+  border: 2px inset rgba(120, 74, 34, 0.25);
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1;
+  color: #2c1b14;
+}
+
+.east-load .load-field[data-empty="true"] .load-field-val {
+  background: #f5ecda;
+}
+
+/* Keypad */
+.east-load .load-keypad {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(46px, 60px));
+  justify-content: center;
+  gap: clamp(6px, 0.8vw, 10px);
+}
+
+.east-load .load-key {
+  height: clamp(48px, 6.2vh, 58px);
+  font-size: clamp(22px, 2.5vw, 28px);
+  padding: 0;
+}
+
+/* Action bar: keep Clear and Start over well separated from primary Check */
+.east-load .load-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.east-load .load-actions-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.east-load .load-btn {
+  min-height: 50px;
+  padding: 8px 16px;
+  font-size: clamp(16px, 1.5vw, 20px);
+}
+
+.east-load .load-help-btn {
+  background: linear-gradient(#e7fbf8, #bcebe5);
+  border-color: #185760;
+  color: #103c43;
+}
+
+.east-load .load-check-btn {
+  min-width: clamp(140px, 16vw, 190px);
+  min-height: 54px;
+  font-size: clamp(20px, 2vw, 24px);
+  margin-left: auto;
+}
+
+.east-load .load-accepted-bar {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 2px;
+}
+
+.east-load .load-equality {
+  font-family: Ranger, Fredoka, system-ui, sans-serif;
+  font-size: clamp(28px, 3.4vw, 40px);
+  color: #134a52;
+  padding: 8px 26px;
+  border-radius: 18px;
+  background: #dcf7ea;
+  border: 3px solid #248a6b;
+}
+
+/* Upright iPad / Portrait layout (768x1024 and 820x1180) */
+@media (max-width: 920px) {
+  .east-load .load-card {
+    width: min(760px, 96vw);
+    gap: 12px;
+    padding: 16px 16px 18px;
+  }
+
+  .east-load .load-header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .east-load .load-risk {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .east-load .load-stage {
+    min-height: 240px;
+    padding: 12px;
+  }
+
+  .east-load .load-split-pool {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .east-load .load-split-gem {
+    width: 40px;
+    height: 40px;
+  }
+
+  .east-load .load-keypad {
+    grid-template-columns: repeat(5, minmax(56px, 1fr));
+    gap: 12px;
+    width: min(560px, 100%);
+    margin: 0 auto;
+  }
+
+  .east-load .load-key {
+    height: 60px;
+    font-size: 26px;
+  }
+
+  .east-load .load-actions {
+    gap: 12px;
+  }
+
+  .east-load .load-btn {
+    min-height: 54px;
+    padding: 10px 16px;
+    font-size: 18px;
+  }
+
+  .east-load .load-check-btn {
+    min-width: 170px;
+    min-height: 58px;
+    font-size: 22px;
+  }
+}
+
+.east-load.is-reduced-motion * {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .east-load * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

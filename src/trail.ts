@@ -1269,7 +1269,7 @@ export class Trail {
     for (const [art, name, x, y] of p.locals) {
       if (
         (art === "claw" && s.step >= 10) ||
-        (art === "lever" && s.map === "repair" && s.step >= 9) ||
+        (art === "lever" && s.map === "repair" && s.step >= 10) ||
         (art === "bird" && s.map !== "forest" && s.step < 26) ||
         (art === "bird" && s.map === "forest" && s.step < 25) ||
         (art === "pup" && !!s.east) ||

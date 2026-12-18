@@ -11,7 +11,7 @@
   linear-gradient(#180d21a0, transparent 38%, #180d2145 70%, #180d21d9),
   radial-gradient(ellipse at center, transparent 46%, #20102366)}
 .ef header, .ef-row {display:flex; justify-content:center; align-items:center; gap:1.35vmin}
-.ef header {justify-content:space-between; align-items:start; padding:2.6vmin 3.4vmin 0; z-index:2}
+.ef header {position:static; inset:auto; justify-content:space-between; align-items:start; padding:2.6vmin 3.4vmin 0; z-index:2}
 .ef-meter,.ef-intent,.ef button,.ef-fx:not(:empty),.ef-note {
   border:3px solid #562d21; border-radius:2vmin;
   background:#301c29; box-shadow:0 0 0 2px #dc9044,0 .55vmin #220f1c,0 1vmin 2vmin #1c0f1a66;

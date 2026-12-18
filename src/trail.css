@@ -95,8 +95,8 @@
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: clamp(78px, 11vmin, 114px);
-  max-width: min(680px, 88vw);
+  top: calc(13% + 84px);
+  max-width: min(640px, 88vw);
   padding: 7px 16px;
   border-radius: 14px;
   background: rgba(24, 14, 30, 0.88);

@@ -76,6 +76,8 @@
 
 /* Header: target badge, caption, optional combat warned cost, and Listen button */
 .east-load .load-header {
+  position: static;
+  inset: auto;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;

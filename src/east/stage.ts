@@ -248,9 +248,9 @@ export function stageFrame(
     const u = end ? 0.66 + 0.1 * ease(0, 760) : shot === "brake" ? 0.66 : 0.04 + 0.62 * ease(260, 1540);
     const cpos = eastRailAt(u);
     cart(cpos.x, cpos.y, cpos.w, u * 620, "empty", cpos.slope);
-    actor("otto", 830, 436, 173, true);
-    party(655, 436);
-    lever("brake", 520, 444, pull);
+    actor("otto", 850, 436, 173, true);
+    party(675, 436);
+    lever("brake", 435, 444, pull);
     if (shot === "arrival") add("ending/train", 215 - 320 * ease(320, 960), 478, 560, 248);
   } else if (is("traffic", "tess")) {
     // Empty carts follow east.webp's same painted railway without cutting through people.

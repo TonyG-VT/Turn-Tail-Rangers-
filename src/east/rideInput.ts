@@ -3,7 +3,6 @@ import {
   ArrowBigRight,
   ChevronsDown,
   ChevronsUp,
-  Fence,
   GitFork,
   KeyRound,
   Pause,
@@ -85,12 +84,24 @@ export function mountRideControls(
   const find = (s: string) => el.querySelector<HTMLElement>(s)!;
   const menu = find(".er-menu");
   const progress = el.querySelector("progress")!;
-  const lantern = `<svg viewBox="0 0 32 32" stroke="currentColor" fill="none">
-      <circle cx="16" cy="6" r="4"/><path d="M5 10h22M8 10v17h16V10M5 28h22"/>
-      <path fill="#fff3ae" stroke="none" d="M12 14h8v10h-8z"/></svg>`;
+  const lantern = `<svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M9 9h14l2 3H7z" fill="#7c4724" stroke="#3c2014" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="8" y="12" width="16" height="14" rx="2" fill="#ffe66d" stroke="#5a3218" stroke-width="2"/>
+      <rect x="11" y="14" width="10" height="10" rx="1" fill="#fff9c4"/>
+      <path d="M16 12v14M8 19h16" stroke="#c8832c" stroke-width="1.4"/>
+      <path d="M7 26h18v3H7z" fill="#7c4724" stroke="#3c2014" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M16 3v4M5 17H2M30 17h-3M6 10l2 2M26 10l-2 2" stroke="#ffe77a" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+  const gateBar = `<svg viewBox="0 0 36 28" aria-hidden="true">
+      <rect x="4" y="6" width="4" height="20" rx="1" fill="#7c4724" stroke="#3c2014" stroke-width="1.4"/>
+      <rect x="28" y="6" width="4" height="20" rx="1" fill="#7c4724" stroke="#3c2014" stroke-width="1.4"/>
+      <rect x="2" y="9" width="32" height="9" rx="2" fill="#d93b32" stroke="#451916" stroke-width="1.8"/>
+      <path d="M7 18l5-9h4l-5 9zm10 0l5-9h4l-5 9zm10 0l4-7v5l-1 2z" fill="#fff1c4"/>
+    </svg>`;
   const marks = {
-    gate: icon(Fence),
+    gate: gateBar,
     lantern,
+    "lantern-crystal": lantern + crystal,
     retry: icon(RotateCcw),
     open: icon(Check),
     crystal,
@@ -281,17 +292,19 @@ export function mountRideControls(
     for (const [index, dir] of [-1, 1].entries()) {
       const sign = signsBySide[index];
       const mark =
-        dir === side
-          ? "lantern"
-          : dir === goodSide(r)
-            ? "crystal"
-            : !hasGate(r)
-              ? "empty"
-              : r.gate
-                ? "open"
-                : ride.collision
-                  ? "retry"
-                  : "gate";
+        dir === side && dir === goodSide(r)
+          ? "lantern-crystal"
+          : dir === side
+            ? "lantern"
+            : dir === goodSide(r)
+              ? "crystal"
+              : !hasGate(r)
+                ? "empty"
+                : r.gate
+                  ? "open"
+                  : ride.collision
+                    ? "retry"
+                    : "gate";
       if (sign.dataset.mark !== mark) {
         sign.dataset.mark = mark;
         sign.querySelector("i")!.innerHTML = marks[mark];

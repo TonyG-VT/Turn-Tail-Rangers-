@@ -132,7 +132,7 @@
   background: linear-gradient(#884630, #532927);
   padding: 0.25em 0.5em;
   gap: 0.2em;
-  width: 4.65em;
+  min-width: 4.65em;
   height: 2.38em;
   border-radius: 1.2em 12px 12px 1.2em;
   border-color: #ca925a;
@@ -147,6 +147,8 @@
 }
 .er-sign i {
   display: flex;
+  align-items: center;
+  gap: 0.14em;
 }
 .er-sign i svg,
 .er-sign img {

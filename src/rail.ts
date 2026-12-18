@@ -74,6 +74,9 @@ export type Rail = {
   race: boolean;
   cleared: boolean;
   assist: boolean;
+  // Eastbank parks at the gate before resetting. Older rides reset first.
+  retryTicks?: number;
+  gateAt?: number;
 };
 export function newRide(
   id: number,
@@ -119,6 +122,7 @@ export function secretSide(r: Rail) {
       : 0;
 }
 export function resetFork(r: Rail) {
+  if (r.retryTicks !== undefined) r.gateAt = 0;
   Object.assign(r, {
     pos: 0,
     dir: 0,
@@ -131,6 +135,7 @@ export function resetFork(r: Rail) {
   });
 }
 export function setDirection(r: Rail, dir: number) {
+  if (r.retryTicks) return;
   if (!r.locked) r.dir = dir;
   else if (r.pos > 1060) r.turn = dir;
 }
@@ -144,6 +149,10 @@ export function railStep(
   if (r.cleared) return;
   const profile = routes[r.id];
   r.time += dt;
+  if (r.retryTicks) {
+    if (--r.retryTicks === 0) resetFork(r);
+    return;
+  }
   if (r.delay > 0) {
     r.delay -= dt;
     return;
@@ -177,7 +186,7 @@ export function railStep(
   if (before < 1100 && r.pos >= 1100 && r.dir === secretSide(r)) {
     r.bonus = true;
     r.gems += 5;
-    r.last = "Secret track! +5";
+    if (r.retryTicks === undefined) r.last = "Secret track! +5";
   }
   if (
     r.pos >= 1220 &&
@@ -188,6 +197,15 @@ export function railStep(
     !r.bonus
   ) {
     r.mistakes++;
+    if (r.retryTicks !== undefined) {
+      r.clock -= r.pos - 1220;
+      r.pos = 1220;
+      r.offset = trackPosition(r.pos) * r.dir;
+      r.gems = r.bank;
+      r.turn = 0;
+      r.retryTicks = 84;
+      return;
+    }
     r.last = "The gate caught us. Let’s try that turn again.";
     resetFork(r);
     r.delay = 1.4;
@@ -198,9 +216,11 @@ export function railStep(
     r.bank = r.gems;
     r.section++;
     const buffered = r.turn;
+    const overrun = r.pos - pathLength;
     resetFork(r);
     r.dir = buffered;
     if (r.section === profile.sections.length) r.cleared = true;
+    else if (r.retryTicks !== undefined) r.pos = overrun;
   }
 }
 export function trackPosition(s: number) {
@@ -216,6 +236,7 @@ export function drawRide(
   pet: string,
   motion: boolean,
 ) {
+  const east = r.retryTicks !== undefined;
   const c = ctx,
     scale = Math.min(w / 1024, h / 640),
     cy = h * 0.36,
@@ -229,7 +250,9 @@ export function drawRide(
   c.fillStyle = "#173456";
   c.fillRect(0, 0, w, h);
   const bg = art("ride");
-  const center = w * 0.5 - r.offset * span * 0.07;
+  const pan = east ? (motion ? 0.035 : 0) : 0.07;
+  const center = w * 0.5 - r.offset * span * pan;
+  const cartSize = Math.min(w * 0.28, h * 0.32);
   if (bg.naturalWidth) {
     let size = Math.max(w * 1.16, (h * bg.naturalWidth) / bg.naturalHeight),
       height = (size * bg.naturalHeight) / bg.naturalWidth;
@@ -255,6 +278,7 @@ export function drawRide(
   glow.addColorStop(1, "#100d22cc");
   c.fillStyle = glow;
   c.fillRect(0, cy, w, h - cy);
+  const bend = r.section + (east ? r.pos / pathLength : 0);
   const point = (d: number, side: number, off = 0) => {
     const z = 260 / (d + 260),
       s = (r.pos + d + 1400) % 1400;
@@ -262,7 +286,7 @@ export function drawRide(
       w / 2 +
         span *
           ((trackPosition(s) * side - r.offset) * z * 0.32 +
-            Math.sin(d * 0.003 + r.section) * 0.06 * (1 - z) +
+            Math.sin(d * 0.003 + bend) * 0.06 * (1 - z) +
             off * z),
       cy + (h - cy) * (0.95 * z - 0.125),
       z,
@@ -277,14 +301,18 @@ export function drawRide(
     c.stroke();
   };
   c.lineCap = "round";
-  for (let d = 1660; d >= -70; d -= 16) {
+  // Keep the sleepers on the ground as they pass under the cart. Sampling
+  // their positions on a camera-relative grid makes them jump at low speed.
+  const horizon = east ? 1680 - (r.clock % 42) : 1660;
+  for (let d = horizon; d >= -70; d -= east ? 42 : 16) {
     const z = point(d, 0)[2];
     for (const side of [-1, 1]) {
       if (side === 1 && trackPosition((r.pos + d + 1400) % 1400) === 0)
         continue;
 
       if (
-        Math.floor((d + r.clock) / 42) !== Math.floor((d + 16 + r.clock) / 42)
+        east ||
+          Math.floor((d + r.clock) / 42) !== Math.floor((d + 16 + r.clock) / 42)
       ) {
         const a = point(d, side, -0.18),
           b = point(d, side, 0.18);
@@ -292,6 +320,7 @@ export function drawRide(
         line(a, b, "#995837", Math.max(1, z * span * 0.021));
         line(a, b, "#f7b160", Math.max(1, z * span * 0.004));
       }
+      if (east) continue;
       for (const off of [-0.111, 0.111]) {
         const a = point(d + 17, side, off),
           b = point(d - 1, side, off);
@@ -301,10 +330,50 @@ export function drawRide(
       }
     }
   }
-  for (let j = 11; j >= 0; j--) {
+  if (east) {
+    // Taper each continuous rail toward the tunnel mouth. Layering the
+    // colours over the whole curve avoids seams between adjacent segments.
+    for (const side of [-1, 1]) {
+      for (const off of [-0.111, 0.111]) {
+        const edge = [];
+        for (let d = 1680; d >= -84; d -= 14)
+          edge.push(point(d, side, off));
+        for (const [colour, width] of [
+          ["#14203a", 0.016], ["#829cc0", 0.009], ["#fff1ba", 0.003],
+        ] as const) {
+          c.beginPath();
+          for (const [x, y, z] of edge)
+            c.lineTo(x - span * z * width, y);
+          for (let i = edge.length - 1; i >= 0; i--) {
+            const [x, y, z] = edge[i];
+            c.lineTo(x + span * z * width, y);
+          }
+          c.fillStyle = colour;
+          c.fill();
+        }
+      }
+    }
+  }
+  for (let j = 11; j >= (east ? -1 : 0); j--) {
     const d = j * 146 + 145 - (r.clock % 146);
     for (const side of [-1, 1]) {
       const [x, y, z] = point(d, side, 0.48 * side);
+      if (east) {
+        if ((j + Math.floor(r.clock / 146)) % 2) continue;
+        // Small brass track lamps leave the collectible silhouette unique.
+        const width = span * z * 0.025;
+        const top = y - width * 5;
+        line([x, y], [x, top], "#321c27", width * 1.3);
+        line([x, y], [x, top], "#975032", width * 0.83);
+        line([x, top + width], [x, top - width], "#3c2330", width * 1.7);
+        c.save();
+        c.shadowColor = "#ff9d1c";
+        c.shadowBlur = width;
+        line([x, top + width * 0.5], [x, top - width * 0.5], "#ffdc64", width);
+        c.restore();
+        line([x, top], [x, top - width * 0.4], "#fff8b3", width * 0.55);
+        continue;
+      }
       if (j % 2)
         draw(
           ["crystal", "crystal", "wheel", "lever", "crystal", "wheel"][r.id],
@@ -335,15 +404,57 @@ export function drawRide(
   const side = secretSide(r);
   if (side && 1100 > r.pos) {
     const [x, y, z] = point(1100 - r.pos, side);
-    draw("treasure", x, y, span * 0.23 * z);
+    if (east) {
+      const radius = z * span * 0.058;
+      c.save();
+      c.translate(x, y - radius * 1.6);
+      c.scale(radius, radius);
+      c.lineWidth = 0.22;
+      c.strokeStyle = "#6d3320";
+      c.fillStyle = "#ffc238";
+      c.beginPath();
+      c.arc(0, -1.35, 0.36, 0, 2 * Math.PI);
+      c.stroke();
+      c.shadowColor = "#ff9d13";
+      c.shadowBlur = radius;
+      c.fillRect(-0.7, -1, 1.4, 2);
+      c.strokeRect(-0.7, -1, 1.4, 2);
+      c.fillStyle = "#fff7b3";
+      c.fillRect(-0.44, -0.76, 0.88, 1.52);
+      c.fillStyle = "#bc6426";
+      c.fillRect(-1, -1.25, 2, 0.35);
+      c.fillRect(-1, 0.9, 2, 0.35);
+      c.restore();
+    } else draw("treasure", x, y, span * 0.23 * z);
   }
-  if (!r.gate && r.id >= 2 && !side && 1220 > r.pos) {
+  if (east && r.id >= 2 && !side && r.pos <= 1220 && !r.cleared) {
+    // Keep the barrier ahead of the front axle, visible over the rider at impact.
+    const [x, y, z] = point(1220 - r.pos, -good);
+    const size = Math.min(span, h * 1.3) * z;
+    const lift = !r.gate ? 0 : motion ? Math.min(1, (r.time - (r.gateAt ?? 0)) / 0.3) : 1;
+    const top = y - cartSize * z * 1.38 - size * 0.086;
+    for (const sign of [-1, 1]) {
+      const post = x + sign * size * 0.16;
+      line([post, y], [post, top], "#331827", size * 0.045);
+      line([post, y], [post, top], "#d07838", size * 0.028);
+      line([post, top], [post, top], r.gate ? "#85ffc0" : "#ffda48", size * 0.033);
+    }
+    c.save();
+    c.translate(x - size * 0.16, top + size * 0.042);
+    c.rotate(-lift * Math.PI / 2);
+    c.scale(size, size);
+    line([0, 0], [0.32, 0], "#32192b", 0.076);
+    line([0, 0], [0.32, 0], r.gate ? "#068075" : "#d23727", 0.057);
+    for (let i = 0.036; i < 0.32; i += 0.071)
+      line([i, 0.016], [i + 0.018, -0.016], "#fff1af", 0.023);
+    c.restore();
+  } else if (!east && !r.gate && r.id >= 2 && !side && 1220 > r.pos) {
     const [x, y, z] = point(1220 - r.pos, -good);
     draw("thorns", x, y, span * 0.17 * z);
   }
   const bob = motion ? Math.sin(r.clock * 0.06) * 2 : 0;
-  const size = Math.min(w * 0.28, h * 0.32),
-    cx = w * 0.5 + (r.dir || 0) * span * 0.03;
+  const size = cartSize,
+    cx = w * 0.5 + (east ? r.offset : r.dir || 0) * span * 0.03;
   draw(hero, cx - size * 0.19, h * 0.89 - size * 0.36 + bob, size * 0.9);
   draw(pet, cx + size * 0.37, h * 0.89 - size * 0.34 + bob, size * 0.55);
   c.save();
@@ -352,6 +463,27 @@ export function drawRide(
     c.shadowBlur = 26;
   }
   draw("cart", cx, h * 0.91 + bob, size * 0.79);
+  if (east && motion) {
+    // Painted wheel hubs are in the cart's own 290 x 258 image space.
+    c.translate(cx, h * 0.91 + bob);
+    c.scale(size * 0.79 / 258, size * 0.79 / 258);
+    for (const [x, y, radius] of [[187, -51, 35], [260, -92, 31]]) {
+      c.save();
+      c.translate(x - 145, y);
+      c.transform(0.63, 0, -0.12, 1, 0, 0);
+      c.rotate(r.clock / 42);
+      c.fillStyle = "#49291d";
+      c.beginPath();
+      c.arc(0, 0, radius, 0, Math.PI * 2);
+      c.fill();
+      for (let i = 0; i < 6; i++) {
+        c.rotate(Math.PI / 3);
+        line([0, 0], [radius - 2, 0], "#e6a341", 5);
+      }
+      line([0, 0], [0, 0], "#ffd873", 16);
+      c.restore();
+    }
+  }
   c.restore();
   if (r.id === 3 || r.race)
     draw(

@@ -246,3 +246,33 @@ it.each(["fox", "bat", "turtle"] as const)(
     expect(last.next.enemy).toBe(fight.enemy);
   },
 );
+
+it("keeps Stay little ahead of an older evolution at the Post and limits growth to the starter", async () => {
+  const { arriveEast, eastSnapshot } = await import("../src/east/restore");
+  const { dispatch, stamp } = await import("../src/east/route");
+  const { growFromPack } = await import("../src/longway");
+  const s = createExpedition("fox");
+  const r = { starter: "fox", name: "Pip", page: "home", safe: true, recruit: true,
+    done: true, longWay: { beat: "trainOut", choice: "stay" }, rows: [], expedition: s } as Run;
+  arriveEast(r, true);
+  const field = new Range({
+    r, s, members: ["fox", "pup"], keys: new Set(), enter() {},
+  } as unknown as Trail);
+  field.draw = vi.fn();
+  field.a.evolved.push("fox");
+  field.enter("restore");
+  expect(growthBonus("fox", r)).toBe(0);
+  expect(field.a.evolved).not.toContain("fox");
+  s.view = "world";
+  Object.assign(s.east!.marks, { fox: 10, pup: 18, claw: 11 });
+  s.east!.roster.push("claw");
+  const state = eastSnapshot(r, "home", true, false);
+  for (const friend of ["pup", "claw"]) {
+    expect(dispatch(state, { ...stamp(state), type: "growth", friend, grow: true })).toBe(state);
+    expect(growthBonus(friend, r)).toBe(0);
+  }
+  expect(growFromPack(r, true, false)).toBe(true);
+  expect(growFromPack(r, true, false)).toBe(false);
+  expect(growthBonus("fox", r)).toBe(1);
+  expect(s.east!.grown).toEqual(["fox"]);
+});

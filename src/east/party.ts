@@ -12,7 +12,6 @@ export function trainParty(run: Run, trip: Expedition, jacket: boolean) {
     starter, "pup", ...(run.bunny ? ["bun"] : []),
     ...(trip.step > 9 || trip.earned.includes("copper") ? ["claw"] : []),
     ...(run.reeds?.invited ? ["swimmer"] : []),
-    ...(trip.earned.includes("invited:crawler") ? ["crawler"] : []),
   ])];
   const active = roster.includes(trip.pet) ? trip.pet : starter;
   const waiting = active === "pup" ? starter : "pup";
@@ -30,7 +29,7 @@ export function markPair(state: EastState, pair: Pair, key: string, count = 1) {
   for (const friend of new Set(pair)) {
     const old = state.marks[friend] ?? 0;
     state.marks[friend] = old + count;
-    if (old < 10 && state.marks[friend] >= 10 && !state.grown.includes(friend))
+    if (friend === state.roster[0] && old < 10 && state.marks[friend] >= 10 && !state.grown.includes(friend))
       (state.offers ??= []).push(friend);
   }
 }
@@ -45,12 +44,7 @@ export function chooseFriend(state: EastState, id: string, waiting: boolean) {
   return true;
 }
 
-export function scraps(rewards: string[]) {
-  return ["scrap:swimmer", "scrap:crawler", "scrap:pier"].filter(k => rewards.includes(k)).length
-    - (rewards.includes("forked") ? 2 : 0);
-}
-
 export function snack(hp: number, max: number, stock: number, improved: boolean) {
-  const healed = Math.min(Math.max(0, max - hp), improved || stock > 0 ? 4 : 3);
+  const healed = Math.min(Math.max(0, max - hp), improved ? 4 : 3);
   return { hp: hp + healed, healed, stock: stock - Number(stock > 0 && healed > 0) };
 }

@@ -1,4 +1,4 @@
-import type { Expedition } from "../expedition";
+import { places, type Expedition } from "../expedition";
 import type { Run } from "../journey";
 import type { Mate } from "../mining";
 import { growthBonus } from "../growth";
@@ -9,14 +9,31 @@ import { cargo, rides } from "./route";
 // Everything else already has a home in B10. Never save a second purse,
 // copy of the book, nickname, map, coordinates or shell selection.
 export type EastProgress = Omit<EastState,
-  "profile" | "stop" | "map" | "purse" | "rewards" | "gear" | "crumb" | "receipts"> &
-  { forked?: boolean };
+  "profile" | "stop" | "map" | "purse" | "rewards" | "gear" | "crumb" | "receipts">;
 
 export function arriveEast(run: Run, jacket: boolean) {
   const s = run.expedition!;
-  if (!run.done || s.east) return;
-  const add = (id: string) => { if (!s.earned.includes(id)) s.earned.push(id); };
+  if (!run.done) return;
+  if (s.east) {
+    // The player may have returned to Willow Creek between visits.
+    for (const id of trainParty(run, s, jacket).roster)
+      if (!s.east.roster.includes(id)) s.east.roster.push(id);
+    return;
+  }
   const party = trainParty(run, s, jacket);
+  restoreGates(s);
+  if (s.view === "dialog" && s.dialog &&
+      /^(stop|next|load\d|ride\d|fight\d|recruit|magnet|rescue|ending|pass|finish)$/.test(s.dialog.action)) {
+    s.view = "world";
+    delete s.dialog;
+  }
+  s.east = { version: 1, phase: s.step === 26 ? "post" : "walk",
+    lastActionId: 0, seed: run.seed, ...party };
+}
+
+// The same import runs when a B10 load or ride in progress lands.
+export function restoreGates(s: Expedition) {
+  const add = (id: string) => { if (!s.earned.includes(id)) s.earned.push(id); };
   // Crossing a B10 boundary proves the mechanism, not a specific lesson
   // or an independent solve. Never pay it again during migration.
   for (const [i, key] of [
@@ -26,20 +43,10 @@ export function arriveEast(run: Run, jacket: boolean) {
   ] as const) if (s.step > i) add(key);
   for (const i of Object.keys(cargo)) if (s.step > +i) add("load:" + i);
   rides.forEach((step, route) => { if (s.step > step) add("ride:" + route); });
-  if (run.reeds?.pins || run.reeds?.mark) add("scrap:swimmer");
-  if (s.earned.includes("flotsam")) add("scrap:pier");
-  // Only known B10 purchases have receipts. The discount at purchase
-  // cannot be reconstructed from today's stall flag.
-  if (s.step && s.view === "dialog" && s.dialog &&
-      /^(next|load\d|ride\d|fight\d|recruit|magnet|rescue|ending|pass|finish)$/.test(s.dialog.action)) {
-    s.view = "world";
-    delete s.dialog;
-  }
-  s.east = { version: 1, phase: s.step === 26 ? "post" : "walk",
-    lastActionId: 0, seed: run.seed, ...party };
 }
 
-export function eastSnapshot(run: Run, profile: string, jacket: boolean, charm: boolean): EastState {
+export function eastSnapshot(run: Run, profile: string, jacket: boolean, charm: boolean,
+  supplies?: { store: boolean; berry: boolean; fight: { hp: number } }): EastState {
   const s = run.expedition!;
   const e = s.east!;
   const has = (key: string) => s.earned.includes(key);
@@ -53,7 +60,8 @@ export function eastSnapshot(run: Run, profile: string, jacket: boolean, charm: 
     gear: { jacket, magnet: has("magnet"), lining: has("chassis"), padding: has("buy3"),
       shell: !run.reeds?.pins ? "missing" : run.reeds.worn === "shell" ? "worn" : "off",
       trim: has("buy2") || has("treasure"), pass: has("pass"),
-      snacks: s.rest, charms: Number(charm), forked: !!e.forked },
+      snacks: s.rest, charms: Number(charm), forked: false,
+      storedShield: !!supplies?.store, berry: !!supplies?.berry, hearts: supplies?.fight.hp },
     rewards: s.earned, receipts: s.receipts,
   } satisfies EastState);
 }
@@ -61,7 +69,7 @@ export function eastSnapshot(run: Run, profile: string, jacket: boolean, charm: 
 export function commitEast(run: Run, state: EastState) {
   const s = run.expedition!;
   const { profile, stop, map, purse, rewards, gear, crumb, receipts, ...progress } = state;
-  s.east = { ...progress, forked: gear.forked };
+  s.east = progress;
   s.step = stop;
   s.map = map;
   s.coins = purse.coins;
@@ -71,7 +79,7 @@ export function commitEast(run: Run, state: EastState) {
   s.rest = gear.snacks;
   // A wild friend's art is supplied by E. Keep a valid legacy mate for
   // old battle views while its canonical identity travels in east.active.
-  if (!["crawler", "swimmer"].includes(state.active)) s.pet = state.active as Mate;
+  if (state.active !== "swimmer") s.pet = state.active as Mate;
   if (gear.shell === "off" && run.reeds) delete run.reeds.worn;
   if (state.grown.includes(run.starter))
     run.longWay = { beat: "trainOut", ...run.longWay, choice: "grow" };
@@ -86,7 +94,10 @@ export function commitEast(run: Run, state: EastState) {
 export function validEast(e: EastProgress) {
   return !!e && e.version === 1 && Number.isSafeInteger(e.lastActionId) && e.lastActionId >= 0 &&
     Array.isArray(e.roster) && e.roster.includes(e.active) && e.roster.includes(e.waiting) &&
-    e.active !== e.waiting && Array.isArray(e.grown) && !!e.marks &&
+    e.active !== e.waiting && e.roster.includes("pup") &&
+    e.roster.every(id => ["fox", "turtle", "bat", "pup", "claw", "bun", "swimmer"].includes(id)) &&
+    Array.isArray(e.grown) && !!e.marks &&
+    (!e.home || (Object.hasOwn(places, e.home.map) && [e.home.x, e.home.y].every(Number.isFinite))) &&
     Object.values(e.marks).every(n => Number.isSafeInteger(n) && n >= 0) &&
     ["walk", "ride", "load", "fight", "cue", "post"].includes(e.phase) &&
     (e.phase !== "cue" || !!e.cue?.id) &&

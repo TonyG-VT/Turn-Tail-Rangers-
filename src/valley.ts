@@ -17,7 +17,6 @@ export const crew: Record<string, [string, string, string, string]> = {
   bat: ["Whisk", "Nightwing", "Dive", "Dodge the next hit"],
   pup: ["Crumb", "Bramblehound", "Pounce", "Mark a hidden target"],
   swimmer: ["The swimmer", "The swimmer", "Dive", "Dive"],
-  crawler: ["Coil crawler", "Coil crawler", "Strike", "Strike"],
   claw: ["Copperclaw", "Rivet King", "Pinch", "Break their armor"],
   bun: ["Dandelion", "Cloudhare", "Spring", "Dodge the next hit"],
   bird: ["Whistle", "Swiftwing", "Swoop", "Hit twice"],

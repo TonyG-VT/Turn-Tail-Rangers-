@@ -144,48 +144,49 @@ function store() {
   }));
 }
 function parseSlot(id: string, value?: string) {
-    try {
-      const v = JSON.parse(value || "null"),
-        d = v?.data,
-        r = v?.run,
-        t = r?.task;
-      if (
-        ![2, 3].includes(v?.schema) ||
-        v.id !== id ||
-        !d?.fight ||
-        !Number.isFinite(d.avatar?.x) ||
-        !Number.isFinite(d.avatar?.z) ||
-        !Number.isFinite(d.pet?.x) ||
-        !Number.isFinite(d.pet?.z)
-      )
-        return;
-      if (
-        !r?.session ||
-        !soundCheckpoint(r.expedition) ||
-        ![0, 1, 2].includes(r.skin) ||
-        !["bat", "fox", "turtle"].includes(r.starter) ||
-        !["Crumb", "Biscuit", "Pip", "Scout"].includes(r.name)
-      )
-        return;
-      if (![v.seen, r.rows, r.warm, r.history, r.heard].every(Array.isArray))
-        return;
-      if (
-        d.mode === "math" &&
-        (!t ||
-          !Array.isArray(t.pair) ||
-          ![t.moved, t.moves, t.touched, t.responses, t.hints].every(
-            Array.isArray,
-          ))
-      )
-        return;
-      if (
-        !["village", "mill", "bridge", "lodge"].includes(d.area) ||
-        !["bat", "fox", "turtle", "pup"].includes(d.fight.friend)
-      )
-        return;
-      return v;
-    } catch {}
-  }
+  try {
+    const v = JSON.parse(value || "null"),
+      d = v?.data,
+      r = v?.run,
+      t = r?.task;
+    if (
+      ![2, 3, 4].includes(v?.schema) ||
+      v.id !== id ||
+      !d?.fight ||
+      !Number.isFinite(d.avatar?.x) ||
+      !Number.isFinite(d.avatar?.z) ||
+      !Number.isFinite(d.pet?.x) ||
+      !Number.isFinite(d.pet?.z)
+    )
+      return;
+    if (
+      !r?.session ||
+      (v.schema === 4 && !r.expedition?.east) ||
+      !soundCheckpoint(r.expedition) ||
+      ![0, 1, 2].includes(r.skin) ||
+      !["bat", "fox", "turtle"].includes(r.starter) ||
+      !["Crumb", "Biscuit", "Pip", "Scout"].includes(r.name)
+    )
+      return;
+    if (![v.seen, r.rows, r.warm, r.history, r.heard].every(Array.isArray))
+      return;
+    if (
+      d.mode === "math" &&
+      (!t ||
+        !Array.isArray(t.pair) ||
+        ![t.moved, t.moves, t.touched, t.responses, t.hints].every(
+          Array.isArray,
+        ))
+    )
+      return;
+    if (
+      !["village", "mill", "bridge", "lodge"].includes(d.area) ||
+      !["bat", "fox", "turtle", "pup"].includes(d.fight.friend)
+    )
+      return;
+    return v;
+  } catch {}
+}
 
 function newer(a: any, b: any) {
   if (!a || !b) return a ?? b;
@@ -202,7 +203,7 @@ const protectedSlots = new Set<string>();
 function guarded(id: string, raw: string | null | undefined) {
   try {
     const v = JSON.parse(raw || "null");
-    if (v?.id === id && (v.schema > 3 || v.run?.expedition?.version > 1 ||
+    if (v?.id === id && (v.schema > 4 || v.run?.expedition?.version > 1 ||
         v.run?.expedition?.east?.version > 1)) protectedSlots.add(id);
   } catch {}
   return protectedSlots.has(id);

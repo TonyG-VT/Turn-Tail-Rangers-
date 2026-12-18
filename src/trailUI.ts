@@ -1,4 +1,7 @@
+import lines from "./lines.json";
+import type { EastState } from "./east/contract";
 import { portrait } from "./portraits";
+import { swimmerPortrait } from "./pins";
 import {
   coached,
   cartQuestion,
@@ -22,7 +25,7 @@ import { routes, type Rail, secretSide, goodSide } from "./rail";
 import { preferences } from "./sound";
 import grade from "./grade1.json";
 export const pic = (k: string, cls = "") =>
-  `<img src="${portrait(k)}" draggable="false" class="${cls}" alt="">`;
+  `<img src="${k === "swimmer" ? swimmerPortrait : portrait(k)}" draggable="false" class="${cls}" alt="">`;
 export const btn = (id: string, title: string, cls = "", off = false) =>
   `<button data-x="${id}" class="${cls}" ${off ? "disabled" : ""}>${title}</button>`;
 export const reader = () =>
@@ -385,96 +388,105 @@ export { panel, bar };
 
 // Lane E owns lines.json and recordings. Keep sample captions keyed so
 // matching lines replace the stand-ins without a reverse text lookup.
-import lines from "./lines.json";
-import type { EastState } from "./east/contract";
 
 export const eastWords: Record<string, [string, string]> = {
   eastRiver: ["Otto", "That cart’s heading for the river!"],
   eastBrake: ["Otto", "Pull the brake!"],
-  eastEmpty: ["Otto", "Those empty carts keep coming out of the mine."],
-  eastBlocked: ["Otto", "We can’t get through to Bramblewood Post."],
+  eastEmptyCarts: ["Otto", "Those empty carts keep coming out of the mine."],
+  eastBramblewood: ["Otto", "We can’t get through to Bramblewood Post."],
   eastDad: ["Tess", "Dad’s down there with the other miners."],
-  eastLift: ["Tess", "The lift won’t move. Can you help me get them out?"],
-  eastBorrow: ["Otto", "You can take my cart."],
-  eastPower: ["Otto", "It runs on crystals."],
-  eastTen: ["Otto", "Each cart holds ten. Leave the loose crystals here."],
-  eastAuto: ["Otto", "The cart moves on its own."],
+  eastMiners: ["Tess", "The lift won’t move. Can you help me get them out?"],
+  eastBorrowCart: ["Otto", "You can take my cart."],
+  eastFuel: ["Otto", "It runs on crystals."],
+  eastFullCart: ["Otto", "Each cart holds ten crystals."],
+  eastExtra: ["Otto", "Put any extra ones on the platform beside it."],
+  eastRolling: ["Otto", "The cart moves on its own."],
   eastArrows: ["Narrator", "Pick a track with the arrows."],
   eastSlow: ["Narrator", "Hold the brake to slow down."],
-  eastCheck: ["Tess", "Let’s check what we’ve got for the next ride."],
-  eastWheel: ["Tess", "That crab took a wheel off our spare cart!"],
-  eastFollow: ["Tess", "Let’s follow him!"],
-  eastFamily: ["Narrator", "That’s Copperclaw. His family’s stuck behind the gate."],
-  eastGate: ["Narrator", "We can open the gate with crystals."],
-  eastReturned: ["Narrator", "He brought the wheel back!"],
-  eastJoin: ["Narrator", "Copperclaw’s coming with us."],
+  eastNextRide: ["Tess", "Let’s check what we’ve got for the next ride."],
+  eastStolenWheel: ["Tess", "That crab took a wheel off our spare cart!"],
+  eastFollowCrab: ["Tess", "Let’s follow him!"],
+  eastCopperclaw: ["Narrator", "That’s Copperclaw."],
+  eastStuck: ["Narrator", "His family’s stuck behind that gate!"],
+  eastGatePower: ["Narrator", "We can open the gate with crystals."],
+  eastWheelBack: ["Narrator", "He brought the wheel back!"],
+  eastNewFriend: ["Narrator", "Copperclaw’s coming with us."],
   eastMagnet: ["Mara", "I put a magnet in your glove."],
-  eastSwitch: ["Mara", "You can use it to pull that switch."],
-  eastGlove: ["Narrator", "Use your glove to lift the gates."],
-  eastChase: ["Narrator", "Clatter keeps chasing the carts out of the yard."],
+  eastBroken: ["Mara", "The track is broken up ahead."],
+  eastSwitch: ["Mara", "Pull that switch to line the rails back up."],
+  eastMetal: ["Narrator", "Watch out for the metal gates on the track."],
+  eastGates: ["Narrator", "Use your magnet glove to lift them out of the way."],
+  eastClatter: ["Narrator", "Clatter keeps chasing the carts out of the yard."],
   eastNeedCart: ["Narrator", "We need a cart to get to the miners."],
-  eastLead: ["Narrator", "Lead Clatter down the side track."],
-  eastLaunch: ["Narrator", "You can send a loaded cart at Clatter."],
-  eastClatter: ["Narrator", "You beat Clatter!"],
+  eastChase: ["Narrator", "Let’s lead Clatter down the side track so we can stop him!"],
+  eastSendCart: ["Narrator", "You can send a loaded cart at Clatter."],
+  eastBeatClatter: ["Narrator", "You beat Clatter!"],
   eastLining: ["Narrator", "You won a lining for your cart."],
-  eastHearts: ["Narrator", "It gives you two more hearts in the Foreman’s hall."],
-  eastPadded: ["Narrator", "Your cart can already carry fourteen hearts in the hall."],
+  eastLiningHearts: ["Narrator", "It protects your cart and gives you two extra hearts for the fights deeper in the mine."],
+  eastCapacity: ["Narrator", "Your cart already has fourteen hearts ready for the deeper fights."],
   eastRefund: ["Narrator", "You got your coins back."],
   eastExpress: ["Narrator", "Let’s pack the crystals for the express."],
-  eastThere: ["Tess", "There’s Dad!"],
-  eastNeedLift: ["Tess", "We need those crystals to run the lift."],
-  eastHandle: ["Narrator", "Pull the handle to bring the miners up."],
-  eastOrder: ["Tess", "The Foreman’s waiting for his crystals."],
-  eastEnter: ["Tess", "We can get into his hall with that order."],
-  eastControls: ["Narrator", "The Foreman’s blocking the controls."],
-  eastLeft: ["Narrator", "His left arm hits you."],
-  eastRight: ["Narrator", "His right arm fixes his armor."],
-  eastHit: ["Narrator", "We can hit him with a loaded cart."],
-  eastWon: ["Narrator", "You beat the Foreman!"],
-  eastStop: ["Narrator", "Pull the lever to stop the machine."],
+  eastSeeDad: ["Tess", "There’s Dad!"],
+  eastLiftPower: ["Tess", "We need those crystals to run the lift."],
+  eastLiftHandle: ["Narrator", "Pull the handle to bring the miners up."],
+  eastOrder: ["Tess", "The Foreman’s machine is still sending out those empty carts."],
+  eastGetInside: ["Tess", "He’s waiting for this crystal order, so let’s take it to his hall."],
+  eastForeman: ["Narrator", "The Foreman’s blocking the controls."],
+  eastLeftArm: ["Narrator", "His left arm hits you."],
+  eastRightArm: ["Narrator", "His right arm fixes his armor."],
+  eastLoadedCart: ["Narrator", "We can hit him with a loaded cart."],
+  eastBeatForeman: ["Narrator", "You beat the Foreman!"],
+  eastShutoff: ["Narrator", "Pull the lever to stop the machine."],
   eastClear: ["Narrator", "We can get through to the woods now."],
   eastHome: ["Tess", "Dad’s home!"],
   eastPass: ["Tess", "He found this railway pass for you."],
-  eastPaws: ["Narrator", "Your pup’s one stop closer to home."],
+  eastTrainBack: ["Tess", "Now you can ride the train back here anytime."],
+  eastCrumbCloser: ["Narrator", "Crumb’s one stop closer to home."],
+  eastCloser: ["Narrator", "Your pup’s one stop closer to home."],
   eastWhistle: ["Tess", "That’s Whistle. She’ll show you the way to Bramblewood Post."],
   eastShortcut: ["Narrator", "You found a shortcut!"],
   eastKey: ["Narrator", "You found the key to the vault!"],
-  eastMiss: ["Narrator", "You can ride the express again to find the key."],
+  eastReplayExpress: ["Narrator", "You can ride the express again to find the key."],
+  eastMiss: ["Narrator", "That wasn’t the right load."],
   eastTrim: ["Narrator", "You found some gold trim for your cart."],
-  eastChest: ["Narrator", "You found fifteen coins!"],
-  eastWild: ["Narrator", "Watch out! Something’s pulling on that rail."],
-  eastInvite: ["Narrator", "He wants to come with you."],
+  eastVaultCoins: ["Narrator", "You found fifteen coins!"],
+  eastEscaped: ["Narrator", "You got away!"],
+  eastSiding: ["Narrator", "Watch out! Something’s pulling on that rail."],
   eastMissing: ["Tess", "I think we’re missing some crystals. Can you check the load?"],
   eastFound: ["Tess", "You found them!"],
-  eastWrong: ["Mara", "Otto sent a cart to the wrong platform."],
-  eastCount: ["Mara", "Can you help him count the carts he needs?"],
-  eastDelivery: ["Mara", "Now you can help Otto with deliveries."],
-  eastScrap: ["Mara", "I can make you a pin with those two scraps."],
-  eastTwo: ["Mara", "Once you charge up, you can hit two enemies at once."],
-  eastSingle: ["Mara", "One enemy won’t get hit twice."],
-  eastGrowPup: ["Narrator", "Your pup grew into Bramblehound!"],
-  eastGrowClaw: ["Narrator", "Copperclaw grew into Rivet King!"],
-  eastA03: ["Narrator", "Can you pack eleven crystals?"],
-  eastA04: ["Narrator", "How many crystals are there altogether?"],
-  eastB01: ["Narrator", "Can you load twenty crystals?"],
-  eastC03: ["Narrator", "We’ll need thirty-four crystals."],
-  eastC04: ["Narrator", "How many full carts can you fill with forty-three crystals?"],
-  eastLoose: ["Narrator", "How many will be left over?"],
-  eastC06: ["Narrator", "How many crystals are in this load?"],
-  eastD04: ["Narrator", "How many tens and how many ones are in sixty-seven?"],
-  eastD08: ["Narrator", "Open one cart. How many full carts and loose crystals do you have now?"],
-  eastB02: ["Narrator", "How many carts can you fill with thirty crystals?"],
-  eastA01: ["Narrator", "Let’s fill a cart for this little guy."],
-  eastMTE: ["Mara", "We’ve got six. How many more will fit?"],
-  eastReverse: ["Narrator", "Use the lever to turn the belt around."],
-  eastGuard: ["Narrator", "Block the cart now!"],
+  eastWrongPlatform: ["Mara", "Otto sent a cart to the wrong platform."],
+  eastCountCarts: ["Mara", "Can you help him count the carts he needs?"],
+  eastDeliveries: ["Mara", "Now you can help Otto with deliveries."],
+  eastPackEleven: ["Narrator", "Can you pack eleven crystals?"],
+  eastCountLoad: ["Narrator", "How many crystals are there altogether?"],
+  eastPackTwenty: ["Narrator", "Can you load twenty crystals?"],
+  eastPackThirtyFour: ["Narrator", "We’ll need thirty-four crystals."],
+  eastPackFortyThree: ["Narrator", "How many carts can you fill with forty-three crystals?"],
+  eastLooseFortyThree: ["Narrator", "How many will be left over?"],
+  eastC06: ["Narrator", "Can you load fifty-two crystals for the lift?"],
+  eastLiftCount: ["Narrator", "How many crystals are in this load?"],
+  eastOrderTens: ["Narrator", "How many tens and how many ones are in sixty-seven?"],
+  eastOpenCart: ["Narrator", "Open one full cart so its ten crystals spill out with the loose ones."],
+  eastOpenCount: ["Narrator", "How many full carts and loose crystals do you have now?"],
+  eastCaught: ["Narrator", "It caught you!"],
+  eastPackFortySix: ["Narrator", "This time we need forty-six crystals."],
+  eastPackSeventyOne: ["Narrator", "This order needs seventy-one crystals."],
+  eastPackThirty: ["Narrator", "How many carts can you fill with thirty crystals?"],
+  eastReverse: ["Narrator", "Pull the lever to turn the belt around!"],
+  eastBlock: ["Narrator", "Block now to send it right back at him!"],
   eastRetry: ["Narrator", "You ran out of hearts. Want to try again?"],
-  eastRun: ["Narrator", "You need four dots or more to get away."],
+  eastEscapeDots: ["Narrator", "You need four dots or more to get away."],
 };
 
 export function eastLine(key: string) {
   return (lines as Record<string, string>)[key] ?? eastWords[key]?.[1] ?? "";
 }
+
+const loadKeys: Record<string, string> = {
+  A03: "eastPackEleven", A04: "eastCountLoad", B01: "eastPackTwenty", B02: "eastPackThirty",
+  C02: "eastLiftCount", C03: "eastPackThirtyFour", C04: "eastPackFortyThree", C05: "eastPackFortySix", C06: "eastC06",
+  C09: "eastPackSeventyOne", D04: "eastOrderTens", D08: "eastOpenCart",
+};
 
 export function eastPanel(s: EastState) {
   const press = (id: string, label: string) => btn("east:" + s.lastActionId + ":" + id, label, "primary");
@@ -484,10 +496,9 @@ export function eastPanel(s: EastState) {
     title = speaker;
     art = speaker === "Narrator" ? "glove" : speaker.toLowerCase();
     if (key === "eastRefund") note = "+" + s.receipts?.[s.stop === 16 && s.map === "yard" ? "buy3" : "buy2"] + " ●　" + s.purse.coins + " ●";
-    if (key === "eastPaws") art = "medal";
+    if (key === "eastCloser" || key === "eastCrumbCloser") art = "medal";
     const last = !s.lines?.length && s.after === "begin";
-    buttons = key === "eastInvite" ? press("invite", "Come along") + press("decline", "Later")
-      : last && s.stop === 25 ? btn("feather", "Follow Whistle", "primary")
+    buttons = last && s.stop === 25 ? btn("feather", "Follow Whistle", "primary")
       : press("next", last && s.stop === 24 ? "Take the pass" : "Next");
   } else if (s.phase === "ride" && s.ride) {
     const r = s.ride;
@@ -498,8 +509,9 @@ export function eastPanel(s: EastState) {
     const j = s.job;
     art = "crystal";
     const full = (j.draft as {filled?: boolean})?.filled;
-    key = "east" + (j.item === "C02" ? "C06" : j.item);
-    if (j.item === "C04" && full) key = "eastLoose";
+    key = loadKeys[j.item] ?? "";
+    if (j.item === "C04" && full) key = "eastLooseFortyThree";
+    if (["D08", "D11", "D02", "D05"].includes(j.item)) key = full ? "eastOpenCount" : "eastOpenCart";
     if (j.source === "combat") note = "−" + j.warnedCost + " ♥";
     buttons = full ? press("check", "Check") : press("fill", j.item === "D08" ? "Open cart" : "Load");
   } else if (s.fight) {
@@ -509,15 +521,21 @@ export function eastPanel(s: EastState) {
     if (f.outcome === "lost") {
       key = "eastRetry";
       buttons = press("retry", "Try again");
+    } else if (f.signal === "caught") {
+      key = "eastCaught";
+      buttons = press("next", "Next");
     } else if (f.encounter === "wild") {
-      key = f.die ? "eastRun" : "eastWild";
-      note = f.die ? "⚀⚁⚂⚃⚄⚅"[f.die - 1] : "Run · 4+　−" + f.cost + " ♥";
-      buttons = f.die ? press("roll", "Next") : press("care", "Help") + press("strike", "Strike") + press("run", "Run");
+      key = f.die ? "eastEscapeDots" : "eastSiding";
+      note = f.die ? "⚀⚁⚂⚃⚄⚅"[f.die - 1] : "Run · 4+　−2 ♥" + (f.cost !== 2 ? " → −" + f.cost + " ♥" : "");
+      buttons = f.die ? press("roll", "Next") : press("strike", "Strike") + press("run", "Run");
+    } else if (f.signal === "ordinary") {
+      key = "eastMiss";
+      buttons = press("strike", "Strike");
     } else if (f.signal === "reverse") {
       key = "eastReverse";
       buttons = press("reverse", "Reverse belt");
     } else if (f.signal === "guard") {
-      key = "eastGuard";
+      key = "eastBlock";
       buttons = press("guard", "Guard");
     } else buttons = f.charge ? press("launch", "Send cart") : f.signal ? press("strike", "Strike") : press("loadCart", "Load");
     if (f.hp > 0 && f.hp < f.max && !f.die && !f.cues.includes("snack")) buttons += press("snack", "Snack");

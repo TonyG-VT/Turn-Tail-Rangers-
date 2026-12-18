@@ -504,3 +504,103 @@ it.each([[10000, "boss"], [10001, "boss-2"]] as const)(
     expect(g.j.brackTrack).toBe(take);
   },
 );
+
+async function eastStore() {
+  vi.resetModules();
+  const { createExpedition } = await import("../src/expedition");
+  const { arriveEast } = await import("../src/east/restore");
+  const storage = await import("../src/saves");
+  const slots = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (id: string) => slots.get(id) ?? null,
+    setItem: (id: string, json: string) => slots.set(id, json),
+  });
+  const base = structuredClone(checkpoints.B4c);
+  const trip = createExpedition("turtle");
+  Object.assign(trip, { map: "repair", step: 10, view: "world", coins: 64 });
+  const run = { ...base.run, page: "home", done: true, expedition: trip } as import("../src/journey").Run;
+  arriveEast(run, true);
+  return { slots, storage, slot: { ...base, schema: 4, time: 100, run }, trip };
+}
+
+it("keeps a last good Eastbank copy and rejects an older action even with a later clock", async () => {
+  const { storage, slots, slot, trip } = await eastStore();
+  expect(storage.save("home", slot)).toBe(true);
+  const old = structuredClone(slot);
+  trip.east!.lastActionId++;
+  trip.coins += 6;
+  expect(storage.save("home", slot)).toBe(true);
+  old.time = 500;
+  expect(storage.save("home", old)).toBe(false);
+  expect((await storage.load("home")).run.expedition.coins).toBe(70);
+  expect(JSON.parse(slots.get("beyond:good:home")!).run.expedition.coins).toBe(64);
+  slots.set("beyond:home", "{");
+  vi.resetModules();
+  const cold = await import("../src/saves");
+  expect((await cold.load("home")).run.expedition.coins).toBe(64);
+  expect(await cold.load("preview")).toBeUndefined();
+});
+
+it("honors the newer on-disk action over memory, and refuses future formats", async () => {
+  const { storage, slots, slot, trip } = await eastStore();
+  storage.save("home", slot);
+  trip.east!.lastActionId = 5;
+  slot.time--;
+  slots.set("beyond:home", JSON.stringify(slot));
+  expect((await storage.load("home")).run.expedition.east.lastActionId).toBe(5);
+  const future = JSON.stringify({ ...slot, schema: 5 });
+  slots.set("beyond:home", future);
+  expect(await storage.load("home")).toBeUndefined();
+  expect(storage.save("home", slot)).toBe(false);
+  expect(slots.get("beyond:home")).toBe(future);
+});
+
+it("keeps a B10 paused ride and an unfinished fight with a draft at their saved actions", async () => {
+  const { storage, slot, trip } = await eastStore();
+  const { newRide } = await import("../src/rail");
+  const { clash } = await import("../src/mining");
+  const { work, question } = await import("../src/academy");
+  const { arriveEast } = await import("../src/east/restore");
+  delete trip.east;
+  slot.schema = 3;
+  Object.assign(trip, { step: 12, view: "ride", ride: newRide(2) });
+  Object.assign(trip.ride!, { section: 1, pos: 600, bank: 4, turn: -1 });
+  storage.save("home", slot);
+  const riding = (await storage.load("home")).run;
+  arriveEast(riding, true);
+  expect(riding.expedition.ride).toMatchObject({ section: 1, pos: 600, bank: 4, turn: -1 });
+  expect(riding.expedition.east.marks.turtle).toBe(10);
+  delete trip.ride;
+  Object.assign(trip, { step: 15, view: "school", map: "yard", clash: clash("clatter", "turtle", false) });
+  trip.clash!.hp = 3;
+  trip.clash!.specials = ["claw"];
+  trip.work = work(question(4, "build", 46), "combat");
+  trip.work.counts[0] = 4;
+  slot.time++;
+  storage.save("home", slot);
+  const fighting = (await storage.load("home")).run;
+  arriveEast(fighting, true);
+  expect(fighting.expedition.work).toEqual(trip.work);
+  expect(fighting.expedition.clash).toMatchObject({ hp: 3, specials: ["claw"] });
+  expect(fighting.expedition.step).toBe(15);
+});
+
+it("locks the worn Shell on a ride, at a load, and during a fight, including B10 views", async () => {
+  const { g } = await resume("B4c");
+  const { createExpedition } = await import("../src/expedition");
+  const { arriveEast } = await import("../src/east/restore");
+  const r = g.j.run;
+  r.reeds!.pins = "repair";
+  r.reeds!.worn = "shell";
+  r.page = "home";
+  r.done = true;
+  const s = r.expedition = createExpedition(r.starter);
+  arriveEast(r, true);
+  for (const [object, key] of [[s, "ride"], [s, "work"], [s.east, "ride"], [s.east, "job"], [s.east, "fight"]] as const) {
+    Object.assign(object!, { [key]: {} });
+    expect(g.j.setShellPin(false)).toBe(false);
+    expect(r.reeds!.worn).toBe("shell");
+    Reflect.deleteProperty(object!, key);
+  }
+  expect(g.j.canChangePin()).toBe(true);
+});

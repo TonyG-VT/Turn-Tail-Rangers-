@@ -1576,15 +1576,14 @@ export class Range {
         {
           id: "pet",
           label: "",
-          art: a.pet === "crawler" ? "wheel" : a.pet === "swimmer" ? "f18" :
-            growthBonus(a.pet, this.t.r) ? "longway/" + a.pet : a.pet,
+          art: growthBonus(a.pet, this.t.r) ? "longway/" + a.pet : a.pet,
           x: this.pet.x,
           y: this.pet.z,
           h: a.evolved.includes(a.pet) ? 132 : 98,
         },
       ];
       if (this.s.east && a.pet !== "pup" && !this.i)
-        actors.push({ id: "crumb", label: "", art: "opening/smile", x: a.x + 80, y: a.y + 40, h: a.evolved.includes("pup") ? 118 : 87 });
+        actors.push({ id: "crumb", label: "", art: "opening/smile", x: a.x + 80, y: a.y + 40, h: 87 });
       if (this.m.escort && this.rescue)
         actors.push({
           id: "baby",

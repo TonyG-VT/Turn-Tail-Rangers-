@@ -495,3 +495,26 @@ export function drawMap(
   paw(c, mapPoint(amount));
   c.restore();
 }
+
+// The train ends beside mark 1. Only the next bend belongs to this
+// chapter. Keep the rest of the road, Mom and the raised lever in view.
+export function eastMapProgress(elapsed: number, motion: boolean) {
+  const t = motion ? clamp(elapsed / 1600) : 1;
+  return (1 + t * t * (3 - 2 * t)) / last;
+}
+
+export function drawEastMap(c: Ink, elapsed: number, motion: boolean, art: Art) {
+  const progress = eastMapProgress(elapsed, motion);
+  drawMap(c, progress, progress * last * 440, "road", art);
+  // Leave smaller prints behind the moving paw.
+  for (let i = 0; i <= 4; i++) {
+    const mark = (1 + i / 5) / last;
+    if (mark + 0.17 / last > progress) continue;
+    const p = mapPoint(mark);
+    c.save();
+    c.translate(p.x + (i % 2 ? 5 : -5), p.y);
+    c.scale(0.37, 0.37);
+    paw(c, { x: 0, y: 0 });
+    c.restore();
+  }
+}

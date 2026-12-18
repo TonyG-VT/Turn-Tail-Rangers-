@@ -1,7 +1,7 @@
 import { stops } from "../expedition";
 import { turn as seededTurn } from "../numberTrails";
 import type { EastCommand, EastState, FightResult, LoadResult, Stamp } from "./contract";
-import { chooseFriend, markPair, pairOf, scraps, snack } from "./party";
+import { chooseFriend, markPair, pairOf, snack } from "./party";
 
 export function snapshot(state: EastState): EastState {
   return structuredClone(state);
@@ -18,21 +18,21 @@ export const cargo: Record<number, string> = {
 const arrivals = ["mine", "repair", "yard", "yard", "river", "forge"];
 const before: Record<number, string[]> = {
   0: ["eastRiver", "eastBrake"],
-  2: ["eastEmpty", "eastBlocked", "eastDad", "eastLift"],
-  3: ["eastBorrow", "eastPower", "eastTen"],
-  4: ["eastAuto", "eastArrows", "eastSlow"],
-  5: ["eastCheck"],
-  6: ["eastWheel", "eastFollow"],
-  7: ["eastFamily"], 8: ["eastGate"],
-  12: ["eastGlove"], 13: ["eastChase", "eastNeedCart"],
-  14: ["eastLead"], 15: ["eastLaunch"], 16: ["eastExpress"],
-  18: ["eastThere", "eastNeedLift"], 20: ["eastOrder", "eastEnter"],
-  22: ["eastControls", "eastLeft", "eastRight", "eastHit"],
-  24: ["eastHome", "eastPass"], 25: ["eastWhistle"],
+  2: ["eastEmptyCarts", "eastBramblewood", "eastDad", "eastMiners"],
+  3: ["eastBorrowCart", "eastFuel", "eastFullCart", "eastExtra"],
+  4: ["eastRolling", "eastArrows", "eastSlow"],
+  5: ["eastNextRide"],
+  6: ["eastStolenWheel", "eastFollowCrab"],
+  7: ["eastCopperclaw", "eastStuck"], 8: ["eastGatePower"],
+  12: ["eastMetal", "eastGates"], 13: ["eastClatter", "eastNeedCart"],
+  14: ["eastChase"], 15: ["eastSendCart"], 16: ["eastExpress"],
+  18: ["eastSeeDad", "eastLiftPower"], 20: ["eastOrder", "eastGetInside"],
+  22: ["eastForeman", "eastLeftArm", "eastRightArm", "eastLoadedCart"],
+  24: ["eastHome", "eastPass", "eastTrainBack"], 25: ["eastWhistle"],
 };
 const after: Record<number, string[]> = {
-  9: ["eastReturned", "eastJoin"], 10: ["eastMagnet", "eastSwitch"],
-  18: ["eastHandle"], 22: ["eastWon", "eastStop"], 23: ["eastClear"], 24: ["eastPaws"],
+  9: ["eastWheelBack", "eastNewFriend"], 10: ["eastMagnet", "eastBroken", "eastSwitch"],
+  18: ["eastLiftHandle"], 22: ["eastBeatForeman", "eastShutoff"], 23: ["eastClear"], 24: ["eastCloser"],
 };
 const bonus: Record<number, [string, number, number]> = {
   9: ["copper", 30, 10], 10: ["magnet", 35, 10], 19: ["rescued", 50, 10],
@@ -77,7 +77,7 @@ function advance(s: EastState, cues?: string[]) {
   s.stop++;
   s.phase = step === 25 ? "post" : "walk";
   if (step === 25) earn(s, "postEntry");
-  const lines = cues ?? after[step];
+  const lines = step === 24 && s.crumb.name === "Crumb" ? ["eastCrumbCloser"] : cues ?? after[step];
   if (lines?.length) show(s, lines);
 }
 
@@ -100,7 +100,7 @@ function encounter(s: EastState, enemy: FightResult["encounter"]) {
   s.phase = "fight";
   s.fight = { encounter: enemy, pair: pairOf(s), seed: s.seed ?? 1, gear: { ...s.gear },
     marks: { ...s.marks }, grown: [...s.grown], hp: max, max, charge: false, exposed: [],
-    cost: Math.max(0, hit - s.gear.charms), cues: [], outcome: "playing",
+    cost: Math.max(0, hit - s.gear.charms - Number(!!s.gear.storedShield)), cues: [], outcome: "playing",
     parts: boss ? { main: 36, left: 5, right: 5 } : { main: enemy === "clatter" ? 24 : 1 } };
 }
 
@@ -139,8 +139,8 @@ export type RouteAction = Stamp & (
   | { type: "replay"; route: number }
   | { type: "pair"; friend: string; waiting: boolean }
   | { type: "growth"; friend: string; grow: boolean }
-  | { type: "side"; item: "MTE" | "C02" | "B02" }
-  | { type: "vault" | "siding" | "care" | "invite" | "decline" | "loadCart" | "retry" }
+  | { type: "side"; item: "C02" | "B02" }
+  | { type: "vault" | "siding" | "loadCart" | "retry" }
 );
 
 function accept(s: EastState, result: LoadResult) {
@@ -169,6 +169,7 @@ function accept(s: EastState, result: LoadResult) {
     if (!success) {
       f.hp = Math.max(0, f.hp - job.warnedCost);
       f.cost = 2;
+      f.signal = "ordinary";
       if (!f.hp) f.outcome = "lost";
     }
   } else if (job.source === "story") advance(s);
@@ -178,23 +179,9 @@ function accept(s: EastState, result: LoadResult) {
       if (missing) s.gear.snacks++;
       else earn(s, "courierBag", 15, 5);
     }
-    show(s, [missing ? "eastFound" : "eastDelivery"]);
-  } else if (job.source === "bench") {
-    earn(s, "forked");
-    s.gear.forked = true;
-    s.gear.shell = s.gear.shell === "missing" ? "missing" : "off";
-    s.phase = "walk";
-  } else if (job.source === "wild") {
-    wildFind(s);
-    earn(s, "repaired:crawler");
-    delete s.fight;
-    show(s, ["eastInvite"]);
+    show(s, [missing ? "eastFound" : "eastDeliveries"]);
   } else s.phase = "walk";
   return true;
-}
-
-function wildFind(s: EastState) {
-  if (earn(s, "scrap:crawler")) s.gear.snacks++;
 }
 
 function resolve(s: EastState, result: FightResult) {
@@ -211,11 +198,8 @@ function resolve(s: EastState, result: FightResult) {
   s.gear.snacks = result.gear.snacks;
   s.gear.charms = result.gear.charms;
   if (fight.encounter === "wild") {
-    if (result.outcome !== "escaped") wildFind(s);
-    if (result.outcome === "repaired") {
-      earn(s, "repaired:crawler");
-      show(s, ["eastInvite"]);
-    }
+    if (result.outcome === "won" && earn(s, "wild:crawler")) s.gear.snacks++;
+    if (result.outcome === "escaped") show(s, ["eastEscaped"]);
     return true;
   }
   const boss = fight.encounter === "foreman";
@@ -226,7 +210,7 @@ function resolve(s: EastState, result: FightResult) {
   if (boss) advance(s);
   else {
     s.gear.lining = true;
-    advance(s, ["eastClatter", "eastLining", s.gear.padding ? "eastPadded" : "eastHearts",
+    advance(s, ["eastBeatClatter", "eastLining", s.gear.padding ? "eastCapacity" : "eastLiningHearts",
       ...(refund(s, "buy3") ? ["eastRefund"] : [])]);
   }
   return true;
@@ -259,7 +243,7 @@ export function dispatch(state: EastState, command: EastCommand | RouteAction): 
       if (!safe || !chooseFriend(s, command.friend, command.waiting)) return state;
       break;
     case "growth":
-      if (!safe || !s.roster.includes(command.friend) || !(s.marks[command.friend] >= 10) ||
+      if (!safe || s.roster[0] !== command.friend || !(s.marks[command.friend] >= 10) ||
           s.grown.includes(command.friend)) return state;
       s.offers = s.offers?.filter(id => id !== command.friend);
       if (command.grow) s.grown.push(command.friend);
@@ -311,33 +295,18 @@ export function dispatch(state: EastState, command: EastCommand | RouteAction): 
       }
       break;
     case "side": {
-      const bench = command.item === "MTE";
-      if (!safe || (bench ? s.map !== "repair" || scraps(s.rewards) < 2 || has("forked")
-        : s.map !== "station" || has(command.item === "C02" ? "job:9" : "job:11"))) return state;
-      load(s, command.item, bench ? "bench" : "side");
+      if (!safe || s.map !== "station" || has(command.item === "C02" ? "job:9" : "job:11")) return state;
+      load(s, command.item, "side");
       break;
     }
     case "vault":
       if (!safe || s.map !== "vault" || !has("vaultKey") || !earn(s, "treasure", 15, 15)) return state;
-      show(s, [...(!s.gear.trim ? ["eastTrim"] : []), "eastChest", ...(refund(s, "buy2") ? ["eastRefund"] : [])]);
+      show(s, [...(!s.gear.trim ? ["eastTrim"] : []), "eastVaultCoins", ...(refund(s, "buy2") ? ["eastRefund"] : [])]);
       s.gear.trim = true;
       break;
     case "siding":
-      if (!safe || s.map !== "yard" || s.stop < 16 || has("repaired:crawler")) return state;
+      if (!safe || s.map !== "yard" || s.stop < 16) return state;
       encounter(s, "wild");
-      break;
-    case "care":
-      if (s.phase !== "fight" || s.fight?.encounter !== "wild") return state;
-      load(s, "A01", "wild");
-      break;
-    case "invite":
-    case "decline":
-      if (s.cue?.id !== "eastInvite" || !has("repaired:crawler")) return state;
-      if (command.type === "invite" && earn(s, "invited:crawler")) s.roster.push("crawler");
-      delete s.cue;
-      delete s.lines;
-      delete s.after;
-      s.phase = "walk";
       break;
   }
   s.lastActionId = command.id;
@@ -365,25 +334,30 @@ export function sample(s: EastState, action: string): EastCommand | RouteAction 
   if (s.phase !== "fight" || !s.fight) return;
   const f = structuredClone(s.fight);
   if (f.outcome === "lost") return action === "retry" ? { ...token, type: "retry" } : undefined;
-  if (action === "loadCart" || action === "care") return { ...token, type: action };
+  if (action === "loadCart") return { ...token, type: action };
   if (action === "snack" && f.hp < f.max && !f.cues.includes("snack")) {
     const food = snack(f.hp, f.max, f.gear.snacks, false);
     f.hp = food.hp;
     f.gear.snacks = food.stock;
     f.cues.push("snack");
   } else if (f.encounter === "wild") {
-    if (action === "run" && !f.die) {
+    if (action === "next" && f.signal === "caught") delete f.signal;
+    else if (action === "run" && !f.die) {
       f.die = seededTurn("siding-" + token.id, f.seed)(1, 6);
     } else if (action === "roll" && f.die) {
       if (f.die >= 4) f.outcome = "escaped";
       else {
         f.hp = Math.max(0, f.hp - f.cost);
+        f.signal = "caught";
         f.cost = 2;
+      f.signal = "ordinary";
         if (!f.hp) f.outcome = "lost";
         delete f.die;
       }
     } else if (action === "strike" && !f.die) f.outcome = "won";
     else return;
+  } else if (action === "strike" && f.signal === "ordinary") {
+    delete f.signal;
   } else if (action === "launch" && f.charge) {
     f.charge = false;
     f.signal = f.encounter === "foreman" ? "reverse" : "clear";

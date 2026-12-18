@@ -48,6 +48,7 @@ export type EastState = {
   active: string; waiting: string; roster: string[]; grown: string[];
   crumb: { id: "pup"; name: string }; marks: Record<string, number>;
   gear: {
+    storedShield?: boolean; berry?: boolean; hearts?: number;
     jacket: boolean; shell: "missing" | "off" | "worn"; magnet: boolean;
     lining: boolean; padding: boolean; trim: boolean; pass: boolean;
     snacks: number; charms: number; forked: boolean;

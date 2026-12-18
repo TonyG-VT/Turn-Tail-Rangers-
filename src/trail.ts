@@ -103,6 +103,28 @@ const railPath = [
   [561, 529], [514, 568], [496, 616], [510, 669], [548, 736],
   [583, 810], [606, 891], [627, 980], [650, 1070], [676, 1160], [705, 1250],
 ];
+// Walking destinations relative to each story target, in map pixels.
+// Continue places the grown friend 115 px to the left and Crumb below.
+// Leave the speaker, the next handle and the cart clear in both views.
+const eastApproach: Partial<Record<string, [number, number]>> = {
+  "east:otto": [248, -52],
+  "east:tess": [-156, 15],
+  "station:otto": [268, 15],
+  "station:cart": [-136, -32],
+  "mine:tess": [268, 15],
+  "mine:cart": [-136, -32],
+  "repair:claw": [235, 15],
+  "repair:lever": [95, 108],
+  "repair:mara": [-156, 15],
+  "repair:cart": [-136, -110],
+  "yard:clatter": [-174, 15],
+  "yard:cart": [250, -24],
+  "river:tess": [-156, -52],
+  "river:cart": [240, -90],
+  "forge:foreman": [-270, 15],
+  "forest:tess": [268, 15],
+  "forest:bird": [-128, 15],
+};
 const names: Record<string, string> = {
   square: "Village square",
   lodge: "Ranger Lodge",
@@ -851,6 +873,11 @@ export class Trail {
   }
   walk(o: Spot) {
     this.auto = false;
+    const s = this.s;
+    if (s.east && s.step < stops.length && s.map === this.stage[0] && o.id === this.stage[1]) {
+      const offset = eastApproach[s.map + ":" + o.id];
+      if (offset) return this.walkTo(pos(o.x + offset[0], o.y + offset[1]), o.id);
+    }
     this.walkTo(pos(o.x + (o.x > this.s.x ? -39 : 39), o.y + 15), o.id);
   }
   say(

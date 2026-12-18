@@ -38,3 +38,12 @@ export class ProblemSession {
     }
   }
 }
+
+// Same intervals as the original book. The route supplies the clock and
+// persists the due date. Never read the preview tab for a child's review.
+export const reviewIntervals = [1, 7, 21, 42] as const;
+
+export function nextLoadReview(at: number, successfulReviews: number) {
+  const index = Math.min(reviewIntervals.length - 1, Math.max(0, Math.floor(successfulReviews)));
+  return at + reviewIntervals[index] * 86400000;
+}

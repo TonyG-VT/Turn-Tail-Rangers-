@@ -9,6 +9,8 @@ import {
   type Problem,
 } from "../src/academy";
 import { createExpedition } from "../src/expedition";
+import { checkLoad, editLoad, loadItem, loadItems, openLoad } from "../src/east/loads";
+import { loadView } from "../src/east/loadView";
 import { handleWork, message, school } from "../src/trailUI";
 import lines from "../src/lines.json";
 
@@ -125,4 +127,123 @@ it("moves a blue spark to the tray without adding a countable spark", () => {
     expect(html.match(/class="gem spark dim"/g)).toHaveLength(1);
     expect(html).toContain('<i class="sky"><svg class="gem spark"');
   }
+});
+
+it("renders Eastbank load pictures accurately, fades aids, hides totals and keeps stones/rods distinct", () => {
+  const art = (name: string) => name;
+  // Read boards show exact cart and crystal counts without leaking the total until accepted.
+  for (const p of loadItems.filter((x) => x.form === "read")) {
+    const job = openLoad({
+      stop: 16,
+      item: p.item,
+      source: "practice",
+      parked: true,
+      pair: ["fox", "pup"],
+      attempt: 1,
+      warnedCost: 0,
+    });
+    const html = loadView(job, { art });
+    expect(html.match(/src="cart"/g) ?? []).toHaveLength(p.tens);
+    expect(html.match(/src="crystal"/g) ?? []).toHaveLength(p.ones + 1); // +1 target icon
+    expect(html.match(/class="load-ten-pill">10</g) ?? []).toHaveLength(p.tens);
+    expect(html).toContain('data-hidden="true"');
+    // Reduced read keeps carts/crystals but removes the 10 badges.
+    const reduced = { ...job, draft: { ...job.draft, picture: "reduced" as const } };
+    const reducedHtml = loadView(reduced, { art });
+    expect(reducedHtml.match(/src="cart"/g) ?? []).toHaveLength(p.tens);
+    expect(reducedHtml).not.toContain("load-ten-pill");
+    // Opening a cart reveals the 2x5 ten-frame of 10 crystals inside.
+    const opened = editLoad(job, "open:0");
+    const openHtml = loadView(opened, { art });
+    expect(openHtml).toContain("load-tenframe");
+    expect(openHtml.match(/class="load-slot"/g)).toHaveLength(10);
+  }
+
+  // Rods boards keep segmented blocks distinct from crystals and never mention crystals.
+  for (const p of loadItems.filter((x) => x.form === "rods")) {
+    const job = openLoad({
+      stop: 5,
+      item: p.item,
+      source: "practice",
+      parked: true,
+      pair: ["fox", "pup"],
+      attempt: 1,
+      warnedCost: 0,
+    });
+    const html = loadView(job, { art });
+    expect(html.match(/class="load-rod"/g) ?? []).toHaveLength(p.tens);
+    expect(html.match(/class="load-cube /g) ?? []).toHaveLength(p.ones + 1); // +1 target icon
+    expect(html.toLowerCase()).not.toContain("crystal");
+    expect(html).not.toContain("Open cart");
+  }
+
+  // D06 uses stones (token16) throughout and never mentions crystals.
+  const d06 = openLoad({
+    stop: 20,
+    item: "D06",
+    source: "practice",
+    parked: true,
+    pair: ["fox", "pup"],
+    attempt: 1,
+    warnedCost: 0,
+  });
+  const d06Html = loadView(d06, { art });
+  expect(d06Html).toContain('src="token16"');
+  expect(d06Html).toContain("Loose stones");
+  expect(d06Html.toLowerCase()).not.toContain("crystal");
+
+  // AA.7 starts with numeral alone; Help restores the picture; acceptance shows shipment + equality.
+  const d04 = openLoad({
+    stop: 20,
+    item: "D04",
+    source: "story",
+    parked: true,
+    pair: ["fox", "pup"],
+    attempt: 1,
+    warnedCost: 0,
+  });
+  const plainHtml = loadView(d04, { art });
+  expect(plainHtml).toContain("load-stage-plain");
+  expect(plainHtml).not.toContain('src="cart"');
+  expect(plainHtml).not.toContain('src="crystal"');
+  const helpedHtml = loadView(editLoad(d04, "help"), { art });
+  expect(helpedHtml.match(/src="cart"/g)).toHaveLength(6);
+  expect(helpedHtml.match(/src="crystal"/g)).toHaveLength(8); // 7 loose + 1 target badge
+  let solved = editLoad(editLoad(d04, "digit:6"), "field:1");
+  solved = checkLoad(editLoad(solved, "digit:7"), 2000);
+  const doneHtml = loadView(solved, { art });
+  expect(doneHtml).toContain("67 = 60 + 7");
+  expect(doneHtml.match(/src="cart"/g)).toHaveLength(6);
+
+  // Split (C04) displays 43 movable crystals without pre-filling fields.
+  const c04 = openLoad({
+    stop: 18,
+    item: "C04",
+    source: "story",
+    parked: true,
+    pair: ["fox", "pup"],
+    attempt: 1,
+    warnedCost: 0,
+  });
+  const c04Html = loadView(c04, { art });
+  expect(c04Html.match(/class="load-split-gem /g)).toHaveLength(loadItem("C04").total);
+  expect(c04Html).not.toContain("43 =");
+
+  // Open (D08) hides the opened-tray cleanly once poured and accepted (no empty drawer shell).
+  let d08 = openLoad({
+    stop: 22,
+    item: "D08",
+    source: "combat",
+    parked: true,
+    pair: ["fox", "pup"],
+    attempt: 1,
+    warnedCost: 4,
+  });
+  d08 = editLoad(editLoad(d08, "open:4"), "pour");
+  expect(loadView(d08, { art })).toContain("load-opened-tray");
+  d08 = editLoad(editLoad(editLoad(editLoad(d08, "digit:8"), "field:1"), "digit:1"), "digit:4");
+  const d08Done = checkLoad(d08, 3000);
+  const d08DoneHtml = loadView(d08Done, { art });
+  expect(d08DoneHtml).toContain("94 = 80 + 14");
+  expect(d08DoneHtml).not.toContain("load-opened-tray");
 });

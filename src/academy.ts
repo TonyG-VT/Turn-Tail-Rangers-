@@ -42,6 +42,10 @@ export type Problem = {
 };
 export type RecordRow = Problem & {
   demonstratedSkills?: string[];
+  // New Eastbank records can include a closed combat miss or warm-up marker.
+  item?: string;
+  accepted?: boolean;
+  warmup?: boolean;
   id: string;
   session: string;
   at: number;
@@ -386,12 +390,21 @@ export function result(
 }
 export const signature = (q: Pick<Problem, "form" | "a" | "b">) =>
   q.form + "-" + (q.b ? [q.a, q.b].sort().join("+") : q.a);
-export function summary(rows: RecordRow[]) {
-  rows = rows.filter((r) => r.strategy !== null);
-  if (!rows.length) return "Not introduced";
+export function summary(allRows: RecordRow[]) {
+  const scored = allRows.filter((r) => r.strategy !== null);
+  if (!scored.length)
+    return allRows.some((r) => r.example) ? "Introduced" : "Not introduced";
+  const rows = scored;
+  const east = rows[0].lesson >= 2 && allRows.some((r) => r.item);
+  const observation = (r: RecordRow) => (east ? r.ref + "/" + r.a : signature(r));
+  const firstIndex = new Map<string, number>();
+  allRows.forEach((r, idx) => {
+    const key = observation(r);
+    if (!firstIndex.has(key)) firstIndex.set(key, idx);
+  });
   const unique: RecordRow[] = [];
   for (const r of [...rows].reverse())
-    if (!unique.some((a) => signature(a) === signature(r))) unique.push(r);
+    if (!unique.some((a) => observation(a) === observation(r))) unique.push(r);
   const good = (n: number) => unique.slice(0, n).filter((r) => r.strategy);
   const last = good(5),
     m = good(7);
@@ -403,15 +416,17 @@ export function summary(rows: RecordRow[]) {
     refs[rows[0].lesson].every((k) => verified(rows, k)) &&
     m.some((r) => r.transfer) &&
     new Set(m.map((r) => r.form)).size >= 2 &&
-    m.some((r) =>
-      rows.some(
+    m.some((r) => {
+      if (east && firstIndex.get(observation(r)) !== allRows.indexOf(r))
+        return false;
+      return rows.some(
         (p) =>
           p.strategy &&
           p.session !== r.session &&
           r.at - p.at >= 86400000 &&
-          signature(p) !== signature(r),
-      ),
-    );
+          observation(p) !== observation(r),
+      );
+    });
   if (
     rows.length >= 6 &&
     rows.slice(-3).filter((r) => !r.strategy).length >= 2 &&
@@ -527,7 +542,8 @@ export function verified(rows: RecordRow[], ref: string) {
           (x) =>
             (x.demonstratedSkills?.includes(ref) ?? x.ref === ref) &&
             x.strategy &&
-            !x.example,
+            !x.example &&
+            !x.warmup,
         )
         .map((x) => (x.b ? [x.a, x.b].sort().join("+") : String(x.a))),
     ).size >= 2

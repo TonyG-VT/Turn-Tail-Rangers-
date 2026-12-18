@@ -405,9 +405,18 @@ export function eastCueBar(s: EastState) {
     };
   }
   const speaker = entry.speaker;
-  const art =
-    id === "row33.1" || id === "row33.2"
-      ? "east/otto-worried"
+  const worriedOtto =
+    id === "row33.1" || id === "row33.2" || id === "row34.1" || id === "row34.2";
+  const worriedTess =
+    id === "row34.3" ||
+    id === "row34.4" ||
+    id === "row34.4b" ||
+    id === "row37.3" ||
+    id === "row37.4";
+  const art = worriedOtto
+    ? "east/otto-worried"
+    : worriedTess
+      ? "east/tess-worried"
       : id === "row49.5" || id === "row49.5b"
         ? "medal"
         : speaker === "Narrator"

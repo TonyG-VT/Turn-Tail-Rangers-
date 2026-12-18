@@ -144,6 +144,11 @@ describe("Eastbank presentation", () => {
     expect(part("arrival", "otto").key).toBe("east/otto-worried");
     expect(part("brake", "otto").key).toBe("east/otto-worried");
     expect(part("stopped", "otto").key).toBe("otto");
+    expect(part("traffic", "otto").key).toBe("east/otto-worried");
+    expect(part("traffic", "tess").key).toBe("east/tess-worried");
+    expect(part("tess", "tess").key).toBe("east/tess-worried");
+    expect(part("theft", "tess").key).toBe("east/tess-worried");
+    expect(part("home", "tess").key).toBe("tess");
   });
   it("opens before the crabs run, rolls the spare and lifts Dad with the elevator", () => {
     expect(part("open","crab-red",720)).toEqual(part("open","crab-red",0));

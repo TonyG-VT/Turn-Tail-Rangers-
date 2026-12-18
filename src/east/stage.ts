@@ -122,7 +122,7 @@ const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n));
 const starters = ["fox", "bat", "turtle"];
 const friends = [...starters, "bun", "swimmer", "claw", "pup"];
-const props = "dad miner-teal miner-gold crab-blue crab-red crawler ride-ranger ride-pup ride-claw ride-fox ride-turtle ride-bat body fist wrench core plate magnet brake shutoff key pass order lining trim switch lantern tub gate lift belt rail fork otto-worried".split(" ");
+const props = "dad miner-teal miner-gold crab-blue crab-red crawler ride-ranger ride-pup ride-claw ride-fox ride-turtle ride-bat body fist wrench core plate magnet brake shutoff key pass order lining trim switch lantern tub gate lift belt rail fork otto-worried tess-worried".split(" ");
 const prop = (key: string) => props.includes(key) ? "east/" + key : key;
 
 // One drawing grid for both shapes. Coordinates are sole positions on this
@@ -175,9 +175,10 @@ export function stageFrame(
     const step = moving && !reduced ? Math.floor(t / 135) % 4 : 0;
     actor("ranger", x, floor, 174, false, hero + (4 + step));
     const group = companions.filter(k => !omit.includes(k));
+    const offsets = x > 580 ? [155, 73, 210] : [161, 73, 252];
     group.forEach((id, i) => {
       const h = id === "pup" ? 90 : grown(id) ? 135 : 103;
-      const px = x - [161, 73, 252][i];
+      const px = x - offsets[i];
       actor(id, px, floor + [20, 60, 40][i] - (id === "bat" ? 93 : 0), h, false, animalKey(id));
     });
   }
@@ -259,15 +260,16 @@ export function stageFrame(
     lever("brake", 676, 442, pull);
     if (shot === "arrival") add("ending/train", 215 - 320 * ease(320, 960), 478, 560, 248);
   } else if (is("traffic", "tess")) {
-    // Empty carts follow east.webp's same painted railway without cutting through people.
+    // Empty carts follow east.webp's same painted railway; party stands cleanly off the rails.
+    // Worried Otto and worried Tess for traffic & dad-stuck lines (LEAD-NOTES #30, #31).
     for (let i = 0; i < 3; i++) {
-      const u = 0.08 + ((i / 3 + t * 0.00022) % 1) * 0.72;
+      const u = 0.06 + ((i / 3 + t * 0.00022) % 1) * 0.66;
       const cpos = eastRailAt(u);
       cart(cpos.x, cpos.y, cpos.w, u * 620, "empty", cpos.slope);
     }
-    actor("otto", 695, 436, 173, true);
-    actor("tess", 835, 442, 184, true);
-    party(525 + (shot === "tess" ? 95 * travel : 0), 436, shot === "tess" ? 1 : 0);
+    actor("otto", 768, 436, 173, false, "otto-worried");
+    actor("tess", 884, 442, 184, true, "tess-worried");
+    party(628 + (shot === "tess" ? 26 * travel : 0), 436, shot === "tess" ? 1 : 0);
   } else if (is("ticket", "capacity", "powered", "cavern", "express", "missing", "found", "misrouted", "deliveries", "growth")) {
     const host = is("cavern", "missing", "found") ? "tess" : is("misrouted", "deliveries") ? "mara" : "otto";
     if (shot !== "growth") actor(host, 830, 344, 177, true);
@@ -322,7 +324,7 @@ export function stageFrame(
     const roll = shot === "returned" ? travel : shot === "joined" ? 1 : 0;
     const x = theft ? 682 + travel * 186 : 617 - roll * 32;
     if (theft) {
-      actor("tess", 392, 310, 150);
+      actor("tess", 392, 310, 150, false, "tess-worried");
       // Tilt the wheel-less right corner down onto the floor (LEAD-NOTES #24).
       cart(526, 456, 230, 0, "spare", 0.14);
     } else {
@@ -466,10 +468,10 @@ export function stageFrame(
     }
     party(belt ? 372 : 326, 417);
   } else if (shot === "home") {
-    actor("miner-teal", 591, 353, 146, true);
-    actor("miner-gold", 875, 355, 153, true);
-    actor("dad", 753, 418, 201, true);
-    actor("tess", 589, 455, 160);
+    actor("miner-teal", 535, 378, 146, true);
+    actor("miner-gold", 848, 412, 153, true);
+    actor("dad", 748, 422, 201, true);
+    actor("tess", 630, 452, 160);
     party();
   } else if (shot === "pass") {
     actor("tess", 736, 415, 185, true);

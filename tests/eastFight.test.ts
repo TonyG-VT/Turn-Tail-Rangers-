@@ -262,3 +262,24 @@ describe("the optional siding", () => {
     }
   });
 });
+
+it("lets a child help the crawler peacefully without spending a turn or inviting it", () => {
+  const f = start("wild");
+  const care = {move:"care", load:"accepted"} as const;
+  expect(resolveTurn(f, {move:"care", load:"missed"})).toBe(f);
+  const helped = resolveTurn(f, care);
+  expect(helped).toMatchObject({outcome:"repaired", hp:f.hp, charge:false, cues:[]});
+  expect(kinds(helped)).toEqual(["care"]);
+  expect(resolveTurn(helped, care)).toBe(helped);
+  expect(atSiding(sidingStart(), "repaired").found).toBe(true);
+  const story = start("clatter");
+  expect(resolveTurn(story, care)).toBe(story);
+});
+
+it("keeps each aim independent across a switch and a saved load", () => {
+  const attack = {move:"strike", target:"right", friendTarget:"left"};
+  const aimed = resolveTurn(start("foreman"), attack);
+  const charged = resolveTurn(play(reload(aimed), "switch"), accept);
+  expect(charged.detail).toMatchObject({aim:"right", friendAim:"left", active:"fox"});
+  expect(charged.parts).toMatchObject({left:4,right:3,main:36});
+});

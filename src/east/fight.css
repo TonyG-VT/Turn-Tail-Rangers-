@@ -128,3 +128,9 @@
 @media (prefers-reduced-motion:reduce) {
   .ef.foreman .ef-rail div {animation:none}
 }
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm {bottom:67%}
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.left {left:-16%}
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.right {right:-12%}
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-block {left:20%; width:15%}
+.ef[inert] .ef-arm {pointer-events:none}
+.ef .ef-die {align-content:stretch}

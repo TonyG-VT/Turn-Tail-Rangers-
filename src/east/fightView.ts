@@ -7,6 +7,7 @@ type Actions = {
   move: (choice: FightMove) => void;
   load: (cost: number) => void;
   leave: () => void;
+  care?: () => void;
   cue?: (id: string) => void;
   portrait?: (id: string) => string;
 };
@@ -15,7 +16,7 @@ const labels: Record<string, string> = {
   left: "Left arm", right: "Right arm", main: "Core", plate: "Plate",
   strike: "Strike", cart: "Cart", lift: "Lift rail", basic: "Hit", pinch: "Pinch",
   pounce: "Pounce", flame: "Flame Leap", shield: "Shell Guard", dodge: "Dodge",
-  hold: "Hold arm", shove: "Shove", heal: "Heal", strip: "Strip",
+  hold: "Hold arm", shove: "Shove", heal: "Heal",
 };
 const heart = '<span class="ef-heart">♥</span>';
 const picture = (id: string) => '<img alt="" draggable="false" src="./' + id + '.webp">';
@@ -51,7 +52,7 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
   const lost = f.outcome === "lost";
   const warning = f.signal === "rush" ? "Rush" : f.signal === "reverse" ? "Belt" :
     f.signal === "guard" ? "Cart" : "Next hit";
-  const intent = !live ? lost ? "Try again" : f.outcome === "escaped" ? "Safe" : "You win!" :
+  const intent = !live ? lost ? "Try again" : f.outcome === "won" ? "You win!" : "Safe" :
     `${warning} <span>${incoming} → ${heart} ${f.cost}</span>`;
   const forecast = d.events.find(e => e.kind === "hit");
   const waiting = f.pair.find(a => a !== ally)!;
@@ -87,10 +88,11 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
     <div class="ef-controls"></div>`;
   root.replaceChildren(field);
   const controls = field.querySelector<HTMLElement>(".ef-controls")!;
-  let hero = f.charge ? "cart" : "strike", aim = chooseArm ? "" : "main";
+  let hero = f.charge ? "cart" : "strike";
+  let aim = d.aim && arms.includes(d.aim) ? d.aim : chooseArm ? "" : "main";
   let talent = talents.includes("pinch") && id === "clatter" ? "pinch" : "basic";
-  let friendAim = "main";
-  const strips = () => ["pinch", "pounce", "strip"].includes(talent);
+  let friendAim = d.friendAim && arms.includes(d.friendAim) ? d.friendAim : "main";
+  const strips = () => ["pinch", "pounce"].includes(talent);
   const choice = (): FightMove => ({
     move: hero, target: aim, friend: ally, friendMove: talent,
     friendTarget: strips() ? "plate" : friendAim,
@@ -121,6 +123,7 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
     }
     const look = aim ? preview(f, choice()) : undefined;
     const events = look?.detail.forecast ?? [];
+    const hint = f.cues.find(c => ["row69.2", "row69.3", "row69.5"].includes(c));
     const friendHit = events.find(e => e.kind === "friend");
     const bonus = friendHit && talent !== "basic" && friendHit.target === "main" ?
       (ally === "turtle" && boss ? "Earth +2" : ally === "swimmer" && id === "clatter" ? "Water +2" : "") : "";
@@ -137,10 +140,11 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
     controls.innerHTML = `
       <div class="ef-row tools">${common}
         ${canLoad ? button("load", "Load cart", "gold") : ""}
+        ${wild && actions.care ? button("care", "Help it") : ""}
         ${wild ? button("run", "Run ⚃ 4–6", "gold") : ""}
         ${button("guard", "Guard")}
       </div>
-      <div class="ef-note" role="status">${look ?
+      <div class="ef-note" role="status">${hint ? (boss ? "← Pick an arm →" : hint === "row69.2" ? "Pinch → Plate" : "Lift rail") : look ?
         [bonus, summary, "You −" + look.cost + heart].filter(Boolean).join("  ·  ") : "← Pick an arm →"}</div>
       <div class="ef-row moves">
         <div>${button("hero", labels[hero] + (f.charge || (id === "clatter" && p.plate) ? " ↻" : ""))}
@@ -161,6 +165,10 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
   field.onclick = e => {
     const act = (e.target as Element).closest("button")?.dataset.act;
     if (!act || field.inert) return;
+    if (act === "care") {
+      actions.cue?.("row62.6");
+      return actions.care?.();
+    }
     if (act === "load") {
       if (d.misses) actions.cue?.("row71.1b");
       else if (boss) actions.cue?.("row47.4");
@@ -221,7 +229,10 @@ export async function playFight(root: HTMLElement, next: MineFight) {
       [e.saved && "Shell +" + e.saved, e.absorbed && "Shield −" + e.absorbed,
         "−" + e.amount + " ♥"].filter(Boolean).join("  ·  ");
     if (belt) {
-      const contact = across(cart, block, .92);
+      // Stop at the rim so the child sees the wheels meet the shield.
+      const edge = block.getBoundingClientRect().right;
+      const box = cart.getBoundingClientRect();
+      const contact = "translateX(" + (edge - box.left - box.width * .18) + "px)";
       await move(cart, [{transform: "none"}, {transform: contact}], 510, true);
       call(result);
       await wait(520);
@@ -235,6 +246,7 @@ export async function playFight(root: HTMLElement, next: MineFight) {
     scene.dataset.event = e.kind;
     const points = "−" + e.amount;
     switch (e.kind) {
+      case "care": call("✓"); await wait(460); break;
       case "close": call(""); await wait(340); break;
       case "charge": cart.classList.remove("parked"); call("Ready!"); await wait(470); break;
       case "strip": {
@@ -298,7 +310,7 @@ export async function playFight(root: HTMLElement, next: MineFight) {
       case "hold": call("Hold arm"); await wait(300); break;
     }
   }
-  if (next.encounter === "wild" && ["won", "escaped"].includes(next.outcome)) {
+  if (next.encounter === "wild" && ["won", "escaped", "repaired"].includes(next.outcome)) {
     await move(foe, [{transform:"none"}, {transform:"translate(40%,-35%) scale(.2)", opacity:0}], 650, true);
   }
 }

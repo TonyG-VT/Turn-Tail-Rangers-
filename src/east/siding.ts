@@ -31,12 +31,13 @@ export function enterSiding(s: Siding, seed: number, walk: Walk): Siding {
 }
 
 export function atSiding(s: Siding, action: "leave" | "localJob" | "progressElsewhere" |
-  "escaped" | "won"): Siding {
+  "escaped" | "won" | "repaired"): Siding {
   switch (action) {
     case "leave": return {...s, away: true};
     case "localJob": return s.away ? {...s, worked: true} : s;
     case "progressElsewhere": return s.away ? {...s, offers: 0, escaped: false, worked: false} : s;
     case "escaped": return {...s, escaped: true, away: true};
+    case "repaired":
     case "won": return {...s, away: true, found: true};
   }
 }

@@ -216,7 +216,7 @@ export function turn(before: Clash, hero: Action, power: boolean, run?: Growth) 
 export type FightEvent = {
   kind: "close" | "charge" | "roll" | "heal" | "shield" | "strip" | "hold" |
     "cart" | "bounce" | "strike" | "friend" | "open" | "repair" | "hit" |
-    "dodge" | "block" | "counter" | "warning" | "reverse";
+    "dodge" | "block" | "counter" | "warning" | "reverse" | "care";
   target?: string;
   amount?: number;
   incoming?: number;
@@ -226,6 +226,8 @@ export type FightEvent = {
 type Signal = "rush" | "reverse" | "guard";
 type Continuation = {
   active: string;
+  aim?: string;
+  friendAim?: string;
   switched: boolean;
   specials: string[];
   shellReady: boolean;
@@ -284,7 +286,7 @@ function begin(start: FightStart): MineFight {
   return ready({
     encounter, pair, seed, gear, grown, marks, hp: max, max, parts,
     charge: false, exposed: [], cost: 0, outcome: "playing",
-    cues: boss ? ["row47.1", "row47.2", "row47.3"] : wild ? ["row62.1"] : ["row42.1"],
+    cues: boss ? ["row47.1", "row47.2", "row47.3"] : wild ? ["row62.1", "row62.2", "row62.3"] : ["row42.1"],
     detail: {
       active: pair[0], switched: false, specials: [], shellReady: gear.shell === "worn",
       shield: Number(charm) + Number(!!gear.storedShield), charm, snack: true, recovering: false, dodge: false,
@@ -429,10 +431,10 @@ function hit(f: MineFight, kind: "cart" | "strike" | "friend" | "counter",
 
 const talents: Record<string, string> = {
   fox: "flame", turtle: "shield", bat: "dodge", bun: "dodge", pup: "pounce",
-  claw: "pinch", crawler: "strip", swimmer: "heal", fan: "heal",
+  claw: "pinch", swimmer: "heal",
 };
 const learned: Record<string, string> = {
-  claw: "hold", crawler: "hold", bun: "heal", turtle: "shove", fan: "shield",
+  claw: "hold", bun: "heal", turtle: "shove",
 };
 
 export function friendMoves(f: MineFight) {
@@ -442,7 +444,8 @@ export function friendMoves(f: MineFight) {
   if (f.marks[id] >= 3) choices.push(learned[id]);
   return ["basic", ...choices.filter(move => {
     switch (move) {
-      case "pinch": case "pounce": case "strip": return !!f.parts.plate;
+      case "pinch": return !!f.parts.plate;
+      case "pounce": return f.encounter === "foreman" && !!f.parts.plate;
       case "shove": case "hold": return !!f.parts.right && !d.rightSpent;
       case "shield": return d.shield < 4;
       case "heal": return f.hp < f.max;
@@ -465,7 +468,7 @@ function growth(f: MineFight) {
 function pair(f: MineFight, move: FightMove) {
   const d = f.detail, cart = move.move === "cart", lift = move.move === "lift";
   const special = move.friendMove ?? "basic";
-  const strip = ["pinch", "pounce", "strip"].includes(special);
+  const strip = ["pinch", "pounce"].includes(special);
   const hold = special === "hold" || special === "shove";
   const target = lift ? "plate" : (move.target ?? "main");
   const aim = strip ? "plate" : (move.friendTarget ?? (lift ? "main" : target));
@@ -473,6 +476,8 @@ function pair(f: MineFight, move: FightMove) {
   if ((!lift && !valid(target)) || (!strip && !valid(aim)) ||
       (strip && move.friendTarget && move.friendTarget !== "plate") ||
       !friendMoves(f).includes(special)) return false;
+  if (!lift) d.aim = target;
+  if (!strip) d.friendAim = aim;
   if (cart) {
     f.charge = false;
     d.launched = true;
@@ -495,7 +500,7 @@ function pair(f: MineFight, move: FightMove) {
     if (hold) d.events.push({kind: "hold", target: "right"});
     const match = special !== "basic" && aim === "main" && open(f) &&
       ((f.encounter === "foreman" && d.active === "turtle") ||
-       (f.encounter === "clatter" && ["swimmer", "crawler", "claw"].includes(d.active)));
+       (f.encounter === "clatter" && ["swimmer", "claw"].includes(d.active)));
     if (special === "heal") {
       boost(f, "heal", 3);
       if (match) hit(f, "friend", aim, 2);
@@ -589,6 +594,13 @@ export function resolveTurn(input: FightResult, move: FightMove): MineFight {
     }
     boost(f, "heal", d.foodSpent === "berry" ? 4 : 3);
     return ready(f);
+  }
+  // The optional siding repair is a safe job. C keeps an unfinished load
+  // open for help. There is no attack, power-up or invitation on this path.
+  if (action === "care" && wild && move.load === "accepted") {
+    f.outcome = "repaired";
+    d.events.push({kind: "care"});
+    return finish(f);
   }
   if (action === "load") {
     if (wild || f.signal || f.charge || d.launched || d.recovering ||

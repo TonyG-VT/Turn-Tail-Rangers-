@@ -1,16 +1,11 @@
 import { existsSync, readdirSync } from "node:fs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import lines from "../src/lines.json";
 import { eastEffects } from "../src/music";
 import { preferences, sound } from "../src/sound";
 import type { Cue, EastLanes, EastState } from "../src/east/contract";
 import { caption, cueSequence, eastCues, finished, present, sayCue } from "../src/east/cues";
 import { dispatch, stamp } from "../src/east/route";
-
-vi.mock("../src/sound", () => ({
-  preferences: { voice: true },
-  sound: { hush: vi.fn(), readAloud: vi.fn(), step: vi.fn(), eastFx: vi.fn() },
-}));
 
 function cue(id: string): Cue {
   return { id, scene: "east", actors: ["otto"], contacts: {}, audio: "east" };
@@ -28,7 +23,14 @@ const state: EastState = {
 const api: Pick<EastLanes, "present" | "sayCue" | "finished"> = { present, sayCue, finished };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  // The other lanes import caption in Node without a browser or an audio device.
+  vi.spyOn(sound, "readAloud").mockImplementation(() => {});
+  vi.spyOn(sound, "step");
+  vi.spyOn(sound, "eastFx");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
   preferences.voice = true;
 });
 
@@ -102,6 +104,16 @@ describe("Eastbank lines", () => {
       expect(caption(id)).toBe("");
     }
     expect(sound.readAloud).not.toHaveBeenCalled();
+  });
+
+  it("keeps the quiet mine mix for a spoken load prompt and its hint", () => {
+    for (const id of ["row43.2", "row73.1"]) {
+      const prompt = { ...cue(id), scene: "river", audio: "river" };
+      const entry = present({ ...state, phase: "load", map: "river" }, prompt);
+      expect(entry?.caption).toBe(caption(id));
+      expect(sound.readAloud).toHaveBeenLastCalledWith(entry?.key, undefined);
+      expect(sound.step).toHaveBeenLastCalledWith("depths-2", 0.65);
+    }
   });
 
   it("replays the line without advancing or playing the sound of the brake", () => {

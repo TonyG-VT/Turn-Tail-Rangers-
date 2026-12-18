@@ -27,7 +27,7 @@ export const preferences = {
   music: true,
   voice: true,
   effects: true,
-  motion: !matchMedia("(prefers-reduced-motion)").matches,
+  motion: !globalThis.matchMedia?.("(prefers-reduced-motion)").matches,
 };
 try {
   // The full adventure has its own preferences.
@@ -420,7 +420,7 @@ class Sound {
   }
 }
 export const sound = new Sound();
-document.addEventListener("visibilitychange", () => {
+globalThis.document?.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     sound.hush();
     sound.stopEastFx();

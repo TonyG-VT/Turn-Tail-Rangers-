@@ -26,6 +26,7 @@ export class MusicPlayer {
   private requested?: Track;
   private current?: {
     track: Track;
+    startedAt: number;
     source: AudioBufferSourceNode;
     gain: GainNode;
   };
@@ -36,6 +37,14 @@ export class MusicPlayer {
   ) {
     this.bus = ctx.createGain();
     this.bus.connect(ctx.destination);
+  }
+
+  // Seconds into the audible loop, excluding the encoder lead. While a new
+  // request decodes the old source still owns the playback position.
+  get playback() {
+    if (!this.current) return;
+    const { track, startedAt } = this.current;
+    return { track, position: (this.ctx.currentTime - startedAt) % loopSeconds[track] };
   }
 
   // Voice, settings and opening dissolve affect both sides of a crossfade.
@@ -88,6 +97,6 @@ export class MusicPlayer {
       out.linearRampToValueAtTime(0, now + fade);
       previous.source.stop(now + fade);
     }
-    this.current = { track, source, gain };
+    this.current = { track, startedAt: now, source, gain };
   }
 }

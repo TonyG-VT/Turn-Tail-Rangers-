@@ -1,10 +1,12 @@
-import type { Track } from "./music";
+import { eastEffects, type Track } from "./music";
 import { MusicPlayer } from "./musicPlayer";
 import { openingCues } from "./openingCues";
 import { ease, narration } from "./opening";
 import lines from "./lines.json";
 const openingVoice = 10 ** (-2.8 / 20);
 export type Line = keyof typeof lines;
+export { eastEffects };
+export type EastEffect = keyof typeof eastEffects;
 export const url = (name: string) =>
   (window as any).RANGER?.[name] || "./" + name;
 const pictureCache = new Map<string, string>();
@@ -25,7 +27,7 @@ export const preferences = {
   music: true,
   voice: true,
   effects: true,
-  motion: !matchMedia("(prefers-reduced-motion)").matches,
+  motion: !globalThis.matchMedia?.("(prefers-reduced-motion)").matches,
 };
 try {
   // The full adventure has its own preferences.
@@ -59,6 +61,12 @@ class Sound {
   ctx?: AudioContext;
   audio?: HTMLAudioElement;
   private music?: MusicPlayer;
+  private musicLevel = 0;
+  private deviceVoice = false;
+  private eastBus?: GainNode;
+  private eastBuffers = new Map<EastEffect, Promise<AudioBuffer>>();
+  private eastSources = new Set<AudioBufferSourceNode>();
+  private wheels?: AudioBufferSourceNode;
   speaking = false;
   private reading?: HTMLButtonElement;
   private sequence = 0;
@@ -209,20 +217,111 @@ class Sound {
       ),
     );
   }
+  private eastBuffer(ctx: AudioContext, name: EastEffect) {
+    let buffer = this.eastBuffers.get(name);
+    if (!buffer) {
+      buffer = fetch(url(eastEffects[name]))
+        .then((response) => response.arrayBuffer())
+        .then((data) => ctx.decodeAudioData(data));
+      this.eastBuffers.set(name, buffer);
+      buffer.catch(() => this.eastBuffers.delete(name));
+    }
+    return buffer;
+  }
+  // Warm the short clips on entry to Eastbank, never during chapter one.
+  prepareEastFx() {
+    if (!preferences.effects || !this.ctx) return;
+    for (const name of Object.keys(eastEffects) as EastEffect[])
+      this.eastBuffer(this.ctx, name);
+  }
+  private eastMix(ctx: AudioContext) {
+    if (!this.eastBus) {
+      const bus = ctx.createGain();
+      bus.gain.value = this.speaking ? 0.27 : 0.45;
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 3;
+      limiter.ratio.value = 16;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.2;
+      bus.connect(limiter);
+      limiter.connect(ctx.destination);
+      this.eastBus = bus;
+    }
+    return this.eastBus;
+  }
+  private duckEastFx() {
+    if (!this.eastBus || !this.ctx) return;
+    this.eastBus.gain.setTargetAtTime(
+      this.speaking ? 0.27 : 0.45,
+      this.ctx.currentTime,
+      this.speaking ? 0.08 : 0.5,
+    );
+  }
+  eastFx(name: EastEffect) {
+    const ctx = this.ctx;
+    if (!ctx || !preferences.effects || document.hidden) return;
+    if (name === "wheels" && this.wheels) return;
+    if (name === "stop") this.stopWheels();
+    const source = ctx.createBufferSource();
+    if (name === "wheels") {
+      this.wheels = source;
+      source.loop = true;
+    }
+    this.eastSources.add(source);
+    const release = () => {
+      this.eastSources.delete(source);
+      if (this.wheels === source) this.wheels = undefined;
+    };
+    source.onended = release;
+    this.eastBuffer(ctx, name).then((buffer) => {
+      // A pause or arrival can cancel a sound before decoding finishes.
+      if (!this.eastSources.has(source)) return;
+      source.buffer = buffer;
+      source.connect(this.eastMix(ctx));
+      source.start();
+    }, release);
+  }
+  stopWheels() {
+    if (!this.wheels) return;
+    this.eastSources.delete(this.wheels);
+    if (this.wheels.buffer) this.wheels.stop();
+    this.wheels = undefined;
+  }
+  stopEastFx() {
+    this.stopWheels();
+    for (const source of this.eastSources)
+      if (source.buffer) source.stop();
+    this.eastSources.clear();
+  }
+  get playback() {
+    return this.music?.playback;
+  }
+  private mixMusic() {
+    const duck = this.speaking || this.deviceVoice;
+    this.music?.level(this.musicLevel * (duck ? 0.4 : 1));
+  }
   step(track: Track, level = 1, deviceVoice = false) {
     if (!this.activated || !preferences.music || !this.ctx || document.hidden)
       return;
-    const music = (this.music ??= new MusicPlayer(this.ctx, url));
-    music.level(level * (this.speaking || deviceVoice ? 0.4 : 1));
-    music.play(track);
+    this.music ??= new MusicPlayer(this.ctx, url);
+    this.musicLevel = level;
+    this.deviceVoice = deviceVoice;
+    this.mixMusic();
+    this.music.play(track);
   }
   quietMusic() {
+    this.musicLevel = 0;
     this.music?.level(0);
   }
   hush() {
     this.sequence++;
+    const eastLine = this.speaking && this.audio?.dataset.cue?.startsWith("east");
     this.audio?.pause();
     this.speaking = false;
+    // Eastbank can wait on a still card without stepping the music again.
+    if (eastLine) this.mixMusic();
+    this.duckEastFx();
     if (this.reading) {
       this.reading.removeAttribute("data-reading");
       this.reading.title = this.reading.ariaLabel = "Read aloud";
@@ -244,6 +343,7 @@ class Sound {
     a.currentTime = 8.24;
     a.volume = 0;
     this.speaking = true;
+    this.duckEastFx();
     const playExcerpt = () => {
       if (this.sequence !== sequence) return;
       const elapsed = a.currentTime - 8.24;
@@ -263,16 +363,17 @@ class Sound {
   /** The first encounter with a cue, or an explicit speaker or R request. */
   readAloud(
     id: Line | import("./longway").CuePath,
-    control: HTMLButtonElement,
+    control?: HTMLButtonElement,
   ) {
     const stop =
       this.speaking &&
-      (this.reading === control || this.audio?.dataset.cue === id);
+      ((control && this.reading === control) || this.audio?.dataset.cue === id);
     this.hush();
     if (stop) return;
     this.unlock();
     this.reading = control;
     const showReading = () => {
+      if (!control) return;
       control.dataset.reading = "true";
       control.title = control.ariaLabel = "Stop reading";
     };
@@ -287,6 +388,8 @@ class Sound {
     a.src = url((id.startsWith("longway/") ? id : "snd/" + id) + ".mp3");
     a.volume = id === "ranger" ? openingVoice : 1;
     this.speaking = true;
+    if (id.startsWith("east")) this.mixMusic();
+    this.duckEastFx();
     a.play().catch(done);
     // The prompt has 340 ms of lead-in and 430 ms after the last syllable.
     // Keep the queued cue cancellable, but light the button only for speech.
@@ -294,7 +397,7 @@ class Sound {
       const checkPrompt = () => {
         if (sequence !== this.sequence) return;
         if (a.currentTime >= 1.24) return done();
-        if (a.currentTime >= 0.34 && !control.hasAttribute("data-reading"))
+        if (a.currentTime >= 0.34 && !control?.hasAttribute("data-reading"))
           showReading();
         requestAnimationFrame(checkPrompt);
       };
@@ -303,6 +406,7 @@ class Sound {
   }
   change(k: keyof typeof preferences) {
     preferences[k] = !preferences[k];
+    if (k === "effects" && !preferences.effects) this.stopEastFx();
     if (k === "music" && !preferences.music) {
       this.quietMusic();
       this.pickerBed?.pause();
@@ -316,9 +420,10 @@ class Sound {
   }
 }
 export const sound = new Sound();
-document.addEventListener("visibilitychange", () => {
+globalThis.document?.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     sound.hush();
+    sound.stopEastFx();
     sound.pickerBed?.pause();
     sound.ctx?.suspend();
   } else if (sound.activated) sound.ctx?.resume().catch(() => {});

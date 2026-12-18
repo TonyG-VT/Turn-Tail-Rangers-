@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  eastMusic,
+  loopSeconds,
   millbrookMusic,
   nextBossTrack,
   rangeMusic,
@@ -83,6 +85,7 @@ it.each([
 
 it("starts the next loop before fading out the previous one and ignores a stale decode", async () => {
   const { music, context } = player();
+  expect(music.playback).toBeUndefined();
   music.play("field");
   await vi.waitFor(() =>
     expect(context.createBufferSource).toHaveBeenCalledOnce(),
@@ -92,6 +95,7 @@ it("starts the next loop before fading out the previous one and ignores a stale 
   context.currentTime = 9;
   music.play("rail-2");
   music.play("battle-2");
+  expect(music.playback).toEqual({ track: "field", position: 4 });
   expect(first.stop).not.toHaveBeenCalled();
   await vi.waitFor(() =>
     expect(first.stop).toHaveBeenCalledExactlyOnceWith(10),
@@ -100,6 +104,7 @@ it("starts the next loop before fading out the previous one and ignores a stale 
   const second = context.createBufferSource.mock.results[1].value;
   expect(second.loopEnd - second.loopStart).toBeCloseTo(64.89);
   expect(second.start).toHaveBeenCalledExactlyOnceWith(9, 0.12);
+  expect(music.playback).toEqual({ track: "battle-2", position: 0 });
   expect(
     context.createGain.mock.results[1].value.gain.linearRampToValueAtTime,
   ).toHaveBeenLastCalledWith(0, 10);
@@ -183,6 +188,77 @@ it("keeps Eastbank above ground on the train theme and the mine below it", () =>
   for (const map of ["east", "station", "hall"])
     expect(trailMusic({ map, view: "world" })).toBe("rail-2");
   expect(trailMusic({ map: "mine", view: "world" })).toBe("depths-2");
+});
+
+it("scores Eastbank on foot, on board and at scene cuts", () => {
+  const walk = { phase: "walk", map: "east" } as const;
+  for (const map of ["east", "station", "hall"])
+    expect(eastMusic({ ...walk, map })).toBe("rail-2");
+  for (const map of ["vault", "river", "mine", "yard", "repair", "forge"]) {
+    expect(eastMusic({ ...walk, map })).toBe("depths-2");
+    expect(eastMusic({ phase: "ride", map }, { audio: map })).toBe("rail-2");
+  }
+  expect(eastMusic({ phase: "post", map: "forest" })).toBe("field");
+  const cut = { phase: "cue", map: "repair" } as const;
+  expect(eastMusic({ ...cut, ride: { arrival: false } }, { audio: "repair" })).toBe("rail-2");
+  expect(eastMusic({ ...cut, ride: { arrival: true } }, { audio: "repair" })).toBe("depths-2");
+  for (const [audio, track] of [
+    ["station", "rail-2"], ["ride", "rail-2"], ["forest", "field"],
+    ["clatter", "battle-2"], ["wild", "battle-2"], ["foreman", "boss"],
+    ["boss-2", "boss-2"], ["help", "depths-2"],
+  ])
+    expect(eastMusic({ ...cut, cue: { audio } })).toBe(track);
+});
+
+it.each([
+  ["hall", undefined, "rail-2"],
+  ["mine", undefined, "depths-2"],
+  ["east", "wild", "battle-2"],
+  ["yard", "clatter", "battle-2"],
+  ["forge", "foreman", "boss"],
+  ["forge", "foreman", "boss-2"],
+] as const)(
+  "keeps the %s load with %s on one %s source across help, answer and return",
+  async (map, encounter, track) => {
+    const { music, context } = player();
+    const state: Parameters<typeof eastMusic>[0] = {
+      phase: encounter ? "fight" : "walk",
+      map,
+      fight: encounter && { encounter },
+      bossTrack: track === "boss" ? "boss" : "boss-2",
+    };
+    music.play(eastMusic(state));
+    await vi.waitFor(() => expect(music.playback?.track).toBe(track));
+    const start = context.currentTime;
+    for (const phase of ["load", "load", "cue", state.phase] as const) {
+      context.currentTime += 2;
+      music.level(phase === "cue" ? 0.4 : 1);
+      music.play(eastMusic({ ...state, phase }, { audio: map }));
+      expect(music.playback).toEqual({ track, position: context.currentTime - start });
+    }
+    context.currentTime = start + loopSeconds[track] + 1.5;
+    expect(music.playback?.position).toBeCloseTo(1.5);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`music/${track}.mp3`);
+    expect(context.createBufferSource).toHaveBeenCalledOnce();
+    const source = context.createBufferSource.mock.results[0].value;
+    expect(source.start).toHaveBeenCalledExactlyOnceWith(start, 0.12);
+    expect(source.stop).not.toHaveBeenCalled();
+  },
+);
+
+it("alternates only on a new Foreman attempt, including an immediate retry", async () => {
+  const { music, context } = player();
+  const fight = { phase: "fight", map: "forge", fight: { encounter: "foreman" } } as const;
+  expect(eastMusic({ ...fight, phase: "load" }, { audio: "boss-2" })).toBe("boss-2");
+  let bossTrack = nextBossTrack();
+  for (const track of ["boss", "boss-2", "boss"]) {
+    const attempt = { ...fight, bossTrack };
+    music.play(eastMusic(attempt));
+    await vi.waitFor(() => expect(music.playback?.track).toBe(track));
+    music.play(eastMusic(structuredClone(attempt)));
+    bossTrack = nextBossTrack(bossTrack);
+  }
+  expect(context.createBufferSource).toHaveBeenCalledTimes(3);
 });
 
 it("alternates on new boss attempts, never on a question or a break", () => {

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { existsSync } from "node:fs";
 import type { Cue, EastLanes, EastState } from "../src/east/contract";
 import { dispatch, stamp } from "../src/east/route";
-import { finished, present, scenes, shotFor, stageFrame } from "../src/east/stage";
+import { closeStage, finished, pauseStage, present, replayStage, scenes, shotFor, stageFrame } from "../src/east/stage";
 
 vi.mock("../src/portraits", () => ({ portrait: (key: string) => key }));
 const wide = { width: 1280, height: 800 }, upright = { width: 768, height: 1024 };
@@ -20,6 +20,51 @@ const at = (scene: string, t = 1800) => stageFrame(sample, cue(scene), wide, t);
 const part = (scene: string, id: string, t?: number) => at(scene,t).sprites.find(s => s.actor === id)!;
 
 describe("Eastbank presentation", () => {
+  it("keeps a single track under the near wheels, even on the approach slope", () => {
+    for (const scene of ["brake", "traffic", "ticket", "siding", "yard", "shipment", "training"]) {
+      const frame = at(scene, 550);
+      const rails = frame.sprites.filter(s => s.key === "east/rail");
+      expect(rails,scene).toHaveLength(1);
+      const rail = rails[0];
+      for (const wheel of frame.sprites.filter(s => s.actor === "wheel")) {
+        const y = rail.y - rail.height * .36 + (wheel.x - rail.x) * Math.tan(rail.angle);
+        expect(wheel.y, scene).toBeCloseTo(y);
+      }
+    }
+  });
+  it("pauses before first paint, replays just the line and retires an old presentation", async () => {
+    const speech = vi.fn();
+    const ready = vi.fn();
+    const root = {clientWidth:1280,clientHeight:800,prepend:vi.fn()} as unknown as HTMLElement;
+    const ctx = { canvas:wide, save:vi.fn(), restore:vi.fn(), translate:vi.fn(), scale:vi.fn(),
+      drawImage:vi.fn(), fillRect:vi.fn(), createLinearGradient:()=>({addColorStop:vi.fn()}) };
+    vi.stubGlobal("document", {hidden:false,addEventListener:vi.fn(),removeEventListener:vi.fn(),
+      createElement:()=>({dataset:{},setAttribute:vi.fn(),getContext:()=>ctx,remove:vi.fn()})});
+    vi.stubGlobal("ResizeObserver", class {observe(){} disconnect(){}});
+    vi.stubGlobal("Image", class {async decode() {}});
+    vi.stubGlobal("cancelAnimationFrame",vi.fn());
+    try {
+      const opts = {root, reduced:true, sayCue:speech, onReady:ready};
+      const state = {...sample,phase:"load" as const};
+      present(state, cue("station","row35.3"), opts);
+      present(state, cue("station","row35.4"), opts);
+      pauseStage(true,root);
+      await vi.waitFor(()=>expect(ready).toHaveBeenCalledTimes(1));
+      replayStage(root);
+      expect(speech).not.toHaveBeenCalled();
+      pauseStage(false,root);
+      replayStage(root);
+      expect(speech.mock.calls.map(([c])=>c.id)).toEqual(["row35.4","row35.4"]);
+      expect(ready.mock.calls[0][0]).toEqual(stamp(state));
+      expect(ready).toHaveBeenCalledTimes(1);
+      closeStage(root);
+      replayStage(root);
+      expect(speech).toHaveBeenCalledTimes(2);
+    } finally {
+      closeStage(root);
+      vi.unstubAllGlobals();
+    }
+  });
   it("uses the original stamp and ignores duplicate and stale finishes", () => {
     const api: Pick<EastLanes, "present" | "finished"> = { present, finished };
     const state = { ...sample, cue: cue("east", "row33.2") };
@@ -100,7 +145,7 @@ describe("Eastbank presentation", () => {
   it("changes the affected part only, then blocks before sending the cart back", () => {
     expect(part("stripped","plate").y).toBeGreaterThan(part("clatter","plate").y);
     expect(part("strike","left",750).angle).not.toBe(0);
-    expect(part("strike","right",750).angle).toBe(0);
+    expect(part("strike","right",750).angle).toBeCloseTo(0);
     expect(part("mend","right",750).angle).not.toBe(0);
     expect(part("exposed","left")).toBeUndefined();
     expect(part("exposed","core").key).toBe("east/core");

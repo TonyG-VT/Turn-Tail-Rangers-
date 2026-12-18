@@ -1,7 +1,7 @@
 import type { Cue, EastCommand, EastLanes, EastState, Stamp } from "./contract";
 import { stamp } from "./route";
 import { animal, creekDefs } from "../reedsArt";
-import { drawMap } from "../longwayMap";
+import { drawMap, mapMarks, mapPoint } from "../longwayMap";
 import { portrait } from "../portraits";
 import "./stage.css";
 
@@ -19,6 +19,11 @@ export const scenes = [
   ["powered", 3, "station"],
   ["siding", 3, "mine", "row62.1", "row62.2", "row62.3", "row62.5"],
   ["retreat", 3, "mine", "row62.4"],
+  ["missing", 3, "hall", "row63.1"],
+  ["found", 3, "station", "row63.2"],
+  ["misrouted", 3, "hall", "row64.1", "row64.2"],
+  ["deliveries", 3, "station", "row64.3"],
+  ["growth", 3, "hall", "row68.1", "row68.2", "row68.3"],
   ["training", 4, "ride", "row36.1", "row36.2", "row36.3"],
   ["cavern", 5, "mine", "row37.1"],
   ["theft", 6, "mine", "row37.3", "row37.4"],
@@ -37,12 +42,14 @@ export const scenes = [
   ["clatter", 15, "yard", "row42.1", "row69.2", "row69.3"],
   ["bounce", 15, "yard", "row69.1"],
   ["stripped", 15, "yard"],
+  ["launch", 15, "yard"],
   ["rush", 15, "yard", "row70.1"],
   ["lining", 15, "yard", "row42.3", "row42.4", "row42.5", "row66.1"],
   ["express", 16, "yard", "row43.1", "row61.2"],
   ["fork", 17, "ride"],
   ["vault-door", 17, "river", "row61.3", "row61.4"],
-  ["vault", 17, "vault", "row61.5", "row61.6"],
+  ["vault", 17, "vault", "row61.5"],
+  ["treasure", 17, "vault", "row61.6"],
   ["return", 17, "river"],
   ["landing", 18, "river", "row45.1", "row45.2"],
   ["handle", 19, "river", "row45.4"],
@@ -66,11 +73,6 @@ export const scenes = [
   ["map", 24, "forest", "row49.5"],
   ["whistle", 25, "forest", "row49.6"],
   ["follow", 26, "forest"],
-  ["missing", 3, "hall", "row63.1"],
-  ["found", 3, "station", "row63.2"],
-  ["misrouted", 3, "hall", "row64.1", "row64.2"],
-  ["deliveries", 3, "station", "row64.3"],
-  ["growth", 3, "hall", "row68.1", "row68.2", "row68.3"],
 ] as const;
 
 type Shot = (typeof scenes)[number][0];
@@ -86,7 +88,7 @@ const stops: Shot[] = [
 ];
 
 export function shotFor(state: EastState, cue: Cue): Shot {
-  const line = lines.get(cue.id);
+  const line = lines.get(cue.id) ?? lines.get(cue.id.replace(/b$/, ""));
   if (line) return line;
   const explicit = shots.get(cue.scene as Shot);
   if (explicit) return explicit[0];
@@ -98,7 +100,7 @@ export function shotFor(state: EastState, cue: Cue): Shot {
     if (state.fight.signal === "reverse") return "incoming";
     if (state.fight.exposed.includes("core")) return "exposed";
   }
-  if (state.map === "vault") return "vault";
+  if (state.map === "vault") return state.gear.trim ? "treasure" : "vault";
   return stops[state.stop] ?? "follow";
 }
 
@@ -179,13 +181,16 @@ export function stageFrame(
     });
   }
   function track(x: number, y: number, w: number, angle = 0, id = "rail") {
-    add("rail", x, y + w * .108, w, w * .27, id, angle);
+    // Project the overhead ties onto the floor. y is the near running
+    // surface, 64% of the way down the source painting, at wheel contact.
+    const height = (w / Math.ceil(w / 520)) * (172 / 662) * .38;
+    add("rail", x, y + height * .36, w, height, id, angle);
   }
-  function cart(x: number, y: number, w: number, distance = 0, kind: "empty" | "ride" | "full" | "spare" | "fitted" = "empty") {
+  function cart(x: number, y: number, w: number, distance = 0, kind: "empty" | "ride" | "full" | "spare" | "fitted" = "empty", slope = 0) {
     const r = w * .105;
     const rim = y - w * .535;
     const loaded = kind === "ride" || kind === "fitted";
-    if (loaded && (state.gear.lining || state.gear.padding || is("lining", "express")))
+    if (loaded && !is("lining") && (state.gear.lining || state.gear.padding || is("express")))
       add("lining", x, rim + .23 * w, w * .8, .48 * w);
     if (kind === "ride") {
       const riders = ["ranger", ...companions];
@@ -200,26 +205,24 @@ export function stageFrame(
     if (kind === "full")
       for (let i = 0; i < 10; i++) add("crystal", x + (i % 5 - 2) * w * .15,
         rim + (.025 - Math.floor(i / 5) * .145) * w, .15 * w, .15 * w);
-    add("tub", x, y - w * .15, w, .39 * w, "cart", 0, false, true);
+    add("tub", x, y - w * .15, w, .39 * w, "cart", slope, false, true);
     if (loaded && state.gear.trim) add("trim", x, y - .22 * w, w * .66, w * .22);
     for (const side of [-1, 1]) if (side < 0 || kind !== "spare")
-      add("wheel", x + side * w * .295, y, r * 2, r * 2, "wheel", distance / r);
+      add("wheel", x + side * w * .295, y + side * w * .295 * slope, r * 2, r * 2, "wheel", distance / r);
   }
   function lever(id: string, x: number, y: number, pull: number, key = "brake") {
     const base = point(id, x, y);
-    const a = .46 - pull * 1.04;
+    const a = .32 - pull * .86;
     // Both the hand and the red knob rotate around the fixed brass foot.
     const length = key === "brake" ? 96 : 81;
     const hx = base.x + Math.sin(a) * length, hy = base.y - Math.cos(a) * length;
     add(key, base.x, base.y, 116, 116, id, a, false, false, true);
-    if (pull > 0 || is("brake", "handle", "controls", "stuck"))
+    if (pull > 0 || is("brake", "handle", "controls", "stuck", "lift", "shutoff"))
       add("glove", hx, hy + 23, 52, 52, "hand", .4);
     point(id + "-knob", hx, hy);
   }
   const cartLine = (y: number, width: number, speed: number) => {
-    track(500, y, 460);
-    track(42, y, 460);
-    track(958, y, 460);
+    track(500, y, 1030);
     const d = t * speed;
     for (let i = -1; i < 5; i++) cart(i * 276 + d % 276, y, width, d);
   };
@@ -227,13 +230,14 @@ export function stageFrame(
   if (is("arrival", "brake", "stopped")) {
     const end = shot === "stopped", pull = end ? ease(0, 650) : 0;
     const x = end ? 625 + 53 * ease(0, 760) : shot === "brake" ? 625 : 160 + 465 * ease(260, 1540);
-    track(246, 363, 415);
-    track(654, 363, 415);
-    cart(x, 363, 192, x - 160);
-    actor("otto", 168, 317, 156);
-    party(382, 452);
-    add("trim", 491, 434, 125, 38, "linkage", -.64 + .3 * pull);
-    lever("brake", 456, 446, pull);
+    const slope = .22;
+    const railY = (x: number) => 256 + slope * x;
+    track(445, railY(445), 835, Math.atan(slope));
+    cart(x, railY(x), 192, Math.hypot(x - 160, (x - 160) * slope), "empty", slope);
+    actor("otto", 167, 207, 134);
+    party(382, 442);
+    add("trim", 511, 396, 163, 46, "linkage", -.64 + .3 * pull);
+    lever("brake", 454, 429, pull);
     if (shot === "arrival") add("ending/train", 485 + 1240 * ease(0, 940), 485, 1110, 490);
   } else if (is("traffic", "tess")) {
     cartLine(308, 163, .31);
@@ -258,19 +262,21 @@ export function stageFrame(
   } else if (is("siding", "retreat")) {
     const away = shot === "retreat" ? travel : 0;
     const tug = (1 - away) * (.65 + pulse * .35);
-    track(493 + 21 * tug, 400 - tug * 23, 317, -.18 * tug);
+    track(534 + 21 * tug, 413 - tug * 20, 285, -.18 * tug);
     actor("crawler", 758 + away * 393, 395 - 131 * away, 176 - 85 * away, !away);
     party();
   } else if (place === "ride") {
     frame.pan = travel;
     const d = reduced ? 0 : t * .36;
     const x = 388 + 176 * travel;
-    for (let i = -1; i < 4; i++) track(i * 388 - d % 388, 434, 392);
-    if (is("training", "crystal-run", "fork")) {
-      add("fork", 784, 403, 363, 181);
+    const split = is("training", "crystal-run", "fork");
+    const end = split ? 688 : 1050;
+    track((end - 80) / 2, 434, end + 80, 0, "moving-track");
+    if (split) {
+      add("fork", 870, 457, 364, 68);
       if (shot !== "training") add("lantern", 750, 322, 71, 105, "lantern", 0, false, false, true);
       if (shot === "fork") add("key", 910, 306 + pulse * 4, 72, 97, "key", .54, false, false, true);
-      for (let i = 0; i < 3; i++) add("crystal", 794 + i * 69, 456 - 8 * i, 53);
+      for (let i = 0; i < 3; i++) add("crystal", 798 + i * 69, 405 - 8 * i, 53);
     }
     if (shot === "junction") {
       add("gate", 811, 441 - 278 * travel, 292, 170);
@@ -301,44 +307,51 @@ export function stageFrame(
     const pull = shot === "aligned" ? travel : 0;
     actor("mara", 772, 312, 155, true);
     track(615, 413, 220);
-    track(835, 413 - 37 * (1 - pull), 223, -.34 * (1 - pull), "swing");
+    track(835, 413, 220, -.34 * (1 - pull), "swing");
     const target = point("switch", 684 - 92 * pull, 400);
     add("switch", target.x, target.y, 126, 120, "switch", -.3 * pull);
     party(331);
     if (shot === "magnet") add("wheel", 792, 462, 111);
     add("glove", 438, 366, 124, 124, "hand", .57);
     add("magnet", 500 - 44 * pull, 311, 90, 90, "magnet", 1.52, false, false, true);
-  } else if (is("yard", "clatter", "bounce", "stripped", "rush", "lining")) {
+  } else if (is("yard", "clatter", "bounce", "stripped", "launch", "rush", "lining")) {
     const strip = shot === "stripped" ? travel : 0;
     const hit = shot === "rush" ? 208 * Math.sin(Math.PI * travel) : 0;
-    const foe = shot === "yard" ? 463 + 340 * travel : 784 - hit;
+    const send = shot === "launch" ? ease(190, 700) : 0;
+    const foe = shot === "yard" ? 463 + 340 * travel : 784 - hit + send * 68;
     track(684, 444, 513);
     if (shot !== "lining") {
       actor("clatter", foe, 410, 244, shot !== "yard");
-      if (!is("rush", "yard") && (state.fight?.parts.plate ?? 2) > 0 || shot === "stripped") {
+      if ((!is("rush", "yard", "launch") && (state.fight?.parts.plate ?? 2) > 0) || shot === "stripped") {
         const target = point("plate", foe - 43 - 173 * strip, 360 + 109 * strip);
         add("plate", target.x, target.y, 112, 101, "plate", -1.5 * strip, false, false, !strip);
       }
     }
-    if (shot === "yard") cart(685 + travel * 424, 441, 192, travel * 424);
+    if (shot === "yard") cart(685 + travel * 424, 444, 192, travel * 424);
     else if (shot === "lining") {
+      add("lining", 732, 232 + 127 * travel, 211, 147, "prize", 0, false, false, true);
       cart(732, 444, 268, 0, "fitted");
-      add("lining", 737, 232 + 97 * travel, 211, 147, "prize", 0, false, false, true);
     } else {
       const bounce = shot === "bounce" ? Math.sin(Math.PI * travel) : 0;
-      if (!strip && shot !== "rush") cart(493 + bounce * 125, 444 - bounce * 50, 166, bounce * 125, "fitted");
+      if (shot === "launch") cart(493 + 219 * send, 444, 166, 219 * send, "full");
+      else if (shot !== "rush") cart(493 + bounce * 125, 444, 166, bounce * 125, "fitted");
       if (shot === "rush") add("shield", 465, 437, 119, 119, "block", 0, false, false, true);
-      actor("claw", 422 + 206 * strip + 91 * Math.sin(Math.PI * strip), 376 + 16 * strip, 110);
+      actor("claw", 421 + 206 * strip + 91 * Math.sin(Math.PI * strip) + 216 * send, 344 + 16 * strip, 110);
     }
     party(316, 426, 0, ["claw"]);
-  } else if (is("vault-door", "vault", "return")) {
-    if (shot === "vault") {
-      actor("chest", 754, 420, 158);
-      add("trim", 661, 242 - 27 * travel, 203, 78, "trim", 0, false, false, true);
+  } else if (is("vault-door", "vault", "treasure", "return")) {
+    if (is("vault", "treasure")) {
+      const open = shot === "treasure" && t > 380;
+      actor("chest", 754, 420, open ? 193 : 158, false, open ? "treasure" : "chest");
+      if (shot === "vault" && !state.gear.trim)
+        add("trim", 661, 242 - 27 * travel, 203, 78, "trim", 0, false, false, true);
     } else {
       const back = shot === "return";
-      track(665, 435, 528);
-      add("fork", 773, 416, 279, 148);
+      if (back) track(719, 434, 480);
+      else {
+        track(570, 434, 194);
+        add("fork", 807, 450, 280, 52);
+      }
       if (!back && cue.id !== "row61.4") add("key", 732, 293, 114, 129, "key", .6, false, false, true);
       if (back) cart(791, 434, 211, 0, "fitted");
     }
@@ -398,8 +411,8 @@ export function stageFrame(
         add("fist", arm.x, arm.y, 132, 196, "left", -.87 * hit, false, false, shot === "strike");
       }
       if (rightUp) {
-        const arm = point("right", x + 112 - mend * 55, 343 - 33 * mend);
-        add("wrench", arm.x, arm.y, 178, 194, "right", .54 * mend, false, false, shot === "mend");
+        const arm = point("right", x + 112 - mend * 37, 343 + 15 * mend);
+        add("wrench", arm.x, arm.y, 160, 176, "right", -.35 * mend, false, false, shot === "mend");
       }
       const target = point("core", x + 15, 272);
       const covered = !core || (parts?.plate ?? 0) > 0;
@@ -420,7 +433,7 @@ export function stageFrame(
     party();
   } else if (shot === "pass") {
     actor("tess", 736, 415, 185, true);
-    add("pass", 619 - 160 * travel, 331, 155, 111, "pass", -.12, false, false, true);
+    add("pass", 611 - 99 * travel, 359, 147, 100, "pass", -.12, false, false, true);
     party(366);
   } else if (shot === "map") {
     add("map", 500, 492, 558, 419);
@@ -461,7 +474,25 @@ export function prepareStage(): Promise<void> {
   return loading;
 }
 
-function paint(c: CanvasRenderingContext2D, frame: Frame) {
+// A owns drawEastMap at the join. Preview the same first bend on B10's page.
+function previewMap(c: CanvasRenderingContext2D, elapsed: number, motion: boolean,
+  picture: (key: string) => HTMLImageElement) {
+  const mark = 1 + (motion ? smooth(elapsed / 1600) : 1);
+  const last = mapMarks.length - 1;
+  drawMap(c, mark / last, mark * 440, "road", picture);
+  c.fillStyle = "#ffe691";
+  for (let step = 0; step < 5 && 1.17 + step / 5 < mark; step++) {
+    const p = mapPoint((1 + step / 5) / last);
+    const x = p.x + (step % 2 ? 5 : -5);
+    for (const [dx,dy,r] of [[0,2,4],[-4,-3,1.6],[0,-5,1.6],[4,-3,1.6]]) {
+      c.beginPath();
+      c.arc(x + dx, p.y + dy, r, 0, 2 * Math.PI);
+      c.fill();
+    }
+  }
+}
+
+function paint(c: CanvasRenderingContext2D, frame: Frame, motion: boolean, map = previewMap) {
   const { width, height } = c.canvas;
   const { scale, top, pan, time } = frame;
   const back = art.get(frame.place)!;
@@ -483,13 +514,31 @@ function paint(c: CanvasRenderingContext2D, frame: Frame) {
     if (s.key === "map") {
       c.translate(-s.width / 2, -s.height);
       c.scale(s.width / 800, s.height / 600);
-      drawMap(c, 1, time, "trace", k => art.get(k)!);
+      map(c, time, motion, k => art.get(k)!);
       c.restore();
       continue;
     }
     const picture = art.get(s.key)!;
+    if (s.key === "east/rail") {
+      const span = s.width / Math.ceil(s.width / 520);
+      const pivot = s.actor === "swing" ? -span / 2 : 0;
+      c.translate(pivot, -s.height * .36);
+      c.rotate(s.angle);
+      c.translate(-s.width / 2 - pivot, -s.height * .64);
+      c.beginPath();
+      c.rect(0, 0, s.width, s.height);
+      c.clip();
+      // Adjacent sections butt end to end, with the ties moving under the
+      // cart at the same rate as the wheel circumference.
+      const offset = s.actor === "moving-track" ? (time * .36) % span : 0;
+      for (let x = -offset; x < s.width; x += span)
+        c.drawImage(picture, x, 0, span, s.height);
+      c.restore();
+      continue;
+    }
     const ratio = Math.min(s.width / picture.width, s.height / picture.height);
-    const sw = picture.width * ratio, sh = picture.height * ratio;
+    const sw = s.key === "east/fork" ? s.width : picture.width * ratio;
+    const sh = picture.height * ratio;
     if (s.shadow) {
       c.fillStyle = "#2a122b60";
       c.beginPath();
@@ -498,11 +547,10 @@ function paint(c: CanvasRenderingContext2D, frame: Frame) {
     }
     // Wheels turn about their axle, the rail and the arms about one end.
     const pivot = s.actor === "wheel" || s.actor === "roller" || s.actor === "spare-wheel";
-    const ox = s.actor === "swing" ? -sw / 2 : 0;
     const oy = pivot ? -sh / 2 : ["left", "right"].includes(s.actor) ? -sh * .76 : 0;
-    c.translate(ox, oy);
+    c.translate(0, oy);
     c.rotate(s.angle);
-    c.translate(-ox, -oy);
+    c.translate(0, -oy);
     if (s.flip) c.scale(-1, 1);
     if (s.glow) {
       c.shadowColor = "#fff69b";
@@ -518,6 +566,7 @@ export type StageOptions = {
   root?: HTMLElement;
   skin?: number;
   reduced?: boolean;
+  drawEastMap?: typeof previewMap;
   sayCue?: EastLanes["sayCue"];
   onReady?: (token: Stamp, frame: Frame) => void;
 };
@@ -537,7 +586,8 @@ export function present(source: EastState, input: Cue, options: StageOptions = {
   canvas.className = "east-stage";
   canvas.setAttribute("aria-hidden", "true");
   const ctx = canvas.getContext("2d")!;
-  let since = 0, spent = 0, request = 0, ready = false, paused = false, disposed = false;
+  let since = 0, spent = 0, request = 0, ready = false, paused = document.hidden, disposed = false;
+  let spoken = false;
   function draw() {
     const width = root.clientWidth || innerWidth, height = root.clientHeight || innerHeight;
     if (canvas.width !== width || canvas.height !== height) {
@@ -546,7 +596,7 @@ export function present(source: EastState, input: Cue, options: StageOptions = {
     }
     const elapsed = spent + (paused ? 0 : performance.now() - since);
     const frame = stageFrame(state, cue, {width, height}, elapsed, reduced, options.skin);
-    paint(ctx, frame);
+    paint(ctx, frame, !reduced, options.drawEastMap);
     return frame;
   }
   function loop() {
@@ -556,6 +606,7 @@ export function present(source: EastState, input: Cue, options: StageOptions = {
   }
   const resize = new ResizeObserver(() => { if (ready && !disposed) draw(); });
   const speak = () => {
+    spoken = true;
     if (/^row\d+\.\d+[a-z]?$/.test(cue.id)) options.sayCue?.(structuredClone(cue));
   };
   function pause(value: boolean) {
@@ -567,6 +618,7 @@ export function present(source: EastState, input: Cue, options: StageOptions = {
       cancelAnimationFrame(request);
     } else {
       since = performance.now();
+      if (!spoken) speak();
       loop();
     }
   }

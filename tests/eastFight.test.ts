@@ -102,6 +102,20 @@ it("bounces off a closed plate, offers help and lets the rail lift it", () => {
   expect(kinds(play(missed, "guard"))).toEqual(["block", "counter"]);
 });
 
+it("lets the first bounce speak for itself, then says what gets past the armor", () => {
+  for (const [enemy, pair, line] of [
+    ["clatter", ["claw", "fox"], "row69.2"], ["clatter", ["turtle", "pup"], "row69.3"], ["foreman", ["claw", "fox"], "row69.5"],
+  ] as const) {
+    const first = play(start(enemy, { pair: [...pair] }), "strike");
+    expect(kinds(first)).toContain("bounce");
+    expect(first.cues).not.toContain(line);
+    const second = play(first, "strike");
+    expect(second.cues.at(-1)).toBe(line);
+    // A turn without a bounce says nothing about the armor.
+    expect(play(second, "guard").cues).not.toContain(line);
+  }
+});
+
 it("keeps the Foreman closed until an arm breaks and does not redirect overflow", () => {
   const f = start("foreman");
   expect(play(f, "strike").parts.main).toBe(36);

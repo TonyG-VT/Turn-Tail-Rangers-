@@ -167,13 +167,17 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
     const bonus = friendHit && talent !== "basic" && friendHit.target === "main" ?
       (ally === "turtle" && boss ? "Earth +2." : ally === "swimmer" && id === "clatter" ? "Water +2." : "") : "";
     const noteLines: string[] = [];
-    if (hint) {
+    const bounce = events.find(e => e.kind === "bounce");
+    const stuck = !!hint && (!look || (boss ? !arms.includes(aim) : !!bounce));
+    // While the child is stuck, only the button that gets past the armor glows.
+    const way = !stuck ? "" : boss ? "target" : hint === "row69.3" ? "hero" : ally === "claw" ? "talent" : "switch";
+    const glow = (id: string, style = "") => way === id ? (style + " gold").trim() : style;
+    if (stuck) {
       noteLines.push(boss ? "Pick an arm." : hint === "row69.2" ? "Pinch the plate." : "Lift the rail.");
     } else if (!look) {
       noteLines.push("Pick an arm.");
     } else {
       if (bonus) noteLines.push(bonus);
-      const bounced = events.some(e => e.kind === "bounce");
       const stripTotal = events.filter(e => e.kind === "strip").reduce((s, e) => s + (e.amount ?? 0), 0);
       const cartHit = events.find(e => e.kind === "cart");
       const dmgByTarget = new Map<string, number>();
@@ -190,8 +194,9 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
       if (cartHit) {
         noteLines.push("Your cart will knock " + cartHit.amount + " " + heartWord(cartHit.amount!) + " off " + targetPhrase(cartHit.target ?? "main") + ".");
       }
-      if (bounced) {
-        noteLines.push(boss ? "Your hit will bounce off his armor." : "Your hit will bounce off his plate.");
+      if (bounce) {
+        const whose = bounce.target === "friend" ? nameOf(ally) + "’s hit" : bounce.target === "cart" ? "Your cart" : "Your hit";
+        noteLines.push(whose + " will bounce off his " + (boss ? "armor." : "plate."));
       }
       for (const [tKey, amt] of dmgByTarget.entries()) {
         noteLines.push("You’ll knock " + amt + " " + heartWord(amt) + " off " + targetPhrase(tKey) + ".");
@@ -218,24 +223,25 @@ export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
         : `<span>${foeSubj} can’t hurt you this turn.</span>`;
     }
     const target = (side: string, key: string) => !boss || !arms.length ? "" :
-      button(side, "→ " + (key ? (key === "main" ? "Metal part" : targetName(key)) : "Pick arm"), "aim");
+      button(side, "→ " + (key ? (key === "main" ? "Metal part" : targetName(key)) : "Pick arm"), glow(side, "aim"));
     const heroFixed = !f.charge && !(id === "clatter" && p.plate);
     const talentFixed = talents.length < 2;
     controls.innerHTML = `
       <div class="ef-row tools">${common}
-        ${canLoad ? button("load", "Load cart", "gold") : ""}
+        ${canLoad ? button("load", "Load cart", way ? "" : "gold") : ""}
         ${wild && actions.care ? button("care", "Help it") : ""}
         ${wild ? button("run", "Run", "gold") : ""}
         ${button("guard", "Guard")}
       </div>
       <div class="ef-note" role="status">${noteLines.join("\n")}</div>
       <div class="ef-row moves">
-        <div>${button("hero", labels[hero] + (heroFixed ? "" : " ↻"), heroFixed ? "fixed" : "")}
+        <div>${button("hero", labels[hero] + (heroFixed ? "" : " ↻"), glow("hero", heroFixed ? "fixed" : ""))}
           ${target("target", aim)}</div>
-        <div>${button("talent", labels[talent] + (talentFixed ? "" : " ↻"), talentFixed ? "fixed" : "")}
+        <div>${button("talent", labels[talent] + (talentFixed ? "" : " ↻"), glow("talent", talentFixed ? "fixed" : ""))}
           ${target("friendTarget", strips() ? "plate" : friendAim)}</div>
         ${aim ? button("go", "Go!", "green") : ""}
       </div>`;
+    if (way === "switch") controls.querySelector('[data-act="switch"]')?.classList.add("gold");
     if (strips()) {
       const ft = controls.querySelector<HTMLButtonElement>('[data-act="friendTarget"]');
       if (ft) ft.disabled = true;
@@ -294,6 +300,29 @@ export async function playFight(
   function call(text: string) {
     fx.textContent = text;
   }
+  // Each hit takes its hearts off the bar as it lands, so the number that pops up, the
+  // bar and the line the child read before tapping Go always agree.
+  const bars = [...scene.querySelectorAll<HTMLElement>(".ef-meter")];
+  const most = [next.max, next.encounter === "foreman" ? 36 : next.encounter === "wild" ? 6 : 24];
+  const left = bars.map(bar => Number(bar.querySelector("strong")?.lastChild?.textContent));
+  function tally(e: FightEvent) {
+    const side = e.kind === "hit" || e.kind === "heal" ? 0 : 1;
+    const by = (e.amount ?? 0) * (e.kind === "heal" ? 1 : -1);
+    if (["cart", "strike", "friend", "counter"].includes(e.kind) && e.target !== "main") {
+      const arm = scene.querySelector<HTMLElement>(`.ef-arm-btn.${e.target} em`)?.lastChild;
+      if (arm) arm.textContent = " " + Math.max(0, Number(arm.textContent) + by);
+      return;
+    }
+    if (!["hit", "heal", "cart", "strike", "friend", "counter"].includes(e.kind) || !bars[side]) return;
+    left[side] = Math.min(most[side], Math.max(0, left[side] + by));
+    const count = bars[side].querySelector("strong")?.lastChild;
+    if (count) count.textContent = " " + left[side];
+    bars[side].querySelector<HTMLElement>(".ef-track i")!.style.width = 100 * left[side] / most[side] + "%";
+  }
+  const landed = (e: FightEvent) => {
+    onEvent?.(e, next);
+    tally(e);
+  };
   const center = (actor: HTMLElement) => {
     const box = actor.getBoundingClientRect();
     return box.x + box.width / 2;
@@ -350,11 +379,11 @@ export async function playFight(
       const box = cart.getBoundingClientRect();
       const contact = "translateX(" + (edge - box.left - box.width * .18) + "px)";
       await move(cart, [{transform: "none"}, {transform: contact}], 510, true);
-      onEvent?.(e, next);
+      landed(e);
       call(result);
       await wait(520);
     } else {
-      await jab(foe, guard ? block : friend, result, () => onEvent?.(e, next));
+      await jab(foe, guard ? block : friend, result, () => landed(e));
       await wait(guard ? 270 : 470);
     }
   }
@@ -404,9 +433,9 @@ export async function playFight(
       }
       case "cart": case "strike": case "friend": case "bounce": {
         const actor = e.kind === "cart" || e.target === "cart" ? cart :
-          e.kind === "friend" ? friend : get("ranger");
+          e.kind === "friend" || e.target === "friend" ? friend : get("ranger");
         const part = ["left", "right"].includes(e.target ?? "") ? get("arm." + e.target) : foe;
-        await jab(actor, part, e.kind === "bounce" ? "Blocked!" : points, () => onEvent?.(e, next));
+        await jab(actor, part, e.kind === "bounce" ? "Blocked!" : points, () => landed(e));
         if (actor === cart) cart.classList.add("parked");
         if (part !== foe && !next.parts[e.target!]) part.classList.add("off");
         break;
@@ -415,7 +444,7 @@ export async function playFight(
       case "repair": onEvent?.(e, next); call("Plate +2"); await wait(330); break;
       case "hit": case "block": case "dodge": await contact(e); break;
       case "counter":
-        onEvent?.(e, next);
+        landed(e);
         if (next.encounter === "foreman") {
           const from = getComputedStyle(cart).transform;
           await move(cart, [{transform:from}, {transform:"translateX(85%)"}], 580, true);
@@ -446,7 +475,7 @@ export async function playFight(
         break;
       }
       case "warning": call("!"); await wait(300); break;
-      case "shield": case "heal": call((e.kind === "heal" ? "♥ +" : "Shield +") + e.amount);
+      case "shield": case "heal": tally(e); call((e.kind === "heal" ? "♥ +" : "Shield +") + e.amount);
         await wait(370); break;
       case "hold": call("Hold arm"); await wait(300); break;
     }

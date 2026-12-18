@@ -90,6 +90,14 @@ export function navigation(area: Area) {
     },
   };
 }
+// A third companion's place, on the far side of the friend from the ranger, so nobody ever
+// stands on top of anybody. It changes sides only once the friend is clearly past the ranger.
+export function outerPlace(me: Point, friend: Point, ranger: Point, gap = 88) {
+  const past = friend.x - ranger.x;
+  const side = Math.abs(past) > 24 ? Math.sign(past) : Math.sign(me.x - friend.x) || -1;
+  return { x: Math.min(1466, Math.max(70, friend.x + side * gap)), z: friend.z + 14 };
+}
+
 export function advance(current: Point, path: Point[], step: number) {
   while (path.length && step > 0) {
     const target = path[0],

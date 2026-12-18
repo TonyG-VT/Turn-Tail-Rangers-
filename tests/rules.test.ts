@@ -10,7 +10,7 @@ import {
   missedTurn,
   type Fight,
 } from "../src/battle";
-import { navigation, advance, pos, distance } from "../src/navigation";
+import { navigation, advance, outerPlace, pos, distance } from "../src/navigation";
 it("shows Pebble’s exact hit separately from Strike and the incoming headbutt", () => {
   const f = opening(aim(start(false, 0, "turtle")));
   const shown = moveDamage(f, "strike");
@@ -180,4 +180,20 @@ it("reaches all interactable locations on foot", () => {
   world.open(true);
   reach(world.grid, 1027, 574, 1203, 340);
   for (const x of [265, 1236]) reach(m.grid, x, 902, 758, 276);
+});
+
+it("the third companion never ends up under the ranger or behind the friend", () => {
+  const ranger = pos(700, 700), friend = pos(592, 739);
+  const mate = outerPlace(friend, friend, ranger);
+  // The walk over to Mara, back to the switch, past it, and two short turns on the spot.
+  for (const [x, z] of [[1020, 609], [865, 732], [600, 640], [760, 700], [690, 700], [700, 520], [705, 820]]) {
+    for (let frame = 0; frame < 420; frame++) {
+      const stride = 16 * 0.434, gap = distance(friend, ranger);
+      advance(ranger, [pos(x, z)], stride);
+      if (gap > 110) advance(friend, [pos(ranger.x, ranger.z)], Math.min(gap - 110, stride * 1.14));
+      advance(mate, [outerPlace(mate, friend, ranger)], stride * 1.25);
+    }
+    expect(distance(mate, friend)).toBeGreaterThan(80);
+    expect(distance(mate, ranger)).toBeGreaterThan(60);
+  }
 });

@@ -1,7 +1,7 @@
 import { nextBossTrack, rangeMusic } from "./music";
 import type { Trail } from "./trail";
 import { WalkGrid } from "./walk-grid.mjs";
-import { pos, advance, type Point } from "./navigation";
+import { pos, advance, outerPlace, type Point } from "./navigation";
 import { valley, crew, names, chapters } from "./valley";
 import {
   all,
@@ -350,6 +350,7 @@ export class Range {
   path: Point[] = [];
   to = "";
   pet = pos(430, 750);
+  mate = pos(342, 754);
   grid?: WalkGrid;
   steps = 0;
   dir = 0;
@@ -395,6 +396,7 @@ export class Range {
     }
     if (!this.team.includes(this.a.pet)) this.a.pet = this.s.pet;
     this.pet = pos(this.a.x - 65, this.a.y + 32);
+    this.mate = outerPlace(this.pet, this.pet, pos(this.a.x, this.a.y));
     if (view !== "restore") this.a.view = view;
     this.draw();
   }
@@ -418,6 +420,7 @@ export class Range {
     a.x = i % 2 ? 1080 : 456;
     a.y = 689;
     this.pet = pos(a.x - 67, a.y + 48);
+    this.mate = outerPlace(this.pet, this.pet, pos(a.x, a.y));
     this.grid = undefined;
     this.path = [];
     this.to = "";
@@ -1495,6 +1498,7 @@ export class Range {
     const dx = p.x - a.x,
       dy = p.z - a.y;
     this.walking = Math.abs(dx) + Math.abs(dy) > 0.04;
+    advance(this.mate, [outerPlace(this.mate, this.pet, p)], dt * speed * 1.35);
     if (this.walking) {
       a.x = p.x;
       a.y = p.z;
@@ -1585,7 +1589,7 @@ export class Range {
       if (this.s.east && a.pet !== "pup" && !this.i)
         actors.push({ id: "crumb", label: "", art: "opening/smile", x: a.x + 80, y: a.y + 40, h: 87 });
       if (this.s.east?.roster.includes("claw") && a.pet !== "claw" && !this.i)
-        actors.push({ id: "claw-mate", label: "", art: "claw", x: clamp(this.pet.x - 88, 70, 1466), y: a.y + 54, h: 74 });
+        actors.push({ id: "claw-mate", label: "", art: "claw", x: this.mate.x, y: this.mate.z, h: 74 });
       if (this.m.escort && this.rescue)
         actors.push({
           id: "baby",
@@ -1651,7 +1655,7 @@ export class Range {
             o.x,
             o.y + (pet ? bob : 0),
             o.h + (pet ? 0 : bob),
-            hero ? this.flip : pet ? this.pet.x < a.x : false,
+            hero ? this.flip : pet || o.id === "claw-mate" ? o.x > a.x : false,
           );
         if (pet && a.gear.includes("Leaf crown")) {
           c.save();

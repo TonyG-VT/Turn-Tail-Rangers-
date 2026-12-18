@@ -104,7 +104,7 @@ import {
   battleUI,
 } from "./trailUI";
 import { image, sound, preferences as pref, type Line } from "./sound";
-import { advance, pos, distance, type Point } from "./navigation";
+import { advance, outerPlace, pos, distance, type Point } from "./navigation";
 import { WalkGrid } from "./walk-grid.mjs";
 import grade from "./grade1.json";
 import lines from "./lines.json";
@@ -141,8 +141,9 @@ const eastApproach: Partial<Record<string, [number, number]>> = {
   "mine:cart": [-145, -24],
   "repair:claw": [210, 22],
   "repair:lever": [95, 108],
-  "repair:mara": [-140, 25],
-  "repair:cart": [-140, -90],
+  "repair:mara": [140, 25],
+  "repair:switch": [125, 12],
+  "repair:cart": [125, 12],
   "yard:clatter": [-188, 42],
   "yard:cart": [-160, 28],
   "river:tess": [-145, -36],
@@ -216,6 +217,7 @@ export class Trail {
   keys = new Set<string>();
   path: Point[] = [];
   friend = pos(720, 710);
+  mate = pos(636, 713);
   tail: Point[] = [];
   target = "";
   grid?: WalkGrid;
@@ -1115,6 +1117,7 @@ export class Trail {
     });
     const offset = trailParty(this.r, s, false).grown ? 128 : 108;
     this.friend = pos(clamp(s.x - offset, x, u), clamp(s.y + 39, y, v));
+    this.mate = outerPlace(this.friend, this.friend, pos(s.x, s.y));
     this.tail = [];
     this.art(p.ground);
     this.refreshSpots();
@@ -2817,6 +2820,7 @@ export class Trail {
     const gap = trailParty(this.r, s, false).grown ? 130 : 110;
     if (diff > gap)
       advance(this.friend, [p], Math.min(diff - gap, stride * 1.14));
+    advance(this.mate, [outerPlace(this.mate, this.friend, p)], stride * 1.25);
     if (!this.path.length && this.target) {
       const id = this.target;
       this.target = "";
@@ -2950,8 +2954,8 @@ export class Trail {
               {
                 id: "claw-mate",
                 name: "",
-                x: clamp(this.friend.x - 84, 70, 1466),
-                y: s.y + 42,
+                x: this.mate.x,
+                y: this.mate.z,
                 art: "claw",
                 size: 76,
                 i: -1,
@@ -3033,8 +3037,8 @@ export class Trail {
             o.size + Math.sin(t * 3 + o.x) * (o.id === "pet" ? 3 : 1.8),
             o.id === "me"
               ? this.flip
-              : o.id === "pet"
-                ? this.friend.x > s.x
+              : o.id === "pet" || o.id === "claw-mate"
+                ? o.x > s.x
                 : o.id === "crumb" && (this.walking ? this.flip : o.x > s.x),
             true,
             o.id === "pet" && party.grown && pref.motion && this.walking

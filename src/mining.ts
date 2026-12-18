@@ -367,8 +367,16 @@ function ordinary(f: MineFight, block = false, hold = false) {
   }
 }
 
+// What gets past the armor, in the words Help uses.
+const opening = (f: MineFight) =>
+  f.encounter === "foreman" ? "row69.5" : f.pair.includes("claw") ? "row69.2" : "row69.3";
+
 function finish(f: MineFight) {
   f.detail.switched = false;
+  // Let the first bounce speak for itself. Still stuck after another one, say what works.
+  if (f.hp && !f.signal && f.detail.bounces > 1 &&
+      f.detail.events.some(e => e.kind === "bounce" && e.target !== "friend"))
+    f.cues.push(opening(f));
   if (!f.parts.main) {
     f.outcome = "won";
     if (f.encounter !== "wild") f.cues.push(f.encounter === "foreman" ? "row48.2" : "row42.3");
@@ -578,7 +586,7 @@ export function resolveTurn(input: FightResult, move: FightMove): MineFight {
     if (f.signal === "reverse") f.cues.push("row70.2");
     else if (f.signal) f.cues.push(f.signal === "rush" ? "row70.1" : "row70.3");
     else if (!open(f) && d.bounces)
-      f.cues.push(f.encounter === "foreman" ? "row69.5" : f.pair.includes("claw") ? "row69.2" : "row69.3");
+      f.cues.push(opening(f));
     else return before;
     return f;
   }

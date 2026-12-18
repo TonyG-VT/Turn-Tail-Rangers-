@@ -102,6 +102,7 @@
 .ef-row.moves button {min-height:9vmin}
 .ef-row.moves>div:has(.aim) button:first-child {border-radius:2vmin 0 0 2vmin}
 .ef button.aim {position:static; inset:auto; transform:none; border-radius:0 2vmin 2vmin 0; background:#b6f4e2; border-left:0}
+.ef button.aim.gold {background:linear-gradient(#fff586,#ffad31)}
 .ef-note {align-self:center; text-align:center; border:2px solid #dc9044; background:#241727eb; padding:.45em 1.15em;
   box-shadow:0 .4vmin 1.4vmin #14081499; font-size:1.18em; line-height:1.25; white-space:pre-wrap}
 .ef-fx {position:absolute; top:7%; left:50%; transform:translateX(-50%); z-index:6;

@@ -188,12 +188,19 @@ describe("Eastbank 44 crystal loads", () => {
     };
     const editStamp = stamp(state);
     job = enterValues(job, [1, 1]);
+    const drafted = dispatch(state, { ...editStamp, type: "load", result: job });
+    expect(drafted.job?.outcome).toBe("editing");
+    expect(drafted.lastActionId).toBe(1);
+    const checkStamp = stamp(drafted);
     job = checkLoad(job, 2500);
-    const next = dispatch(state, { ...editStamp, type: "load", result: job });
-    expect(next.job?.outcome).toBe("accepted");
-    expect(next.lastActionId).toBe(1);
+    expect(job.outcome).toBe("accepted");
+    const next = dispatch(drafted, { ...checkStamp, type: "load", result: job });
+    expect(next.job).toBeUndefined();
+    expect(next.stop).toBe(4);
+    expect(next.rewards).toContain("load:3");
+    expect(next.lastActionId).toBe(2);
     // Duplicate stamped command rejected.
-    expect(dispatch(next, { ...editStamp, type: "load", result: job })).toBe(next);
+    expect(dispatch(next, { ...checkStamp, type: "load", result: job })).toBe(next);
   });
 
   it("keeps untouched blank distinct from deliberate zero, supports erase, reset, overfill and keyboard controls", () => {

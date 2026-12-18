@@ -1,6 +1,6 @@
 # The Turntail lead's hourly check
 
-Saved 16 Dec 2026, about 10:06 PM, when the owner paused everything to switch accounts. The check ran as a session-only cron (CronCreate, every hour at :17, id 1d404cdf). It was deleted at the pause, so it can't fire and start work while everything is paused.
+Saved 16 Dec 2026, about 10:06 PM, when the owner paused everything to switch accounts. The check ran as a session-only cron (CronCreate, every hour at :17, id 1d404cdf; restored after the 16 Dec resume as 73f31709, deleted at the 17 Dec pause about 6:55 PM, restored as df8ab797 at the resume about 11:40 PM). It was deleted at the pause, so it can't fire and start work while everything is paused.
 
 **On resume**, once the owner's word has turned the studio's PAUSE off, the lead thread re-creates it with CronCreate:
 - cron `17 * * * *`, recurring;

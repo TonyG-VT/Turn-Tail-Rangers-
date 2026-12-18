@@ -20,17 +20,20 @@ const at = (scene: string, t = 1800) => stageFrame(sample, cue(scene), wide, t);
 const part = (scene: string, id: string, t?: number) => at(scene,t).sprites.find(s => s.actor === id)!;
 
 describe("Eastbank presentation", () => {
-  it("keeps a single track under the near wheels and uses east.webp's painted railway at the station", () => {
+  it("keeps a single track under the near wheels and omits extra rail bars on station and parked floors", () => {
     for (const scene of ["arrival", "brake", "stopped", "traffic"]) {
       const frame = at(scene, 550);
       expect(frame.sprites.filter(s => s.key === "east/rail"), scene).toHaveLength(0);
       const otto = frame.sprites.find(s => s.actor === "otto")!;
       expect(otto.y, scene).toBeGreaterThanOrEqual(420);
     }
-    for (const scene of ["ticket", "siding", "yard", "shipment", "training"]) {
+    for (const scene of ["ticket", "yard", "shipment", "found", "express", "vault-door"]) {
+      expect(at(scene, 550).sprites.filter(s => s.key === "east/rail"), scene).toHaveLength(0);
+    }
+    for (const scene of ["siding", "training", "clear"]) {
       const frame = at(scene, 550);
       const rails = frame.sprites.filter(s => s.key === "east/rail");
-      expect(rails,scene).toHaveLength(1);
+      expect(rails, scene).toHaveLength(1);
       const rail = rails[0];
       for (const wheel of frame.sprites.filter(s => s.actor === "wheel")) {
         const y = rail.y - rail.height * .36 + (wheel.x - rail.x) * Math.tan(rail.angle);

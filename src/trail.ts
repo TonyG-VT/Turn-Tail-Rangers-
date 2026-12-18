@@ -133,23 +133,23 @@ const railPath = [
 // Continue places the grown friend 115 px to the left and Crumb below.
 // Leave the speaker, the next handle and the cart clear in both views.
 const eastApproach: Partial<Record<string, [number, number]>> = {
-  "east:otto": [248, -52],
-  "east:tess": [-156, 15],
-  "station:otto": [268, 15],
-  "station:cart": [-136, -32],
-  "mine:tess": [268, 15],
-  "mine:cart": [-136, -32],
-  "repair:claw": [235, 15],
+  "east:otto": [200, -40],
+  "east:tess": [-145, 22],
+  "station:otto": [195, 25],
+  "station:cart": [-145, -24],
+  "mine:tess": [185, 25],
+  "mine:cart": [-145, -24],
+  "repair:claw": [210, 22],
   "repair:lever": [95, 108],
-  "repair:mara": [-156, 15],
-  "repair:cart": [-136, -110],
-  "yard:clatter": [-174, 15],
-  "yard:cart": [250, -24],
-  "river:tess": [-156, -52],
-  "river:cart": [240, -90],
-  "forge:foreman": [-270, 15],
-  "forest:tess": [268, 15],
-  "forest:bird": [-128, 15],
+  "repair:mara": [-140, 25],
+  "repair:cart": [-140, -90],
+  "yard:clatter": [-188, 42],
+  "yard:cart": [-160, 28],
+  "river:tess": [-145, -36],
+  "river:cart": [-155, 0],
+  "forge:foreman": [-175, 35],
+  "forest:tess": [190, 25],
+  "forest:bird": [-128, 22],
 };
 const names: Record<string, string> = {
   square: "Village square",
@@ -1110,7 +1110,7 @@ export class Trail {
         a > x - 17 && a < u + 17 && b > y - 17 && b < v + 17,
       maxOpen: 32000,
     });
-    const offset = trailParty(this.r, s, false).grown ? 115 : 72;
+    const offset = trailParty(this.r, s, false).grown ? 128 : 108;
     this.friend = pos(clamp(s.x - offset, x, u), clamp(s.y + 39, y, v));
     this.tail = [];
     this.art(p.ground);
@@ -1147,7 +1147,11 @@ export class Trail {
     s.x = entry
       ? clamp(entry[1] + (entry[1] < 740 ? 112 : -112), x, u)
       : (x + u) / 2;
-    s.y = entry ? clamp(entry[2] + (entry[2] < 625 ? 85 : -65), y, v) : v - 73;
+    s.y = entry
+      ? clamp(entry[2] + (entry[2] < 625 ? 85 : -65), y, v)
+      : key === "pier" && s.east?.home
+        ? 740
+        : v - 73;
     this.loadMap();
     if (!s.east && reward(s, "map:" + key, 10, 0)) this.toast("+10 XP  ·  " + p.name);
     this.draw();
@@ -1250,7 +1254,10 @@ export class Trail {
       this.spots.push({
         id: "door:" + key,
         name: s.east && ((key === "pier" && s.map === "east") || (s.map === "pier" && key === "east"))
-          ? key === "pier" ? "Train to Millbrook" : "Train to Eastbank" : names[key],
+          ? key === "pier" ? "Train to Millbrook" : "Train to Eastbank"
+          : s.east && key === "forge" && s.step < 20
+            ? "The hall"
+            : names[key],
         x,
         y,
         size: 57,
@@ -1262,6 +1269,7 @@ export class Trail {
     for (const [art, name, x, y] of p.locals) {
       if (
         (art === "claw" && s.step >= 10) ||
+        (art === "lever" && s.map === "repair" && s.step >= 9) ||
         (art === "bird" && s.map !== "forest" && s.step < 26) ||
         (art === "bird" && s.map === "forest" && s.step < 25) ||
         (art === "pup" && !!s.east) ||
@@ -1311,14 +1319,15 @@ export class Trail {
     if (s.map === "river" && s.step === 19)
       add("lever", "lever", "Raise lift", 727, 690);
     if (s.map === "east" && s.step < 2)
-      add("lever", "lever", "Brake lever", 914, 699);
+      add("lever", "lever", "Brake lever", 928, 616, 94);
     if (s.map === "repair" && s.step >= 10 && s.step <= 12)
       add(
         s.step === 12 ? "cart" : "switch",
         s.step === 12 ? "cart" : "glove",
         s.step === 12 ? "Ride" : "Track switch",
-        686,
-        801,
+        740,
+        720,
+        96,
       );
     if (s.map === "forge" && s.step === 23)
       add("switch", "lever", "Stop the machine", 788, 633);
@@ -2802,7 +2811,7 @@ export class Trail {
       s.y = p.z;
     } else if (was) this.save();
     const diff = distance(this.friend, p);
-    const gap = trailParty(this.r, s, false).grown ? 120 : 88;
+    const gap = trailParty(this.r, s, false).grown ? 130 : 110;
     if (diff > gap)
       advance(this.friend, [p], Math.min(diff - gap, stride * 1.14));
     if (!this.path.length && this.target) {
@@ -2877,7 +2886,10 @@ export class Trail {
     if (s.map === "east" && s.step >= 2) this.sprite("cart", 539, 719, 121);
     if (s.map === "repair" && s.step >= 9) {
       for (let i = 0; i < 3; i++)
-        this.sprite("claw", 383 + i * 52, 684 + Math.sin(t * 3 + i) * 9, 48);
+        this.sprite("claw", 475 + i * 48, 650 + Math.sin(t * 3 + i) * 9, 48);
+    }
+    if (s.map === "repair" && s.step === 10) {
+      this.sprite("wheel", 755, 655, 68);
     }
     if (s.map === "pier" && s.side.includes(7)) {
       for (const [px, py] of [
@@ -2930,6 +2942,19 @@ export class Trail {
               },
             ]
           : []),
+        ...(s.east && s.east.roster.includes("claw") && s.east.active !== "claw"
+          ? [
+              {
+                id: "claw-mate",
+                name: "",
+                x: clamp(this.friend.x - 84, 70, 1466),
+                y: s.y + 42,
+                art: "claw",
+                size: 76,
+                i: -1,
+              },
+            ]
+          : []),
       ].sort((a, b) => a.y - b.y);
       if (this.path.length) {
         const dest = this.path[this.path.length - 1];
@@ -2978,7 +3003,7 @@ export class Trail {
             node.style.top = ny + "px";
           }
         }
-        if (spot?.goal) {
+        if (spot?.goal && (!s.east || s.east.phase === "walk")) {
           c.save();
           c.translate(o.x, o.y - 7);
           c.scale(1, 0.45);

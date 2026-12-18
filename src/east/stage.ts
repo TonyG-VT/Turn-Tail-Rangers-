@@ -133,7 +133,8 @@ export function stageFrame(
   const shot = shotFor(state, cue);
   const place = shots.get(shot)![2];
   const scale = Math.min(view.width / 1000, view.height / 625);
-  const top = (view.height / scale - 625) * .43;
+  const topRatio = place === "ride" && view.height > view.width ? .56 : .43;
+  const top = (view.height / scale - 625) * topRatio;
   const left = (view.width / scale - 1000) / 2;
   const sprites: Sprite[] = [];
   const contacts: Cue["contacts"] = {};
@@ -190,8 +191,8 @@ export function stageFrame(
     const r = w * .105;
     const rim = y - w * .535;
     const loaded = kind === "ride" || kind === "fitted";
-    if (loaded && !is("lining") && (state.gear.lining || state.gear.padding || is("express")))
-      add("lining", x, rim + .23 * w, w * .8, .48 * w);
+    if (kind === "ride" && (state.gear.lining || state.gear.padding))
+      add("lining", x, rim + .3 * w, w * .72, .3 * w);
     if (kind === "ride") {
       const riders = ["ranger", ...companions];
       riders.forEach((id, i) => {
@@ -265,8 +266,7 @@ export function stageFrame(
     const host = is("cavern", "missing", "found") ? "tess" : is("misrouted", "deliveries") ? "mara" : "otto";
     if (shot !== "growth") actor(host, 830, 344, 177, true);
     if (!is("growth", "missing", "misrouted")) {
-      track(697, 448, 479);
-      cart(617, 448, 254, 0, is("capacity", "powered", "cavern") ? "full" : "fitted");
+      cart(617, 448, 254, 0, is("capacity", "powered", "cavern", "express", "found") ? "full" : "fitted");
     }
     if (shot === "cavern") {
       // Show 3 loose crystals beside the full cart of 10 (A04 = 13).
@@ -274,7 +274,7 @@ export function stageFrame(
     }
     if (shot === "capacity") add("ending/boards", 847, 449, 153, 49);
     if (shot === "powered") add("core", 617, 406, 78, 78, "power", 0, false, false, true);
-    if (shot === "found") add("berry", 494, 292, 84 + 4 * pulse);
+    if (shot === "found") add("berry", 772, 304, 52 + 2 * pulse);
     if (shot === "growth") {
       const id = ["turtle", "fox", "bat"][Number(cue.id.split(".")[1]) - 1] ?? state.active;
       if (starters.includes(id)) actor(id, 682, 417, 172 + 52 * travel, true, animalKey(id));
@@ -286,8 +286,8 @@ export function stageFrame(
     const tug = repaired ? 0 : (1 - away) * (.65 + pulse * .35);
     track(534 + 21 * tug, 413 - tug * 20, 285, -.18 * tug);
     if (repaired) cart(486 + 72 * travel, 413, 180, 72 * travel, "full");
-    // Crawler paws touch the loose rail end in siding, and head into tunnel mouth in retreat.
-    actor("crawler", 686 + away * 330, 414 - 125 * away, 172 - 90 * away, !away);
+    // Crawler paws touch the loose rail end in siding, and head into tunnel mouth in retreat (staying in frame on upright).
+    actor("crawler", 686 + away * 190, 414 - 115 * away, 172 - 84 * away, !away);
     party();
   } else if (place === "ride") {
     frame.pan = travel;
@@ -321,53 +321,55 @@ export function stageFrame(
     } else {
       actor("crab-blue", 746 - run * 58, 412 + run * 26, 78, true);
       actor("crab-red", 848 - run * 53, 410 + run * 28, 83, true);
-      add("gate", 790, 432 - open * 172, 342, 196);
+      add("gate", 790, 432 - open * 108, 342, 196);
       if (!is("returned", "joined")) lever("gate", 432, 442, open);
     }
     party(337, 422, 0, ["claw"]);
     actor("claw", x, 434, 118, !theft);
-    const wheelX = theft ? 594 + travel * 196 : 529 - roll * 110;
-    add("wheel", wheelX, 457, 85, 85, "spare-wheel", (wheelX - 594) / 42.5, false, true);
+    if (is("theft", "returned", "joined")) {
+      const wheelX = theft ? 594 + travel * 196 : 529 - roll * 110;
+      add("wheel", wheelX, 457, 85, 85, "spare-wheel", (wheelX - 594) / 42.5, false, true);
+    }
   } else if (is("magnet", "switch", "aligned")) {
     const pull = shot === "aligned" ? travel : 0;
     actor("mara", 772, 312, 155, true);
-    track(615, 413, 220);
-    track(835, 413, 220, -.34 * (1 - pull), "swing");
-    const target = point("switch", 684 - 92 * pull, 400);
+    track(565, 424, 185);
+    track(750 + 55 * (1 - pull), 424, 185, 0, "swing");
+    const target = point("switch", 672 - 36 * pull, 404);
     add("switch", target.x, target.y, 126, 120, "switch", -.3 * pull);
     party(331);
-    if (shot === "magnet") add("wheel", 792, 462, 111);
-    add("glove", 438, 366, 124, 124, "hand", .57);
-    add("magnet", 500 - 44 * pull, 311, 90, 90, "magnet", 1.52, false, false, true);
+    if (shot === "magnet") add("wheel", 792, 462, 92);
+    // Small glowing magnet directly on the ranger's glove (no giant disembodied hand).
+    add("magnet", 368, 376, 44, 44, "magnet", .45, false, false, true);
   } else if (is("yard", "clatter", "bounce", "stripped", "launch", "rush", "lining")) {
     const strip = shot === "stripped" ? travel : 0;
     const hit = shot === "rush" ? 208 * Math.sin(Math.PI * travel) : 0;
     const send = shot === "launch" ? ease(190, 700) : 0;
     const foe = shot === "yard" ? 463 + 340 * travel : 784 - hit + send * 68;
-    track(684, 444, 513);
     if (shot !== "lining") {
       actor("clatter", foe, 444, 244, shot !== "yard");
       if ((!is("rush", "yard", "launch") && (state.fight?.parts.plate ?? 2) > 0) || shot === "stripped") {
-        const target = point("plate", foe - 43 - 173 * strip, 386 + 100 * strip);
-        add("plate", target.x, target.y, 112, 101, "plate", -1.5 * strip, false, false, !strip);
+        const target = point("plate", foe - 43 - 245 * strip, 386 + 52 * strip);
+        add("plate", target.x, target.y, 112, 101, "plate", -1.2 * strip, false, false, !strip);
       }
     }
     if (shot === "yard") cart(685 + travel * 424, 444, 192, travel * 424);
     else if (shot === "lining") {
-      // Seat the quilted lining cleanly inside the cart (never floating above it).
+      // Seat the quilted lining tucked cleanly inside the cart rim.
       const w = 268, y = 444, rim = y - w * .535;
-      add("lining", 732, rim + .23 * w, w * .8, .48 * w, "prize", 0, false, false, true);
-      cart(732, y, w, 0, "fitted");
+      add("lining", 732, rim + .31 * w, w * .7, .28 * w, "prize", 0, false, false, true);
+      cart(732, y, w, 0, "empty");
     } else {
       const bounce = shot === "bounce" ? Math.sin(Math.PI * travel) : 0;
       if (shot === "launch") cart(493 + 219 * send, 444, 166, 219 * send, "full");
-      else if (shot !== "rush") cart(493 + bounce * 125, 444, 166, bounce * 125, "fitted");
+      else if (shot !== "rush") cart(493 + bounce * 125, 444, 166, bounce * 125, "empty", -0.13 * bounce);
       if (shot === "rush") add("shield", 465, 437, 119, 119, "block", 0, false, false, true);
       // Keep Copperclaw grounded on the wooden floor beside the child.
       actor("claw", 426 + 206 * strip + 60 * Math.sin(Math.PI * strip), 434 - 28 * Math.sin(Math.PI * strip), 108);
     }
     party(316, 436, 0, ["claw"]);
   } else if (is("vault-door", "vault", "treasure", "return")) {
+    const px = 372 + (shot === "return" ? 210 * (1 - travel) : 142 * travel);
     if (is("vault", "treasure")) {
       const open = shot === "treasure" && t > 380;
       actor("chest", 754, 420, open ? 193 : 158, false, open ? "treasure" : "chest");
@@ -375,23 +377,18 @@ export function stageFrame(
         add("trim", 661, 242 - 27 * travel, 203, 78, "trim", 0, false, false, true);
     } else {
       const back = shot === "return";
-      if (back) track(719, 434, 480);
-      else {
-        track(570, 434, 194);
-        add("fork", 807, 450, 280, 52);
-      }
-      if (!back && cue.id !== "row61.4") add("key", 732, 293, 114, 129, "key", .6, false, false, true);
-      if (back) cart(791, 434, 211, 0, "fitted");
+      if (!back) add("fork", 807, 450, 280, 52);
+      if (!back && cue.id !== "row61.4") add("key", px + 54, 376, 56, 64, "key", .45, false, false, true);
+      if (back) cart(791, 434, 211, 0, "empty");
     }
-    party(372 + (shot === "return" ? 210 * (1 - travel) : 142 * travel), 428, 1);
+    party(px, 428, 1);
   } else if (is("landing", "handle", "lift", "rescued", "order", "shipment")) {
     const pull = shot === "lift" ? ease(0, 480) : shot === "rescued" ? 1 : 0;
     const rise = shot === "lift" ? ease(410, 1050) : shot === "rescued" ? 1 : 0;
     const step = shot === "rescued" ? travel : 0;
     const y = 468 - 156 * rise;
     if (is("order", "shipment")) {
-      track(716, 449, 458);
-      cart(702, 449, 263, 0, shot === "shipment" ? "full" : "fitted");
+      cart(702, 449, 263, 0, shot === "shipment" ? "full" : "empty");
       if (shot === "order") add("order", 567, 317, 170, 174, "order", -.09, false, false, true);
     } else {
       if (step) cart(960 - 375 * step, 439, 195, -375 * step);
@@ -400,8 +397,7 @@ export function stageFrame(
         actor(id, 657 + 105 * i - 461 * step, y - 47 - 48 * step,
           id === "dad" ? 147 : 127, true);
       }
-      if (is("handle", "lift")) add("core", 554, 404, 72, 72, "power", 0, false, false, true);
-      // Place lift handle against the lift platform on the ground.
+      // Place lift handle against the lift platform on the ground (no loose floating gear).
       lever("handle", 548, 458, pull);
     }
     actor("tess", is("order", "shipment") ? 846 : 454, 312, 155, is("order", "shipment"));
@@ -451,8 +447,12 @@ export function stageFrame(
       add(covered ? "plate" : "core", target.x, target.y, 104, 94, "core", 0, false, false, !covered);
       if (belt) {
         lever("reverse", 440, 356, reverse ? 1 : 0);
-        const distance = shot === "incoming" ? -172 * travel : -172 - incoming * 80 + block * 228;
-        cart(760 + distance, 360, 151, distance, "fitted");
+        const distance = shot === "incoming"
+          ? -172 * travel
+          : shot === "reverse"
+            ? -172 + 148 * travel
+            : -172 - incoming * 80 + block * 228;
+        cart(760 + distance, 360, 151, distance, "empty");
         if (shot === "guard") add("shield", 409, 374, 115, 125, "guard", 0, false, false, incoming > 0);
       }
     }

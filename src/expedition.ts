@@ -240,14 +240,14 @@ place(
     ["river", 408, 788],
     ["forest", 778, 468],
   ],
-  [["foreman", "The Foreman", 942, 649]],
+  [["foreman", "The Foreman", 885, 649]],
 );
 place(
   "vault",
   "The Secret Vault",
   [199, 537, 1312, 852],
-  [["river", 768, 806]],
-  [["treasure", "Open the treasure", 718, 600]],
+  [["river", 430, 770]],
+  [["treasure", "Open the treasure", 840, 625]],
 );
 place(
   "forest",

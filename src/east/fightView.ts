@@ -13,6 +13,7 @@ type Actions = {
   cue?: (id: string) => void;
   portrait?: (id: string) => string;
   ranger?: string;
+  pupName?: string;
 };
 const labels: Record<string, string> = {
   clatter: "Clatter", foreman: "Foreman", wild: "The crawler",
@@ -24,7 +25,6 @@ const labels: Record<string, string> = {
 const heart = '<span class="ef-heart">♥</span>';
 const picture = (id: string) =>
   '<img alt="" draggable="false" src="' + (id === "swimmer" ? swimmerPortrait : image(id)) + '">';
-const nameOf = (id: string) => mates[id as keyof typeof mates]?.[0] ?? "The swimmer";
 const button = (id: string, label: string, style = "") =>
   `<button type="button" data-act="${id}" class="${style}">${label}</button>`;
 const die = (face: number) =>
@@ -41,6 +41,10 @@ function meter(title: string, hp: number, max: number, extra: string) {
 // The caller owns the snapshot and stamps the callbacks for this render.
 // Selection and forecast live here. A click never applies damage to the save.
 export function fightView(root: HTMLElement, f: MineFight, actions: Actions) {
+  const nameOf = (id: string) =>
+    id === "pup" && actions.pupName
+      ? actions.pupName
+      : (mates[id as keyof typeof mates]?.[0] ?? "The swimmer");
   const p = f.parts, d = f.detail, id = f.encounter;
   const boss = id === "foreman", wild = id === "wild", live = f.outcome === "playing";
   const incoming = f.signal ? (f.signal === "rush" ? 5 : 6) : p.left && !d.leftSpent ? 4 : 2;

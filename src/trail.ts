@@ -517,6 +517,7 @@ export class Trail {
     const token = stamp(east);
     fightView(this.eastOverlay, fight, {
       ranger: this.hero + "4",
+      pupName: east.crumb.name,
       portrait: (id) =>
         id === "swimmer"
           ? "swimmer"

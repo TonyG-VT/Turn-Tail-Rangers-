@@ -228,4 +228,22 @@ it("renders Eastbank load pictures accurately, fades aids, hides totals and keep
   const c04Html = loadView(c04, { art });
   expect(c04Html.match(/class="load-split-gem /g)).toHaveLength(loadItem("C04").total);
   expect(c04Html).not.toContain("43 =");
+
+  // Open (D08) hides the opened-tray cleanly once poured and accepted (no empty drawer shell).
+  let d08 = openLoad({
+    stop: 22,
+    item: "D08",
+    source: "combat",
+    parked: true,
+    pair: ["fox", "pup"],
+    attempt: 1,
+    warnedCost: 4,
+  });
+  d08 = editLoad(editLoad(d08, "open:4"), "pour");
+  expect(loadView(d08, { art })).toContain("load-opened-tray");
+  d08 = editLoad(editLoad(editLoad(editLoad(d08, "digit:8"), "field:1"), "digit:1"), "digit:4");
+  const d08Done = checkLoad(d08, 3000);
+  const d08DoneHtml = loadView(d08Done, { art });
+  expect(d08DoneHtml).toContain("94 = 80 + 14");
+  expect(d08DoneHtml).not.toContain("load-opened-tray");
 });

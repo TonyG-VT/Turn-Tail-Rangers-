@@ -4,8 +4,9 @@
   inset: 0;
   z-index: 4200;
   display: grid;
-  place-items: center;
-  padding: clamp(8px, 1.4vh, 18px) clamp(10px, 1.8vw, 22px);
+  align-items: start;
+  justify-items: center;
+  padding: clamp(16px, 3.2vh, 30px) clamp(10px, 1.8vw, 22px) clamp(12px, 2vh, 22px);
   background: linear-gradient(180deg, rgba(14, 30, 39, 0.44), rgba(11, 21, 31, 0.68));
   backdrop-filter: blur(3px);
   pointer-events: auto;
@@ -145,6 +146,7 @@
 
 /* Visual workspace stage */
 .east-load .load-stage {
+  flex: 0 0 auto;
   background: #fff9e8;
   border: 2.5px solid #c99655;
   border-radius: 22px;
@@ -154,7 +156,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: clamp(180px, 28vh, 275px);
+  min-height: clamp(170px, 26vh, 260px);
 }
 
 .east-load .load-stage-plain {
@@ -442,6 +444,16 @@
   border: 2px dashed #258e91;
 }
 
+.east-load .load-stage-open .load-model-row {
+  gap: 10px;
+}
+
+.east-load .load-stage-open .load-zone {
+  min-height: 0;
+  padding: 8px 12px;
+  gap: 6px;
+}
+
 /* Base-ten rods and unit blocks (distinct from crystals) */
 .east-load .load-rod {
   display: grid;
@@ -700,6 +712,10 @@
 
 /* Upright iPad / Portrait layout (768x1024 and 820x1180) */
 @media (max-width: 920px) {
+  .east-load {
+    padding-top: clamp(44px, 7vh, 84px);
+  }
+
   .east-load .load-card {
     width: min(760px, 96vw);
     gap: 12px;
@@ -707,17 +723,52 @@
   }
 
   .east-load .load-header {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 10px;
+  }
+
+  .east-load .load-caption {
+    font-size: 19px;
   }
 
   .east-load .load-risk {
-    grid-column: 1 / -1;
-    justify-self: center;
+    padding: 6px 11px;
+    font-size: 19px;
   }
 
   .east-load .load-stage {
-    min-height: 240px;
+    min-height: 220px;
     padding: 12px;
+  }
+
+  .east-load .load-stage-read .load-rail-items,
+  .east-load .load-stage-open .load-rail-items {
+    gap: 5px;
+    padding: 4px 6px;
+  }
+
+  .east-load .load-stage-read .load-cart-img,
+  .east-load .load-stage-open .load-cart-img {
+    width: 42px;
+    height: 36px;
+  }
+
+  .east-load .load-stage-read .load-model-btn,
+  .east-load .load-stage-open .load-open-cart {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 4px 5px;
+  }
+
+  .east-load .load-stage-read .load-open-mini {
+    min-height: 26px;
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+
+  .east-load .load-stage-open .load-zone {
+    padding: 6px 10px;
+    gap: 4px;
   }
 
   .east-load .load-split-pool {
@@ -738,24 +789,32 @@
   }
 
   .east-load .load-key {
-    height: 60px;
+    height: 58px;
     font-size: 26px;
   }
 
   .east-load .load-actions {
-    gap: 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .east-load .load-actions-left {
+    gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .east-load .load-btn {
-    min-height: 54px;
-    padding: 10px 16px;
-    font-size: 18px;
+    min-height: 50px;
+    padding: 8px 11px;
+    font-size: 16px;
+    white-space: nowrap;
   }
 
   .east-load .load-check-btn {
-    min-width: 170px;
-    min-height: 58px;
-    font-size: 22px;
+    min-width: 120px;
+    min-height: 52px;
+    padding: 8px 16px;
+    font-size: 20px;
   }
 }
 

@@ -362,8 +362,9 @@ function renderOpenStage(job: LoadJob, p: LoadItem, art: (name: string) => strin
       )}</div>`
     : "";
 
+  const showTrayContent = (showTenInside && !movedOpen) || editing;
   const drawer =
-    opened !== null
+    opened !== null && showTrayContent
       ? `<div class="load-opened-tray" data-opened="${opened}" data-moved="${movedOpen}">
           ${showTenInside && !movedOpen ? tenFrame("crystal", art) : ""}
           ${

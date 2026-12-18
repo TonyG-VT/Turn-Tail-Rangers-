@@ -1,10 +1,32 @@
 import { arriveEast, commitEast, eastSnapshot, restoreGates } from "./east/restore";
-import { dispatch as eastDispatch, sample, stamp, type RouteAction } from "./east/route";
-import type { EastCommand, EastState } from "./east/contract";
+import { dispatch as eastDispatch, stamp, type RouteAction } from "./east/route";
+import type { EastCommand, EastState, RideControl, FightMove } from "./east/contract";
+import { advanceRide, restoreRide, rideInput, type Ride } from "./east/ride";
+import { mountRideControls } from "./east/rideInput";
+import { checkLoad, editLoad, type LoadEvidence, type LoadJob } from "./east/loads";
+import { loadKeyAction, loadView } from "./east/loadView";
+import "./east/load.css";
+import { nextLoadReview } from "./problemSession";
+import {
+  caption as eastCaption,
+  cueSequence,
+  eastCues,
+  sayCue as sayEastCue,
+  type EastCueId,
+} from "./east/cues";
+import {
+  closeStage,
+  finished as stageFinished,
+  pauseStage,
+  prepareStage,
+  present as stagePresent,
+  replayStage,
+} from "./east/stage";
+import { fightView, playFight } from "./east/fightView";
 import { drawEastMap } from "./longwayMap";
 import { crew } from "./valley";
 import { pinArt, shellCard, swimmerPortrait, pinPortrait } from "./pins";
-import { nextBossTrack, trailMusic } from "./music";
+import { eastMusic, nextBossTrack, trailMusic } from "./music";
 import { farTail } from "./longwayCreek";
 import { growthArt, growthName } from "./growth";
 import { playPackGrowth, starterCard } from "./packGrowth";
@@ -58,12 +80,16 @@ import {
   penalty,
   turn,
   incoming,
+  resolveTurn,
+  rollRun,
+  type MineFight,
+  type FightEvent,
   type Mate,
   type Action,
   type Target,
 } from "./mining";
 import {
-  eastPanel, eastLine,
+  eastCueBar,
   panel,
   bar,
   btn,
@@ -170,6 +196,8 @@ export class Trail {
   range = new Range(this);
   root = document.createElement("div");
   cv = document.createElement("canvas");
+  stageHost = document.createElement("div");
+  eastOverlay = document.createElement("div");
   hud = document.createElement("div");
   ctx = this.cv.getContext("2d")!;
   timer = 0;
@@ -208,29 +236,445 @@ export class Trail {
   private brakeAt = 0;
   private lineId = "";
   private reportCopy?: Run;
+  private rideUI?: { paint(ride: Ride): void; destroy(): void };
+  private activeRide?: Ride;
+  private rideCaption = "";
+  private rideCaptionLeft = 0;
+  private rideCaptionIds: string[] = [];
+  private fightBusy = false;
+  private fightCaption = "";
+  private fightCaptionIds: string[] = [];
+  private loadCueKey = "";
+  private loadCelebration?: LoadJob;
+  private stageKey = "";
+  private wheelsRunning = false;
   get east() {
     return this.s.east && eastSnapshot(this.r, this.g.j.slot, this.g.jacket, this.g.charm, this.g);
   }
-  private sendEast(command?: EastCommand | RouteAction) {
+  private eastPhase() {
+    return this.s.east && this.s.view !== "range" ? this.s.east.phase : undefined;
+  }
+  private speakEastIds(ids: string[], control?: HTMLButtonElement) {
+    if (!ids.length || !pref.voice) return;
+    const expanded = ids.flatMap((id) =>
+      Object.hasOwn(eastCues, id)
+        ? [id]
+        : id.startsWith("row")
+          ? cueSequence(id, { pupName: this.r.name })
+          : [],
+    );
+    const keys = expanded
+      .filter((id): id is EastCueId => Object.hasOwn(eastCues, id))
+      .map((id) => eastCues[id].key as Line);
+    if (keys.length) sound.readSequence(keys, control);
+  }
+  private setWheels(on: boolean) {
+    if (on === this.wheelsRunning) return;
+    this.wheelsRunning = on;
+    if (on) sound.eastFx("wheels");
+    else sound.stopWheels();
+  }
+  private tearDownEastUI(keep?: "ride" | "load" | "fight" | "cue") {
+    if (keep !== "ride") {
+      if (this.rideUI) {
+        this.rideUI.destroy();
+        this.rideUI = undefined;
+      }
+      this.activeRide = undefined;
+      this.rideCaption = "";
+      this.rideCaptionLeft = 0;
+      this.rideCaptionIds = [];
+      this.setWheels(false);
+    }
+    if (keep !== "cue" && keep !== "load") {
+      closeStage(this.stageHost);
+      this.stageKey = "";
+    }
+    if (keep !== "load") {
+      this.loadCueKey = "";
+      if (keep !== "walk" as never) this.loadCelebration = undefined;
+    }
+    if (keep !== "fight") {
+      this.fightCaption = "";
+      this.fightCaptionIds = [];
+    }
+    if (!keep || keep === "cue") {
+      this.eastOverlay.replaceChildren();
+    }
+  }
+  private playStageCue(cue: NonNullable<EastState["cue"]>) {
+    if (cue.id === "row49.6") sound.eastFx("chirp");
+    if (cue.id === "row38.4") sound.eastFx("crab");
+    const readerBtn = this.hud.querySelector<HTMLButtonElement>('[data-x="read"]') ?? undefined;
+    sayEastCue(cue, readerBtn);
+  }
+  private playSilentShotFx(id: string) {
+    if (id === "stopped") {
+      sound.eastFx("brake");
+      sound.eastFx("stop");
+    } else if (id === "aligned") sound.eastFx("magnet");
+    else if (id === "lift") sound.eastFx("lift");
+    else if (id === "shutoff") sound.eastFx("motor");
+  }
+  private showRideCaption(ids: string[]) {
+    const expanded = ids.flatMap((id) =>
+      Object.hasOwn(eastCues, id) ? [id] : cueSequence(id, { pupName: this.r.name }),
+    );
+    const text = expanded.map((id) => eastCaption(id)).filter(Boolean).join(" ");
+    if (!text) return;
+    this.rideCaptionIds = expanded;
+    this.rideCaption = text;
+    this.rideCaptionLeft = 4500;
+    this.paintRideCaption();
+    this.speakEastIds(expanded);
+  }
+  private paintRideCaption() {
+    let el = this.eastOverlay.querySelector<HTMLElement>(".er-caption");
+    if (!this.rideCaption) {
+      el?.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "er-caption";
+      el.setAttribute("aria-live", "polite");
+      this.eastOverlay.append(el);
+    }
+    el.textContent = this.rideCaption;
+  }
+  private showFightCaption(ids: string[]) {
+    const filtered = ids.filter((id) => id !== "row42.3" && id !== "row48.2");
+    if (!filtered.length) return;
+    const expanded = filtered.flatMap((id) =>
+      Object.hasOwn(eastCues, id) ? [id] : cueSequence(id, { pupName: this.r.name }),
+    );
+    const text = expanded.map((id) => eastCaption(id)).filter(Boolean).join(" ");
+    if (!text) return;
+    this.fightCaptionIds = expanded;
+    this.fightCaption = text;
+    this.paintFightCaption();
+    this.speakEastIds(expanded);
+  }
+  private paintFightCaption() {
+    let el = this.eastOverlay.querySelector<HTMLElement>(".ef-caption");
+    if (!this.fightCaption) {
+      el?.remove();
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "ef-caption";
+      el.setAttribute("aria-live", "polite");
+      this.eastOverlay.append(el);
+    }
+    el.textContent = this.fightCaption;
+  }
+  private fightFx(e: FightEvent) {
+    switch (e.kind) {
+      case "bounce": sound.eastFx("plateBounce"); break;
+      case "strip": sound.eastFx("plateBreak"); break;
+      case "cart": sound.eastFx("plateBreak"); break;
+      case "strike": case "friend": case "hit": case "counter": sound.eastFx("armHit"); break;
+      case "repair": sound.eastFx("armRepair"); break;
+      case "block": sound.eastFx("block"); break;
+      case "reverse": sound.eastFx("belt"); break;
+      case "charge": sound.eastFx("load"); break;
+      case "care": sound.eastFx("wheels"); break;
+    }
+  }
+  private handleRideControl(control: RideControl) {
+    const east = this.east;
+    if (!east || east.phase !== "ride" || !this.activeRide) return;
+    const prev = this.activeRide;
+    const next = rideInput(prev, control);
+    if (next === prev) return;
+    this.activeRide = next;
+    this.s.assist = next.help;
+    this.s.slow = next.slow;
+    if (control.control === "left" || control.control === "right") sound.eastFx("rail");
+    else if (control.control === "brake" && control.down) sound.eastFx("brake");
+    else if (control.control === "glove" && !prev.gate && next.gate) sound.eastFx("gate");
+    if (next.detail.paused) this.setWheels(false);
+    if (next.detail.cues.length) this.showRideCaption(next.detail.cues);
+    this.rideUI?.paint(next);
+    this.sendEast({ ...stamp(east), type: "ride", result: next }, { deferRender: true });
+    this.save();
+  }
+  private handleRideListen(ids?: string[]) {
+    const list = ids?.length ? ids : this.rideCaptionIds.length ? this.rideCaptionIds : ["row59.1"];
+    this.showRideCaption(list);
+  }
+  private appendLoadEvidence(ev: LoadEvidence) {
+    const s = this.s;
+    if (s.book.some((r) => r.at === ev.at && r.ref === ev.ref && r.a === ev.a)) return;
+    s.book.push(ev);
+    if (ev.accepted && !ev.warmup && !ev.example) {
+      const doneCount = s.book.filter((r) => r.lesson === ev.lesson && r.independent && !r.example).length;
+      s.reviewAt[ev.lesson] = nextLoadReview(ev.at, Math.max(0, doneCount - 1));
+    }
+  }
+  private async handleEastLoad(cmd: string) {
+    if (cmd === "continue-load" && this.loadCelebration) {
+      this.loadCelebration = undefined;
+      this.eastOverlay.replaceChildren();
+      closeStage(this.stageHost);
+      this.stageKey = "";
+      this.draw();
+      return;
+    }
+    const east = this.east;
+    if (!east || east.phase !== "load" || !east.job) return;
+    const token = stamp(east);
+    const job = east.job as LoadJob;
+    if (cmd === "listen") {
+      const next = editLoad(job, "listen");
+      this.speakEastIds(next.draft.cue);
+      return;
+    }
+    if (cmd === "check") {
+      const checked = checkLoad(job, Date.now());
+      if (checked === job) return;
+      if (checked.evidence && (checked.outcome === "accepted" || (checked.outcome === "missed" && job.source === "combat"))) {
+        this.appendLoadEvidence(checked.evidence);
+      }
+      if (checked.outcome === "accepted") sound.eastFx("load");
+      if (job.source === "combat" && (checked.outcome === "accepted" || checked.outcome === "missed") && east.fight) {
+        const prevFight = east.fight as MineFight;
+        this.sendEast({ ...token, type: "load", result: checked }, { deferRender: true });
+        const afterEast = this.east;
+        const nextFight = afterEast?.fight as MineFight | undefined;
+        if (nextFight) {
+          this.loadCueKey = "";
+          closeStage(this.stageHost);
+          this.stageKey = "";
+          this.fightBusy = true;
+          this.renderEastFightDom(east, prevFight);
+          await playFight(this.eastOverlay, nextFight, (ev) => this.fightFx(ev));
+          this.fightBusy = false;
+          if (this.east?.fight) {
+            this.renderEastFightDom(this.east, this.east.fight as MineFight);
+            if (nextFight.cues.length) this.showFightCaption(nextFight.cues);
+          }
+          this.save();
+          return;
+        }
+      }
+      if (job.source === "wild" && checked.outcome === "accepted" && east.fight) {
+        const prevFight = east.fight as MineFight;
+        const repaired = resolveTurn(prevFight, { move: "care", load: "accepted" });
+        this.sendEast({ ...token, type: "load", result: checked }, { deferRender: true });
+        this.loadCueKey = "";
+        closeStage(this.stageHost);
+        this.stageKey = "";
+        this.fightBusy = true;
+        this.renderEastFightDom(east, prevFight);
+        await playFight(this.eastOverlay, repaired, (ev) => this.fightFx(ev));
+        sound.eastFx("stop");
+        this.fightBusy = false;
+        this.tearDownEastUI();
+        this.draw();
+        return;
+      }
+      if (checked.outcome === "accepted" && (job.source === "story" || job.source === "side")) {
+        this.loadCelebration = checked;
+        this.sendEast({ ...token, type: "load", result: checked }, { deferRender: true });
+        this.renderEastLoadDom(checked);
+        return;
+      }
+      this.sendEast({ ...token, type: "load", result: checked });
+      return;
+    }
+    const edited = editLoad(job, cmd);
+    if (edited === job) return;
+    if (cmd.startsWith("touch:") || cmd === "add:1") sound.eastFx("crystal");
+    else if (cmd === "pack" || cmd === "add:0" || cmd === "pour") sound.eastFx("load");
+    this.sendEast({ ...token, type: "load", result: edited });
+  }
+  private renderEastLoadDom(job: LoadJob) {
+    const html = loadView(job, {
+      art: (name) => image(name),
+      caption: (id) => eastCaption(id),
+      reducedMotion: !pref.motion,
+    });
+    this.eastOverlay.innerHTML = html;
+    if (job.outcome === "accepted" && this.loadCelebration) {
+      const barEl = this.eastOverlay.querySelector(".load-accepted-bar");
+      if (barEl) {
+        const cont = document.createElement("button");
+        cont.type = "button";
+        cont.className = "load-btn load-primary";
+        cont.dataset.x = "continue-load";
+        cont.textContent = "Continue ›";
+        barEl.append(cont);
+      }
+    }
+  }
+  private renderEastFightDom(east: EastState, fight: MineFight) {
+    const token = stamp(east);
+    fightView(this.eastOverlay, fight, {
+      ranger: this.hero + "4",
+      portrait: (id) =>
+        id === "swimmer"
+          ? "swimmer"
+          : (east.grown.includes(id) ? "longway/" : "") + id,
+      move: async (choice: FightMove) => {
+        if (this.fightBusy) return;
+        const cur = this.east;
+        if (!cur || cur.phase !== "fight" || !cur.fight) return;
+        const curToken = stamp(cur);
+        if (choice.move === "retry") {
+          this.fightCaption = "";
+          this.sendEast({ ...curToken, type: "retry" });
+          return;
+        }
+        const liveFight = cur.fight as MineFight;
+        const next = choice.move === "run" ? rollRun(liveFight) : resolveTurn(liveFight, choice);
+        if (next === liveFight) return;
+        this.fightCaption = "";
+        this.sendEast({ ...curToken, type: "fight", result: next }, { deferRender: true });
+        this.fightBusy = true;
+        await playFight(this.eastOverlay, next, (ev) => this.fightFx(ev));
+        this.fightBusy = false;
+        const updated = this.east;
+        if (updated?.phase === "fight" && updated.fight) {
+          this.renderEastFightDom(updated, updated.fight as MineFight);
+          if (next.cues.length) this.showFightCaption(next.cues);
+        } else {
+          this.tearDownEastUI();
+          this.draw();
+        }
+      },
+      load: () => {
+        if (this.fightBusy) return;
+        const cur = this.east;
+        if (!cur || cur.phase !== "fight") return;
+        this.fightCaption = "";
+        this.sendEast({ ...stamp(cur), type: "loadCart", book: this.s.book, at: Date.now() });
+      },
+      care: () => {
+        if (this.fightBusy) return;
+        const cur = this.east;
+        if (!cur || cur.phase !== "fight") return;
+        this.fightCaption = "";
+        this.sendEast({ ...stamp(cur), type: "care", book: this.s.book, at: Date.now() });
+      },
+      leave: () => {
+        if (this.fightBusy) return;
+        const cur = this.east;
+        if (!cur || cur.phase !== "fight") return;
+        this.fightCaption = "";
+        this.sendEast({ ...token, ...stamp(cur), type: "leaveFight" });
+      },
+      cue: (id: string) => this.showFightCaption([id]),
+    });
+    this.paintFightCaption();
+  }
+  private syncEastUI(east: EastState, prev?: EastState) {
+    if (this.popup) {
+      pauseStage(true, this.stageHost);
+      this.setWheels(false);
+      this.eastOverlay.hidden = true;
+      return;
+    }
+    this.eastOverlay.hidden = false;
+    pauseStage(false, this.stageHost);
+    if (this.loadCelebration) {
+      this.renderEastLoadDom(this.loadCelebration);
+      return;
+    }
+    if (east.phase === "walk" || east.phase === "post") {
+      this.tearDownEastUI();
+      return;
+    }
+    if (east.phase === "cue" && east.cue) {
+      this.tearDownEastUI("cue");
+      const key = east.lastActionId + ":" + east.cue.id;
+      if (this.stageKey !== key) {
+        this.stageKey = key;
+        const cueObj = east.cue;
+        stagePresent(east, cueObj, {
+          root: this.stageHost,
+          skin: this.r.skin,
+          reduced: !pref.motion,
+          drawEastMap: (c, elapsed, motion, picture) => drawEastMap(c, elapsed, motion, picture),
+          sayCue: (cue) => this.playStageCue(cue),
+        });
+        if (!cueObj.id.startsWith("row")) this.playSilentShotFx(cueObj.id);
+      }
+      return;
+    }
+    if (east.phase === "ride" && east.ride) {
+      this.tearDownEastUI("ride");
+      if (!this.rideUI) {
+        const restored = restoreRide(east.ride);
+        restored.detail.rail.gold = east.gear.trim;
+        this.activeRide = restored;
+        this.rideUI = mountRideControls(
+          this.eastOverlay,
+          this.art,
+          (ctrl) => this.handleRideControl(ctrl),
+          (ids) => this.handleRideListen(ids),
+        );
+        this.rideUI.paint(restored);
+        if (restored.route === 0 && !restored.replay && !east.rideTipDone) {
+          this.showRideCaption(["row59.1"]);
+        }
+      } else if (this.activeRide) {
+        this.activeRide.detail.rail.gold = east.gear.trim;
+        this.rideUI.paint(this.activeRide);
+      }
+      return;
+    }
+    if (east.phase === "load" && east.job) {
+      this.tearDownEastUI("load");
+      const bgKey = "load:" + east.map + ":" + east.job.item;
+      if (this.stageKey !== bgKey) {
+        this.stageKey = bgKey;
+        stagePresent(
+          east,
+          { id: "load", scene: east.map, actors: [], contacts: {}, audio: east.map },
+          { root: this.stageHost, skin: this.r.skin, reduced: !pref.motion },
+        );
+      }
+      const job = east.job as LoadJob;
+      this.renderEastLoadDom(job);
+      const cueKey = job.item + ":" + job.attempt + ":" + job.draft.cue.join(",");
+      if (cueKey !== this.loadCueKey) {
+        this.loadCueKey = cueKey;
+        if (job.draft.cue.length) this.speakEastIds(job.draft.cue);
+      }
+      return;
+    }
+    if (east.phase === "fight" && east.fight && !this.fightBusy) {
+      this.tearDownEastUI("fight");
+      const fight = east.fight as MineFight;
+      this.renderEastFightDom(east, fight);
+      if (!prev?.fight && fight.encounter === "wild" && fight.cues.length) {
+        this.showFightCaption(fight.cues);
+      }
+    }
+  }
+  private sendEast(command?: EastCommand | RouteAction, opts?: { deferRender?: boolean }) {
     const old = this.east;
     if (!old || !command) return;
-    const next = eastDispatch(old, command);
-    if (old === next) return;
     const s = this.s;
+    const next = eastDispatch(old, command, {
+      help: s.assist,
+      slow: s.slow,
+      book: s.book,
+      at: Date.now(),
+    });
+    if (old === next) return;
     this.popup = "";
     this.keys.clear();
     this.path = [];
     this.target = "";
-    if (next.ride && !old.ride) {
-      next.ride.help = s.assist;
-      next.ride.slow = s.slow;
-    }
     commitEast(this.r, next);
     this.g.charm = !!next.gear.charms;
+    this.g.store = !!next.gear.storedShield;
+    this.g.berry = !!next.gear.berry;
     if (old.fight?.outcome !== "lost" && next.fight?.outcome === "lost") s.failures++;
     if (old.stop !== next.stop) s.activeJob = undefined;
-    if (next.fight?.encounter === "foreman" && (!old.fight || command.type === "retry"))
-      s.bossTrack = nextBossTrack(s.bossTrack);
     if (old.map !== next.map) {
       const [x, , u, v] = places[next.map].limits;
       s.x = (x + u) / 2;
@@ -241,19 +685,19 @@ export class Trail {
     s.dialog = undefined;
     s.view = "world";
     if (next.phase === "post") {
+      this.tearDownEastUI();
+      sound.stopEastFx();
       this.range.enter("arrival");
       return;
     }
-    if (next.phase !== "walk") {
-      // Keep the legacy view schema while the four producers are separate.
-      s.view = "dialog";
-      s.dialog = { person: "", art: "cart", words: eastPanel(next).words, action: "east", button: "" };
-    } else if (next.offers?.length) this.popup = "team";
+    if (next.phase === "walk" && next.offers?.length) this.popup = "team";
     this.refreshSpots();
-    this.draw();
-  }
-  private eastInput(s: EastState, action: string) {
-    this.sendEast(sample(s, action));
+    if (!opts?.deferRender) {
+      this.draw();
+      this.syncEastUI(next, old);
+    } else {
+      this.save();
+    }
   }
   private travel() {
     const s = this.s;
@@ -312,8 +756,16 @@ export class Trail {
   }
   constructor(public g: Millbrook) {
     this.root.id = "beyond";
+    this.stageHost.className = "east-stage-host";
+    this.eastOverlay.className = "east-overlay";
     this.hud.className = "xui";
-    this.root.append(this.cv, this.hud);
+    this.root.append(this.cv, this.stageHost, this.eastOverlay, this.hud);
+    this.eastOverlay.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".east-load [data-x]");
+      if (!b || b.disabled) return;
+      sound.unlock();
+      void this.handleEastLoad(b.dataset.x!);
+    });
     this.hud.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>(
         "[data-x]",
@@ -324,10 +776,14 @@ export class Trail {
     });
     this.root.addEventListener("pointerdown", (e) => {
       sound.unlock();
+      if (this.s.east) sound.prepareEastFx();
       if (this.s.view === "range") {
         if (e.target === this.cv) this.range.point(e.clientX, e.clientY);
         return;
       }
+      const phase = this.eastPhase();
+      if (phase && phase !== "walk") return;
+      if (this.loadCelebration) return;
       const id = (e.target as HTMLElement).closest<HTMLElement>("[data-x]")
         ?.dataset.x;
       if (id === "brake" || id === "fast") {
@@ -366,6 +822,38 @@ export class Trail {
           if (this.range.arcade) return;
           e.stopImmediatePropagation();
           this.range.key(e);
+          return;
+        }
+        const eastPhase = this.eastPhase();
+        if (eastPhase === "ride" && !this.popup) {
+          // Lane B's mountRideControls owns ride keyboard input.
+          return;
+        }
+        if ((eastPhase === "load" || this.loadCelebration) && !this.popup) {
+          e.stopImmediatePropagation();
+          if (this.loadCelebration) {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              void this.handleEastLoad("continue-load");
+            }
+            return;
+          }
+          const job = this.east?.job;
+          if (job) {
+            const cmd = loadKeyAction(job, e.key);
+            if (cmd) {
+              e.preventDefault();
+              void this.handleEastLoad(cmd);
+            }
+          }
+          return;
+        }
+        if (eastPhase === "fight" && !this.popup) {
+          if (e.key.toLowerCase() === "r") {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (this.fightCaptionIds.length) this.speakEastIds(this.fightCaptionIds);
+          }
           return;
         }
         e.stopImmediatePropagation();
@@ -439,6 +927,14 @@ export class Trail {
   }
   pause() {
     this.keys.clear();
+    if (this.active && this.eastPhase() === "ride" && this.activeRide) {
+      this.setWheels(false);
+      if (!this.activeRide.detail.paused) {
+        this.handleRideControl({ control: "pause", down: true });
+      }
+      this.save();
+      return;
+    }
     if (this.active && this.s.view === "ride" && !this.popup) {
       this.popup = "pause";
       this.draw();
@@ -477,7 +973,10 @@ export class Trail {
     ];
     // Start while the train is still moving. A damaged image shouldn't
     // strand the player on the train if the browser rejects its decode.
-    Promise.allSettled(keys.map((key) => this.art(key).decode())).then(() => {
+    Promise.allSettled([
+      ...keys.map((key) => this.art(key).decode()),
+      prepareStage(),
+    ]).then(() => {
       load.ready = true;
     });
     return false;
@@ -511,6 +1010,8 @@ export class Trail {
     this.keys.clear();
     this.path = [];
     this.target = "";
+    this.tearDownEastUI();
+    sound.stopEastFx();
     sound.hush();
     this.root.remove();
     document.body.classList.remove("ontrail");
@@ -553,7 +1054,12 @@ export class Trail {
       this.s.ride!.boost = false;
     }
     if (this.s.view === "world" && this.s.east?.offers?.length) this.popup = "team";
+    if (this.s.east) {
+      void prepareStage().catch(() => {});
+      sound.prepareEastFx();
+    }
     this.draw();
+    if (this.east) this.syncEastUI(this.east);
   }
   start(where = "east") {
     this.enter();
@@ -570,6 +1076,8 @@ export class Trail {
       arriveEast(this.r, this.g.jacket);
       this.brakeAt = this.timer;
       this.eastAt = this.timer;
+      void prepareStage().catch(() => {});
+      sound.prepareEastFx();
     }
     if (this.s.work && !this.s.work.done && this.s.work.source !== "combat") {
       this.s.view = "school";
@@ -788,8 +1296,10 @@ export class Trail {
         size,
         goal: q.map === s.map && q.id === id,
       });
-    if (s.east && s.map === "yard" && s.step >= 16 && s.step < 26)
-      add("siding", "wheel", "Loose rail", 548, 725);
+    if (s.east && s.step >= 4 && s.step < 26 && !s.east.siding?.found && !s.east.siding?.escaped) {
+      if (s.map === "mine") add("siding", "east/crawler", "Loose rail", 345, 735, 118);
+      else if (s.map === "yard" && s.step >= 16) add("siding", "east/crawler", "Loose rail", 548, 725, 118);
+    }
     if (s.map === "river" && s.step === 19)
       add("lever", "lever", "Raise lift", 727, 690);
     if (s.map === "east" && s.step < 2)
@@ -1038,7 +1548,8 @@ export class Trail {
         return this.sendEast({ ...token, type: "visit", target: "otto" });
       if (p === "east" && s.step < 2 && !id.startsWith("door:")) return;
       if (p === "hall" && [9, 11].includes(j) && !s.side.includes(j) && !s.accepted.includes(j)) {
-        this.say(jobs[j][3], id, eastLine(j === 9 ? "eastMissing" : "eastWrongPlatform"), j === 9 ? "job:9" : "askMara", j === 9 ? "I’ll help" : "Next");
+        const text = j === 9 ? eastCaption("row63.1") + " " + eastCaption("row63.1b") : eastCaption("row64.1");
+        this.say(jobs[j][3], id, text, j === 9 ? "job:9" : "askMara", j === 9 ? "I’ll help" : "Next");
         return;
       }
       if (["clatter", "foreman", "bird", "lever", "switch", "medal", "claw"].includes(id)) return;
@@ -1191,7 +1702,7 @@ export class Trail {
       return;
     }
     if (a === "askMara") {
-      this.say("Mara", "mara", eastLine("eastCountCarts"), "job:11", "I’ll help");
+      this.say("Mara", "mara", eastCaption("row64.2"), "job:11", "I’ll help");
       return;
     }
     if (a.startsWith("job:")) {
@@ -1460,20 +1971,23 @@ export class Trail {
       this.range.act(action);
       return;
     }
-    if (this.s.dialog?.action === "east" && !action.startsWith("east:") && action !== "read" && action !== "feather") return;
+    if (this.eastPhase() === "cue" && !this.popup && !action.startsWith("east:") && action !== "read" && action !== "feather") return;
     if (action === "valley") {
       this.range.enter(this.s.step >= stops.length ? "map" : "catalog");
       return;
     }
     const progress = this.s.east;
     if (action === "feather") {
-      if (this.s.step === 25 && progress?.cue?.id === "eastWhistle" && this.s.earned.includes("pass"))
-        this.eastInput(this.east!, "next");
+      const east = this.east;
+      if (east && east.stop === 25 && east.phase === "cue" && east.cue && !east.lines?.length && this.s.earned.includes("pass"))
+        this.sendEast(stageFinished(stamp(east), east.cue.id));
       return;
     }
-    if (action.startsWith("east:") && progress && this.s.view === "dialog") {
+    if (action.startsWith("east:") && progress && progress.phase === "cue") {
       const [, id, input] = action.split(":");
-      if (+id === progress.lastActionId) this.eastInput(this.east!, input);
+      const east = this.east;
+      if (east && east.cue && +id === east.lastActionId && input === "next")
+        this.sendEast(stageFinished(stamp(east), east.cue.id));
       return;
     }
     if (action === "gradeBook") {
@@ -1486,6 +2000,10 @@ export class Trail {
       i = Number(val),
       b = s.clash;
     if (id === "read") {
+      if (this.eastPhase() === "cue" && !this.popup) {
+        replayStage(this.stageHost);
+        return;
+      }
       this.speak(this.readText, false);
       return;
     }
@@ -2021,12 +2539,12 @@ export class Trail {
       case "log":
         return panel(
           "Side quests",
-          `<div class="xentry">${btn("watch:-1", "Follow the main story", "primary")}<span>${s.side.length} / 12 done</span></div>${jobs.map((j, i) => east && s.step < 26 && j[2] === "bird" ? "" : `<div class="xentry">${pic(j[2])}<span>${j[0]}<small>${s.side.includes(i) ? i === 9 ? eastLine("eastFound") : i === 11 ? eastLine("eastDeliveries") : j[7] : s.accepted.includes(i) ? (i === 9 ? eastLine("eastMissing") : i === 11 ? eastLine("eastCountCarts") : j[4]) + " · " + names[j[5]] : j[3] + " · " + names[j[1]]}</small></span>${s.side.includes(i) ? "✓" : s.accepted.includes(i) ? btn("watch:" + i, "Track") : ""}</div>`).join("")}`,
+          `<div class="xentry">${btn("watch:-1", "Follow the main story", "primary")}<span>${s.side.length} / 12 done</span></div>${jobs.map((j, i) => east && s.step < 26 && j[2] === "bird" ? "" : `<div class="xentry">${pic(j[2])}<span>${j[0]}<small>${s.side.includes(i) ? i === 9 ? eastCaption("row63.2") : i === 11 ? eastCaption("row64.3") : j[7] : s.accepted.includes(i) ? (i === 9 ? eastCaption("row63.1") : i === 11 ? eastCaption("row64.2") : j[4]) + " · " + names[j[5]] : j[3] + " · " + names[j[1]]}</small></span>${s.side.includes(i) ? "✓" : s.accepted.includes(i) ? btn("watch:" + i, "Track") : ""}</div>`).join("")}`,
         );
       case "railway":
         return panel(
           "Pick a track",
-          (s.map === "river" && !s.earned.includes("vaultKey") ? "<p>" + eastLine("eastReplayExpress") + "</p>" : "") + this.availableRoutes() ||
+          (s.map === "river" && !s.earned.includes("vaultKey") ? "<p>" + eastCaption("row61.4") + "</p>" : "") + this.availableRoutes() ||
             "<p>Meet Otto at Eastbank to start the training loop.</p>",
         );
       case "orders":
@@ -2111,12 +2629,15 @@ export class Trail {
     this.readText = "";
     this.lineId = "";
     let html = "";
+    const east = this.east;
     if (this.popup) html = this.menuHTML();
-    else if (s.dialog?.action === "east" && s.east) {
-      const panel = eastPanel(this.east!);
-      this.readText = panel.words;
-      this.lineId = panel.key;
-      html = panel.html;
+    else if (east && east.phase === "cue") {
+      const bar = eastCueBar(east);
+      this.readText = bar.words;
+      this.lineId = bar.id;
+      html = bar.html;
+    } else if (east && (east.phase === "ride" || east.phase === "load" || east.phase === "fight" || this.loadCelebration)) {
+      html = "";
     }
     else
       switch (s.view) {
@@ -2225,15 +2746,18 @@ export class Trail {
       this.hud
         .querySelector<HTMLButtonElement>('[data-x="' + focus + '"]')
         ?.focus({ preventScroll: true });
-    if (this.readText !== prev || !quiet) {
-      sound.hush();
-      if ("speechSynthesis" in window && this.swipe) {
-        speechSynthesis.cancel();
-        this.swipe = 0;
+    if (!east || east.phase === "walk") {
+      if (this.readText !== prev || !quiet) {
+        sound.hush();
+        if ("speechSynthesis" in window && this.swipe) {
+          speechSynthesis.cancel();
+          this.swipe = 0;
+        }
       }
+      if (this.readText && (!s.east || s.view !== "world") && (!quiet || this.readText !== prev))
+        this.speak(this.readText);
     }
-    if (this.readText && (!s.east || s.view !== "world") && (!quiet || this.readText !== prev))
-      this.speak(this.readText);
+    if (east) this.syncEastUI(east);
     this.save();
   }
 
@@ -2507,17 +3031,6 @@ export class Trail {
       }
     }
     c.restore();
-    if (s.east?.cue?.id === "eastCloser" || s.east?.cue?.id === "eastCrumbCloser") {
-      const k = Math.min(w * 0.92 / 800, h * 0.7 / 600);
-      c.save();
-      c.fillStyle = "#09222f88";
-      c.fillRect(0, 0, w, h);
-      c.translate((w - 800 * k) / 2, (h * 0.76 - 600 * k) / 2);
-      c.scale(k, k);
-      drawEastMap(c, this.timer - this.eastAt, pref.motion,
-        key => this.g.textures.get(key).getSourceImage() as HTMLImageElement);
-      c.restore();
-    }
     if (combat && s.clash) {
       const b = s.clash,
         span = Math.min(w, h * 1.65),
@@ -2614,7 +3127,7 @@ export class Trail {
       )
         this.afterBattle();
       if (s.view === "school" && s.work && !s.work.done) s.work.time += dt;
-      if (s.view === "world") {
+      if (s.view === "world" && (!s.east || s.east.phase === "walk") && !this.loadCelebration) {
         this.move(dt);
         if (this.walking && this.timer - this.clock >= 800) {
           this.clock = this.timer;
@@ -2623,11 +3136,61 @@ export class Trail {
       }
       if (!this.active) return;
     }
-    if (!this.popup || this.popup === "measure")
-      sound.step(trailMusic(s), 1, !!this.swipe);
-    else sound.quietMusic();
-    const r = s.ride;
-    if (r && s.view === "ride") {
+    const eastState = this.east;
+    if (!this.popup || this.popup === "measure") {
+      if (eastState && s.view !== "range") {
+        const track = eastMusic(eastState);
+        sound.step(track, track === "depths-2" ? 0.65 : 1, !!this.swipe);
+      } else {
+        sound.step(trailMusic(s), 1, !!this.swipe);
+      }
+    } else sound.quietMusic();
+    if (eastState && eastState.phase === "ride" && this.activeRide) {
+      if (!this.popup) {
+        if (this.rideCaptionLeft > 0) {
+          this.rideCaptionLeft -= dt;
+          if (this.rideCaptionLeft <= 0) {
+            this.rideCaption = "";
+            this.paintRideCaption();
+          }
+        }
+        this.acc += dt / 1000;
+        const ticks = Math.floor(this.acc * 60);
+        if (ticks > 0) {
+          this.acc -= ticks / 60;
+          const prev = this.activeRide;
+          const next = advanceRide(prev, ticks);
+          this.activeRide = next;
+          next.detail.rail.gold = eastState.gear.trim;
+          if (this.s.east) this.s.east.ride = next;
+          const moving = !next.detail.paused && !next.collision && !next.arrival;
+          this.setWheels(moving);
+          if (next.detail.rail.gems > prev.detail.rail.gems) sound.eastFx("crystal");
+          if (next.collision && !prev.collision) sound.eastFx("stop");
+          if (next.arrival) sound.eastFx("stop");
+          if (next.detail.cues.length) this.showRideCaption(next.detail.cues);
+          this.rideUI?.paint(next);
+          if (next.arrival || next.fork !== prev.fork || next.collision !== prev.collision || next.secret !== prev.secret) {
+            this.sendEast({ ...stamp(eastState), type: "ride", result: next }, next.arrival ? undefined : { deferRender: true });
+            if (next.arrival) return;
+          }
+        }
+      } else {
+        this.setWheels(false);
+      }
+      const rail = this.activeRide.detail.rail;
+      const petArt =
+        eastState.active === "swimmer"
+          ? "swimmer"
+          : eastState.grown.includes(eastState.active)
+            ? "longway/" + eastState.active
+            : eastState.active === "claw"
+              ? "claw"
+              : "back" + eastState.active;
+      const crumbArt = eastState.active === "pup" ? undefined : "backpup";
+      drawRide(c, w, h, rail, this.art, this.hero + "8", petArt, pref.motion, crumbArt);
+    } else if (s.ride && s.view === "ride") {
+      const r = s.ride;
       if (!this.popup) {
         this.acc += dt / 1000;
         const was = r.section,
@@ -2664,7 +3227,7 @@ export class Trail {
         s.pet === "claw" ? "claw" : "back" + s.pet,
         pref.motion,
       );
-    } else this.scene(w, h);
+    } else if (!eastState || eastState.phase === "walk") this.scene(w, h);
     const el = this.hud.querySelector<HTMLElement>(".xtoast");
     if (el) {
       this.burstLeft -= dt;

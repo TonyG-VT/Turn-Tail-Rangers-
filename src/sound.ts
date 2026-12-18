@@ -404,6 +404,46 @@ class Sound {
       requestAnimationFrame(checkPrompt);
     }
   }
+  /** Play a sequence of recorded cues one after another; hush() cancels all. */
+  readSequence(
+    ids: (Line | import("./longway").CuePath)[],
+    control?: HTMLButtonElement,
+  ) {
+    if (!ids.length) return;
+    if (ids.length === 1) {
+      this.readAloud(ids[0], control);
+      return;
+    }
+    const stop = this.speaking && !!control && this.reading === control;
+    this.hush();
+    if (stop) return;
+    this.unlock();
+    this.reading = control;
+    if (control) {
+      control.dataset.reading = "true";
+      control.title = control.ariaLabel = "Stop reading";
+    }
+    const sequence = this.sequence;
+    const a = (this.audio ??= new Audio());
+    let index = 0;
+    const playNext = () => {
+      if (sequence !== this.sequence) return;
+      if (index >= ids.length) {
+        this.hush();
+        return;
+      }
+      const id = ids[index++];
+      a.onended = a.onerror = playNext;
+      a.dataset.cue = id;
+      a.src = url((id.startsWith("longway/") ? id : "snd/" + id) + ".mp3");
+      a.volume = 1;
+      this.speaking = true;
+      if (id.startsWith("east")) this.mixMusic();
+      this.duckEastFx();
+      a.play().catch(playNext);
+    };
+    playNext();
+  }
   change(k: keyof typeof preferences) {
     preferences[k] = !preferences[k];
     if (k === "effects" && !preferences.effects) this.stopEastFx();

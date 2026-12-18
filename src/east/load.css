@@ -528,32 +528,38 @@
 }
 
 .east-load .load-split-pool {
-  display: grid;
-  grid-template-columns: repeat(11, minmax(0, 1fr));
-  gap: 4px;
-  padding: 8px;
-  border-radius: 16px;
+  position: relative;
+  width: min(740px, 100%);
+  height: 224px;
+  padding: 6px;
+  border-radius: 20px;
   max-width: 100%;
 }
 
+.east-load .load-split-pool.is-dense {
+  height: 264px;
+}
+
 .east-load .load-split-pool.is-framed {
-  background: #fff3d6;
+  background: radial-gradient(ellipse at 50% 60%, #fff9e8, #fbe7bc 88%);
   border: 2px solid #d5a25b;
 }
 
 .east-load .load-split-gem {
-  width: 34px;
-  height: 34px;
+  position: absolute;
+  width: 38px;
+  height: 38px;
   padding: 2px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 2px solid transparent;
   background: rgba(255, 255, 255, 0.55);
   box-shadow: none;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
 }
 
 .east-load .load-split-gem .load-gem-img {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
 }
 
 .east-load .load-split-gem.is-selected {
@@ -772,8 +778,12 @@
   }
 
   .east-load .load-split-pool {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 5px;
+    width: min(600px, 100%);
+    height: 268px;
+  }
+
+  .east-load .load-split-pool.is-dense {
+    height: 318px;
   }
 
   .east-load .load-split-gem {

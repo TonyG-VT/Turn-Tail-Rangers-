@@ -55,6 +55,7 @@ export function eastSnapshot(run: Run, profile: string, jacket: boolean, charm: 
   if (run.longWay?.choice === "stay") grown.delete(run.starter);
   return structuredClone({
     ...e, profile, stop: s.step, map: s.map, grown: [...grown],
+    bossTrack: e.bossTrack ?? s.bossTrack,
     crumb: { id: "pup" as const, name: run.name },
     purse: { coins: s.coins, xp: s.xp, crystals: s.gems },
     gear: { jacket, magnet: has("magnet"), lining: has("chassis"), padding: has("buy3"),
@@ -70,6 +71,7 @@ export function commitEast(run: Run, state: EastState) {
   const s = run.expedition!;
   const { profile, stop, map, purse, rewards, gear, crumb, receipts, ...progress } = state;
   s.east = progress;
+  if (state.bossTrack) s.bossTrack = state.bossTrack;
   s.step = stop;
   s.map = map;
   s.coins = purse.coins;

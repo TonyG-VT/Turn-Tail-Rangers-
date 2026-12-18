@@ -256,12 +256,75 @@ function renderReadOrRodsStage(job: LoadJob, p: LoadItem, art: (name: string) =>
   </div>`;
 }
 
+// Deterministic organic loose-pile coordinates (no even rows of 10 or 11,
+// guaranteed clearance in both wide 1280x800 and upright 768x1024).
+function pilePositions(total: number): Array<{ x: number; y: number; rot: number }> {
+  let seed = total * 2654435761 + 1013904223;
+  const rand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const wideW = 720;
+  const wideH = total > 45 ? 252 : 210;
+  const tallW = 580;
+  const tallH = total > 45 ? 304 : 254;
+  // Seed points inside a soft mound silhouette using golden-angle spiral + jitter.
+  const pts = Array.from({ length: total }, (_, i) => {
+    const t = (i + 0.5) / total;
+    const angle = i * 2.399963229728653;
+    const r = Math.sqrt(t);
+    const x = 0.5 + Math.cos(angle) * r * 0.44 + (rand() - 0.5) * 0.04;
+    // Slightly fuller toward the base like a real loose pile of crystals.
+    const y = 0.53 + Math.sin(angle) * r * 0.39 + (rand() - 0.5) * 0.04;
+    const rot = Math.round((rand() - 0.5) * 24);
+    return {
+      x: Math.max(0.05, Math.min(0.95, x)),
+      y: Math.max(0.11, Math.min(0.89, y)),
+      rot,
+    };
+  });
+  // Gentle repulsion so no two crystals overlap in either wide or upright view.
+  for (let pass = 0; pass < 36; pass++) {
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const a = pts[i];
+        const b = pts[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dw = Math.hypot(dx * wideW, dy * wideH);
+        const dt = Math.hypot(dx * tallW, dy * tallH);
+        const minW = 42;
+        const minT = 43;
+        if (dw < minW || dt < minT) {
+          const pushW = dw < minW ? (minW - dw) / Math.max(dw, 1) : 0;
+          const pushT = dt < minT ? (minT - dt) / Math.max(dt, 1) : 0;
+          const push = Math.max(pushW, pushT) * 0.52;
+          const nx = dw < 0.5 ? (rand() - 0.5) * 0.04 : dx * push;
+          const ny = dw < 0.5 ? (rand() - 0.5) * 0.04 : dy * push;
+          a.x -= nx;
+          a.y -= ny;
+          b.x += nx;
+          b.y += ny;
+        }
+      }
+    }
+    for (const p of pts) {
+      // Keep an organic rounded pile footprint rather than flat horizontal edges.
+      const edgeLift = Math.pow(Math.abs(p.x - 0.5) * 2, 2) * 0.08;
+      p.x = Math.max(0.045, Math.min(0.955, p.x));
+      p.y = Math.max(0.1 + edgeLift, Math.min(0.9, p.y));
+    }
+  }
+  return pts;
+}
+
 function renderSplitStage(job: LoadJob, p: LoadItem, art: (name: string) => string): string {
   const { picture, touched, bundles } = job.draft;
   const editing = job.outcome === "editing";
   const showGuides = picture === "full";
   const bundled = new Set(bundles.flat());
   const readyPack = touched.length >= 10;
+  const spots = pilePositions(p.total);
 
   const railHtml = `<div class="load-split-rail ${showGuides ? "is-framed" : "is-reduced"}">
     <div class="load-split-controls">
@@ -283,21 +346,24 @@ function renderSplitStage(job: LoadJob, p: LoadItem, art: (name: string) => stri
     </div>
   </div>`;
 
-  // Use 11 columns (never 10) so grid rows never leak the number of tens.
+  // Loose organic pile with no even rows so rows never suggest groups of 10.
   const looseChips = repeat(p.total, (idx) => {
     if (bundled.has(idx)) return "";
     const selected = touched.includes(idx);
-    return `<button type="button" class="load-split-gem ${selected ? "is-selected" : ""}" data-x="touch:${idx}" aria-label="Loose crystals" aria-pressed="${selected}" ${editing ? "" : "disabled"}>
+    const spot = spots[idx];
+    const style = `left:${(spot.x * 100).toFixed(2)}%;top:${(spot.y * 100).toFixed(2)}%;--rot:${spot.rot}deg`;
+    return `<button type="button" class="load-split-gem ${selected ? "is-selected" : ""}" style="${style}" data-x="touch:${idx}" aria-label="Loose crystals" aria-pressed="${selected}" ${editing ? "" : "disabled"}>
       ${pieceHtml("crystal", art)}
     </button>`;
   });
 
+  const tallPile = p.total > 45 ? " is-dense" : "";
   return `<div class="load-stage load-stage-split ${showGuides ? "is-full" : "is-reduced"}">
     <div class="load-split-top">
       ${showGuides && editing ? referenceGuide("crystal", art) : ""}
       ${railHtml}
     </div>
-    <div class="load-split-pool ${showGuides ? "is-framed" : "is-reduced"}">${looseChips}</div>
+    <div class="load-split-pool${tallPile} ${showGuides ? "is-framed" : "is-reduced"}">${looseChips}</div>
   </div>`;
 }
 

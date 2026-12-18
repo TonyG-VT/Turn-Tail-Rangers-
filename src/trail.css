@@ -32,11 +32,11 @@
     sans-serif;
   outline: none;
 }
-#beyond canvas {
+#beyond > canvas {
   width: 100%;
   height: 100%;
 }
-#beyond img {
+#beyond > .xui img {
   width: 36px;
   height: 36px;
   object-fit: contain;
@@ -50,7 +50,71 @@
   place-items: center;
   pointer-events: none;
 }
-#beyond button {
+#beyond > .xui {
+  z-index: 5;
+}
+#beyond .east-stage-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+#beyond .east-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#beyond .east-overlay:not(:empty) {
+  pointer-events: auto;
+}
+#beyond .eastSilent {
+  position: absolute;
+  right: max(20px, 3vw);
+  bottom: max(20px, 3vh);
+  pointer-events: auto;
+}
+#beyond .ef-caption {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: clamp(112px, 16vmin, 148px);
+  max-width: min(740px, 90vw);
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: rgba(24, 14, 30, 0.9);
+  color: #fff5d9;
+  font: 600 clamp(15px, 2.2vmin, 22px)/1.25 Fredoka, sans-serif;
+  border: 2px solid #dc9044;
+  text-align: center;
+  pointer-events: none;
+  z-index: 7;
+  box-shadow: 0 6px 18px rgba(15, 7, 20, 0.55);
+}
+#beyond .er-caption {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: clamp(78px, 11vmin, 114px);
+  max-width: min(680px, 88vw);
+  padding: 7px 16px;
+  border-radius: 14px;
+  background: rgba(24, 14, 30, 0.88);
+  color: #fff5d9;
+  font: 600 clamp(15px, 2.1vmin, 21px)/1.25 Fredoka, sans-serif;
+  border: 2px solid #dc9044;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+}
+#beyond .load-accepted-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+#beyond > .xui button {
   pointer-events: auto;
   border: 2.5px solid #4d3022;
   color: #35221c;
@@ -66,7 +130,7 @@
   line-height: 1.12;
   gap: 6px;
 }
-#beyond button:is(.primary, .selected, .hot) {
+#beyond > .xui button:is(.primary, .selected, .hot) {
   background: linear-gradient(#ffe785, #ffb92e);
   border-color: #57331c;
   color: #3e230c;
@@ -75,27 +139,27 @@
     0 3px #814025,
     0 5px 0 #37251c;
 }
-#beyond button.selected,
-#beyond button:focus-visible {
+#beyond > .xui button.selected,
+#beyond > .xui button:focus-visible {
   outline: 4px solid #259e9c;
   outline-offset: 2px;
 }
-#beyond .circle {
+#beyond > .xui .circle {
   border-radius: 50%;
   padding: 0;
   min-width: 52px;
   height: 52px;
   flex-shrink: 0;
 }
-#beyond .circle img {
+#beyond > .xui .circle img {
   width: 40px;
   height: 40px;
 }
-#beyond button:disabled {
+#beyond > .xui button:disabled {
   opacity: 0.69;
   filter: saturate(0.61);
 }
-#beyond button:active:enabled {
+#beyond > .xui button:active:enabled {
   translate: 0 2px;
   box-shadow: 0 1px #543324;
 }
@@ -190,7 +254,7 @@
 .xtop .kicker {
   flex: 1;
 }
-#beyond small {
+#beyond > .xui small {
   font: 800 0.82em/1.25 Text;
   display: block;
   margin-top: 3px;

@@ -648,4 +648,33 @@ describe("Eastbank 44 crystal loads", () => {
       }
     }
   });
+
+  it("lays C04's 43 crystals as an organic loose pile and syncs plus steppers into number boxes", () => {
+    // LEAD-NOTES #3: no neat rows of 10 or 11 on C04.
+    const lift = openLoad(startOf("C04", { stop: 18 }));
+    const liftHtml = loadView(lift);
+    const coords = [...liftHtml.matchAll(/left:([\d.]+)%;top:([\d.]+)%/g)].map((m) => [
+      Number(m[1]),
+      Number(m[2]),
+    ]);
+    expect(coords).toHaveLength(43);
+    // Count distinct rounded y bands (5% buckets): must not collapse into 4 even rows of 11.
+    const yCounts = new Map<number, number>();
+    for (const [, y] of coords) {
+      const band = Math.round(y / 5);
+      yCounts.set(band, (yCounts.get(band) ?? 0) + 1);
+    }
+    expect(Math.max(...yCounts.values())).toBeLessThan(10);
+
+    // LEAD-NOTES #5: tapping + on Full carts and Loose crystals fills the number boxes too.
+    let pack = openLoad(startOf("A03", { stop: 3 }));
+    pack = editLoad(pack, "add:0");
+    pack = editLoad(pack, "add:1");
+    expect(pack.draft.fields).toEqual([1, 1]);
+    expect(readyToCheck(pack)).toBe(true);
+    const packHtml = loadView(pack);
+    expect(packHtml).toContain('data-x="field:0" data-empty="false" data-value="1"');
+    expect(packHtml).toContain('data-x="field:1" data-empty="false" data-value="1"');
+    expect(checkLoad(pack, 2000).outcome).toBe("accepted");
+  });
 });

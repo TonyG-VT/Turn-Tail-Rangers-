@@ -17,7 +17,7 @@ export const scenes = [
   ["ticket", 3, "station", "row35.1", "row35.2"],
   ["capacity", 3, "station", "row35.3"],
   ["powered", 3, "station"],
-  ["siding", 3, "mine", "row62.1", "row62.2", "row62.3", "row62.5"],
+  ["siding", 3, "mine", "row62.1", "row62.2", "row62.3", "row62.5", "row62.6"],
   ["retreat", 3, "mine", "row62.4"],
   ["missing", 3, "hall", "row63.1"],
   ["found", 3, "station", "row63.2"],
@@ -33,7 +33,7 @@ export const scenes = [
   ["open", 9, "repair"],
   ["returned", 9, "repair", "row38.4"],
   ["joined", 9, "repair", "row38.5"],
-  ["magnet", 10, "repair", "row39.1"],
+  ["magnet", 10, "repair", "row39.0", "row39.1"],
   ["switch", 11, "repair", "row39.2"],
   ["aligned", 11, "repair"],
   ["junction", 12, "ride", "row40.1", "row60.1", "row60.2"],
@@ -94,11 +94,11 @@ export function shotFor(state: EastState, cue: Cue): Shot {
   if (explicit) return explicit[0];
   if (state.phase === "ride" && state.ride) return rides[state.ride.route] ?? "training";
   if (state.fight?.encounter === "wild")
-    return ["escaped", "won"].includes(state.fight.outcome) ? "retreat" : "siding";
+    return ["escaped", "won", "repaired"].includes(state.fight.outcome) ? "retreat" : "siding";
   if (state.fight?.encounter === "foreman") {
     if (state.fight.signal === "guard") return "reverse";
     if (state.fight.signal === "reverse") return "incoming";
-    if (state.fight.exposed.includes("core")) return "exposed";
+    if (state.fight.exposed.includes("core") || state.fight.exposed.includes("main")) return "exposed";
   }
   if (state.map === "vault") return state.gear.trim ? "treasure" : "vault";
   return stops[state.stop] ?? "follow";
@@ -261,8 +261,10 @@ export function stageFrame(
     } else party();
   } else if (is("siding", "retreat")) {
     const away = shot === "retreat" ? travel : 0;
-    const tug = (1 - away) * (.65 + pulse * .35);
+    const repaired = shot === "retreat" && state.fight?.outcome === "repaired";
+    const tug = repaired ? 0 : (1 - away) * (.65 + pulse * .35);
     track(534 + 21 * tug, 413 - tug * 20, 285, -.18 * tug);
+    if (repaired) cart(486 + 72 * travel, 413, 180, 72 * travel, "full");
     actor("crawler", 758 + away * 393, 395 - 131 * away, 176 - 85 * away, !away);
     party();
   } else if (place === "ride") {
@@ -399,7 +401,7 @@ export function stageFrame(
       const failed = is("exposed", "incoming", "reverse", "guard");
       const leftUp = (parts?.left ?? (failed ? 0 : 5)) > 0;
       const rightUp = (parts?.right ?? 5) > 0;
-      const core = !leftUp || !rightUp || state.fight?.exposed.includes("core");
+      const core = !leftUp || !rightUp || state.fight?.exposed.includes("core") || state.fight?.exposed.includes("main");
       const swing = Math.sin(Math.PI * travel);
       const x = 751 + 43 * Math.sin(Math.PI * block);
       const hit = shot === "strike" ? swing : 0;

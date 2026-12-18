@@ -235,6 +235,7 @@ export function drawRide(
   hero: string,
   pet: string,
   motion: boolean,
+  crumb?: string,
 ) {
   const east = r.retryTicks !== undefined;
   const c = ctx,
@@ -455,8 +456,9 @@ export function drawRide(
   const bob = motion ? Math.sin(r.clock * 0.06) * 2 : 0;
   const size = cartSize,
     cx = w * 0.5 + (east ? r.offset : r.dir || 0) * span * 0.03;
-  draw(hero, cx - size * 0.19, h * 0.89 - size * 0.36 + bob, size * 0.9);
-  draw(pet, cx + size * 0.37, h * 0.89 - size * 0.34 + bob, size * 0.55);
+  draw(hero, cx - size * 0.21, h * 0.89 - size * 0.36 + bob, size * 0.9);
+  draw(pet, cx + size * 0.35, h * 0.89 - size * 0.34 + bob, size * 0.55);
+  if (crumb) draw(crumb, cx + size * 0.08, h * 0.89 - size * 0.36 + bob, size * 0.44);
   c.save();
   if (r.gold) {
     c.shadowColor = "#ffce42";

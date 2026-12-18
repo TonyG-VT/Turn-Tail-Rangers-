@@ -37,6 +37,7 @@ export const eastCues = {
   "row38.3": line("eastPackTwenty", "Narrator"),
   "row38.4": line("eastWheelBack", "Narrator"),
   "row38.5": line("eastNewFriend", "Narrator"),
+  "row39.0": line("eastWorkshop", "Narrator"),
   "row39.1": line("eastMagnet", "Mara"),
   "row39.2": line("eastSwitch", "Mara"),
   "row39.2b": line("eastLineUp", "Mara"),

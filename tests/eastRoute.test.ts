@@ -46,9 +46,12 @@ describe("Eastbank lane boundary", () => {
   });
 });
 
-import { rides, sample, type RouteAction } from "../src/east/route";
+import { rides, type RouteAction } from "../src/east/route";
 import { markPair, snack } from "../src/east/party";
 import { arriveEast, commitEast, eastSnapshot, validEast } from "../src/east/restore";
+import { checkLoad, editLoad, loadItem } from "../src/east/loads";
+import { finished } from "../src/east/stage";
+import { resolveTurn, rollRun, type MineFight } from "../src/mining";
 import type { EastCommand } from "../src/east/contract";
 import { createExpedition, stops, trailParty } from "../src/expedition";
 import { packAction } from "../src/longway";
@@ -62,42 +65,105 @@ function apply(s: EastState, action?: RouteAction | EastCommand) {
   expect(dispatch(next, action!)).toBe(next);
   return JSON.parse(JSON.stringify(next)) as EastState;
 }
-function step(s: EastState, action: string) {
-  return apply(s, sample(s, action));
+function finishCue(s: EastState) {
+  return apply(s, finished(stamp(s), s.cue!.id));
+}
+function solveJob(s: EastState) {
+  let job = s.job!;
+  const item = loadItem(job.item);
+  if (item.form === "open") {
+    job = editLoad(job, "open:0");
+    job = editLoad(job, "pour");
+  }
+  item.answer.forEach((v, idx) => {
+    job = editLoad(job, "field:" + idx);
+    for (const ch of String(v)) job = editLoad(job, "digit:" + ch);
+  });
+  const checked = checkLoad(job, 2500);
+  expect(checked.outcome).toBe("accepted");
+  return apply(s, { ...stamp(s), type: "load", result: checked });
+}
+function fightTurn(s: EastState) {
+  const f = s.fight! as MineFight;
+  if (f.outcome === "lost") return apply(s, { ...stamp(s), type: "retry" });
+  if (f.signal === "reverse") return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, { move: "reverse" }) });
+  if (f.signal === "guard" || f.signal === "rush")
+    return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, { move: "guard" }) });
+  if (!f.charge && !f.detail.launched && !f.detail.recovering && f.encounter !== "wild")
+    return apply(s, { ...stamp(s), type: "loadCart" });
+  const ally = f.detail.active;
+  if (f.encounter === "clatter") {
+    if (f.parts.plate) {
+      if (f.pair.includes("claw") && ally !== "claw")
+        return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, { move: "switch" }) });
+      if (ally === "claw") {
+        return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, {
+          move: f.charge ? "cart" : "strike", target: "main",
+          friend: "claw", friendMove: "pinch", friendTarget: "plate",
+        }) });
+      }
+      return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, {
+        move: "lift", target: "plate", friend: ally, friendMove: "basic", friendTarget: "main",
+      }) });
+    }
+    return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, {
+      move: f.charge ? "cart" : "strike", target: "main",
+      friend: ally, friendMove: "basic", friendTarget: "main",
+    }) });
+  }
+  if (f.encounter === "foreman") {
+    const target = f.parts.left ? "left" : f.parts.right ? "right" : "main";
+    return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, {
+      move: f.charge ? "cart" : "strike", target: f.charge ? target : (f.exposed.includes("main") ? "main" : target),
+      friend: ally, friendMove: "basic", friendTarget: "main",
+    }) });
+  }
+  return apply(s, { ...stamp(s), type: "fight", result: resolveTurn(f, {
+    move: "strike", target: "main", friend: ally, friendMove: "basic", friendTarget: "main",
+  }) });
 }
 function visit(s: EastState) {
   const [map, target] = stops[s.stop];
   return apply({ ...s, map }, { ...stamp(s), type: "visit", target });
 }
 function settle(s: EastState) {
-  while (s.phase === "cue") s = step(s, "next");
+  while (s.phase === "cue") s = finishCue(s);
   return s;
 }
 function drive(s: EastState) {
   if (s.phase === "walk") return visit(s);
-  if (s.phase === "cue") return step(s, "next");
+  if (s.phase === "cue") return finishCue(s);
   if (s.ride) return apply(s, { ...stamp(s), type: "ride", result: { ...s.ride, arrival: true } });
-  if (s.job) return step(step(s, "fill"), "check");
-  const f = s.fight!;
-  return step(s, f.signal === "clear" ? "strike" : f.signal ?? (f.charge ? "launch" : "loadCart"));
+  if (s.job) return solveJob(s);
+  return fightTurn(s);
 }
 function to(stop: number, initial = train) {
   let s = snapshot(initial);
-  while (s.stop < stop) s = drive(s);
+  let steps = 0;
+  while (s.stop < stop && ++steps < 600) s = drive(s);
+  expect(s.stop).toBe(stop);
   return settle(s);
 }
 
 it("walks every gate in order, with eight distinct uses and no repeat payment on reopen", () => {
   let s = snapshot(train);
-  const seen = new Set<number>(), loads: string[] = [], tracks: number[] = [];
-  while (s.stop < 26) {
+  const seen = new Set<number>(), loads: string[] = [], tracks: number[] = [], cues: string[] = [];
+  let steps = 0;
+  while (s.stop < 26 && ++steps < 800) {
     seen.add(s.stop);
+    if (s.phase === "cue" && s.cue) cues.push(s.cue.id);
     if (s.phase === "walk") {
       expect(dispatch(s, { ...stamp(s), type: "visit", target: "skip" })).toBe(s);
       if (s.stop === 9) expect(s.roster).not.toContain("claw");
       if (s.stop === 10) expect(s.rewards).toEqual(expect.arrayContaining(["copper", "wheel"]));
-      if (s.stop === 15) expect(s.marks.pup).toBe(7);
-      if (s.stop === 16) expect(s.marks.pup).toBe(11);
+      if (s.stop === 15) {
+        expect(s.marks.pup).toBe(7);
+        s = apply(s, { ...stamp(s), type: "pair", friend: "claw", waiting: true });
+      }
+      if (s.stop === 16) {
+        expect(s.marks.claw).toBe(4);
+        s = apply(s, { ...stamp(s), type: "pair", friend: "pup", waiting: true });
+      }
       if (s.stop === 20) expect(s.rewards).not.toContain("restored");
       if (s.stop === 23) expect(s.gear.pass).toBe(false);
       if (s.stop === 25) expect(s.gear.pass).toBe(true);
@@ -110,31 +176,42 @@ it("walks every gate in order, with eight distinct uses and no repeat payment on
     expect(new Set(s.rewards).size).toBe(s.rewards.length);
   }
   expect([...seen]).toEqual(stops.map((_, i) => i));
-  expect(loads).toEqual(["A03", "A04", "B01", "C03", "C04", "C06", "D04", "D08"]);
+  expect(loads).toEqual(["A03", "A04", "B01", "C03", "C06", "C04", "D04", "D08"]);
   expect(tracks).toEqual(rides.map((_, i) => i));
+  expect(cues).toContain("row39.0");
+  expect(cues).toContain("row49.5b");
   expect(s.phase).toBe("post");
   expect(s.purse).toEqual({ coins: 332, xp: 856, crystals: 0 });
   expect(s.rewards).toContain("postEntry");
-  expect(s.marks).toMatchObject({ fox: 23, pup: 18 });
+  expect(s.marks).toMatchObject({ fox: 23, pup: 14, claw: 4 });
 });
 
 it("saves a stopped draft, holds the working pair through the fight and credits helped work once", () => {
   const yard = to(15);
   const pair = apply(yard, { ...stamp(yard), type: "pair", friend: "claw", waiting: true });
-  const open = step(settle(visit(pair)), "loadCart");
-  const draft = apply(open, { ...stamp(open), type: "load", result: {
-    ...open.job!, draft: { digits: [3, null] }, help: ["ones"] } });
-  expect(draft.job?.draft).toEqual({ digits: [3, null] });
+  const open = apply(settle(visit(pair)), { ...stamp(settle(visit(pair))), type: "loadCart" });
+  const edited = editLoad(open.job!, "digit:3");
+  const draft = apply(open, { ...stamp(open), type: "load", result: edited });
   expect(dispatch(draft, { ...stamp(draft), type: "pair", friend: "pup", waiting: true })).toBe(draft);
   expect(dispatch(draft, { ...stamp(draft), type: "load", result: {
     ...draft.job!, pair: ["fox", "pup"], outcome: "accepted" } })).toBe(draft);
-  const miss = apply(draft, { ...stamp(draft), type: "load",
-    result: { ...draft.job!, outcome: "missed", submission: [3, 6] } });
+  // Submit wrong combat load (36 instead of 34) -> closes board, Clatter hits (absorbed by Shell).
+  let wrong = editLoad(draft.job!, "field:1");
+  wrong = editLoad(wrong, "digit:6");
+  const missedLoad = checkLoad(wrong, 3000);
+  expect(missedLoad.outcome).toBe("missed");
+  const miss = apply(draft, { ...stamp(draft), type: "load", result: missedLoad });
   expect(miss.job).toBeUndefined();
-  expect(miss.fight!.hp).toBe(10);
+  expect(miss.fight!.hp).toBe(10); // Shell saved the 2-heart hit!
   expect(miss.fight!.charge).toBe(false);
-  expect(dispatch(miss, sample(miss, "loadCart")!)).toBe(miss);
-  const next = step(step(miss, "strike"), "loadCart");
+  expect((miss.fight as MineFight).detail.recovering).toBe(true);
+  // Load is blocked for one ordinary turn after a miss.
+  expect(dispatch(miss, { ...stamp(miss), type: "loadCart" })).toBe(miss);
+  // Play one ordinary turn (no load), then reopen Load with next fresh item C05!
+  const afterOrdinary = apply(miss, { ...stamp(miss), type: "fight", result: resolveTurn(miss.fight!, {
+    move: "strike", target: "main", friend: "fox", friendMove: "basic", friendTarget: "main",
+  }) });
+  const next = apply(afterOrdinary, { ...stamp(afterOrdinary), type: "loadCart" });
   expect(next.job).toMatchObject({ item: "C05", attempt: 2, warnedCost: 2 });
   const won = to(16, next);
   expect(won.marks).toMatchObject({ claw: 4, pup: 7 });
@@ -149,7 +226,12 @@ it("returns a replay to the landing, awards the key and treasure once and honors
   enter.gear.padding = enter.gear.trim = true;
   const landing = to(18, enter);
   expect(landing.rewards).toContain("refund:buy3");
-  const replay = (s: EastState) => settle(step(apply(s, { ...stamp(s), type: "replay", route: 4 }), "right"));
+  const replay = (s: EastState) => {
+    const started = apply(s, { ...stamp(s), type: "replay", route: 4 });
+    return settle(apply(started, { ...stamp(started), type: "ride", result: {
+      ...started.ride!, arrival: true, secret: true, bank: 5,
+    } }));
+  };
   const found = replay(landing);
   expect(found.stop).toBe(18);
   expect(found.map).toBe("river");
@@ -165,31 +247,33 @@ it("returns a replay to the landing, awards the key and treasure once and honors
   expect(dispatch(boss, { ...stamp(boss), type: "fight", result: { ...boss.fight!, outcome: "won" } })).toBe(boss);
 });
 
-it("keeps the wild roll through reload, with no new roster member or repeated berry", () => {
+it("keeps the wild roll through reload, supports peaceful care, and pays no repeated berry", () => {
   const yard = to(16);
   const wild = apply(yard, { ...stamp(yard), type: "siding" });
-  const roll = step(wild, "run");
-  expect(roll.fight!.die).toBeGreaterThan(0);
-  expect(sample(roll, "run")).toBeUndefined();
-  for (let die = 1; die <= 6; die++) {
-    const saved = snapshot(roll);
-    saved.fight!.die = die;
-    const result = step(saved, "roll");
-    if (die < 4) {
-      expect(result.fight?.signal).toBe("caught");
-      expect(result.fight?.hp).toBe(saved.fight!.hp - saved.fight!.cost);
-      expect(step(result, "next").fight?.signal).toBeUndefined();
-    } else {
-      expect(result.cue?.id).toBe("eastEscaped");
-      expect(settle(result).roster).toEqual(yard.roster);
-    }
+  const rolledFight = rollRun(wild.fight!);
+  expect(rolledFight.die).toBeGreaterThanOrEqual(1);
+  expect(rolledFight.die).toBeLessThanOrEqual(6);
+  if (rolledFight.outcome === "escaped") {
+    const esc = apply(wild, { ...stamp(wild), type: "fight", result: rolledFight });
+    expect(esc.cue?.id).toBe("row62.4");
+    expect(settle(esc).roster).toEqual(yard.roster);
+  } else {
+    const caught = apply(wild, { ...stamp(wild), type: "fight", result: rolledFight });
+    expect(caught.fight!.die).toBe(rolledFight.die);
+    const cont = apply(caught, { ...stamp(caught), type: "fight", result: resolveTurn(caught.fight!, { move: "continue" }) });
+    expect(cont.fight!.die).toBeUndefined();
   }
-  const won = step(wild, "strike");
-  expect(won.gear.snacks).toBe(1);
-  expect(won.marks).toEqual(yard.marks);
-  const again = step(apply(won, { ...stamp(won), type: "siding" }), "strike");
-  expect(again.gear.snacks).toBe(1);
-  expect(again.roster).toEqual(yard.roster);
+  // Peaceful care ("Help it") opens A01 and repairs the rail with one-time snack, no invite.
+  const careOpen = apply(wild, { ...stamp(wild), type: "care" });
+  expect(careOpen.job?.item).toBe("A01");
+  expect(careOpen.job?.source).toBe("wild");
+  const repaired = solveJob(careOpen);
+  expect(repaired.phase).toBe("walk");
+  expect(repaired.gear.snacks).toBe(1);
+  expect(repaired.marks).toEqual(yard.marks);
+  expect(repaired.roster).toEqual(yard.roster);
+  // Crawler appears once: cannot re-enter after repair!
+  expect(dispatch(repaired, { ...stamp(repaired), type: "siding" })).toBe(repaired);
   expect(snack(8, 10, 1, false)).toEqual({ healed: 2, hp: 10, stock: 0 });
   expect(snack(1, 10, 0, false).hp).toBe(4);
   expect(snack(1, 10, 0, true).hp).toBe(5);

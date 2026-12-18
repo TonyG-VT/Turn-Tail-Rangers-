@@ -44,6 +44,13 @@ export type EastState = {
   offers?: string[]; receipts?: Record<string, number>; seed?: number;
   lines?: string[]; after?: "begin" | "walk" | "post";
   home?: { map: string; x: number; y: number };
+  bossTrack?: "boss" | "boss-2";
+  siding?: {
+    draws: number; offers: number; spot?: "near" | "far" | "quiet";
+    away: boolean; worked: boolean; escaped: boolean; found: boolean;
+  };
+  combatHistory?: string[];
+  rideTipDone?: boolean;
   version: 1; profile: string; stop: number; phase: Phase; map: string;
   active: string; waiting: string; roster: string[]; grown: string[];
   crumb: { id: "pup"; name: string }; marks: Record<string, number>;

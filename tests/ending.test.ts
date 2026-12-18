@@ -2469,7 +2469,8 @@ it("reports missed Gate asks and counts help on the open one exactly once", () =
 
 it("keeps Whistle at the path until the pass is taken and saves Post entry exactly once", async () => {
   const { arriveEast, eastSnapshot, commitEast } = await import("../src/east/restore");
-  const { dispatch, sample, stamp } = await import("../src/east/route");
+  const { dispatch, stamp } = await import("../src/east/route");
+  const { finished } = await import("../src/east/stage");
   const { g } = game();
   const run = g.j.run;
   run.done = run.recruit = run.safe = true;
@@ -2481,16 +2482,19 @@ it("keeps Whistle at the path until the pass is taken and saves Post entry exact
   expect(dispatch(state, { ...stamp(state), type: "visit", target: "bird" })).toBe(state);
   state = dispatch(state, { ...stamp(state), type: "visit", target: "tess" });
   while (state.phase === "cue" && state.stop === 24)
-    state = dispatch(state, sample(state, "next")!);
+    state = dispatch(state, finished(stamp(state), state.cue!.id));
   expect(state.stop).toBe(25);
   expect(state.gear.pass).toBe(true);
   expect(state.purse.coins).toBe(56);
   commitEast(run, state);
   state = eastSnapshot(structuredClone(run), "home", true, false);
   expect(state.crumb.name).toBe("Biscuit");
-  state = dispatch(state, sample(state, "next")!);
+  expect(state.cue?.id).toBe("row49.5b");
+  state = dispatch(state, finished(stamp(state), state.cue!.id));
   state = dispatch(state, { ...stamp(state), type: "visit", target: "bird" });
-  const follow = sample(state, "next")!;
+  while (state.phase === "cue" && state.lines?.length)
+    state = dispatch(state, finished(stamp(state), state.cue!.id));
+  const follow = finished(stamp(state), state.cue!.id);
   const post = dispatch(state, follow);
   expect(post).toMatchObject({ stop: 26, phase: "post", purse: state.purse });
   expect(post.roster).not.toContain("bird");

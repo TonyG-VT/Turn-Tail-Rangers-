@@ -4,6 +4,17 @@ This file keeps what the owner has said about Turntail Rangers, word for word, w
 
 ## Log (newest first)
 
+### 18 Dec 2026, about 10:44 AM: the CTO's feedback on the battles, more math, and push to GitHub (owner, in the Claude app)
+
+> I got feed back from the CTO
+> We need the game battle mechanics to be more simplistic and easier for a child. We need to follow the Pokémon-style battle mechanics and how they present it.
+>
+> We're also needing to make sure there's more math involved. Right now, it's basically only on every power-up. He was saying every time they attack, but I'm thinking that may be too much. Let's try every other time they attack.
+>
+> We also need all of the current build committed and updated to GitHub and pushed to GitHub.
+
+Claude's note: the last line is the owner's yes to push this repo to GitHub (TonyG-VT/Turn-Tail-Rangers-).
+
 ### 17 Dec 2026, about 4:59 AM and 5:00 AM: bedtime, then "make sure B10 goes live" (owner, in the Claude app)
 
 > I'm going to bed. I'll be up at 9:30.

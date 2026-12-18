@@ -370,8 +370,17 @@ function renderSplitStage(job: LoadJob, p: LoadItem, art: (name: string) => stri
 function renderDigitsStage(job: LoadJob, p: LoadItem, art: (name: string) => string): string {
   const { picture } = job.draft;
   const done = job.outcome === "accepted";
-  if (picture === "plain" && !done) {
-    return `<div class="load-stage load-stage-digits load-stage-plain">
+  if (!done) {
+    // LEAD-NOTES #16: Help on a tens-and-ones board shows the single-cart reference
+    // guide (10 crystals = 1 cart) while keeping the numeral on the card, never
+    // drawing all tens and ones to count.
+    if (picture === "plain") {
+      return `<div class="load-stage load-stage-digits load-stage-plain">
+        <div class="load-numeral-card load-digits-only"><strong>${p.total}</strong></div>
+      </div>`;
+    }
+    return `<div class="load-stage load-stage-digits is-full">
+      ${referenceGuide("crystal", art)}
       <div class="load-numeral-card load-digits-only"><strong>${p.total}</strong></div>
     </div>`;
   }

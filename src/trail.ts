@@ -493,7 +493,11 @@ export class Trail {
   private renderEastLoadDom(job: LoadJob) {
     const html = loadView(job, {
       art: (name) => image(name),
-      caption: (id) => eastCaption(id),
+      caption: (id) =>
+        cueSequence(id, { pupName: this.r.name })
+          .map((part) => eastCaption(part))
+          .filter(Boolean)
+          .join(" "),
       reducedMotion: !pref.motion,
     });
     this.eastOverlay.innerHTML = html;
@@ -648,10 +652,14 @@ export class Trail {
     if (east.phase === "fight" && east.fight && !this.fightBusy) {
       this.tearDownEastUI("fight");
       const fight = east.fight as MineFight;
-      this.renderEastFightDom(east, fight);
-      if (!prev?.fight && fight.encounter === "wild" && fight.cues.length) {
-        this.showFightCaption(fight.cues);
-      }
+      const mount = () => {
+        if (this.east?.phase !== "fight" || this.fightBusy) return;
+        this.renderEastFightDom(this.east, this.east.fight as MineFight);
+        if (!prev?.fight && fight.encounter === "wild" && fight.cues.length) {
+          this.showFightCaption(fight.cues);
+        }
+      };
+      void prepareStage().then(mount, mount);
     }
   }
   private sendEast(command?: EastCommand | RouteAction, opts?: { deferRender?: boolean }) {

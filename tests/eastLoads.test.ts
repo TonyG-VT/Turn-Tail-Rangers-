@@ -232,7 +232,7 @@ describe("Eastbank 44 crystal loads", () => {
     expect(miss.outcome).toBe("editing");
     expect(miss.submission?.values).toEqual([5, 2]);
     expect(miss.submission?.error).toBe("other");
-    expect(miss.draft.cue).toEqual(["row73.5"]);
+    expect(miss.draft.cue).toEqual(["row35.3"]);
     // Check stays disabled until child changes an entry.
     expect(readyToCheck(miss)).toBe(false);
 
@@ -392,7 +392,7 @@ describe("Eastbank 44 crystal loads", () => {
       1000,
     );
     expect(safe94.submission?.error).toBe("unchanged");
-    expect(safe94.draft.cue).toEqual(["row73.5"]);
+    expect(safe94.draft.cue).toEqual(["row47.5"]);
 
     // Correct 8 and 14 accepted with equality 94 = 80 + 14.
     const ok = checkLoad(
@@ -609,7 +609,7 @@ describe("Eastbank 44 crystal loads", () => {
   it("emits only spoken.json cue IDs and embeds zero spoken sentences in loadView", () => {
     const allowedCues = new Set([
       "row35.3", "row35.4", "row37.2", "row38.3", "row42.2", "row43.2", "row43.3",
-      "row45.3", "row46.3", "row47.5", "row73.1", "row73.2", "row73.3", "row73.4",
+      "row45.3", "row46.3", "row47.5", "row47.5s", "row47.5b", "row73.1", "row73.2", "row73.3", "row73.4",
       "row73.5", "row73.6", "row74.1", "row74.2", "row74.3", "row91.1", "row91.2",
       "row93.1", "row98.1", "row102.1", "row104.1", "row106.1", "row108.1",
       "row110.1", "row113.1", "row114.1", "row117.1", "row119.1", "row123.1",
@@ -676,5 +676,29 @@ describe("Eastbank 44 crystal loads", () => {
     expect(packHtml).toContain('data-x="field:0" data-empty="false" data-value="1"');
     expect(packHtml).toContain('data-x="field:1" data-empty="false" data-value="1"');
     expect(checkLoad(pack, 2000).outcome).toBe("accepted");
+
+    // LEAD-NOTES #14: wrong pack/split number returns row35.3 ("Each cart holds ten crystals.").
+    let wrongPack = openLoad(startOf("A03", { stop: 3 }));
+    wrongPack = editLoad(editLoad(editLoad(wrongPack, "digit:1"), "field:1"), "digit:2");
+    const packMiss = checkLoad(wrongPack, 2100);
+    expect(packMiss.draft.cue).toEqual(["row35.3"]);
+
+    // LEAD-NOTES #15: unchanged on open-cart returns row47.5 before opening, row73.4 after opening.
+    let d08Unopened = openLoad(startOf("D08", { stop: 22, source: "practice" }));
+    d08Unopened = editLoad(editLoad(editLoad(d08Unopened, "digit:9"), "field:1"), "digit:4");
+    expect(checkLoad(d08Unopened, 2200).draft.cue).toEqual(["row47.5"]);
+    let d08Opened = openLoad(startOf("D08", { stop: 22, source: "practice" }));
+    d08Opened = editLoad(d08Opened, "open:0");
+    d08Opened = editLoad(editLoad(editLoad(d08Opened, "digit:9"), "field:1"), "digit:4");
+    expect(checkLoad(d08Opened, 2300).draft.cue).toEqual(["row73.4"]);
+
+    // LEAD-NOTES #17: later reduced open-cart board uses short prompt row47.5s + row47.5b.
+    const prior = checkLoad(
+      editLoad(editLoad(editLoad(editLoad(editLoad(editLoad(openLoad(startOf("D08", { source: "practice" })), "open:0"), "pour"), "digit:8"), "field:1"), "digit:1"), "digit:4"),
+      2400,
+    );
+    const laterOpen = openLoad(startOf("D11", { source: "practice" }), { book: [prior.evidence!] });
+    expect(laterOpen.draft.picture).toBe("reduced");
+    expect(laterOpen.draft.cue).toEqual(["row47.5s", "row47.5b"]);
   });
 });

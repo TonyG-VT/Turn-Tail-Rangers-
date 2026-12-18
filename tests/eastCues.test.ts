@@ -49,9 +49,9 @@ describe("Eastbank lines", () => {
       ...(Number(row) === 39 ? ["row39.0"] : []),
       ...Array.from({ length: n }, (_, i) => `row${row}.${i + 1}`),
     ]);
-    expect(Object.keys(eastCues).filter(id => !id.endsWith("b"))).toEqual(plan);
+    expect(Object.keys(eastCues).filter(id => !id.endsWith("b") && id !== "row47.5s")).toEqual(plan);
     expect(new Set([
-      ...plan.flatMap(id => cueSequence(id)), "row49.5b", "row71.1b",
+      ...plan.flatMap(id => cueSequence(id)), "row47.5s", "row49.5b", "row71.1b",
     ])).toEqual(new Set(Object.keys(eastCues)));
   });
 

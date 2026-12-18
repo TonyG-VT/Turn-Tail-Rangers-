@@ -66,6 +66,7 @@ export const eastCues = {
   "row47.3": line("eastRightArm", "Narrator"),
   "row47.4": line("eastLoadedCart", "Narrator"),
   "row47.5": line("eastOpenCart", "Narrator"),
+  "row47.5s": line("eastOpenShort", "Narrator"),
   "row47.5b": line("eastCountAgain", "Narrator"),
   "row48.1": line("eastOncoming", "Narrator"),
   "row48.2": line("eastBeatForeman", "Narrator"),

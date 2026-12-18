@@ -20,8 +20,14 @@ const at = (scene: string, t = 1800) => stageFrame(sample, cue(scene), wide, t);
 const part = (scene: string, id: string, t?: number) => at(scene,t).sprites.find(s => s.actor === id)!;
 
 describe("Eastbank presentation", () => {
-  it("keeps a single track under the near wheels, even on the approach slope", () => {
-    for (const scene of ["brake", "traffic", "ticket", "siding", "yard", "shipment", "training"]) {
+  it("keeps a single track under the near wheels and uses east.webp's painted railway at the station", () => {
+    for (const scene of ["arrival", "brake", "stopped", "traffic"]) {
+      const frame = at(scene, 550);
+      expect(frame.sprites.filter(s => s.key === "east/rail"), scene).toHaveLength(0);
+      const otto = frame.sprites.find(s => s.actor === "otto")!;
+      expect(otto.y, scene).toBeGreaterThanOrEqual(420);
+    }
+    for (const scene of ["ticket", "siding", "yard", "shipment", "training"]) {
       const frame = at(scene, 550);
       const rails = frame.sprites.filter(s => s.key === "east/rail");
       expect(rails,scene).toHaveLength(1);

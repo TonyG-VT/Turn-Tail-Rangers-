@@ -247,6 +247,9 @@ export function openLoad(start: LoadStart, context: LoadContext = {}): LoadJob {
           ? "reduced"
           : "plain";
 
+  const promptCues =
+    form === "open" && picture !== "full" ? ["row47.5s", "row47.5b"] : [...lines];
+
   return {
     ...start,
     pair: [start.pair[0], start.pair[1]],
@@ -261,7 +264,7 @@ export function openLoad(start: LoadStart, context: LoadContext = {}): LoadJob {
       bundles: [],
       opened: null,
       movedOpen: false,
-      cue: [...lines],
+      cue: promptCues,
       exampleStep: 0,
       attempts: [],
       dirty: false,
@@ -292,6 +295,10 @@ export function loadEquality(job: LoadJob): string | null {
   return `${p.total} = ${values[0] * 10} + ${values[1]}`;
 }
 
+function promptFor(p: LoadItem, picture: Picture): string[] {
+  return p.form === "open" && picture !== "full" ? ["row47.5s", "row47.5b"] : [...p.prompts];
+}
+
 function guidance(job: LoadJob, error?: string): string {
   const { form, q } = loadItem(job.item);
   if (form === "rods") return "row73.6";
@@ -299,6 +306,14 @@ function guidance(job: LoadJob, error?: string): string {
   if (error === "loose") return "row73.2";
   if (error === "reversed" || (!error && form === "digits")) return "row73.3";
   if (error === "exchange") return "row73.4";
+  // LEAD-NOTES #15: unchanged on open-cart board re-states task if unopened, else points to opened cart.
+  if (error === "unchanged" && form === "open") {
+    return job.draft.opened === null ? "row47.5" : "row73.4";
+  }
+  // LEAD-NOTES #14: wrong number on pack or split board gives the ten-per-cart hint.
+  if (error === "other" && (form === "pack" || form === "split")) {
+    return q.what === "stones" ? "row93.1" : "row35.3";
+  }
   if (error) return "row73.5";
   if (form === "open") return job.draft.opened !== null ? "row73.4" : "row35.3";
   if (q.what === "stones") return "row93.1";
@@ -367,7 +382,7 @@ export function editLoad(input: LoadResult, edit: unknown): LoadJob {
       d.movedOpen = false;
       d.selected = 0;
       d.dirty = false;
-      d.cue = [...p.prompts];
+      d.cue = promptFor(p, d.picture);
       break;
     case "touch": {
       const limit =
@@ -401,7 +416,7 @@ export function editLoad(input: LoadResult, edit: unknown): LoadJob {
       break;
     case "listen":
       if (d.exampleStep) d.cue = ["row74." + d.exampleStep];
-      else d.cue = [...p.prompts];
+      else d.cue = promptFor(p, d.picture);
       break;
     case "help":
       reveal(next, guidance(next));
@@ -428,7 +443,7 @@ export function editLoad(input: LoadResult, edit: unknown): LoadJob {
     case "back":
       if (!d.exampleStep) return job;
       d.exampleStep = 0;
-      d.cue = [...p.prompts];
+      d.cue = promptFor(p, d.picture);
       break;
     default:
       return job;

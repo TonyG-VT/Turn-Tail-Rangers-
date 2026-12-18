@@ -206,9 +206,11 @@ it("renders Eastbank load pictures accurately, fades aids, hides totals and keep
   expect(plainHtml).toContain("load-stage-plain");
   expect(plainHtml).not.toContain('src="cart"');
   expect(plainHtml).not.toContain('src="crystal"');
+  // Help on AA.7 shows the one-cart reference guide and keeps the numeral (never gives away 6 carts + 7 crystals).
   const helpedHtml = loadView(editLoad(d04, "help"), { art });
-  expect(helpedHtml.match(/src="cart"/g)).toHaveLength(6);
-  expect(helpedHtml.match(/src="crystal"/g)).toHaveLength(8); // 7 loose + 1 target badge
+  expect(helpedHtml.match(/src="cart"/g)).toHaveLength(1);
+  expect(helpedHtml).toContain("load-guide");
+  expect(helpedHtml).toContain("<strong>67</strong>");
   let solved = editLoad(editLoad(d04, "digit:6"), "field:1");
   solved = checkLoad(editLoad(solved, "digit:7"), 2000);
   const doneHtml = loadView(solved, { art });

@@ -430,6 +430,9 @@ export function eastCueBar(s: EastState) {
         s.purse.coins +
         " ●"
       : "";
-  const html = `<div class="xnotice eastNotice"><div class="xportrait">${pic(art)}</div><div class="xtalk"><span>${speaker}</span><p>${entry.caption}</p>${note ? `<b>${note}</b>` : ""}</div>${reader()}${button}</div>`;
+  // The storyteller has no face and no name on screen, the same as in chapter one.
+  const face = art === "glove" ? "" : `<div class="xportrait">${pic(art)}</div>`;
+  const name = speaker === "Narrator" ? "" : `<span>${speaker}</span>`;
+  const html = `<div class="xnotice eastNotice">${face}<div class="xtalk">${name}<p>${entry.caption}</p>${note ? `<b>${note}</b>` : ""}</div>${reader()}${button}</div>`;
   return { id, words: entry.caption, html };
 }

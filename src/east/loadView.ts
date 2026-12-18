@@ -85,9 +85,8 @@ function targetBadge(job: LoadJob, p: LoadItem, art: (name: string) => string): 
       <strong>${done ? p.total : "?"}</strong>
     </div>`;
   }
-  if (p.form === "digits" && job.draft.picture === "plain") {
-    return `<div class="load-target load-target-numeral"><strong>${p.total}</strong></div>`;
-  }
+  // The big card already shows the number, so it isn't printed twice.
+  if (p.form === "digits" && !done) return "<span></span>";
   return `<div class="load-target">
     ${pieceHtml(kind, art)}
     <strong>${p.total}</strong>

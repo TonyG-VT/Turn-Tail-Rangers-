@@ -22,7 +22,7 @@ export const rides = [4, 6, 12, 14, 17, 21];
 export const cargo: Record<number, string> = {
   3: "A03", 5: "A04", 8: "B01", 15: "C03", 16: "C06", 18: "C04", 20: "D04", 22: "D08",
 };
-const arrivals = ["mine", "repair", "yard", "yard", "river", "forge"];
+export const arrivals = ["mine", "repair", "yard", "yard", "river", "forge"];
 
 // Canonical plan cue IDs (from Lane E's eastCues). Expanded once through cueSequence.
 const before: Record<number, string[]> = {

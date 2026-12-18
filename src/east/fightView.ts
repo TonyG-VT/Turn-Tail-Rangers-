@@ -411,7 +411,7 @@ export async function playFight(
         if (part !== foe && !next.parts[e.target!]) part.classList.add("off");
         break;
       }
-      case "open": call("Open core"); await wait(280); break;
+      case "open": call("Metal part open!"); await wait(560); break;
       case "repair": onEvent?.(e, next); call("Plate +2"); await wait(330); break;
       case "hit": case "block": case "dodge": await contact(e); break;
       case "counter":

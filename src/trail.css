@@ -427,6 +427,16 @@
   bottom: 5%;
   gap: 20px;
 }
+/* Low enough to leave the pup's paws in view, with room between the face and the name. */
+#beyond .eastNotice {
+  bottom: 2%;
+  gap: 26px;
+}
+@media (orientation: portrait) {
+  #beyond .eastNotice {
+    bottom: 7%;
+  }
+}
 #beyond .xportrait {
   position: relative;
   width: 12%;

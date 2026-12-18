@@ -1,5 +1,6 @@
 import type { Cue, EastCommand, EastLanes, EastState, Stamp } from "./contract";
 import { stamp } from "./route";
+import { firstLoads, loadItem } from "./loads";
 import { animal, creekDefs } from "../reedsArt";
 import { drawMap, mapMarks, mapPoint } from "../longwayMap";
 import { portrait } from "../portraits";
@@ -142,6 +143,8 @@ export function stageFrame(
   const ease = (from: number, duration: number) => smooth((t - from) / duration);
   const travel = ease(120, 1300);
   const pulse = reduced ? 0 : Math.sin(t / 290);
+  // Legs move only while he's going somewhere, never on the spot.
+  const walking = Number(travel > 0 && travel < 1);
   const is = (...names: Shot[]) => names.includes(shot);
   const load = state.phase === "load";
   const frame = { shot, place, sprites, contacts, scale, top, time: t, pan: 0 };
@@ -165,21 +168,27 @@ export function stageFrame(
     const fly = ["bird", "bat"].includes(id);
     add(key, p.x, p.y + (fly ? pulse * 4 : 0), h * 1.22, h, id, 0, flip, !fly);
   };
-  const chosen = [...new Set([state.active, state.waiting, ...cue.actors, "pup"])]
+  // Once Copperclaw joins he's in every scene, the same as on the walks in between.
+  const joined = state.roster.includes("claw") ? ["claw"] : [];
+  const chosen = [...new Set([state.active, ...joined, state.waiting, ...cue.actors, "pup"])]
     .filter(k => friends.includes(k));
   const companions = [...chosen.filter(k => k !== "pup").slice(0, 2), "pup"];
   const grown = (id: string) => starters.includes(id) && state.grown.includes(id);
   const animalKey = (id: string) => grown(id) ? "longway/" + id : id;
   const hero = "hab"[skin] || "h";
-  function party(x = 330, floor = 418, moving = 0, omit: string[] = []) {
+  function party(x = 330, floor = 418, moving = 0, omit: string[] = [], spots?: [number, number][]) {
     const step = moving && !reduced ? Math.floor(t / 135) % 4 : 0;
     actor("ranger", x, floor, 174, false, hero + (4 + step));
     const group = companions.filter(k => !omit.includes(k));
     const offsets = x > 580 ? [155, 73, 210] : [161, 73, 252];
+    // The river bank is close behind the front row at Eastbank, so nobody stands past its fence.
+    const steps = place === "east" ? [12, 34, 26] : [20, 60, 40];
+    // The bat flies low where people are standing behind, so he never covers anybody.
+    const air = is("landing", "handle", "lift", "rescued", "home") ? 24 : 93;
     group.forEach((id, i) => {
-      const h = id === "pup" ? 90 : grown(id) ? 135 : 103;
-      const px = x - offsets[i];
-      actor(id, px, floor + [20, 60, 40][i] - (id === "bat" ? 93 : 0), h, false, animalKey(id));
+      const h = id === "pup" ? 90 : grown(id) ? 135 : id === "claw" ? 88 : 103;
+      const [dx, dy] = spots?.[i] ?? [-offsets[i], steps[i]];
+      actor(id, x + dx, floor + dy - (id === "bat" ? air : 0), h, false, animalKey(id));
     });
   }
   function track(x: number, y: number, w: number, angle = 0, id = "rail") {
@@ -200,8 +209,9 @@ export function stageFrame(
         const key = id === "ranger" && skin ? hero + 4 :
           id === "ranger" || id === "claw" || id === "pup" || grown(id) ? "ride-" + id : animalKey(id);
         const px = x + w * (.28 - .57 * i / (riders.length - 1));
-        const size = i === 0 ? .38 : .285;
-        add(key, px, rim + w * .055 - (i === 2 && riders.length > 3 ? w * .15 : 0), size * w, size * w, id);
+        const small = id === "claw" && riders.length > 3;
+        const size = i === 0 ? .38 : small ? .19 : .285;
+        add(key, px, rim + w * .055, size * w, size * w, id);
       });
     }
     if (kind === "full")
@@ -216,9 +226,10 @@ export function stageFrame(
     const base = point(id, x, y);
     const a = .32 - pull * .86;
     // Rotate around the fixed brass foot; the ranger stands beside the lever (no loose floating glove).
-    const length = key === "brake" ? 96 : 81;
+    // The red ball ends at the ranger's chest, in his hand, and never over his face.
+    const size = key === "brake" ? 88 : 116, length = key === "brake" ? 73 : 81;
     const hx = base.x + Math.sin(a) * length, hy = base.y - Math.cos(a) * length;
-    add(key, base.x, base.y, 116, 116, id, a, false, false, true);
+    add(key, base.x, base.y, size, size, id, a, false, false, true);
     point(id + "-knob", hx, hy);
   }
   // Exact near-rail pixel coordinates measured on east.webp (1536x1024), projected through
@@ -280,7 +291,14 @@ export function stageFrame(
       // Show 3 loose crystals beside the full cart of 10 (A04 = 13).
       for (let i = 0; i < 3; i++) add("crystal", 764 + i * 38, 448, 40, 40);
     }
-    if (shot === "capacity") add("ending/boards", 847, 449, 153, 49);
+    if (shot === "capacity") {
+      // A low platform beside the cart: three planks up the front and a wider one on top.
+      for (let i = 0; i < 3; i++) add("ending/boards", 846, 452 - i * 11.5, 158, 13);
+      add("ending/boards", 846, 417.5, 184, 15);
+      // Two spares, never one: the question that follows asks for eleven.
+      if (cue.id === "row35.3b")
+        for (const x of [818, 872]) add("crystal", x, 409, 42, 42, "crystal", 0, false, false, true);
+    }
     if (shot === "powered") add("core", 617, 406, 78, 78, "power", 0, false, false, true);
     if (shot === "found") add("berry", 772, 304, 52 + 2 * pulse);
     if (shot === "growth") {
@@ -294,8 +312,8 @@ export function stageFrame(
     const tug = repaired ? 0 : (1 - away) * (.65 + pulse * .35);
     track(534 + 21 * tug, 413 - tug * 20, 285, -.18 * tug);
     if (repaired) cart(486 + 72 * travel, 413, 180, 72 * travel, "full");
-    // Crawler paws touch the loose rail end in siding, and head into tunnel mouth in retreat (staying in frame on upright).
-    actor("crawler", 686 + away * 190, 414 - 115 * away, 172 - 84 * away, !away);
+    // Its paws touch the loose rail end in siding. In retreat it scurries right out of the picture.
+    actor("crawler", 686 + away * 470, 414, 172, !away);
     party();
   } else if (place === "ride") {
     frame.pan = travel;
@@ -330,7 +348,8 @@ export function stageFrame(
     } else {
       actor("crab-blue", 746 - run * 58, 412 + run * 26, 78, true);
       actor("crab-red", 848 - run * 53, 410 + run * 28, 83, true);
-      add("gate", 790, 432 - open * 108, 342, 196);
+      // It lifts right out of the picture, so it never hangs over the workshop.
+      add("gate", 790, 432 - open * (442 + top), 342, 196);
       if (!is("returned", "joined")) lever("gate", 432, 442, open);
     }
     party(is("stuck", "open") ? 368 : 337, 434, 0, ["claw"]);
@@ -349,8 +368,8 @@ export function stageFrame(
     add("switch", target.x, target.y, 126, 120, "switch", -.3 * pull);
     party(331);
     if (shot === "magnet") add("wheel", 792, 462, 92);
-    // Small glowing magnet directly on the ranger's glove (no giant disembodied hand).
-    add("magnet", 368, 376, 44, 44, "magnet", .45, false, false, true);
+    // On the ranger's gold glove, from the moment Mara says she put it there.
+    if (cue.id !== "row39.0") add("magnet", 322, 389, 40, 40, "magnet", .3, false, false, true);
   } else if (is("yard", "clatter", "bounce", "stripped", "launch", "rush", "lining")) {
     const strip = shot === "stripped" ? travel : 0;
     const hit = shot === "rush" ? 208 * Math.sin(Math.PI * travel) : 0;
@@ -377,21 +396,22 @@ export function stageFrame(
       // Keep Copperclaw grounded on the wooden floor beside the child.
       actor("claw", 426 + 206 * strip + 60 * Math.sin(Math.PI * strip), 434 - 28 * Math.sin(Math.PI * strip), 108);
     }
-    party(316, 436, 0, ["claw"]);
+    party(316, 436, 0, is("yard", "lining") ? [] : ["claw"]);
   } else if (is("vault-door", "vault", "treasure", "return")) {
     const px = 372 + (shot === "return" ? 210 * (1 - travel) : 142 * travel);
     if (is("vault", "treasure")) {
-      const open = shot === "treasure" && t > 380;
+      const open = shot === "treasure" || t > 380;
       actor("chest", 754, 420, open ? 193 : 158, false, open ? "treasure" : "chest");
-      if (shot === "vault" && !state.gear.trim)
-        add("trim", 661, 242 - 27 * travel, 203, 78, "trim", 0, false, false, true);
+      // It comes up out of the open chest.
+      if (shot === "vault" && !state.gear.trim && open)
+        add("trim", 754, 330 - 22 * ease(380, 700), 170, 65, "trim", 0, false, false, true);
     } else {
-      const back = shot === "return";
-      if (!back) add("fork", 807, 450, 280, 52);
-      if (!back && cue.id !== "row61.4") add("key", px + 54, 376, 56, 64, "key", .45, false, false, true);
-      if (back) cart(791, 434, 211, 0, "empty");
+      if (shot === "return") cart(791, 434, 211, 0, "empty");
     }
-    party(px, 428, 1);
+    party(px, 428, walking);
+    // In his gold glove, held by the ring.
+    if (shot === "vault-door" && cue.id !== "row61.4")
+      add("key", px + 38, 347, 52, 59, "key", -1.97, false, false, true);
   } else if (is("landing", "handle", "lift", "rescued", "order", "shipment")) {
     const pull = shot === "lift" ? ease(0, 480) : shot === "rescued" ? 1 : 0;
     const rise = shot === "lift" ? ease(410, 1050) : shot === "rescued" ? 1 : 0;
@@ -403,19 +423,18 @@ export function stageFrame(
     } else {
       if (step) cart(960 - 375 * step, 439, 195, -375 * step);
       add("lift", 761, y, 411, 237, "lift", 0, false, true);
-      for (const [i, id] of ["miner-teal", "dad", "miner-gold"].entries()) {
-        actor(id, 657 + 105 * i - 461 * step, y - 47 - 48 * step,
-          id === "dad" ? 147 : 127, true);
-      }
+      // They walk off onto the stones, Dad next to Tess, and turn to face her.
+      for (const [id, from, to] of [["miner-teal", 657, 78], ["miner-gold", 867, 170], ["dad", 762, 264]] as const)
+        actor(id, from + (to - from) * step, y - 47 + 70 * step, id === "dad" ? 147 : 127, step < 1);
       // Ranger stands right beside the lift handle facing it (LEAD-NOTES #22).
       lever("handle", 542, 452, pull);
     }
-    actor("tess", is("order", "shipment") ? 846 : 362, 312, 155, is("order", "shipment"));
+    // She's beside the ranger, never behind his hat.
+    actor("tess", is("order", "shipment") ? 846 : shot === "landing" ? 214 : 362,
+      shot === "landing" ? 324 : 312, 155, is("order", "shipment"));
     party(is("handle", "lift", "rescued") ? 474 : 334, 436);
   } else if (shot === "clear") {
-    // Open sunlit way to the woods with clear empty track.
-    track(640, 458, 520);
-    lever("shutoff", 432, 440, 1, "shutoff");
+    // Open sunlit way to the woods, with no carts in it.
     party(364, 434);
   } else if (place === "forge") {
     const controls = is("controls", "shutoff");
@@ -468,14 +487,16 @@ export function stageFrame(
     }
     party(belt ? 372 : 326, 417);
   } else if (shot === "home") {
-    actor("miner-teal", 535, 378, 146, true);
-    actor("miner-gold", 848, 412, 153, true);
-    actor("dad", 748, 422, 201, true);
-    actor("tess", 630, 452, 160);
-    party();
+    // Everyone's on the stones, clear of the rails, with Tess beside her dad.
+    actor("miner-teal", 456, 340, 130);
+    actor("miner-gold", 541, 345, 133);
+    actor("dad", 733, 364, 194, true);
+    actor("tess", 846, 382, 157, true);
+    party(614, 432, 0, [], [[-152, 10], [-70, 34], [94, 30]]);
   } else if (shot === "pass") {
     actor("tess", 736, 415, 185, true);
-    add("pass", 611 - 99 * travel, 359, 147, 100, "pass", -.12, false, false, true);
+    // She holds it up by its corner.
+    add("pass", 641, 340 - 16 * travel, 122, 83, "pass", -.12, false, false, true);
     party(366);
   } else if (shot === "map") {
     add("map", 500, 492, 558, 419);
@@ -483,7 +504,7 @@ export function stageFrame(
     const go = shot === "follow" ? travel : 0;
     actor("tess", 579 - 198 * go, 321, 153, true);
     actor("bird", 776 + 108 * go, 226 - 80 * go, 120, !go);
-    party(356 + 345 * go, 427, go);
+    party(356 + 345 * go, 427, go && walking);
   }
   return frame;
 }
@@ -535,8 +556,9 @@ function previewMap(c: CanvasRenderingContext2D, elapsed: number, motion: boolea
   }
 }
 
-function paint(c: CanvasRenderingContext2D, frame: Frame, motion: boolean, map = previewMap) {
-  const { width, height } = c.canvas;
+function paint(c: CanvasRenderingContext2D, frame: Frame, view: View, sharp: number, motion: boolean,
+  map = previewMap) {
+  const { width, height } = view;
   const { scale, top, pan, time } = frame;
   const back = art.get(frame.place)!;
   const zoom = Math.max(width / back.width, height / back.height) * (1 + .065 * pan);
@@ -580,6 +602,23 @@ function paint(c: CanvasRenderingContext2D, frame: Frame, motion: boolean, map =
       continue;
     }
     const ratio = Math.min(s.width / picture.width, s.height / picture.height);
+    if (s.key === "east/order") {
+      c.rotate(s.angle);
+      c.shadowColor = "#fff69b";
+      c.shadowBlur = 15 * scale * sharp;
+      const pw = picture.width * ratio, ph = picture.height * ratio;
+      c.drawImage(picture, -pw / 2, -ph, pw, ph);
+      c.shadowBlur = 0;
+      const gem = art.get("crystal")!, gw = pw * .27;
+      c.drawImage(gem, -pw * .33, -ph * .72, gw, gw * gem.height / gem.width);
+      c.fillStyle = "#43291a";
+      c.font = `${ph * .34}px Ranger`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(String(loadItem(firstLoads[20]).total), pw * .13, -ph * .57);
+      c.restore();
+      continue;
+    }
     const sw = s.key === "east/fork" ? s.width : picture.width * ratio;
     const sh = picture.height * ratio;
     if (s.shadow) {
@@ -597,7 +636,7 @@ function paint(c: CanvasRenderingContext2D, frame: Frame, motion: boolean, map =
     if (s.flip) c.scale(-1, 1);
     if (s.glow) {
       c.shadowColor = "#fff69b";
-      c.shadowBlur = (15 + 4 * Math.sin(time / 196)) * scale;
+      c.shadowBlur = (15 + 4 * Math.sin(time / 196)) * scale * sharp;
     }
     c.drawImage(picture, -sw / 2, -sh, sw, sh);
     c.restore();
@@ -633,13 +672,20 @@ export function present(source: EastState, input: Cue, options: StageOptions = {
   let spoken = false;
   function draw() {
     const width = root.clientWidth || innerWidth, height = root.clientHeight || innerHeight;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    // Draw at the screen's own pixels, so an iPad gets the pictures sharp.
+    const sharp = Math.min(globalThis.devicePixelRatio || 1, 2, 2048 / Math.max(width, height));
+    const wide = Math.round(width * sharp), tall = Math.round(height * sharp);
+    if (canvas.width !== wide || canvas.height !== tall) {
+      canvas.width = wide;
+      canvas.height = tall;
     }
     const elapsed = spent + (paused ? 0 : performance.now() - since);
-    const frame = stageFrame(state, cue, {width, height}, elapsed, reduced, options.skin);
-    paint(ctx, frame, !reduced, options.drawEastMap);
+    const view = {width, height};
+    const frame = stageFrame(state, cue, view, elapsed, reduced, options.skin);
+    ctx.save();
+    ctx.scale(wide / width, tall / height);
+    paint(ctx, frame, view, sharp, !reduced, options.drawEastMap);
+    ctx.restore();
     return frame;
   }
   function loop() {

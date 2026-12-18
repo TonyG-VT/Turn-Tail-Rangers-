@@ -1,5 +1,5 @@
 import { arriveEast, commitEast, eastSnapshot, restoreGates } from "./east/restore";
-import { dispatch as eastDispatch, stamp, type RouteAction } from "./east/route";
+import { arrivals, dispatch as eastDispatch, stamp, type RouteAction } from "./east/route";
 import type { EastCommand, EastState, RideControl, FightMove } from "./east/contract";
 import { advanceRide, restoreRide, rideInput, type Ride } from "./east/ride";
 import { mountRideControls } from "./east/rideInput";
@@ -621,6 +621,8 @@ export class Trail {
           (ids) => this.handleRideListen(ids),
         );
         this.rideUI.paint(restored);
+        // Have the place it ends at ready to draw before the cart gets there.
+        void this.art(places[arrivals[restored.route]].ground).decode().catch(() => {});
         if (restored.route === 0 && !restored.replay && !east.rideTipDone) {
           this.showRideCaption(["row59.1"]);
         }
@@ -2976,7 +2978,10 @@ export class Trail {
       const buttons = this.hud.querySelectorAll<HTMLButtonElement>(".nodeX");
       const positions: { x: number; y: number; w: number }[] = [];
 
-      for (const o of people) {
+      // Place the name of whoever you're going to first. Any other name in the way then moves
+      // up, not down, so no name lands on somebody's face.
+      const first = (o: { i: number }) => (this.spots[o.i]?.goal ? 0 : 1);
+      for (const o of [...people].sort((a, b) => first(a) - first(b))) {
         const node = buttons[o.i];
         const spot = this.spots[o.i];
         if (node) {
@@ -2998,12 +3003,15 @@ export class Trail {
               );
               count++
             )
-              ny = ny + 53 > h - 93 ? ny - 107 : ny + 53;
+              ny += ny - 53 >= 125 ? -53 : ny + 53 > h - 93 ? -107 : 53;
             positions.push({ x: nx, y: ny, w: size });
             node.style.left = nx + "px";
             node.style.top = ny + "px";
           }
         }
+      }
+      for (const o of people) {
+        const spot = this.spots[o.i];
         if (spot?.goal && (!s.east || s.east.phase === "walk")) {
           c.save();
           c.translate(o.x, o.y - 7);
@@ -3206,7 +3214,12 @@ export class Trail {
           this.rideUI?.paint(next);
           if (next.arrival || next.fork !== prev.fork || next.collision !== prev.collision || next.secret !== prev.secret) {
             this.sendEast({ ...stamp(eastState), type: "ride", result: next }, next.arrival ? undefined : { deferRender: true });
-            if (next.arrival) return;
+            if (next.arrival) {
+              // The ride is gone from the page now, so this same frame has to show the place.
+              // Without it the screen blinks flat blue, with every name in the middle.
+              if (this.east?.phase === "walk") this.scene(w, h);
+              return;
+            }
           }
         }
       } else {
@@ -3222,7 +3235,8 @@ export class Trail {
               ? "claw"
               : "back" + eastState.active;
       const crumbArt = eastState.active === "pup" ? undefined : "backpup";
-      drawRide(c, w, h, rail, this.art, this.hero + "8", petArt, pref.motion, crumbArt);
+      const mate = eastState.roster.includes("claw") && eastState.active !== "claw" ? "claw" : undefined;
+      drawRide(c, w, h, rail, this.art, this.hero + "8", petArt, pref.motion, crumbArt, mate);
     } else if (s.ride && s.view === "ride") {
       const r = s.ride;
       if (!this.popup) {

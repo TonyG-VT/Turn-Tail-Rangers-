@@ -1584,6 +1584,8 @@ export class Range {
       ];
       if (this.s.east && a.pet !== "pup" && !this.i)
         actors.push({ id: "crumb", label: "", art: "opening/smile", x: a.x + 80, y: a.y + 40, h: 87 });
+      if (this.s.east?.roster.includes("claw") && a.pet !== "claw" && !this.i)
+        actors.push({ id: "claw-mate", label: "", art: "claw", x: clamp(this.pet.x - 88, 70, 1466), y: a.y + 54, h: 74 });
       if (this.m.escort && this.rescue)
         actors.push({
           id: "baby",

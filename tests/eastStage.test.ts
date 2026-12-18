@@ -30,7 +30,8 @@ describe("Eastbank presentation", () => {
     for (const scene of ["ticket", "yard", "shipment", "found", "express", "vault-door"]) {
       expect(at(scene, 550).sprites.filter(s => s.key === "east/rail"), scene).toHaveLength(0);
     }
-    for (const scene of ["siding", "training", "clear"]) {
+    expect(at("clear", 550).sprites.filter(s => ["east/rail", "east/shutoff"].includes(s.key))).toHaveLength(0);
+    for (const scene of ["siding", "training"]) {
       const frame = at(scene, 550);
       const rails = frame.sprites.filter(s => s.key === "east/rail");
       expect(rails, scene).toHaveLength(1);

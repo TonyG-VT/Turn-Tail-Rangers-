@@ -236,6 +236,7 @@ export function drawRide(
   pet: string,
   motion: boolean,
   crumb?: string,
+  mate?: string,
 ) {
   const east = r.retryTicks !== undefined;
   const c = ctx,
@@ -508,6 +509,8 @@ export function drawRide(
     }
   }
   c.restore();
+  // Copperclaw rides along too, perched on the near corner of the cart.
+  if (mate) draw(mate, cx + cartW * 0.03, cartTy + cartH * 0.4, size * 0.25);
   if (r.id === 3 || r.race)
     draw(
       r.race ? "pip" : "clatter",

@@ -87,7 +87,7 @@
 .ef button:active:enabled {transform:translateY(3px)}
 .ef button.gold {background:linear-gradient(#fff586,#ffad31)}
 .ef button.green {background:linear-gradient(#92ffb6,#28d7ab); font-size:1.28em; min-width:14vmin}
-.ef .ef-arm button {padding:.4em .68em; min-height:8vmin; font-size:.84em; white-space:normal; line-height:1.12; text-align:center; max-width:21vmin}
+.ef .ef-arm button {display:flex; flex-direction:column; align-items:center; gap:.08em; padding:.4em .68em; min-height:8vmin; font-size:.82em; white-space:normal; line-height:1.12; text-align:center; max-width:21vmin}
 .ef-arm small {display:block; font-size:.78em; font-weight:600; opacity:.85; margin:.12em 0}
 .ef-arm em {display:block; font-style:normal}
 .ef-arm .ef-heart {color:#c53739; text-shadow:none}
@@ -97,7 +97,7 @@
 .ef-row.moves>div {display:flex}
 .ef-row.moves button {min-height:9vmin}
 .ef-row.moves>div:has(.aim) button:first-child {border-radius:2vmin 0 0 2vmin}
-.ef button.aim {border-radius:0 2vmin 2vmin 0; background:#b6f4e2; border-left:0}
+.ef button.aim {position:static; inset:auto; transform:none; border-radius:0 2vmin 2vmin 0; background:#b6f4e2; border-left:0}
 .ef-note {align-self:center; text-align:center; border:2px solid #dc9044; background:#241727eb; padding:.45em 1.15em;
   box-shadow:0 .4vmin 1.4vmin #14081499; font-size:1.18em; line-height:1.25; white-space:pre-wrap}
 .ef-fx {position:absolute; top:7%; left:50%; transform:translateX(-50%); z-index:6;
@@ -139,9 +139,10 @@
 @media (prefers-reduced-motion:reduce) {
   .ef.foreman .ef-rail div {animation:none}
 }
-.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm {bottom:67%}
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm {bottom:18%}
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.off {bottom:52%}
 .ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.left {left:-10%}
-.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.right {right:-6%}
+.ef:is([data-phase=guard],[data-phase=reverse]) .ef-arm.right {right:-8%}
 .ef:is([data-phase=guard],[data-phase=reverse]) .ef-block {left:20%; width:15%}
 .ef[inert] .ef-arm {pointer-events:none}
 .ef .ef-die {align-content:stretch}

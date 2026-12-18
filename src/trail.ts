@@ -1320,7 +1320,7 @@ export class Trail {
       add("lever", "lever", "Raise lift", 727, 690);
     if (s.map === "east" && s.step < 2)
       add("lever", "lever", "Brake lever", 928, 616, 94);
-    if (s.map === "repair" && s.step >= 10 && s.step <= 12)
+    if (s.map === "repair" && s.step >= 11 && s.step <= 12)
       add(
         s.step === 12 ? "cart" : "switch",
         s.step === 12 ? "cart" : "glove",
@@ -2889,7 +2889,7 @@ export class Trail {
         this.sprite("claw", 475 + i * 48, 650 + Math.sin(t * 3 + i) * 9, 48);
     }
     if (s.map === "repair" && s.step === 10) {
-      this.sprite("wheel", 755, 655, 68);
+      this.sprite("wheel", 735, 650, 74);
     }
     if (s.map === "pier" && s.side.includes(7)) {
       for (const [px, py] of [
